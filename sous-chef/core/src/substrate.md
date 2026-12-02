@@ -21,7 +21,7 @@ Nothing borrows, nothing hashes, nothing carries a coordinate.
 | --- | --- | --- | --- | --- |
 | `scalars` | `ScalarKey` (a scalar, or the pooled `DIGITS`) | count | 8 | absolute rarity, the dense census, every denominator |
 | `pairs` | `(ScalarKey, prev outer, next outer)` | count | 12 | G0 placement, and G1 once conditioned by `runs` |
-| `runs` | the run's scalar sequence, digits excluded, and its `Facing` when it holds a directionless quote | count | 16 + 4/atom | run composition, G2/G3 neighbours inside a run, which reversal is comparable |
+| `runs` | the run's scalar sequence, digits excluded, and its `Facing` when it holds a directionless quote, or `Inside` when it is mixed and between letters | count | 16 + 4/atom | run composition, G2/G3 neighbours inside a run, which reversal is comparable, a run inside a word |
 | `follows` | `FollowKey`: the last glyph that does not ride, and whether a quote or a closing bracket stood between | upper/lower/uncased | 16 | the terminal table the word channels read, and `Channel::SentenceStart` reading it the other way |
 | `hygiene` | — | one `HygieneFinding` per site | 16/site | hygiene's four scalar classes, with exact spans |
 | `verses` | `VerseKey` | grapheme count + the projected span | 20/verse | the target half of the source comparison ([`proportionality.md`](proportionality.md)) |
@@ -64,6 +64,16 @@ Seven shapes are deliberate:
   "...Zahab       Space · Letter     Opening
   don't           Letter · Letter    Inside
   \q "... Zahab   Edge · Space       Unknown
+  ```
+
+  A run of two or more distinct marks with a letter on each side is
+  `Inside` whatever it holds, since only the run knows it sits in a word; any
+  other run without a straight quote has no facing:
+
+  ```text
+  mbu,;Sinjila    Letter · Letter    Inside
+  he said, Go     Letter · Space     none
+  c,,d            Letter · Letter    none (one mark)
   ```
 
   One sequence seen with two facings is two entries that share their atoms.

@@ -236,8 +236,17 @@ pub fn ride_of(scalar: char) -> Ride {
 /// ```
 ///
 /// A `"` or `'` cannot say whether it opens or closes, so its position does.
-/// A run holding no directionless quote has no facing. The walk reads a
-/// chapter edge as `Edge`, the way a run never straddles a seam.
+/// A run holding no directionless quote has no facing, save one: a mixed run
+/// with a letter on each side is `Inside`, since only the run as a whole
+/// knows it sits in a word.
+///
+/// ```text
+/// mbu,;Sinjila      Letter both sides, two atoms  → Inside
+/// long-suffering    one atom                      → none
+/// ```
+///
+/// The walk reads a chapter edge as `Edge`, the way a run never straddles a
+/// seam.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(u8)]
 pub enum Facing {
@@ -303,6 +312,12 @@ impl Facing {
 pub fn is_directionless(key: ScalarKey) -> bool {
     key.scalar()
         .is_some_and(crate::unicode::is_directionless_quote)
+}
+
+/// Whether a run of two or more distinct atoms sits with a letter on each
+/// side: `mbu,"Sinjila`, credited to its terminal as a mark inside a word.
+pub fn is_enclosed(atoms: &[ScalarKey], facing: Option<Facing>) -> bool {
+    facing == Some(Facing::Inside) && atoms.iter().any(|atom| *atom != atoms[0])
 }
 
 /// One G0 pair triple: a nonletter and the outer class either side of it.
@@ -737,7 +752,7 @@ impl ChapterPass for Substrate {
     type Observation = ChapterRow;
     type Aggregate = BookAggregate;
     type Config = JudgingConfig;
-    const SCHEMA: SchemaStamp = SchemaStamp::new(7);
+    const SCHEMA: SchemaStamp = SchemaStamp::new(8);
 
     fn map(&self, chapter: ChapterInput<'_>) -> ChapterRow {
         walk::walk(chapter.text, chapter.verses)

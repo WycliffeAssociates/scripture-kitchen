@@ -43,6 +43,7 @@ fn books_touched_is_the_oracle_for_the_merge_time_count() {
         "e;f ... `rare` ;; 7,8 quiz".to_string(),
         "no punctuation at all in this one".to_string(),
         "x; y; z, w ,, q?. r?\" s".to_string(),
+        format!("{}t,\"u v\"w", "\"o,\" p ".repeat(20)),
     ];
     let rows: Vec<_> = texts.iter().map(|text| walk::walk(text, &[])).collect();
     let aggregates: Vec<BookAggregate> = rows
@@ -570,6 +571,80 @@ fn a_fired_letter_side_leaves_no_joint_row() {
         Some((1, 3_001, 1))
     );
     assert_eq!(inside_row(&findings, ','), None);
+}
+
+/// `,"` closes speech hundreds of times, so no in-run pair, run shape or
+/// single side sees it jammed between two letters; the run's terminal does.
+#[test]
+fn a_mixed_run_between_letters_is_its_terminals_joint_occurrence() {
+    let texts = [format!(
+        "{}{}",
+        "\"Go home,\" he said, \"Come now.\" ".repeat(300),
+        "spoke mbu,\"Sinjila now "
+    )];
+    let findings = judged(&texts, &JudgingConfig::default());
+    assert_eq!(inside_row(&findings, '"'), Some((1, 1_201)));
+    assert_eq!(inside_row(&findings, ','), None, "the terminal is credited");
+}
+
+/// A habit is no slip: where runs between letters are how the corpus writes,
+/// the joint share is the majority and nothing fires.
+#[test]
+fn a_mixed_run_between_letters_as_a_habit_is_silent() {
+    let texts = [format!(
+        "{}{}",
+        "he wept?\u{2014}so it was ".repeat(300),
+        "said\u{2014}it was ".repeat(300),
+    )];
+    let findings = judged(&texts, &JudgingConfig::default());
+    assert_eq!(inside_row(&findings, '\u{2014}'), None);
+}
+
+/// The lone half is its own share, so `ilal:"word` everywhere does not hide
+/// one `abc"def`.
+#[test]
+fn a_habit_of_runs_never_hides_a_lone_slip() {
+    let texts = [format!("{}{}", "ilal:\"go\" now ".repeat(300), "abc\"def ")];
+    let findings = judged(&texts, &JudgingConfig::default());
+    assert_eq!(inside_row(&findings, '"'), Some((1, 601)));
+}
+
+/// The runs are judged with the lone marks: a glyph that lives inside words,
+/// as `'` does in `ng'ombe`, excuses the run `,'` ending in it.
+#[test]
+fn a_glyph_that_lives_inside_words_excuses_its_runs() {
+    let texts = [format!(
+        "{}{}",
+        "ng'ombe said, 'go.' now ".repeat(300),
+        "mbu,'Sinjila "
+    )];
+    let findings = judged(&texts, &JudgingConfig::default());
+    assert_eq!(inside_row(&findings, '\''), None);
+}
+
+/// A pure run is the run-length rule's question, not this one.
+#[test]
+fn a_pure_run_between_letters_is_not_a_joint_occurrence() {
+    let texts = [format!("{}{}", "a, b ".repeat(3_000), "c,,d ")];
+    let findings = judged(&texts, &JudgingConfig::default());
+    assert_eq!(inside_row(&findings, ','), None);
+}
+
+/// A fired `prev=Letter` row holds the lone `abc"def`, so the joint row keeps
+/// only the run whose `"` follows a comma.
+#[test]
+fn a_fired_prev_side_leaves_the_joint_row_its_runs() {
+    let texts = [format!(
+        "{}{}",
+        "\"Go home,\" he said, \"Come now.\" ".repeat(300),
+        "abc\"def mbu,\"Sinjila "
+    )];
+    let findings = judged(&texts, &JudgingConfig::default());
+    assert_eq!(
+        placement_row(&findings, '"', Side::Prev, OuterClass::Letter),
+        Some((1, 1_202, 1))
+    );
+    assert_eq!(inside_row(&findings, '"'), Some((1, 1_202)));
 }
 
 /// A rare letter, or a rare mark no named pool holds, has no kin to name: the

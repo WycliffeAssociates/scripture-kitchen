@@ -91,6 +91,56 @@ pub struct Explained {
     /// every sentence-ending mark read as one, occurs at least
     /// `support_floor` times.
     clusters: Vec<Box<[ScalarKey]>>,
+    /// What each pushed joint row counts, ascending by glyph.
+    inside: Vec<(ScalarKey, Inside)>,
+}
+
+/// Which half of a mark inside a word a joint row counts: the lone marks with
+/// a letter each side, the mixed runs between letters ending in the glyph, or
+/// both. The lone half is its own share, so a habit of runs never hides a lone
+/// slip; the runs are judged with the lone marks, so a glyph that lives inside
+/// words excuses the runs that end in it.
+///
+/// ```text
+/// acq  '"'  lone 10/3,684, `:"word` +109        lone rare, both not   -> lone only
+/// lto  '"'  lone 14/3,111, `,"Sinjila` +17      both rare              -> both
+/// lto  '''  lone 317/815 (ng'ombe), `,'Inzu` +16  both a habit          -> no row
+/// '"' prev=Letter fired: it holds every lone one                     -> runs only
+/// next=Letter fired: it holds both halves                            -> no row
+/// ```
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct Inside {
+    pub lone: bool,
+    pub runs: bool,
+}
+
+impl Inside {
+    /// Both halves: what a joint row the table does not explain counts.
+    pub const BOTH: Self = Self {
+        lone: true,
+        runs: true,
+    };
+
+    /// `letters` is the glyph's `Letter` count on each single side, `halves`
+    /// its lone and run counts, all against `denominator` under `ceiling`.
+    pub(crate) fn judge(
+        letters: [u64; 2],
+        halves: [u64; 2],
+        denominator: u64,
+        ceiling: u16,
+    ) -> Self {
+        let rare = |count: u64| count > 0 && share_bp(count, denominator) < ceiling;
+        if rare(letters[Side::Next as usize]) {
+            return Self {
+                lone: false,
+                runs: false,
+            };
+        }
+        Self {
+            lone: rare(halves[0]) && !rare(letters[Side::Prev as usize]),
+            runs: halves[1] > 0 && rare(halves[0] + halves[1]),
+        }
+    }
 }
 
 impl Explained {
@@ -134,6 +184,19 @@ impl Explained {
         &self.leaders
     }
 
+    /// What the joint row over `glyph` counts; both halves for a glyph the
+    /// judge recorded nothing for.
+    pub fn inside(&self, glyph: ScalarKey) -> Inside {
+        self.inside
+            .binary_search_by_key(&glyph, |entry| entry.0)
+            .map_or(Inside::BOTH, |at| self.inside[at].1)
+    }
+
+    /// Every recorded joint row's halves, ascending by glyph.
+    pub fn insides(&self) -> &[(ScalarKey, Inside)] {
+        &self.inside
+    }
+
     pub fn clusters(&self) -> &[Box<[ScalarKey]>] {
         &self.clusters
     }
@@ -143,6 +206,8 @@ impl Explained {
         self.leaders.dedup();
         self.clusters.sort_unstable();
         self.clusters.dedup();
+        self.inside.sort_unstable_by_key(|entry| entry.0);
+        self.inside.dedup();
     }
 }
 
@@ -170,6 +235,7 @@ fn learned<'a>(
         }
     }
     let mut explained = Explained {
+        inside: Vec::new(),
         leaders: Vec::new(),
         clusters: runs
             .runs
@@ -383,14 +449,14 @@ pub(super) fn letters_are_rostered(scalars: &[(ScalarKey, Tally)], config: &Rari
 /// and a `Digit` row ordinary among number ends (or starts) is silent.
 ///
 /// Then both sides at once: the occurrences with a letter on each side, a
-/// mark inside a word, against the same denominator. Each side alone can be
-/// common where the pair is not; where a side's `Letter` row fired, that row
-/// already holds every occurrence inside a word, and the joint row is not
-/// pushed.
+/// mark inside a word, and every mixed run with a letter on each side,
+/// credited to its terminal, against the same denominator. Each side alone
+/// can be common where the pair is not. Which half counts is [`Inside`].
 ///
 /// ```text
 /// '"' prev=Letter, next=Letter   each common
 /// '"' both=Letter      1/12,014   blasp"heming               -> FIRES
+/// '"' both=Letter      1/1,201    mbu,"Sinjila: `"` ends it   -> FIRES
 /// ''' both=Letter  2,904/6,289   don't, brother's            -> silent
 /// ',' next=Letter fired           ff,gg is already its site  -> not pushed
 /// ```
@@ -453,32 +519,34 @@ pub(super) fn placement(
             });
         }
     }
-    // Every occurrence inside a word also has a letter on each side, so a
-    // side whose `Letter` row fired already names all of them.
-    let rare = |count: u64| share_bp(count, marginals.denominator) < ceiling;
-    let letter = OuterClass::Letter as usize;
-    let inside = marginals.inside;
-    if inside.count > 0
-        && rare(inside.count)
-        && Side::ALL
-            .iter()
-            .all(|side| !rare(marginals.sides[*side as usize][letter].count))
-    {
-        out.push_pattern(Pattern {
-            glyph,
-            channel: Channel::Placement,
-            key: PatternKey::Placement {
-                side: Side::Both,
-                class: OuterClass::Letter,
-            },
-            band: Some(band),
-            numerator: saturate(inside.count),
-            denominator: saturate(marginals.denominator),
-            share_bp: reported_share(inside.count, marginals.denominator),
-            books: inside.books(),
-            usual: Usual::None,
-        });
-    }
+    let letter = |side: Side| marginals.sides[side as usize][OuterClass::Letter as usize].count;
+    let parts = Inside::judge(
+        [letter(Side::Prev), letter(Side::Next)],
+        [marginals.inside.count, marginals.enclosed.count],
+        marginals.denominator,
+        ceiling,
+    );
+    let numerator = match (parts.lone, parts.runs) {
+        (false, false) => return,
+        (true, false) => marginals.inside,
+        (false, true) => marginals.enclosed,
+        (true, true) => marginals.joint,
+    };
+    cited.inside.push((glyph, parts));
+    out.push_pattern(Pattern {
+        glyph,
+        channel: Channel::Placement,
+        key: PatternKey::Placement {
+            side: Side::Both,
+            class: OuterClass::Letter,
+        },
+        band: Some(band),
+        numerator: saturate(numerator.count),
+        denominator: saturate(marginals.denominator),
+        share_bp: reported_share(numerator.count, marginals.denominator),
+        books: numerator.books(),
+        usual: Usual::None,
+    });
 }
 
 /// One book whose rate of a placement key breaks from the other books'.
@@ -751,7 +819,9 @@ pub(super) fn merged_runs<'a>(corpus: &[&'a BookAggregate]) -> MergedRuns<'a> {
     for book in corpus {
         for (atoms, facing, count) in book.faced_runs() {
             *counts.entry(atoms).or_default() += u64::from(count);
-            if let Some(facing) = facing {
+            if let Some(facing) = facing
+                && atoms.iter().any(|atom| is_directionless(*atom))
+            {
                 facings.entry(atoms).or_default()[facing.index()] += u64::from(count);
             }
         }
@@ -986,6 +1056,7 @@ pub(super) const fn class_on(key: PairKey, side: Side) -> OuterClass {
 /// is tested against. Books-possible is the publication's `book_count`.
 pub fn books_touched(corpus: &[&BookAggregate], pattern: &Pattern, config: &JudgingConfig) -> u8 {
     let explained = Explained::learn(corpus, config);
+    let inside = inside_of(corpus, pattern.glyph, &config.shared);
     let touched = corpus
         .iter()
         .enumerate()
@@ -993,15 +1064,68 @@ pub fn books_touched(corpus: &[&BookAggregate], pattern: &Pattern, config: &Judg
             PatternKey::BookRate { book, .. } => usize::from(book.get()) == *index,
             _ => true,
         })
-        .filter(|(_, book)| numerator_in(book, pattern, &explained) > 0)
+        .filter(|(_, book)| numerator_in(book, pattern, &explained, inside) > 0)
         .count();
     u8::try_from(touched).unwrap_or(u8::MAX)
 }
 
+/// [`Inside::judge`] over the corpus's own counts of `glyph`.
+fn inside_of(corpus: &[&BookAggregate], glyph: ScalarKey, shared: &Ladder) -> Inside {
+    let (mut denominator, mut letters, mut halves) = (0u64, [0u64; 2], [0u64; 2]);
+    for book in corpus {
+        for (key, count) in book.pairs().iter().filter(|(key, _)| key.scalar() == glyph) {
+            let count = u64::from(*count);
+            denominator += count;
+            for side in Side::ALL {
+                if side.sees(*key, OuterClass::Letter) {
+                    letters[side as usize] += count;
+                }
+            }
+            if Side::Both.sees(*key, OuterClass::Letter) {
+                halves[0] += count;
+            }
+        }
+        halves[1] += enclosed_in(book, glyph);
+    }
+    match shared.entitled(denominator) {
+        Some((_, ceiling)) => Inside::judge(letters, halves, denominator, ceiling),
+        None => Inside::BOTH,
+    }
+}
+
+/// One book's mixed runs between letters that end in `glyph`.
+fn enclosed_in(book: &BookAggregate, glyph: ScalarKey) -> u64 {
+    book.faced_runs()
+        .filter(|(atoms, facing, _)| is_enclosed(atoms, *facing) && atoms.last() == Some(&glyph))
+        .map(|(_, _, count)| u64::from(count))
+        .sum()
+}
+
 /// One book's own contribution to a pattern's numerator, in the unit that
-/// channel counts.
-pub(super) fn numerator_in(book: &BookAggregate, pattern: &Pattern, explained: &Explained) -> u64 {
+/// channel counts; `inside` is what a joint row counts.
+pub(super) fn numerator_in(
+    book: &BookAggregate,
+    pattern: &Pattern,
+    explained: &Explained,
+    inside: Inside,
+) -> u64 {
     match pattern.key {
+        PatternKey::Placement {
+            side: Side::Both,
+            class,
+        } => {
+            let lone = if inside.lone {
+                placed_in(book, pattern.glyph, Side::Both, class)
+            } else {
+                0
+            };
+            let runs = if inside.runs {
+                enclosed_in(book, pattern.glyph)
+            } else {
+                0
+            };
+            lone + runs
+        }
         PatternKey::Placement { side, class } => {
             let occurrences = placed_in(book, pattern.glyph, side, class);
             if class != OuterClass::Nonletter {
@@ -1088,6 +1212,10 @@ pub(super) struct PlacementEvidence {
     unexplained: [Tally; Side::ALL.len()],
     /// Occurrences with a letter on both sides.
     inside: Tally,
+    /// Mixed runs with a letter on both sides that end in the glyph.
+    enclosed: Tally,
+    /// Both of the above.
+    joint: Tally,
     /// The same counts per book, books ascending, what [`book_rates`] compares;
     /// empty when that channel is off.
     books: Vec<BookCounts>,
@@ -1189,6 +1317,7 @@ pub(super) fn placement_evidence(
             evidence.denominator += count;
             if Side::Both.sees(key, OuterClass::Letter) {
                 evidence.inside.add(count, book);
+                evidence.joint.add(count, book);
             }
             if per_book {
                 if evidence.books.last().is_none_or(|last| last.book != book) {
@@ -1220,8 +1349,14 @@ pub(super) fn placement_evidence(
                 }
             }
         }
-        for (atoms, count) in aggregate.runs() {
+        for (atoms, facing, count) in aggregate.faced_runs() {
             let count = u64::from(count);
+            if is_enclosed(atoms, facing) {
+                let terminal = atoms.last().expect("a run holds an atom");
+                let evidence = out.get_mut(terminal).expect("a run atom has pairs");
+                evidence.enclosed.add(count, book);
+                evidence.joint.add(count, book);
+            }
             for (at, glyph) in atoms.iter().enumerate() {
                 for side in Side::ALL {
                     if !explained.claimed(atoms, at, side, |atom| *atom) {

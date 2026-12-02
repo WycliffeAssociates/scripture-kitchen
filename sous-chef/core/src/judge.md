@@ -25,7 +25,7 @@ again by a coarser row** ([Both sides](#both-sides)).
 | `ExactNeighbor` | G3 | in-run positions where `g` is followed by `n` | in-run positions where `g` is followed by anything |
 | `PooledNeighbor` | G2 | in-run positions where `g` is followed by an atom of that pool | the same positions G3 counts |
 | `RunShape` | G1 | runs of `g` with this `(pure, length bucket)` | runs containing `g` |
-| `Placement` | G0 | occurrences of `g` with this outer class, one side; or with a letter on both | every occurrence of `g` |
+| `Placement` | G0 | occurrences of `g` with this outer class, one side; or with a letter on both, a mixed run between letters counted at its terminal | every occurrence of `g` |
 | `Rarity` | — | corpus count of the glyph | every scalar counted |
 | `Casing` | word | free-position occurrences of one case-folded word in one case form | that word's free-position occurrences, all forms |
 | `WordLength` | word | corpus occurrences of one long case-folded word | every word occurrence the corpus counted |
@@ -67,7 +67,7 @@ tier     '-'  inside 36%-100%           long-suffering                          
 
 - **Same denominator, band, and entitlement** as the sides: every occurrence
   of `g`. A joiner that lives inside words owns the majority and never fires.
-- **Not pushed where a side's `Letter` row fired.** Every occurrence inside
+- **Not counted where a side's `Letter` row fired.** Every lone mark inside
   a word has a letter on each side, so that row already names all of them
   (`ff,gg` is `, next=Letter`'s).
 - **No subtraction.** A mark with letters on both sides is a run of one, so
@@ -76,6 +76,37 @@ tier     '-'  inside 36%-100%           long-suffering                          
   the row already carries.
 - Its site is the mark, carrying both placement bits. `BookRate` stays per
   side.
+
+A **mixed run** with a letter on each side is a mark inside a word too. No
+member sees it: each has one letter and one in-run neighbour, and `,"` closes
+speech everywhere, so the pair, the shape, and both sides are ordinary. The
+run's outer classes are its `Facing` (substrate.md); the key credits it to the
+run's **terminal**, as the follows lane does:
+
+```text
+lto_reg  '"'  lone 14, runs +17 = 31/3,111     mbu,"Sinjila  shinga?"Nebutswa   FIRES
+nya      '”'  runs 1/179                       pamalo pena,”Iwe                  FIRES
+en_ulb   '—'  lone 235, runs +6 /282           sent?—As it is written           silent
+lto_reg  '''  lone 317, runs +16 /815          ng'ombe beside Liahandikwa,'Inzu silent
+acq      '"'  lone 10, runs +109 /3,684        للناس:"ما, a habit                lone only
+```
+
+- **The lone half is judged alone,** so a habit of runs never dilutes a lone
+  slip: every row the key fired before still fires with the same numerator.
+- **The runs are judged with the lone marks.** A glyph that lives inside words
+  (`—` in English, `'` in `ng'ombe`, every Chinese `，`) excuses the runs that
+  end in it, the way it excuses its lone marks. That is the price: lto_reg's
+  16 `,'` slips stay silent beside 317 `ng'`.
+- **What a side row holds, it keeps.** A fired `next=Letter` row holds both
+  halves and the joint row is not pushed; a fired `prev=Letter` holds only the
+  lone marks, so the joint row keeps the runs. `judge::Inside` is which halves
+  a row counts; `Substrate::judge` publishes it in [`Explained`] for the
+  rescan, and `galley` hashes it with the rest.
+- **Pure runs are not runs here.** `c,,d` is the run-length rule's question.
+- **No subtraction.** An in-run pair says what follows a mark; this says what
+  surrounds the run, which no finer channel sees. A run both judge is one site
+  carrying both reasons.
+- Its site is the whole run.
 
 `PooledNeighbor` names a **kind** of neighbour rather than a scalar, so a
 convention that a script spells three ways — `”`, `"`, `’` — is one row
@@ -198,8 +229,8 @@ en_ulb   '"' mixed len 4       31/12,015
 The rescan must site exactly what is left, and a firing set cannot say which
 occurrences that is, so `Substrate::judge` publishes [`Explained`] into the
 sink beside the pattern table: the entitled leaders the firing `Nonletter`
-rows skip and the recurring clusters the firing `RunShape` rows skip.
-`sites::locate` reads it, and a host keys its site caches on it (`galley`'s
+rows skip, the recurring clusters the firing `RunShape` rows skip, and which
+halves each joint row counts (`judge::Inside`). `sites::locate` reads it, and a host keys its site caches on it (`galley`'s
 `EvidenceHash`).
 
 ## The terminal table
@@ -516,6 +547,9 @@ en_ulb JER 3:19    "my Father".'⏎  Letter before, Edge after     Closing
   no directionless quote. RunShape recurrence still reads the atoms alone.
 - **The numerator does not move.** Facing says which reversal is comparable;
   it is not a second key, so no row fires or goes silent because of it.
+- **A mixed run with no directionless quote faces `Inside` or nothing.** The
+  substrate records it for the joint key only; neither a reversal nor a listed
+  cluster reads it.
 
 ## `BookRate`: one book breaks from the rest
 

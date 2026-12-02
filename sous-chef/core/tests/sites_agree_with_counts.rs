@@ -14,7 +14,7 @@
 use sous_core::judge::{Channel, Explained, Pattern, PatternIndex, PatternKey, Side};
 use sous_core::sites;
 use sous_core::substrate::{
-    BookAggregate, Case, Edge, FollowKey, OuterClass, RUN_BUCKETS, ScalarKey, fold_book,
+    BookAggregate, Case, Edge, Facing, FollowKey, OuterClass, RUN_BUCKETS, ScalarKey, fold_book,
 };
 use sous_core::unicode::pool_of;
 use sous_core::{
@@ -104,6 +104,36 @@ fn aggregate(book: &Book) -> BookAggregate {
 fn counted(at: BookIndex, book: &BookAggregate, pattern: &Pattern, explained: &Explained) -> u64 {
     let glyph = pattern.glyph;
     match pattern.key {
+        // The halves the judge counted: lone marks with a letter each side,
+        // and mixed runs between letters that end in the glyph.
+        PatternKey::Placement {
+            side: Side::Both,
+            class,
+        } => {
+            let inside = explained.inside(glyph);
+            let lone: u64 = book
+                .pairs()
+                .iter()
+                .filter(|(key, _)| {
+                    inside.lone
+                        && key.scalar() == glyph
+                        && key.prev() == class
+                        && key.next() == class
+                })
+                .map(|(_, count)| u64::from(*count))
+                .sum();
+            let runs: u64 = book
+                .faced_runs()
+                .filter(|(atoms, facing, _)| {
+                    inside.runs
+                        && *facing == Some(Facing::Inside)
+                        && atoms.last() == Some(&glyph)
+                        && atoms.iter().any(|atom| *atom != atoms[0])
+                })
+                .map(|(_, _, count)| u64::from(count))
+                .sum();
+            lone + runs
+        }
         PatternKey::Placement { side, class } => {
             let occurrences: u64 = book
                 .pairs()
@@ -112,7 +142,7 @@ fn counted(at: BookIndex, book: &BookAggregate, pattern: &Pattern, explained: &E
                 .filter(|(key, _)| match side {
                     Side::Prev => key.prev() == class,
                     Side::Next => key.next() == class,
-                    Side::Both => key.prev() == class && key.next() == class,
+                    Side::Both => unreachable!("matched above"),
                 })
                 .map(|(_, count)| u64::from(*count))
                 .sum();
@@ -125,8 +155,7 @@ fn counted(at: BookIndex, book: &BookAggregate, pattern: &Pattern, explained: &E
                         .filter(|pair| match side {
                             Side::Prev => pair[1] == glyph,
                             Side::Next => pair[0] == glyph,
-                            // A mark with a letter on each side is a run of one.
-                            Side::Both => false,
+                            Side::Both => unreachable!("matched above"),
                         })
                         .count() as u64;
                     pairs * u64::from(count)
@@ -435,6 +464,38 @@ fn a_book_rate_row_is_sited_in_its_own_book_only() {
         })
         .collect();
     assert_eq!(named, vec![2, 2]);
+    agree(&books, &JudgingConfig::default());
+}
+
+/// A joint row's halves are sited as counted: lone marks and runs between
+/// letters, across books and across a chapter seam a run never straddles.
+#[test]
+fn a_joint_row_with_runs_is_sited_as_counted() {
+    let speech = "\"Go home,\" he said, \"Come now.\" ".repeat(150);
+    let books = vec![
+        book(
+            BookKey::new(*b"GEN"),
+            &[
+                format!("{speech}abc\"def mbu,\"Sinjila the,"),
+                format!("\"Word {speech}"),
+            ],
+        ),
+        book(BookKey::new(*b"EXO"), &[format!("{speech}a?\"b c.\"d")]),
+    ];
+    let corpus = Corpus::try_new(&books).expect("a synthetic corpus is valid");
+    let findings = analyze_with(&corpus, &Substrate, &JudgingConfig::default());
+    let joint = findings
+        .patterns()
+        .iter()
+        .find(|row| {
+            row.key
+                == PatternKey::Placement {
+                    side: Side::Both,
+                    class: OuterClass::Letter,
+                }
+        })
+        .expect("the joint row");
+    assert_eq!((joint.numerator, joint.books), (3, 2));
     agree(&books, &JudgingConfig::default());
 }
 

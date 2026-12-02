@@ -107,7 +107,8 @@ impl TableHash {
 
 /// The corpus evidence a chapter's sites read beside its own text: xxh3-128
 /// over this publication's forcing and mixed contexts (whole `FollowKey`s),
-/// explained leaders, and recurring clusters, each ascending.
+/// explained leaders, recurring clusters, and the halves each joint row
+/// counts, each ascending.
 ///
 /// Its own hash rather than a share of [`FiringHash`], because a firing set is
 /// position-blind: the same rows fire while the corpus decides differently
@@ -142,6 +143,11 @@ impl EvidenceHash {
             for atom in cluster {
                 hasher.update(&atom.raw().to_le_bytes());
             }
+        }
+        hasher.update(&(explained.insides().len() as u64).to_le_bytes());
+        for (glyph, inside) in explained.insides() {
+            hasher.update(&glyph.raw().to_le_bytes());
+            hasher.update(&[u8::from(inside.lone) | u8::from(inside.runs) << 1]);
         }
         Self(hasher.digest128().to_be_bytes())
     }

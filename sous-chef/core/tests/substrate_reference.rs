@@ -174,13 +174,16 @@ fn word_member(c: char) -> bool {
     class.is_alphabetic() || is_glue(c) || class.is_decimal_digit()
 }
 
-/// Which way a run holding `"` or `'` faces, from what stands either side.
+/// Which way a run holding `"` or `'` faces, from what stands either side;
+/// any other run of two or more distinct scalars only when it is `Inside`.
 fn facing(chars: &[char], start: usize, end: usize) -> Option<Facing> {
-    if !chars[start..end].iter().any(|c| is_directionless_quote(*c)) {
-        return None;
-    }
     let before = outer(start.checked_sub(1).map(|at| chars[at]));
     let after = outer(chars.get(end).copied());
+    if !chars[start..end].iter().any(|c| is_directionless_quote(*c)) {
+        let mixed = chars[start..end].iter().any(|c| *c != chars[start]);
+        let inside = before == OuterClass::Letter && after == OuterClass::Letter;
+        return (mixed && inside).then_some(Facing::Inside);
+    }
     let word = |class| matches!(class, OuterClass::Letter | OuterClass::Digit);
     let gap = |class| matches!(class, OuterClass::Space | OuterClass::Edge);
     Some(

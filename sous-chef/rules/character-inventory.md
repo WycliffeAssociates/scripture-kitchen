@@ -48,6 +48,40 @@ never convicts on: the neighbour a glyph has at the start or end of a file is a
 fact about the file, not about the language. The edge occurrence stays in the
 denominator, and the glyph is judged by its other side.
 
+### A run inside a word
+
+A mark between two letters is one placement claim; two or more different marks
+between two letters are the same claim, credited to the run's terminal:
+
+```text
+mbu,"Sinjila     ',' sees a letter and '"'; '"' sees ',' and a letter
+                 the run sees a letter on each side  → '"' both=Letter
+abc"def          '"' both=Letter, as before
+c,,d             one mark repeated: run length's question, not this one
+```
+
+The terminal is judged against its own occurrences: lone marks inside a word
+alone, and runs together with them. So a translation whose `"` never sits in a
+word flags `,"Sinjila`, and one whose `'` lives in `ng'ombe` does not flag
+`,'Inzu`; a habit of runs (`للناس:"ما`, 109 times) never hides a lone
+`abc"def` (judge.md, "Placement").
+
+Measured before → after:
+
+| corpus | joint rows | joint occurrences | sites | read |
+| --- | --- | --- | --- | --- |
+| lto_reg at 164e295 | 1 → 1 | 14 → 31 | 167 → 183 | +17 `,"` `?"` `."` `?,"`, all fixed by the reviewer; 16 `,'` silent beside 317 `ng'` |
+| lto_reg at 7c82ce2, 9e44e29 | 0 → 0 | 0 → 0 | unchanged | the reviewer's fixed text |
+| en_ulb NT | 0 → 1 | 0 → 2 | 117 → 117 | `man—"I tell`, `confessed—"I am`: typography, already sited by `—` next=Nonletter |
+| test tier, 8 corpora | 5 → 10 | | | en_ulb `—"` ×6 and `."(`, francl `Jésus-(Christ)`, grcsr `—⸂` ×2, nya `,”Iwe` |
+| fleet, 1,504 corpora | 356 → 715 | 2,860 → 4,668 | | none lost; added per corpus p50 0 / p90 3 / p95 7 / max 45 |
+
+The fleet's top additions read as slips: `ahi,”ati` ×25 (tczchongthu), `yu,'Sapos`
+and `olsem,''God` (tpi), `wuma.>>Adama` ×37 (asg), `dijo:"¿De` and
+`tierra?¿No` (es-419), `re,<<Seenge` ×21 (eka). Judging runs on their own share
+instead flagged every Chinese `」，`, the tone digits of Chinantec `²³`, and
+Lao's zero-width runs: 9,787 occurrences, so the runs stay pooled.
+
 ### Run length and composition
 
 Run length is judged against that glyph's own run history and is conditioned
@@ -173,6 +207,9 @@ finding.
   "forgiven but clustered" group, not 818 findings and not silence.
 - `word?.` can fire on the exact pair when its specific opportunity set is
   strong even though the individual glyphs are common.
+- `mbu,"Sinjila` fires through its terminal `"` although `,"` closes speech
+  hundreds of times, and `sent?—As` stays silent where `—` lives inside
+  words.
 - `,..,` can fire on run length when its outer placement is ordinary.
 - `600,000` is a lone comma between two digits, not a mixed run of six, and
   `130.` is a period standing alone: a digit breaks a run.

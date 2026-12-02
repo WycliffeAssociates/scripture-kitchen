@@ -361,6 +361,23 @@ fn occurrences(
     explained: &Explained,
 ) -> u64 {
     match pattern.key {
+        PatternKey::Placement {
+            side: Side::Both,
+            class,
+        } => {
+            let inside = explained.inside(glyph);
+            let lone = if inside.lone {
+                placed(atoms, glyph, Side::Both, class, cursor).count() as u64
+            } else {
+                0
+            };
+            let (&(first, _), &(last, terminal)) =
+                (atoms.first().expect("a run"), atoms.last().expect("a run"));
+            let mixed = atoms.iter().any(|atom| atom.1 != atoms[0].1);
+            let end = last + terminal.scalar().map_or(1, char::len_utf8) as u32;
+            let run = inside.runs && terminal == glyph && mixed && cursor.encloses(first, end);
+            lone + u64::from(run)
+        }
         // A glyph's neighbours inside a run are `Nonletter`; only the run's
         // first and last members can see anything else.
         PatternKey::Placement { side, class } => placed(atoms, glyph, side, class, cursor)
@@ -516,6 +533,25 @@ impl<'a> Cursor<'a> {
             }
         }
         OuterClass::Edge
+    }
+
+    /// Whether the span has a letter on each side inside its own chapter, as
+    /// the walk reads a run's facing: a chapter edge is `Edge`.
+    pub fn encloses(&self, from: u32, to: u32) -> bool {
+        let Some(chapter) = self.chapter_at(from) else {
+            return false;
+        };
+        let span = self.chapters[chapter].text();
+        let letter = |scalar: Option<char>| {
+            scalar.is_some_and(|scalar| {
+                OuterClass::of(scalar as u32, class_of(scalar)) == OuterClass::Letter
+            })
+        };
+        letter(
+            self.text[span.from() as usize..from as usize]
+                .chars()
+                .next_back(),
+        ) && letter(self.text[to as usize..span.to() as usize].chars().next())
     }
 
     /// The letter a leading glyph at `at` hands off to: the first scalar after
@@ -878,6 +914,81 @@ mod tests {
                     .bits()
             )]
         );
+    }
+
+    /// A mixed run with a letter on each side sites the run, through its
+    /// terminal only, and never across a chapter edge, as the walk's facing.
+    #[test]
+    fn a_mixed_run_between_letters_sites_the_run() {
+        let both = [placement('"', Side::Both, OuterClass::Letter)];
+        let bits = Reasons::PLACEMENT_BEFORE
+            .union(Reasons::PLACEMENT_AFTER)
+            .bits();
+        let text = "mbu,\"Sinjila a\",b c,\"\" d,,\"e f\" go";
+        assert_eq!(
+            found(text, &whole(text), &both),
+            vec![(3, 5, 0, bits), (24, 27, 0, bits)]
+        );
+        let text = "mbu,\"Sinjila";
+        assert_eq!(
+            found(text, &chapters(&[(0, 5), (5, 12)]), &both),
+            Vec::new()
+        );
+    }
+
+    /// The joint row sites only the halves its judge counted: here a fired
+    /// `prev=Letter` row holds the lone `abc"def`, so the joint row sites the
+    /// run alone.
+    #[test]
+    fn a_joint_row_sites_only_the_halves_it_counts() {
+        let text = format!(
+            "{}abc\"def mbu,\"Sinjila",
+            "\"Go home,\" he said, \"Come now.\" ".repeat(300)
+        );
+        let counts = crate::substrate::fold_book(
+            &[crate::ChapterObs {
+                start: 0,
+                obs: &crate::substrate::walk::walk(&text, &[]),
+            }],
+            &mut crate::substrate::Edge::default(),
+        );
+        let mut findings = crate::Findings::new(vec![text.len() as u32]);
+        crate::judge::judge_corpus(&[&counts], &crate::JudgingConfig::default(), &mut findings);
+        let quote = ScalarKey::of('"');
+        let inside = findings.explained().inside(quote);
+        assert_eq!((inside.lone, inside.runs), (false, true));
+        let table: Vec<(PatternIndex, Pattern)> = PatternIndex::over(findings.patterns())
+            .filter(|(_, row)| row.glyph == quote && row.channel == Channel::Placement)
+            .map(|(at, row)| (at, *row))
+            .collect();
+        let (mut out, mut tally) = (Vec::new(), Vec::new());
+        locate_counted(
+            &text,
+            &whole(&text),
+            &table,
+            findings.explained(),
+            &mut out,
+            &mut tally,
+        );
+        let at = text.find("abc").unwrap() as u32;
+        let spans: Vec<(u32, u32, u16)> = out
+            .iter()
+            .map(|site| {
+                (
+                    site.span.from() - at,
+                    site.span.to() - at,
+                    site.reasons.bits(),
+                )
+            })
+            .collect();
+        let both = Reasons::PLACEMENT_BEFORE
+            .union(Reasons::PLACEMENT_AFTER)
+            .bits();
+        assert_eq!(
+            spans,
+            vec![(3, 4, Reasons::PLACEMENT_BEFORE.bits()), (11, 13, both)]
+        );
+        assert_eq!(tally, vec![1, 1]);
     }
 
     /// Ruling 4: a pair reads across a masked `\\c` as the counts do.

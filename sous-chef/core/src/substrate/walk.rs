@@ -322,9 +322,18 @@ impl Counters {
     fn close_run(&mut self, hot: &mut Hot, next: OuterClass) {
         if hot.run_open != NO_ID {
             let len = self.run_atoms.len() as u32 - hot.run_open;
-            let facing = self
-                .run_directionless
-                .then(|| Facing::of(self.run_prev, next));
+            let facing = Facing::of(self.run_prev, next);
+            let facing = if self.run_directionless {
+                Some(facing)
+            } else if facing == Facing::Inside {
+                let atoms = &self.run_atoms[hot.run_open as usize..];
+                atoms[1..]
+                    .iter()
+                    .any(|id| *id != atoms[0])
+                    .then_some(facing)
+            } else {
+                None
+            };
             self.run_spans.push((hot.run_open, len, facing));
             self.run_directionless = false;
             hot.run_open = NO_ID;

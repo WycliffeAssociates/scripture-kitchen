@@ -26,7 +26,7 @@ use crate::pass::Findings;
 use crate::proportionality::LengthConfig;
 use crate::substrate::{
     BookAggregate, Case, Facing, FollowCounts, FollowKey, OuterClass, PairKey, RUN_BUCKETS,
-    ScalarKey, is_directionless,
+    ScalarKey, is_directionless, is_enclosed,
 };
 use mise::unicode::class_of;
 
@@ -52,7 +52,7 @@ pub use config::{
 pub use pattern::{
     BOOK_RATE_MIN_BOOKS, Channel, Cluster, Pattern, PatternIndex, PatternKey, Side, Usual,
 };
-pub use scalars::{Explained, books_touched};
+pub use scalars::{Explained, Inside, books_touched};
 pub(crate) use scalars::{judge_corpus, pool_of_key, rarity_kin, rarity_lookalike, share_bp};
 use scalars::{most, reported_share, saturate, shape_of};
 use terminals::seek;
