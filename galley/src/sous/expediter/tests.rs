@@ -254,6 +254,26 @@ fn the_publication_is_in_canonical_order_and_maps_every_chapter_once() {
     assert_eq!(ids(&buffer), vec!["a/gen.usfm", "b/mrk.usfm"]);
 }
 
+/// A merge that left a chapter twice makes one book unanalyzable; the rest
+/// of the project still publishes, and the host is told which book and why.
+#[test]
+fn a_book_with_a_repeated_chapter_is_skipped_and_the_rest_publish() {
+    let mut sous = sous();
+    sous.update("b/mrk.usfm", Role::Target, &mark()).unwrap();
+    let broken = genesis() + "\\c 1\n\\p\n\\v 1 Again.\n";
+    sous.update("a/gen.usfm", Role::Target, &broken).unwrap();
+    let buffer = sous.publish().unwrap();
+    assert_eq!(ids(&buffer), vec!["b/mrk.usfm"]);
+    let skipped = sous.last_skipped_books();
+    assert_eq!(skipped.len(), 1);
+    assert_eq!(skipped[0].0.as_str(), "a/gen.usfm");
+
+    sous.update("a/gen.usfm", Role::Target, &genesis()).unwrap();
+    let buffer = sous.publish().unwrap();
+    assert_eq!(ids(&buffer), vec!["a/gen.usfm", "b/mrk.usfm"]);
+    assert!(sous.last_skipped_books().is_empty());
+}
+
 #[test]
 fn a_second_publish_maps_nothing_and_republishes_the_same_bytes() {
     let mut sous = sous();

@@ -22,7 +22,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use sous_core::{
     BookIndex, Channel, Chapter, ChapterObs, ChapterPass, CoordinateSpace, CorpusTotals,
     CorpusWireError, Findings, MovedWords, PackedFinding, PairedBook, Pattern, PatternIndex,
-    ProjectSpread, ProjectedBook, PublicationBook, SnapshotId, Verse, WordVerdicts,
+    InputError, ProjectSpread, ProjectedBook, PublicationBook, SnapshotId, Verse, WordVerdicts,
     encode_to_corpus_buffer, for_each_chapter,
 };
 #[cfg(feature = "parallel")]
@@ -90,6 +90,9 @@ pub struct Expediter<P: ChapterPass> {
     /// References the last publication would have walked and could not,
     /// because they were registered while the lane was off.
     wordless: u64,
+    /// Target books the last publication left out because their projection is
+    /// not an analyzable `sous-core` input, with why.
+    skipped: Vec<(BookId, InputError)>,
     /// The corpus counts judging reads, kept across publications: a book whose
     /// checksum moved is subtracted at its old one and added at its new, and
     /// the rest are never touched.
@@ -194,6 +197,7 @@ impl<P: ChapterPass + Sync> Expediter<P> {
             paired: Store::default(),
             project: None,
             wordless: 0,
+            skipped: Vec::new(),
             totals: CorpusTotals::default(),
             tallied: FxHashMap::default(),
             verdicts: WordVerdicts::default(),
@@ -579,6 +583,14 @@ impl<P: ChapterPass + Sync> Expediter<P> {
         self.wordless
     }
 
+    /// Target books the last [`publish`](Self::publish) left out, each with
+    /// the reason its text is not analyzable (a chapter repeated by a merge, a
+    /// verse before any chapter). The rest of the corpus published without
+    /// them: one broken book does not blank the project.
+    pub fn last_skipped_books(&self) -> &[(BookId, InputError)] {
+        &self.skipped
+    }
+
     /// Target books re-paired against their declared source by the last
     /// [`publish`](Self::publish); the rest judged the ratios their cache
     /// already held.
@@ -778,19 +790,25 @@ impl<P: ChapterPass + Sync> Expediter<P> {
     /// Maps only chapters whose [`ObservationKey`] is absent, folds only a
     /// book whose aggregate is missing, judges every Target book, and sweeps.
     pub fn publish(&mut self) -> Result<Vec<u8>, PublishError> {
-        let books: Vec<(BookId, BookKey)> = self.pantry.books(Role::Target).to_vec();
+        let listed: Vec<(BookId, BookKey)> = self.pantry.books(Role::Target).to_vec();
         let references: Vec<(BookId, BookKey)> = self.pantry.books(Role::Reference).to_vec();
-        if books.len() > usize::from(u16::MAX) + 1 {
+        if listed.len() > usize::from(u16::MAX) + 1 {
             return Err(PublishError::Wire(CorpusWireError::BookCountOverflow {
-                count: books.len(),
+                count: listed.len(),
             }));
         }
 
         // Cleared per publication: what it names is what a book-grain pass may
         // still fold from.
         let mut fresh: FxHashSet<ObservationKey> = FxHashSet::default();
-        for (id, _) in &books {
-            self.index_book(id, &mut fresh)?;
+        let mut books = Vec::with_capacity(listed.len());
+        self.skipped.clear();
+        for (id, key) in listed {
+            match self.index_book(&id, &mut fresh) {
+                Ok(()) => books.push((id, key)),
+                Err(PublishError::InvalidBook { id, error }) => self.skipped.push((id, error)),
+                Err(error) => return Err(error),
+            }
         }
         self.misses = core::mem::take(&mut self.pending);
         self.remaps = core::mem::take(&mut self.pending_remaps);

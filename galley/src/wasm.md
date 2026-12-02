@@ -744,6 +744,18 @@ galley.updateReference("ref/RUT.usfm", rutText);   // the same bytes is enough
 the lane set is part of what the Pantry serves a book from, as `keepText` is.
 Turn the knob on BEFORE loading the sources and none of this arises.
 
+## A book that is not analyzable is left out, not fatal
+
+```js
+galley.update("GAL.usfm", textWithChapterOneTwice);   // a merge left \c 1 twice
+const bytes = galley.publish();                         // every other book's findings
+galley.lastSkippedBooks();     // ["GAL.usfm"]
+galley.lastSkippedReasons();   // ["chapter 1 overlaps the preceding chapter"], index for index
+```
+
+The skipped book has no section in that publication. Fixing its text and
+publishing again brings it back.
+
 Not on the wall: `shared.bands` and `words.bands` (a `Staircase` is a validated
 ladder, not a plain field), `rarity.letters` and `doubled.policy` (tri-state
 policies), and the rarity roster's floor and bounds. None has a plain-field

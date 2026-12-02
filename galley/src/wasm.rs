@@ -1288,6 +1288,29 @@ impl Galley {
     pub fn last_wordless_references(&self) -> f64 {
         self.sous.last_wordless_references() as f64
     }
+
+    /// Ids of the target books the last publication left out because their
+    /// text is not analyzable; `lastSkippedReasons()` holds why, index for
+    /// index. Every other book published.
+    #[wasm_bindgen(js_name = lastSkippedBooks)]
+    pub fn last_skipped_books(&self) -> Vec<String> {
+        self.sous
+            .last_skipped_books()
+            .iter()
+            .map(|(id, _)| id.as_str().to_string())
+            .collect()
+    }
+
+    /// Why each of `lastSkippedBooks()` was left out, in the same order, as
+    /// text such as "chapter 1 overlaps an earlier chapter".
+    #[wasm_bindgen(js_name = lastSkippedReasons)]
+    pub fn last_skipped_reasons(&self) -> Vec<String> {
+        self.sous
+            .last_skipped_books()
+            .iter()
+            .map(|(_, error)| error.to_string())
+            .collect()
+    }
 }
 
 impl Galley {
