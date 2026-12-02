@@ -21,8 +21,8 @@ use rayon::prelude::*;
 use rustc_hash::{FxHashMap, FxHashSet};
 use sous_core::{
     BookIndex, Channel, Chapter, ChapterObs, ChapterPass, CoordinateSpace, CorpusTotals,
-    CorpusWireError, Findings, MovedWords, PackedFinding, PairedBook, Pattern, PatternIndex,
-    InputError, ProjectSpread, ProjectedBook, PublicationBook, SnapshotId, Verse, WordVerdicts,
+    CorpusWireError, Findings, InputError, MovedWords, PackedFinding, PairedBook, Pattern,
+    PatternIndex, ProjectSpread, ProjectedBook, PublicationBook, SnapshotId, Verse, WordVerdicts,
     encode_to_corpus_buffer, for_each_chapter,
 };
 #[cfg(feature = "parallel")]
