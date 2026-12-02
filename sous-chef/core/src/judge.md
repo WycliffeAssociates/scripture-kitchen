@@ -289,9 +289,9 @@ hashes nothing: an uncased script pays for this channel exactly zero.
 
 ## `WordLength` is the other one, and it ships off
 
-The claim is: **one case-folded word whose scalar length stands
-`word_length_sigma` whole standard deviations or more above the corpus's own
-mean word length.** The mean and the deviation are occurrence-weighted over
+The claim is: **one case-folded word, used at most `word_length.max_uses`
+times, whose scalar length stands `word_length.sigma` standard deviations or
+more above the corpus's own mean word length.** The mean and the deviation are occurrence-weighted over
 every `len` byte the aggregates carry, so they are the corpus's own scale and
 not a constant. The key is that sigma, saturating in a `u8`; the numerator is
 the word's corpus count and the denominator every word occurrence, so the row

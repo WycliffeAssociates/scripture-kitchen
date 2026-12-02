@@ -101,12 +101,22 @@ settings! {
     casing: bool = channels.casing => Switch, Rules,
         "Capital letters",
         "Flags a word capitalized, or not, in a way this project rarely writes that word in the middle of a sentence, like “On” where the project writes “on”.";
+    casing_ignore_upper: bool = casing.ignore_upper => Switch, Rules,
+        "Leave all-capitals words alone",
+        "Never flags a word written in all capitals, like “KING OF THE JEWS”, since headings and inscriptions are often set that way on purpose.";
     terminal_upper_share_bp: u16 = casing.terminal_upper_share_bp => ShareBp, Thresholds,
         "Capital after a mark",
         "How often this project must follow a mark with a capital before a capital there counts as the mark's doing and not the word's.";
     terminal_lower_share_bp: u16 = casing.terminal_lower_share_bp => ShareBp, Thresholds,
         "Lowercase after a mark",
         "How rarely a mark may be followed by a capital for a capital after it to be checked; marks between this and the capital setting are left alone.";
+    casing_slip_max: u32 = casing.slip_max => Count, Thresholds,
+        "Lowercase slips in a name",
+        "Flags up to this many lowercase uses of a word this project otherwise capitalizes, like “moses” where it writes “Moses”, however often the name is used; zero turns this off.";
+    casing_slip_usual_min: u32 = casing.slip_usual_min => Count, Thresholds,
+        "Name uses before a slip counts",
+        "How many times a word must be capitalized in the middle of a sentence before a lowercase use of it is flagged as a slip.",
+        min 1.0;
     sentence_start: bool = channels.sentence_start => Switch, Rules,
         "Lowercase after a sentence end",
         "Flags a lowercase word right after a mark, like “?” or “!”, that this project almost always follows with a capital.";
@@ -116,9 +126,13 @@ settings! {
     word_length: bool = channels.word_length => Switch, Rules,
         "Very long words",
         "Flags words far longer than the words this project usually uses, which can mean two words ran together; off by default because long names are common.";
-    word_length_sigma: u8 = word_length.sigma => Count, Thresholds,
+    word_length_sigma: f32 = word_length.sigma => Decimal, Thresholds,
         "How long a very long word is",
-        "How far past this project's usual word length a word must be, counted in steps of how much word lengths usually vary, before the long-word check flags it.",
+        "How far past this project's average word length a word must be, counted in steps of how much word lengths usually vary, before the long-word check flags it.",
+        min 1.0;
+    word_length_max_uses: u32 = word_length.max_uses => Count, Thresholds,
+        "Long word: most uses",
+        "The long-word check only flags a long word used at most this many times, since a long word the project keeps using is part of its vocabulary.",
         min 1.0;
     doubled: bool = channels.doubled => Switch, Rules,
         "Doubled words",
@@ -179,7 +193,7 @@ settings! {
         min 1.0;
     word_support_floor: u32 = words.floor => Count, Thresholds,
         "Word habit count",
-        "How many times a word, or a run of one letter, must occur before the capital-letter, long-word and repeated-letter checks compare it with the rest of this project.",
+        "How many times a word, or a run of one letter, must occur before the capital-letter and repeated-letter checks compare it with the rest of this project.",
         min 1.0;
 }
 

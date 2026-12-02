@@ -81,6 +81,26 @@ which is the glyph channels' own volume, so:
 - `channels.casing` = **true**, since that volume holds. That was the
   condition, and it is met.
 
+A share alone cannot name one slip in a name. At the word ladder a single odd
+use fires only once a word has about 334 free uses (1/334 is under 30 bp), and
+between 101 and 333 nothing can, so in a New Testament every name but God,
+Jesus, Lord and Christ is out of reach. Hence a count beside the share, one way
+only:
+
+- `casing.slip_max` = **2** lowercase uses of a word whose usual form is
+  Title fire whatever their share, once that usual form has
+  `casing.slip_usual_min` = **20** uses. On clean en_ulb NT this names nothing
+  and puts all 45 names used 20+ times in reach; at 5 or 10 it names `olives`
+  beside Mount of Olives. On the bem_reg Bible it names 50 words, mostly real
+  slips (`Lelo mose atile`, `abena lebi`) with homographs among them (`ici
+  paulo` in Genesis).
+- The other way, a capital in an ordinary word, stays on the share: a count
+  there names 47 words in en_ulb NT, nearly all deliberate (Day, Law, Name,
+  Glory, Death, the Prophets).
+- `casing.ignore_upper` = **true**: all-caps uses are never named. `KING OF
+  THE JEWS`, `JESUS OF NAZARETH` and a heading in capitals are set that way on
+  purpose.
+
 Letter runs needed no fleet sweep. The rule was that the tier decides the
 default unless it shows more than about five rows a corpus, and it shows
 **9 rows across the 8 committed corpora — mean 1.1, max 4, three of them
@@ -124,9 +144,13 @@ never sufficient; names, loanwords, and productive morphology are standing
 counterexamples.
 
 **Word length left the shelf as an off-by-default channel.**
-`Channel::WordLength` names a word standing `word_length_sigma` (4) whole
-standard deviations above the corpus's own occurrence-weighted mean word
-length. It is a deviation from the rule above rather than an exception to it:
+`Channel::WordLength` names a word used at most `word_length.max_uses` (2)
+times that stands `word_length.sigma` (4.0, fractional) standard deviations
+above the corpus's own occurrence-weighted mean word length. Only the rare
+ones: a long word the corpus keeps using is its vocabulary. Under the word
+floor it had before, en_ulb NT named only `righteousness` (88) and
+`understanding` (24) and could never name a run-together word, which occurs
+once. It is a deviation from the rule above rather than an exception to it:
 the standing counterexamples are exactly why `channels.word_length` ships
 **false**. It exists because the length is already in the row, and because a
 corpus whose typography has run words together has no other lane that sees it.

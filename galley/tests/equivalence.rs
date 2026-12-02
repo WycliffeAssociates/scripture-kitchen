@@ -1914,7 +1914,7 @@ fn a_casing_edit_republishes_the_cold_bytes_from_the_resident_tally() {
     }
     assert_publications_agree(&mut sous, &books, "casing: cold");
 
-    books[0].1 = books[0].1.replacen("saw David and", "saw DAVID and", 1);
+    books[0].1 = books[0].1.replacen("saw David and", "saw DaVid and", 1);
     sous.update(books[0].0.as_str(), Role::Target, &books[0].1)
         .unwrap();
     assert_publications_agree(&mut sous, &books, "casing: after one chapter recased");

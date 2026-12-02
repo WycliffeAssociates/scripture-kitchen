@@ -240,6 +240,15 @@ pub struct CasingConfig {
     /// the word, in basis points. Between this and `terminal_upper_share_bp`
     /// a context is mixed and Casing judges nothing after it.
     pub terminal_lower_share_bp: u16,
+    /// A word's all-caps uses are never named: headings, titles and
+    /// inscriptions (`KING OF THE JEWS`) are set in capitals on purpose.
+    pub ignore_upper: bool,
+    /// The most lowercase uses of a capitalized word named however small
+    /// their share: one slip in a name used a few hundred times is under no
+    /// share the ladder could hold without naming ordinary words.
+    pub slip_max: u32,
+    /// The capitalized uses a word needs before `slip_max` applies.
+    pub slip_usual_min: u32,
 }
 
 /// [`Channel::SentenceStart`]'s bar.
@@ -258,11 +267,29 @@ pub struct SentenceStartConfig {
 }
 
 /// [`Channel::WordLength`]'s ceiling.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy)]
 pub struct WordLengthConfig {
-    /// Whole standard deviations above the corpus's mean word length that a
-    /// word must reach before it is named.
-    pub sigma: u8,
+    /// Standard deviations above the corpus's mean word length that a word
+    /// must reach before it is named.
+    pub sigma: f32,
+    /// The most uses a long word may have and still be named: a long word
+    /// the corpus keeps using is its vocabulary, not a slip.
+    pub max_uses: u32,
+}
+
+impl PartialEq for WordLengthConfig {
+    fn eq(&self, other: &Self) -> bool {
+        self.sigma.to_bits() == other.sigma.to_bits() && self.max_uses == other.max_uses
+    }
+}
+
+impl Eq for WordLengthConfig {}
+
+impl core::hash::Hash for WordLengthConfig {
+    fn hash<H: core::hash::Hasher>(&self, state: &mut H) {
+        state.write_u32(self.sigma.to_bits());
+        state.write_u32(self.max_uses);
+    }
 }
 
 /// [`Channel::Doubled`]'s recusal and its two lanes.
@@ -342,9 +369,15 @@ impl Default for JudgingConfig {
             casing: CasingConfig {
                 terminal_upper_share_bp: 8_000,
                 terminal_lower_share_bp: 2_000,
+                ignore_upper: true,
+                slip_max: 2,
+                slip_usual_min: 20,
             },
             sentence_start: SentenceStartConfig { upper_bp: 9_800 },
-            word_length: WordLengthConfig { sigma: 4 },
+            word_length: WordLengthConfig {
+                sigma: 4.0,
+                max_uses: 2,
+            },
             doubled: DoubledConfig {
                 productive_bp: 300,
                 policy: DoublesPolicy::default(),

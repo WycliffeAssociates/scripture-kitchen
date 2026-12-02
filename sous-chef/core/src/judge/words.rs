@@ -57,7 +57,7 @@ pub(crate) fn judge_words_for(
 ) {
     let words = &config.words;
     if config.channels.casing {
-        casing(corpus, totals, table, words, moved, out);
+        casing(corpus, totals, table, words, &config.casing, moved, out);
     }
     if config.channels.word_length {
         debug_assert!(moved.is_none(), "the length shape is the whole corpus's");
@@ -307,13 +307,14 @@ pub(super) fn casing(
     totals: &WordTotals,
     table: &TerminalTable,
     words: &Ladder,
+    config: &CasingConfig,
     moved: Option<&MovedWords>,
     out: &mut Vec<Pattern>,
 ) {
     match moved {
         None => {
             for word in totals.by_word() {
-                casing_word(corpus, word, table, words, out);
+                casing_word(corpus, word, table, words, config, out);
             }
         }
         Some(moved) => {
@@ -327,7 +328,7 @@ pub(super) fn casing(
                 while rows.get(end).is_some_and(|row| row.hash == *hash) {
                     end += 1;
                 }
-                casing_word(corpus, &rows[at..end], table, words, out);
+                casing_word(corpus, &rows[at..end], table, words, config, out);
                 at = end;
             }
         }
@@ -341,6 +342,7 @@ pub(super) fn casing_word(
     word: &[WordTally],
     table: &TerminalTable,
     words: &Ladder,
+    config: &CasingConfig,
     out: &mut Vec<Pattern>,
 ) {
     let mut free = [0u64; 4];
@@ -365,8 +367,14 @@ pub(super) fn casing_word(
     .expect("a word has judged forms");
     for (lane, form) in Form::JUDGED.iter().enumerate() {
         let count = free[lane];
-        let share = share_bp(count, total);
-        if count == 0 || share >= ceiling {
+        if count == 0 || (config.ignore_upper && *form == Form::Upper) {
+            continue;
+        }
+        let slip = *form == Form::Lower
+            && usual == Form::Title
+            && count <= u64::from(config.slip_max)
+            && usual_count >= u64::from(config.slip_usual_min);
+        if !slip && share_bp(count, total) >= ceiling {
             continue;
         }
         let key = PatternKey::Casing {
@@ -412,7 +420,7 @@ pub(super) fn word_length(
     };
     for word in totals.by_word() {
         let count: u64 = word.iter().flat_map(|row| row.counts).map(u64::from).sum();
-        if count < u64::from(words.floor) {
+        if count > u64::from(config.max_uses) {
             continue;
         }
         let Some(len) = shape.len_of(word[0].hash) else {
@@ -479,8 +487,8 @@ impl LengthShape {
         })
     }
 
-    /// The length `sigma` whole deviations above the mean.
-    fn at(&self, sigma: u8) -> f64 {
+    /// The length `sigma` deviations above the mean.
+    fn at(&self, sigma: f32) -> f64 {
         self.mean + f64::from(sigma) * self.deviation
     }
 

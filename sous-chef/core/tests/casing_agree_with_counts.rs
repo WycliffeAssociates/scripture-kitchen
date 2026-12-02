@@ -283,7 +283,7 @@ fn sticky() -> JudgingConfig {
 /// The length channel alone, on a sigma any sweep reaches.
 fn lengthy() -> JudgingConfig {
     let mut config = permissive();
-    config.word_length.sigma = 2;
+    config.word_length.sigma = 2.0;
     config.channels = Channels {
         casing: false,
         word_length: true,

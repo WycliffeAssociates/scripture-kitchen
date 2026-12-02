@@ -29,12 +29,16 @@ export type SettingKey =
   | "pooled_neighbor"
   | "rarity"
   | "casing"
+  | "casing_ignore_upper"
   | "terminal_upper_share_bp"
   | "terminal_lower_share_bp"
+  | "casing_slip_max"
+  | "casing_slip_usual_min"
   | "sentence_start"
   | "sentence_start_upper_bp"
   | "word_length"
   | "word_length_sigma"
+  | "word_length_max_uses"
   | "doubled"
   | "doubled_bare"
   | "doubled_separated"
@@ -62,12 +66,16 @@ export interface SousSettingsValues {
   readonly pooled_neighbor: boolean;
   readonly rarity: boolean;
   readonly casing: boolean;
+  readonly casing_ignore_upper: boolean;
   readonly terminal_upper_share_bp: number;
   readonly terminal_lower_share_bp: number;
+  readonly casing_slip_max: number;
+  readonly casing_slip_usual_min: number;
   readonly sentence_start: boolean;
   readonly sentence_start_upper_bp: number;
   readonly word_length: boolean;
   readonly word_length_sigma: number;
+  readonly word_length_max_uses: number;
   readonly doubled: boolean;
   readonly doubled_bare: boolean;
   readonly doubled_separated: boolean;
@@ -131,12 +139,16 @@ export const SETTING_KEYS: readonly SettingKey[] = [
   "pooled_neighbor",
   "rarity",
   "casing",
+  "casing_ignore_upper",
   "terminal_upper_share_bp",
   "terminal_lower_share_bp",
+  "casing_slip_max",
+  "casing_slip_usual_min",
   "sentence_start",
   "sentence_start_upper_bp",
   "word_length",
   "word_length_sigma",
+  "word_length_max_uses",
   "doubled",
   "doubled_bare",
   "doubled_separated",
@@ -218,6 +230,16 @@ export const SOUS_SETTINGS: { readonly [K in SettingKey]: SettingSpec<K> } = {
     description:
       "Flags a word capitalized, or not, in a way this project rarely writes that word in the middle of a sentence, like “On” where the project writes “on”.",
   },
+  casing_ignore_upper: {
+    key: "casing_ignore_upper",
+    check: "Casing",
+    kind: "switch",
+    default: true,
+    group: "rules",
+    label: "Leave all-capitals words alone",
+    description:
+      "Never flags a word written in all capitals, like “KING OF THE JEWS”, since headings and inscriptions are often set that way on purpose.",
+  },
   terminal_upper_share_bp: {
     key: "terminal_upper_share_bp",
     check: "Casing",
@@ -241,6 +263,30 @@ export const SOUS_SETTINGS: { readonly [K in SettingKey]: SettingSpec<K> } = {
     label: "Lowercase after a mark",
     description:
       "How rarely a mark may be followed by a capital for a capital after it to be checked; marks between this and the capital setting are left alone.",
+  },
+  casing_slip_max: {
+    key: "casing_slip_max",
+    check: "Casing",
+    kind: "count",
+    default: 2,
+    min: 0,
+    max: 4294967295,
+    group: "thresholds",
+    label: "Lowercase slips in a name",
+    description:
+      "Flags up to this many lowercase uses of a word this project otherwise capitalizes, like “moses” where it writes “Moses”, however often the name is used; zero turns this off.",
+  },
+  casing_slip_usual_min: {
+    key: "casing_slip_usual_min",
+    check: "Casing",
+    kind: "count",
+    default: 20,
+    min: 1,
+    max: 4294967295,
+    group: "thresholds",
+    label: "Name uses before a slip counts",
+    description:
+      "How many times a word must be capitalized in the middle of a sentence before a lowercase use of it is flagged as a slip.",
   },
   sentence_start: {
     key: "sentence_start",
@@ -277,14 +323,25 @@ export const SOUS_SETTINGS: { readonly [K in SettingKey]: SettingSpec<K> } = {
   word_length_sigma: {
     key: "word_length_sigma",
     check: "WordLength",
-    kind: "count",
+    kind: "decimal",
     default: 4,
     min: 1,
-    max: 255,
     group: "thresholds",
     label: "How long a very long word is",
     description:
-      "How far past this project's usual word length a word must be, counted in steps of how much word lengths usually vary, before the long-word check flags it.",
+      "How far past this project's average word length a word must be, counted in steps of how much word lengths usually vary, before the long-word check flags it.",
+  },
+  word_length_max_uses: {
+    key: "word_length_max_uses",
+    check: "WordLength",
+    kind: "count",
+    default: 2,
+    min: 1,
+    max: 4294967295,
+    group: "thresholds",
+    label: "Long word: most uses",
+    description:
+      "The long-word check only flags a long word used at most this many times, since a long word the project keeps using is part of its vocabulary.",
   },
   doubled: {
     key: "doubled",
@@ -482,7 +539,7 @@ export const SOUS_SETTINGS: { readonly [K in SettingKey]: SettingSpec<K> } = {
     group: "thresholds",
     label: "Word habit count",
     description:
-      "How many times a word, or a run of one letter, must occur before the capital-letter, long-word and repeated-letter checks compare it with the rest of this project.",
+      "How many times a word, or a run of one letter, must occur before the capital-letter and repeated-letter checks compare it with the rest of this project.",
   },
 };
 
@@ -550,12 +607,16 @@ export function fromSettings(galley: SettingsHost): SousSettingsValues {
       pooled_neighbor: handle.pooled_neighbor,
       rarity: handle.rarity,
       casing: handle.casing,
+      casing_ignore_upper: handle.casing_ignore_upper,
       terminal_upper_share_bp: handle.terminal_upper_share_bp,
       terminal_lower_share_bp: handle.terminal_lower_share_bp,
+      casing_slip_max: handle.casing_slip_max,
+      casing_slip_usual_min: handle.casing_slip_usual_min,
       sentence_start: handle.sentence_start,
       sentence_start_upper_bp: handle.sentence_start_upper_bp,
       word_length: handle.word_length,
       word_length_sigma: handle.word_length_sigma,
+      word_length_max_uses: handle.word_length_max_uses,
       doubled: handle.doubled,
       doubled_bare: handle.doubled_bare,
       doubled_separated: handle.doubled_separated,
@@ -590,12 +651,16 @@ export function toSettings(galley: SettingsHost, values: SousSettingsValues): vo
     handle.pooled_neighbor = values.pooled_neighbor;
     handle.rarity = values.rarity;
     handle.casing = values.casing;
+    handle.casing_ignore_upper = values.casing_ignore_upper;
     handle.terminal_upper_share_bp = values.terminal_upper_share_bp;
     handle.terminal_lower_share_bp = values.terminal_lower_share_bp;
+    handle.casing_slip_max = values.casing_slip_max;
+    handle.casing_slip_usual_min = values.casing_slip_usual_min;
     handle.sentence_start = values.sentence_start;
     handle.sentence_start_upper_bp = values.sentence_start_upper_bp;
     handle.word_length = values.word_length;
     handle.word_length_sigma = values.word_length_sigma;
+    handle.word_length_max_uses = values.word_length_max_uses;
     handle.doubled = values.doubled;
     handle.doubled_bare = values.doubled_bare;
     handle.doubled_separated = values.doubled_separated;

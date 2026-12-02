@@ -228,10 +228,11 @@ fn locate_sites_every_free_occurrence_the_numerator_counted() {
 
 // -- The word length channel --------------------------------------------
 
-/// A word standing four deviations past the corpus's own mean, sited on its
-/// every occurrence: length is a property of the word, not of a position.
+/// A rare word standing four deviations past the corpus's own mean, sited on
+/// its every occurrence: length is a property of the word, not of a position.
+/// A long word the corpus keeps using is its vocabulary and stays quiet.
 #[test]
-fn a_word_far_longer_than_the_corpus_fires_on_its_length() {
+fn a_rare_word_far_longer_than_the_corpus_fires_on_its_length() {
     let mut long = JudgingConfig {
         channels: Channels {
             casing: false,
@@ -240,8 +241,9 @@ fn a_word_far_longer_than_the_corpus_fires_on_its_length() {
         },
         ..JudgingConfig::default()
     };
-    long.words.floor = 3;
+    long.word_length.max_uses = 3;
     let text = "and the cat sat ".repeat(60)
+        + &"zyxwvutsrqponmlkjihg ".repeat(4)
         + "abcdefghijklmnopqrst abcdefghijklmnopqrst abcdefghijklmnopqrst";
     let books = [book(b"MRK", text)];
     let findings = analyzed(&books, &long);
@@ -292,6 +294,70 @@ fn the_shipped_word_ladder_is_a_tenth_of_the_glyph_ladder() {
     assert_eq!(patterns.len(), 1);
     assert_eq!(patterns[0].numerator, 1);
     assert_eq!(patterns[0].band, Some(4));
+}
+
+/// A fractional ceiling: 1.5 deviations names what 2 would not.
+#[test]
+fn the_length_ceiling_takes_a_fraction() {
+    let mut long = JudgingConfig {
+        channels: Channels {
+            casing: false,
+            word_length: true,
+            ..Channels::default()
+        },
+        ..JudgingConfig::default()
+    };
+    let text = "an ox ".repeat(30) + &"elephant ".repeat(4) + "caterpillar";
+    let books = [book(b"MRK", text)];
+    let mut count = |sigma: f32| {
+        long.word_length.sigma = sigma;
+        analyzed(&books, &long)
+            .patterns()
+            .iter()
+            .filter(|row| row.channel == Channel::WordLength)
+            .count()
+    };
+    assert_eq!(count(1.5), 1);
+    assert_eq!(count(5.0), 0);
+}
+
+// -- Lowercase slips in a name --------------------------------------------
+
+/// One `paul` against 300 `Paul`: a third of a percent, over the 0.3% rung,
+/// so only the slip rule names it.
+#[test]
+fn one_lowercase_slip_in_a_name_fires_under_the_share_rung() {
+    let shipped = JudgingConfig::default();
+    let text = "and Paul went. ".repeat(300) + "and paul went";
+    let patterns = judged(&[book(b"MRK", text)], &shipped);
+    assert_eq!(patterns.len(), 1);
+    assert_eq!(patterns[0].numerator, 1);
+    let mut off = shipped;
+    off.casing.slip_max = 0;
+    let again = "and Paul went. ".repeat(300) + "and paul went";
+    assert!(judged(&[book(b"MRK", again)], &off).is_empty());
+}
+
+/// The slip rule runs one way: a capital in an ordinary word (`Glory`) is
+/// often deliberate, and a name used under twenty times is too thin.
+#[test]
+fn the_slip_rule_spares_capitals_and_thin_names() {
+    let shipped = JudgingConfig::default();
+    let capital = "and glory went. ".repeat(300) + "and Glory went";
+    assert!(judged(&[book(b"MRK", capital)], &shipped).is_empty());
+    let thin = "and Titus went. ".repeat(19) + "and titus went";
+    assert!(judged(&[book(b"MRK", thin)], &shipped).is_empty());
+}
+
+/// All-caps uses are never named by default: an inscription is set that way.
+#[test]
+fn all_caps_uses_are_left_alone_unless_asked() {
+    let shipped = JudgingConfig::default();
+    let text = "and Jesus went. ".repeat(2_000) + "and JESUS went";
+    assert!(judged(&[book(b"MRK", text.clone())], &shipped).is_empty());
+    let mut strict = shipped;
+    strict.casing.ignore_upper = false;
+    assert_eq!(judged(&[book(b"MRK", text)], &strict).len(), 1);
 }
 
 /// Off by default: names and loanwords are this tail, and they are not slips.
