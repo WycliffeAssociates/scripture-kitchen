@@ -38,7 +38,7 @@ sous.last_mapped();          // 0: nothing re-read, nothing re-mapped
 
 | step | does |
 | --- | --- |
-| 1 index | chapter table hit? skip : `OnionBook::from_parts` → `ObservationKey` per chapter → map / remap |
+| 1 index | chapter table hit? skip : `OnionBook::from_parts` → `ObservationKey` per chapter → map / remap; a book `from_parts` rejects (a chapter repeated by a merge) is left out, named by `lastSkippedBooks` |
 | 2 fold | books with no aggregate |
 | 3 tally | untally the old aggregate, tally the new, name the moved word keys |
 | 4 judge | every Target aggregate, re-deciding only the named keys |

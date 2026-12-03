@@ -30,7 +30,7 @@ Nothing borrows, nothing hashes, nothing carries a coordinate.
 | `lead`, `trail` | — | one open edge each | 20 each | the seam (below) |
 | `scalar_count`, `word_count` | — | — | 8 | denominators and the Stage 4 word seam |
 
-`size_of::<ChapterRow>()` is 160 B; the rest is what the seven lanes own.
+`size_of::<ChapterRow>()` is 192 B; the rest is what the lanes own.
 Measured over the committed tier (the ignored oracle in
 `tests/substrate_reference.rs` prints it): median **1,020 B**, p90 **1,348 B**,
 per-corpus medians 884 B (Spanish) to 1,720 B (Greek). The budget is 1.5 KB
