@@ -636,6 +636,17 @@ export class Galley {
      */
     lastRemapped(): number;
     /**
+     * Ids of the target books the last publication left out because their
+     * text is not analyzable; `lastSkippedReasons()` holds why, index for
+     * index. Every other book published.
+     */
+    lastSkippedBooks(): string[];
+    /**
+     * Why each of `lastSkippedBooks()` was left out, in the same order, as
+     * text such as "chapter 1 overlaps an earlier chapter".
+     */
+    lastSkippedReasons(): string[];
+    /**
      * Declared sources the source-copy lane would have read and could not,
      * because they were registered while `settings.source_copy` was off and so
      * kept no word lane.
@@ -1012,6 +1023,9 @@ export class SousSettings {
     book_rate_min_uses: number;
     book_rate_ratio: number;
     book_rate: boolean;
+    casing_ignore_upper: boolean;
+    casing_slip_max: number;
+    casing_slip_usual_min: number;
     casing: boolean;
     doubled_bare: boolean;
     doubled_separated: boolean;
@@ -1033,6 +1047,7 @@ export class SousSettings {
     support_floor: number;
     terminal_lower_share_bp: number;
     terminal_upper_share_bp: number;
+    word_length_max_uses: number;
     word_length_sigma: number;
     word_length: boolean;
     word_support_floor: number;

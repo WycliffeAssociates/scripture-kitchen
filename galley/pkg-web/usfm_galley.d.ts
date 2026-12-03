@@ -636,6 +636,17 @@ export class Galley {
      */
     lastRemapped(): number;
     /**
+     * Ids of the target books the last publication left out because their
+     * text is not analyzable; `lastSkippedReasons()` holds why, index for
+     * index. Every other book published.
+     */
+    lastSkippedBooks(): string[];
+    /**
+     * Why each of `lastSkippedBooks()` was left out, in the same order, as
+     * text such as "chapter 1 overlaps an earlier chapter".
+     */
+    lastSkippedReasons(): string[];
+    /**
      * Declared sources the source-copy lane would have read and could not,
      * because they were registered while `settings.source_copy` was off and so
      * kept no word lane.
@@ -1012,6 +1023,9 @@ export class SousSettings {
     book_rate_min_uses: number;
     book_rate_ratio: number;
     book_rate: boolean;
+    casing_ignore_upper: boolean;
+    casing_slip_max: number;
+    casing_slip_usual_min: number;
     casing: boolean;
     doubled_bare: boolean;
     doubled_separated: boolean;
@@ -1033,6 +1047,7 @@ export class SousSettings {
     support_floor: number;
     terminal_lower_share_bp: number;
     terminal_upper_share_bp: number;
+    word_length_max_uses: number;
     word_length_sigma: number;
     word_length: boolean;
     word_support_floor: number;
@@ -1351,6 +1366,9 @@ export interface InitOutput {
     readonly __wbg_get_soussettings_book_rate_min_uses: (a: number) => number;
     readonly __wbg_get_soussettings_book_rate_ratio: (a: number) => number;
     readonly __wbg_get_soussettings_casing: (a: number) => number;
+    readonly __wbg_get_soussettings_casing_ignore_upper: (a: number) => number;
+    readonly __wbg_get_soussettings_casing_slip_max: (a: number) => number;
+    readonly __wbg_get_soussettings_casing_slip_usual_min: (a: number) => number;
     readonly __wbg_get_soussettings_doubled: (a: number) => number;
     readonly __wbg_get_soussettings_doubled_bare: (a: number) => number;
     readonly __wbg_get_soussettings_doubled_separated: (a: number) => number;
@@ -1372,6 +1390,7 @@ export interface InitOutput {
     readonly __wbg_get_soussettings_terminal_lower_share_bp: (a: number) => number;
     readonly __wbg_get_soussettings_terminal_upper_share_bp: (a: number) => number;
     readonly __wbg_get_soussettings_word_length: (a: number) => number;
+    readonly __wbg_get_soussettings_word_length_max_uses: (a: number) => number;
     readonly __wbg_get_soussettings_word_length_sigma: (a: number) => number;
     readonly __wbg_get_soussettings_word_support_floor: (a: number) => number;
     readonly __wbg_get_soussettings_z_long: (a: number) => number;
@@ -1381,6 +1400,9 @@ export interface InitOutput {
     readonly __wbg_set_soussettings_book_rate_min_uses: (a: number, b: number) => void;
     readonly __wbg_set_soussettings_book_rate_ratio: (a: number, b: number) => void;
     readonly __wbg_set_soussettings_casing: (a: number, b: number) => void;
+    readonly __wbg_set_soussettings_casing_ignore_upper: (a: number, b: number) => void;
+    readonly __wbg_set_soussettings_casing_slip_max: (a: number, b: number) => void;
+    readonly __wbg_set_soussettings_casing_slip_usual_min: (a: number, b: number) => void;
     readonly __wbg_set_soussettings_doubled: (a: number, b: number) => void;
     readonly __wbg_set_soussettings_doubled_bare: (a: number, b: number) => void;
     readonly __wbg_set_soussettings_doubled_separated: (a: number, b: number) => void;
@@ -1402,6 +1424,7 @@ export interface InitOutput {
     readonly __wbg_set_soussettings_terminal_lower_share_bp: (a: number, b: number) => void;
     readonly __wbg_set_soussettings_terminal_upper_share_bp: (a: number, b: number) => void;
     readonly __wbg_set_soussettings_word_length: (a: number, b: number) => void;
+    readonly __wbg_set_soussettings_word_length_max_uses: (a: number, b: number) => void;
     readonly __wbg_set_soussettings_word_length_sigma: (a: number, b: number) => void;
     readonly __wbg_set_soussettings_word_support_floor: (a: number, b: number) => void;
     readonly __wbg_set_soussettings_z_long: (a: number, b: number) => void;
@@ -1427,6 +1450,8 @@ export interface InitOutput {
     readonly galley_lastMapped: (a: number) => number;
     readonly galley_lastPaired: (a: number) => number;
     readonly galley_lastRemapped: (a: number) => number;
+    readonly galley_lastSkippedBooks: (a: number) => [number, number];
+    readonly galley_lastSkippedReasons: (a: number) => [number, number];
     readonly galley_lastWordlessReferences: (a: number) => number;
     readonly galley_lint: (a: number, b: number, c: number) => [number, number, number, number];
     readonly galley_mapVerse: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number];

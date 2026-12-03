@@ -665,6 +665,29 @@ export class Galley {
         return ret;
     }
     /**
+     * Ids of the target books the last publication left out because their
+     * text is not analyzable; `lastSkippedReasons()` holds why, index for
+     * index. Every other book published.
+     * @returns {string[]}
+     */
+    lastSkippedBooks() {
+        const ret = wasm.galley_lastSkippedBooks(this.__wbg_ptr);
+        var v1 = getArrayJsValueFromWasm0(ret[0], ret[1]);
+        wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+        return v1;
+    }
+    /**
+     * Why each of `lastSkippedBooks()` was left out, in the same order, as
+     * text such as "chapter 1 overlaps an earlier chapter".
+     * @returns {string[]}
+     */
+    lastSkippedReasons() {
+        const ret = wasm.galley_lastSkippedReasons(this.__wbg_ptr);
+        var v1 = getArrayJsValueFromWasm0(ret[0], ret[1]);
+        wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+        return v1;
+    }
+    /**
      * Declared sources the source-copy lane would have read and could not,
      * because they were registered while `settings.source_copy` was off and so
      * kept no word lane.
@@ -1592,6 +1615,27 @@ export class SousSettings {
     /**
      * @returns {boolean}
      */
+    get casing_ignore_upper() {
+        const ret = wasm.__wbg_get_soussettings_casing_ignore_upper(this.__wbg_ptr);
+        return ret !== 0;
+    }
+    /**
+     * @returns {number}
+     */
+    get casing_slip_max() {
+        const ret = wasm.__wbg_get_soussettings_casing_slip_max(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * @returns {number}
+     */
+    get casing_slip_usual_min() {
+        const ret = wasm.__wbg_get_soussettings_casing_slip_usual_min(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * @returns {boolean}
+     */
     get casing() {
         const ret = wasm.__wbg_get_soussettings_casing(this.__wbg_ptr);
         return ret !== 0;
@@ -1739,6 +1783,13 @@ export class SousSettings {
     /**
      * @returns {number}
      */
+    get word_length_max_uses() {
+        const ret = wasm.__wbg_get_soussettings_word_length_max_uses(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * @returns {number}
+     */
     get word_length_sigma() {
         const ret = wasm.__wbg_get_soussettings_word_length_sigma(this.__wbg_ptr);
         return ret;
@@ -1794,6 +1845,24 @@ export class SousSettings {
      */
     set book_rate(arg0) {
         wasm.__wbg_set_soussettings_book_rate(this.__wbg_ptr, arg0);
+    }
+    /**
+     * @param {boolean} arg0
+     */
+    set casing_ignore_upper(arg0) {
+        wasm.__wbg_set_soussettings_casing_ignore_upper(this.__wbg_ptr, arg0);
+    }
+    /**
+     * @param {number} arg0
+     */
+    set casing_slip_max(arg0) {
+        wasm.__wbg_set_soussettings_casing_slip_max(this.__wbg_ptr, arg0);
+    }
+    /**
+     * @param {number} arg0
+     */
+    set casing_slip_usual_min(arg0) {
+        wasm.__wbg_set_soussettings_casing_slip_usual_min(this.__wbg_ptr, arg0);
     }
     /**
      * @param {boolean} arg0
@@ -1920,6 +1989,12 @@ export class SousSettings {
      */
     set terminal_upper_share_bp(arg0) {
         wasm.__wbg_set_soussettings_terminal_upper_share_bp(this.__wbg_ptr, arg0);
+    }
+    /**
+     * @param {number} arg0
+     */
+    set word_length_max_uses(arg0) {
+        wasm.__wbg_set_soussettings_word_length_max_uses(this.__wbg_ptr, arg0);
     }
     /**
      * @param {number} arg0
