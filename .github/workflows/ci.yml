@@ -121,14 +121,6 @@ jobs:
       - name: galley reference conformance
         run: node galley/tests/reference_conformance.mjs galley/pkg-node
 
-      # Every .ts the package ships, type-checked as Sefer compiles it (Sefer
-      # checks them as its own source). The compiler is pinned in
-      # tools/typecheck to Sefer's; the settings are ../../tsconfig.json.
-      - name: typecheck the shipped TypeScript
-        run: |
-          npm ci --prefix tools/typecheck
-          npm run --prefix tools/typecheck check
-
       # bento.ts, bttwriter.ts and docx.ts as shipped, over freshly built
       # modules: the same claims as the Rust tests, through the wall.
       # bttwriter's reads the five fixture repos through isomorphicGitSource and
@@ -166,6 +158,7 @@ jobs:
       # strip types under node_modules). Rebuilt here; a stale js/ fails.
       - name: canon's compiled JavaScript is not stale
         run: |
+          npm ci --prefix tools/typecheck
           npm run --prefix tools/typecheck canon
           git add -N canon/js
           git diff --exit-code --stat canon/js \
@@ -251,6 +244,19 @@ jobs:
           ./bento/build.sh
           ./bttwriter/build.sh
           ./docx/build.sh
+
+      # Every .ts the package ships, type-checked as Sefer compiles it (Sefer
+      # checks them as its own source), against the packages just rebuilt: the
+      # .ts files import pkg-*/usfm_galley.d.ts, and the committed copies trail
+      # any change to the Rust exports until this job commits them. The compiler
+      # is pinned in tools/typecheck to Sefer's; the settings are ../../tsconfig.json.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: typecheck the shipped TypeScript
+        run: |
+          npm ci --prefix tools/typecheck
+          npm run --prefix tools/typecheck check
 
       - name: what moved
         run: |
