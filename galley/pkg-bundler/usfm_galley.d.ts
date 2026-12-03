@@ -1040,6 +1040,9 @@ export class SousSettings {
     presence: boolean;
     rarity: boolean;
     run_shape: boolean;
+    sentence_spacing_max_bp: number;
+    sentence_spacing_singles_min: number;
+    sentence_spacing: boolean;
     sentence_start_upper_bp: number;
     sentence_start: boolean;
     source_copy_min_run: number;

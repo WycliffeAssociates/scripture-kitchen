@@ -1732,6 +1732,27 @@ export class SousSettings {
     /**
      * @returns {number}
      */
+    get sentence_spacing_max_bp() {
+        const ret = wasm.__wbg_get_soussettings_sentence_spacing_max_bp(this.__wbg_ptr);
+        return ret;
+    }
+    /**
+     * @returns {number}
+     */
+    get sentence_spacing_singles_min() {
+        const ret = wasm.__wbg_get_soussettings_sentence_spacing_singles_min(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * @returns {boolean}
+     */
+    get sentence_spacing() {
+        const ret = wasm.__wbg_get_soussettings_sentence_spacing(this.__wbg_ptr);
+        return ret !== 0;
+    }
+    /**
+     * @returns {number}
+     */
     get sentence_start_upper_bp() {
         const ret = wasm.__wbg_get_soussettings_sentence_start_upper_bp(this.__wbg_ptr);
         return ret;
@@ -1945,6 +1966,24 @@ export class SousSettings {
      */
     set run_shape(arg0) {
         wasm.__wbg_set_soussettings_run_shape(this.__wbg_ptr, arg0);
+    }
+    /**
+     * @param {number} arg0
+     */
+    set sentence_spacing_max_bp(arg0) {
+        wasm.__wbg_set_soussettings_sentence_spacing_max_bp(this.__wbg_ptr, arg0);
+    }
+    /**
+     * @param {number} arg0
+     */
+    set sentence_spacing_singles_min(arg0) {
+        wasm.__wbg_set_soussettings_sentence_spacing_singles_min(this.__wbg_ptr, arg0);
+    }
+    /**
+     * @param {boolean} arg0
+     */
+    set sentence_spacing(arg0) {
+        wasm.__wbg_set_soussettings_sentence_spacing(this.__wbg_ptr, arg0);
     }
     /**
      * @param {number} arg0

@@ -1040,6 +1040,9 @@ export class SousSettings {
     presence: boolean;
     rarity: boolean;
     run_shape: boolean;
+    sentence_spacing_max_bp: number;
+    sentence_spacing_singles_min: number;
+    sentence_spacing: boolean;
     sentence_start_upper_bp: number;
     sentence_start: boolean;
     source_copy_min_run: number;
@@ -1382,6 +1385,9 @@ export interface InitOutput {
     readonly __wbg_get_soussettings_presence: (a: number) => number;
     readonly __wbg_get_soussettings_rarity: (a: number) => number;
     readonly __wbg_get_soussettings_run_shape: (a: number) => number;
+    readonly __wbg_get_soussettings_sentence_spacing: (a: number) => number;
+    readonly __wbg_get_soussettings_sentence_spacing_max_bp: (a: number) => number;
+    readonly __wbg_get_soussettings_sentence_spacing_singles_min: (a: number) => number;
     readonly __wbg_get_soussettings_sentence_start: (a: number) => number;
     readonly __wbg_get_soussettings_sentence_start_upper_bp: (a: number) => number;
     readonly __wbg_get_soussettings_source_copy: (a: number) => number;
@@ -1416,6 +1422,9 @@ export interface InitOutput {
     readonly __wbg_set_soussettings_presence: (a: number, b: number) => void;
     readonly __wbg_set_soussettings_rarity: (a: number, b: number) => void;
     readonly __wbg_set_soussettings_run_shape: (a: number, b: number) => void;
+    readonly __wbg_set_soussettings_sentence_spacing: (a: number, b: number) => void;
+    readonly __wbg_set_soussettings_sentence_spacing_max_bp: (a: number, b: number) => void;
+    readonly __wbg_set_soussettings_sentence_spacing_singles_min: (a: number, b: number) => void;
     readonly __wbg_set_soussettings_sentence_start: (a: number, b: number) => void;
     readonly __wbg_set_soussettings_sentence_start_upper_bp: (a: number, b: number) => void;
     readonly __wbg_set_soussettings_source_copy: (a: number, b: number) => void;
