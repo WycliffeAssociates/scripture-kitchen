@@ -15,8 +15,8 @@ path = "src/main.rs"
 [dependencies]
 rayon.workspace = true
 rustc-hash.workspace = true
-sous-core = { path = "../core", version = "0.1.25" }
+sous-core = { path = "../core", version = "0.1.26" }
 # Publication only: the stateless galley::sous seam. No Warmer, no cache.
-usfm_galley = { path = "../../galley", version = "0.1.25" }
-usfm_onion = { path = "../../onion", version = "0.1.25", default-features = false }
+usfm_galley = { path = "../../galley", version = "0.1.26" }
+usfm_onion = { path = "../../onion", version = "0.1.26", default-features = false }
 usage.workspace = true
