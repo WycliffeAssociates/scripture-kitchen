@@ -24,6 +24,8 @@ Nothing borrows, nothing hashes, nothing carries a coordinate.
 | `runs` | the run's scalar sequence, digits excluded, and its `Facing` when it holds a directionless quote, or `Inside` when it is mixed and between letters | count | 16 + 4/atom | run composition, G2/G3 neighbours inside a run, which reversal is comparable, a run inside a word |
 | `follows` | `FollowKey`: the last glyph that does not ride, and whether a quote or a closing bracket stood between | upper/lower/uncased | 16 | the terminal table the word channels read, and `Channel::SentenceStart` reading it the other way |
 | `hygiene` | — | one `HygieneFinding` per site | 16/site | hygiene's four scalar classes, with exact spans |
+| `spaces` | — | one `SpaceRun` per interior run of 2+ spaces, and the mark before it | 24/site | `DoubleSpace` and `DoubleSpaceAfterSentence` sites |
+| `spacing` | the handoff's glyph | single, double | 12 | the sentence-spacing vote |
 | `verses` | `VerseKey` | grapheme count + the projected span | 20/verse | the target half of the source comparison ([`proportionality.md`](proportionality.md)) |
 | `lead`, `trail` | — | one open edge each | 20 each | the seam (below) |
 | `scalar_count`, `word_count` | — | — | 8 | denominators and the Stage 4 word seam |

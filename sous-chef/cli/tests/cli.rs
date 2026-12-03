@@ -80,6 +80,7 @@ fn findings_rows_are_unchanged_for_the_footnote_fixture() {
     assert_eq!(
         rows,
         vec![
+            "finding target[0] MRK 1:1-1:1 DoubleSpace 7..9 run 2 raw [26..27, 43..44]",
             "finding target[0] MRK 1:1-1:1 StrandedBackslash 14..16 run 2 raw [49..51]",
             "finding target[0] MRK 1:2-1:3 C0Control 37..38 run 1 raw [79..80]",
         ]

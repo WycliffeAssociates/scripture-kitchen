@@ -59,6 +59,8 @@ export type MessageId =
   | "hygiene.format"
   | "hygiene.noBreakSpace"
   | "hygiene.noncharacter"
+  | "hygiene.doubleSpace"
+  | "hygiene.doubleSpaceAfterSentence"
   | "hygiene.unidentified"
   | "presence.missing"
   | "presence.extra"
@@ -133,6 +135,8 @@ export interface ParamsById {
   "hygiene.format": Hygiene;
   "hygiene.noBreakSpace": Hygiene;
   "hygiene.noncharacter": Hygiene;
+  "hygiene.doubleSpace": Hygiene;
+  "hygiene.doubleSpaceAfterSentence": Hygiene;
   "hygiene.unidentified": Hygiene;
   "presence.missing": { keys: number; atLeast: boolean };
   "presence.extra": { keys: number; atLeast: boolean };
@@ -348,7 +352,9 @@ export type HygieneName =
   | "combiningMark"
   | "format"
   | "noBreakSpace"
-  | "noncharacter";
+  | "noncharacter"
+  | "doubleSpace"
+  | "doubleSpaceAfterSentence";
 
 /** Where a hygiene run sits, from the scalars just outside it. */
 export type HygieneWhere = "space" | "edge" | "letters" | "punctuation" | "alone" | "other";
@@ -398,6 +404,8 @@ const HYGIENE: Record<HygieneClass, HygieneName> = {
   MisplacedFormat: "format",
   NoBreakSpace: "noBreakSpace",
   Noncharacter: "noncharacter",
+  DoubleSpace: "doubleSpace",
+  DoubleSpaceAfterSentence: "doubleSpaceAfterSentence",
 };
 
 const WHERE: Record<HygienePlacement, HygieneWhere> = {
@@ -422,6 +430,8 @@ const MEMBER: Record<HygieneClass, (scalar: number) => boolean> = {
   MisplacedFormat: (c) => /\p{Cf}/u.test(String.fromCodePoint(c)),
   NoBreakSpace: (c) => c === 0xa0,
   Noncharacter: (c) => (c >= 0xfdd0 && c <= 0xfdef) || (c & 0xfffe) === 0xfffe,
+  DoubleSpace: (c) => c === 0x20,
+  DoubleSpaceAfterSentence: (c) => c === 0x20,
 };
 
 /** The run's first scalar in the site's text. The anchor says which end of

@@ -31,8 +31,9 @@ use core::ops::Range;
 
 use rustc_hash::FxHashSet;
 use sous_core::{
-    BookKey, Cluster, CodecError, CoordinateSpace, CorpusWireError, FindingKind, InputError,
-    PackedFinding, Pattern, PublicationBook, SnapshotId, TerminalCount, encode_to_corpus_buffer,
+    BookKey, Cluster, CodecError, CoordinateSpace, CorpusWireError, FindingKind, HygieneClass,
+    InputError, PackedFinding, Pattern, PublicationBook, SnapshotId, TerminalCount,
+    encode_to_corpus_buffer,
 };
 
 use crate::onion::{Filter, Mask, Utf16Index, cst, lex, mask, toc, utf16_index};
@@ -75,19 +76,24 @@ fn rebase_span(mask: &Mask, to_published: impl Fn(u32) -> u32, span: Range<u32>)
     )
 }
 
-/// The kind as the published span can honestly carry it. A hygiene anchor
-/// says where the run sits in one contiguous piece of text, so across removed
-/// markup it becomes `Neither` and no fix reads a marker as part of the run.
-fn restate(mask: &Mask, span: Range<u32>, kind: FindingKind) -> FindingKind {
+/// The kind as the published span can honestly carry it, or `None` when it
+/// cannot carry it at all. A hygiene anchor says where the run sits in one
+/// contiguous piece of text, so across removed markup it becomes `Neither`
+/// and no fix reads a marker as part of the run. A space run across removed
+/// markup is two marker edges, onion's `trim-text-edges`, and is dropped:
+///
+/// ```text
+/// Jesus \f + \ft note\f* wept   projected "Jesus  wept"   no row
+/// ```
+fn restate(mask: &Mask, span: Range<u32>, kind: FindingKind) -> Option<FindingKind> {
+    let split = span.start < span.end
+        && mask.to_source(span.end - 1) + 1 - mask.to_source(span.start) != span.end - span.start;
     match kind {
-        FindingKind::Hygiene(digest)
-            if span.start < span.end
-                && mask.to_source(span.end - 1) + 1 - mask.to_source(span.start)
-                    != span.end - span.start =>
-        {
-            FindingKind::Hygiene(digest.unanchored())
-        }
-        kind => kind,
+        FindingKind::Hygiene(digest) if split => match digest.class() {
+            HygieneClass::DoubleSpace | HygieneClass::DoubleSpaceAfterSentence => None,
+            _ => Some(FindingKind::Hygiene(digest.unanchored())),
+        },
+        kind => Some(kind),
     }
 }
 
@@ -170,13 +176,16 @@ pub fn publish_onion_findings(
         let (from, to) = (finding.from(), finding.to());
         check_projected(&book.projected, &book.mask, from..to)
             .map_err(|error| PublishError::span(row, from, to, error))?;
+        let Some(kind) = restate(&book.mask, from..to, finding.kind()) else {
+            continue;
+        };
         let (published_from, published_to) =
             rebase_span(&book.mask, |byte| book.utf16.to_utf16(byte), from..to);
         let rebased = PackedFinding::new(
             published_from,
             published_to,
             finding.book_idx(),
-            restate(&book.mask, from..to, finding.kind()),
+            kind,
             &published_lens,
         )
         .map_err(|error| PublishError::Rebase { row, error })?;
@@ -664,6 +673,53 @@ mod split_runs {
                 ),
             ]
         );
+    }
+
+    /// A space run is named only where it is one piece of the raw text and
+    /// no verse edge touches it.
+    #[test]
+    fn a_space_run_across_a_marker_publishes_nothing() {
+        const SPACES: &str = concat!(
+            "\\id MRK\n\\c 1\n\\p\n",
+            "\\v 1 Jesus \\f + \\ft note\\f* wept, and \\v 2  the  will of God.\n",
+        );
+        let mut sous = Expediter::new(Brigade::default(), 1 << 20);
+        sous.update("mrk.usfm", Role::Target, SPACES).unwrap();
+        let resident = sous.publish().unwrap();
+        let at = SPACES.find("  will").unwrap() as u32;
+        assert_eq!(
+            hygiene_rows(&resident),
+            [(
+                HygieneClass::DoubleSpace,
+                Placement::BetweenLetters,
+                Anchor::Exact,
+                at,
+                at + 2
+            )]
+        );
+        let cold = cold_publication(SPACES);
+        assert_eq!(hygiene_rows(&cold), hygiene_rows(&resident));
+    }
+
+    fn cold_publication(source: &str) -> Vec<u8> {
+        let book = OnionBook::parse(source).unwrap();
+        let corpus = sous_core::Corpus::try_new(std::slice::from_ref(&book)).unwrap();
+        let findings = sous_core::analyze(&corpus, &Brigade::default());
+        let hygiene: Vec<PackedFinding> = findings
+            .rows()
+            .iter()
+            .filter(|row| matches!(row.kind(), FindingKind::Hygiene(_)))
+            .copied()
+            .collect();
+        publish_onion_findings(
+            vec![OnionInputBook::new("mrk.usfm", source.to_string())],
+            &hygiene,
+            &[],
+            &[],
+            &[],
+            SnapshotId::new([0; 16]),
+        )
+        .unwrap()
     }
 
     #[test]

@@ -22,6 +22,12 @@ noncharacters — are not a sweep here at all. They ride the substrate walk:
 row's `hygiene` lane is where they come out. See
 [`substrate.md`](substrate.md).
 
+The two space-run classes ride the walk too: `spaces.rs` finds each run of
+two or more spaces with one `memmem` over the chapter once the walk ends, and
+counts single and double spacing at each handoff to a letter. The judge names
+a run after a sentence's end only when the corpus's vote says doubles there
+are its minority.
+
 One detail carries the cost: **the range filter branches once per block, not
 per byte.** `is_control` is folded with `|` rather than short-circuited, so the
 block test vectorizes; only a block that reports a hit pays the per-byte walk.

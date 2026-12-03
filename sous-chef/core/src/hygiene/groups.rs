@@ -142,7 +142,11 @@ fn action(digest: HygieneDigest) -> Option<Action> {
     let site = digest.site();
     match (digest.class(), site.placement()) {
         (C0Control | Delete | Noncharacter, _) => Some(Action::Remove),
-        (NoBreakSpace | MisplacedFormat, _) if site.lone_is_silent() => Some(Action::KeepOne),
+        (NoBreakSpace | MisplacedFormat | DoubleSpace | DoubleSpaceAfterSentence, _)
+            if site.lone_is_silent() =>
+        {
+            Some(Action::KeepOne)
+        }
         (NoBreakSpace, BesideSpace | AtEdge | Alone) => Some(Action::Remove),
         (MisplacedFormat, BesideSpace | BesidePunctuation | AtEdge | Alone) => Some(Action::Remove),
         _ => None,

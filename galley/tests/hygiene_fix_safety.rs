@@ -58,6 +58,7 @@ fn member(class: HygieneClass, c: char) -> bool {
         HygieneClass::NoBreakSpace => c == '\u{a0}',
         HygieneClass::MisplacedFormat => class_of(c).is_format(),
         HygieneClass::Noncharacter => class_of(c).is_noncharacter(),
+        HygieneClass::DoubleSpace | HygieneClass::DoubleSpaceAfterSentence => c == ' ',
         other => panic!("{other:?} has no fix"),
     }
 }
@@ -131,7 +132,12 @@ fn fix_and_republish(books: &[(String, String)]) -> Outcome {
         assert!(left <= most, "{key:?}: {left} rows after, at most {most}");
         outcome.cleared += most - left;
     }
-    for key in after.keys() {
+    // Removing a character between two spaces leaves the two spaces, which
+    // the next publication names: `a \u{e0001} b` becomes `a  b`.
+    for key in after
+        .keys()
+        .filter(|key| key.class != HygieneClass::DoubleSpace)
+    {
         assert!(
             counts(&before).contains_key(key),
             "{key:?} appears only after the fix"
@@ -248,7 +254,8 @@ fn every_fix_table_case_fixes_through_galley() {
     // ZWNJ pair, the astral tag, the NBSP before a mark, the BMP noncharacter.
     // Kept: the conjunct's ZWNJ, the BOMs between letters and between
     // digits, the astral noncharacter a mark widened, the split NBSP pair,
-    // the free mark after the NBSP and U+FFFD.
+    // the free mark after the NBSP and U+FFFD. New: the two spaces the astral
+    // tag's removal leaves.
     assert_eq!(
         outcome,
         Outcome {
@@ -256,7 +263,7 @@ fn every_fix_table_case_fixes_through_galley() {
             groups: 10,
             fixed_rows: 12,
             deleted_scalars: 13,
-            rows_after: 7,
+            rows_after: 8,
             cleared: 0,
         }
     );

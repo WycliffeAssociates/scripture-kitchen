@@ -500,9 +500,10 @@ fn every_book_folds_from_a_fresh_edge() {
 /// lane is 16 more and is empty only for a chapter with no verse rows.
 #[test]
 fn the_row_and_its_edges_are_the_size_the_budget_assumes() {
-    assert_eq!(size_of::<ChapterRow>(), 160);
+    assert_eq!(size_of::<ChapterRow>(), 192);
     assert_eq!(size_of::<Edge>(), 20);
     assert_eq!(size_of::<VerseLength>(), 20);
+    assert_eq!(size_of::<SpaceRun>(), 24);
 }
 
 /// Hygiene's four scalar classes, read off the lane the walk fills.
@@ -932,4 +933,109 @@ const fn detached<O: Send + 'static>() {}
 #[test]
 fn a_substrate_observation_is_send_and_borrow_free() {
     detached::<<Substrate as ChapterPass>::Observation>();
+}
+
+/// Interior runs of two or more spaces: always named mid-sentence, named
+/// after a sentence's end only where the corpus mostly puts one space there.
+mod double_spaces {
+    use super::*;
+    use crate::{FindingKind, HygieneClass};
+
+    /// One book, one chapter; each verse starts at the given offset.
+    fn spaced(text: &str, starts: &[u32]) -> Vec<(HygieneClass, u32, u32, u32)> {
+        let text: &'static str = Box::leak(text.to_string().into_boxed_str());
+        let len = text.len() as u32;
+        let ends = starts.iter().skip(1).copied().chain([len]);
+        let verses = starts
+            .iter()
+            .zip(ends)
+            .enumerate()
+            .map(|(at, (from, to))| {
+                let number = at as u16 + 1;
+                Verse::new(
+                    VerseKey::new(1, number, number).unwrap(),
+                    TextRange::new(*from, to).unwrap(),
+                )
+            })
+            .collect();
+        let books = vec![Book {
+            key: BookKey::new(*b"MRK"),
+            text,
+            chapters: vec![Chapter::new(1, TextRange::new(0, len).unwrap()).unwrap()],
+            verses,
+        }];
+        let corpus = Corpus::try_new(&books).unwrap();
+        analyze(&corpus, &Substrate)
+            .rows()
+            .iter()
+            .filter_map(|row| match row.kind() {
+                FindingKind::Hygiene(digest) => {
+                    Some((digest.class(), row.from(), row.to(), digest.run()))
+                }
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_double_space_mid_sentence_fires_and_keeps_one() {
+        let text = "according to the  will of God, and elders,  your brothers.";
+        assert_eq!(
+            spaced(text, &[0]),
+            vec![
+                (HygieneClass::DoubleSpace, 16, 18, 2),
+                (HygieneClass::DoubleSpace, 42, 44, 2),
+            ]
+        );
+        let site = super::row(text).spaces()[0].site().site();
+        assert!(site.lone_is_silent());
+    }
+
+    #[test]
+    fn a_run_touching_a_verse_edge_or_a_line_break_is_not_interior() {
+        // `\v 2  Then`: verse 2 starts at the second space.
+        assert!(spaced("God.  Then he went.", &[0, 5]).is_empty());
+        // A trailing run before the next verse.
+        assert!(spaced("God said so  Then he went.", &[0, 13]).is_empty());
+        assert!(spaced("God said so\n  then he went.", &[0]).is_empty());
+        assert!(spaced("  God said so.", &[0]).is_empty());
+    }
+
+    #[test]
+    fn a_double_space_after_a_sentence_fires_where_one_is_the_habit() {
+        let text = format!(
+            "{}He said.  Then he went. Oil.'  He wrote.",
+            "Go now. Then come! Why? So it is: Amen. ".repeat(10)
+        );
+        let fired = spaced(&text, &[0]);
+        assert_eq!(fired.len(), 2);
+        assert!(
+            fired
+                .iter()
+                .all(|row| row.0 == HygieneClass::DoubleSpaceAfterSentence && row.3 == 2)
+        );
+    }
+
+    #[test]
+    fn a_corpus_that_types_two_spaces_after_every_sentence_is_silent() {
+        let text = format!(
+            "{}He said.  Then the  will.",
+            "Go now.  Then come!  Why?  So it is.  ".repeat(10)
+        );
+        assert_eq!(
+            spaced(&text, &[0]),
+            vec![(HygieneClass::DoubleSpace, 398, 400, 2)]
+        );
+    }
+
+    #[test]
+    fn spaces_beside_a_no_break_space_are_left_to_no_break_space() {
+        assert_eq!(
+            spaced("a\u{a0}  b and c  \u{a0}d", &[0]),
+            vec![
+                (HygieneClass::NoBreakSpace, 1, 3, 1),
+                (HygieneClass::NoBreakSpace, 14, 16, 1),
+            ]
+        );
+    }
 }

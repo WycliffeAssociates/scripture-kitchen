@@ -24,6 +24,8 @@
 //! layout table, the interning argument, and the seam argument: substrate.md.
 
 use crate::hygiene::HygieneFinding;
+use crate::hygiene::spaces;
+pub use crate::hygiene::spaces::SpaceRun;
 use crate::judge::{JudgingConfig, PatternIndex};
 use crate::pass::{ChapterInput, ChapterObs, ChapterPass, Findings, SchemaStamp};
 use crate::proportionality::LengthConfig;
@@ -395,6 +397,28 @@ impl FollowCounts {
     }
 }
 
+/// How often a glyph handed off to a letter across one interior space, and
+/// across two or more; a run touching a line break or a verse edge is
+/// neither ([`crate::hygiene::spaces`]).
+///
+/// ```text
+/// God. Then     ('.', single)
+/// God.  Then    ('.', double)
+/// God.\nThen    neither
+/// ```
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Spacing {
+    pub single: u32,
+    pub double: u32,
+}
+
+impl Spacing {
+    pub fn absorb(&mut self, other: Self) {
+        self.single += other.single;
+        self.double += other.double;
+    }
+}
+
 /// The context a letter is handed off from: the last glyph before it that does
 /// not [`ride`](Ride::rides), whether a quote stood between them, and whether a
 /// closing bracket did.
@@ -614,6 +638,8 @@ pub struct ChapterRow {
     run_atoms: Box<[ScalarKey]>,
     follows: Box<[(FollowKey, FollowCounts)]>,
     hygiene: Box<[HygieneFinding]>,
+    spaces: Box<[SpaceRun]>,
+    spacing: Box<[(ScalarKey, Spacing)]>,
     /// One row per verse the chapter declared, in producer order.
     verses: Box<[VerseLength]>,
     lead: Edge,
@@ -675,6 +701,16 @@ impl ChapterRow {
         &self.hygiene
     }
 
+    /// Interior runs of two or more spaces, chapter-relative and in order.
+    pub fn spaces(&self) -> &[SpaceRun] {
+        &self.spaces
+    }
+
+    /// Each glyph's single and double spaced handoffs, sorted by glyph.
+    pub fn spacing(&self) -> &[(ScalarKey, Spacing)] {
+        &self.spacing
+    }
+
     /// Per-verse projected grapheme lengths, chapter-relative and in producer
     /// order.
     pub fn verses(&self) -> &[VerseLength] {
@@ -706,6 +742,8 @@ impl ChapterRow {
             + size_of_val(&*self.run_atoms)
             + size_of_val(&*self.follows)
             + size_of_val(&*self.hygiene)
+            + size_of_val(&*self.spaces)
+            + size_of_val(&*self.spacing)
             + size_of_val(&*self.verses)
     }
 }
@@ -752,7 +790,7 @@ impl ChapterPass for Substrate {
     type Observation = ChapterRow;
     type Aggregate = BookAggregate;
     type Config = JudgingConfig;
-    const SCHEMA: SchemaStamp = SchemaStamp::new(8);
+    const SCHEMA: SchemaStamp = SchemaStamp::new(9);
 
     fn map(&self, chapter: ChapterInput<'_>) -> ChapterRow {
         walk::walk(chapter.text, chapter.verses)
@@ -772,16 +810,21 @@ impl ChapterPass for Substrate {
     /// A site run abutting a masked `\c` is two findings, one per chapter.
     fn judge(&self, corpus: &[&BookAggregate], config: &JudgingConfig, out: &mut Findings) {
         let follows = crate::judge::merged_follows(corpus);
-        out.set_terminals(crate::judge::TerminalTable::learn(
-            &follows,
-            &config.shared,
-            &config.casing,
-        ));
+        let terminals =
+            crate::judge::TerminalTable::learn(&follows, &config.shared, &config.casing);
+        let marks = spaces::sentence_marks(&terminals);
+        let fire = spaces::sentence_doubles_fire(corpus, &marks, &config.sentence_spacing);
+        out.set_terminals(terminals);
         out.set_terminal_counts(crate::judge::TerminalCount::of(&follows));
         for (index, book) in corpus.iter().enumerate() {
             out.open_book(BookIndex::new(index).expect("a corpus indexes every book"));
             for finding in &book.hygiene {
                 finding.push_into(out);
+            }
+            for run in &book.spaces {
+                if let Some(finding) = spaces::judged(*run, &marks, fire) {
+                    finding.push_into(out);
+                }
             }
         }
         crate::judge::judge_corpus(corpus, config, out);
@@ -871,6 +914,8 @@ pub struct BookAggregate {
     runs: Vec<(Box<[ScalarKey]>, Option<Facing>, u32)>,
     follows: Vec<(FollowKey, FollowCounts)>,
     hygiene: Vec<HygieneFinding>,
+    spaces: Vec<SpaceRun>,
+    spacing: Vec<(ScalarKey, Spacing)>,
     /// Every chapter's verse rows in order, rebased into book coordinates.
     verses: Vec<VerseLength>,
     scalar_count: u64,
@@ -917,6 +962,16 @@ impl BookAggregate {
         &self.hygiene
     }
 
+    /// Interior runs of two or more spaces, in book coordinates.
+    pub fn spaces(&self) -> &[SpaceRun] {
+        &self.spaces
+    }
+
+    /// Each glyph's single and double spaced handoffs, sorted by glyph.
+    pub fn spacing(&self) -> &[(ScalarKey, Spacing)] {
+        &self.spacing
+    }
+
     /// Every verse's projected grapheme length, in book coordinates and in
     /// producer order.
     pub fn verses(&self) -> &[VerseLength] {
@@ -949,6 +1004,8 @@ impl BookAggregate {
                 .sum::<usize>()
             + size_of_val(&*self.follows)
             + size_of_val(&*self.hygiene)
+            + size_of_val(&*self.spaces)
+            + size_of_val(&*self.spacing)
             + size_of_val(&*self.verses)
     }
 }

@@ -38,10 +38,15 @@ pub enum HygieneClass {
     NoBreakSpace = 9,
     /// U+FDD0..=U+FDEF or U+xxFFFE/U+xxFFFF.
     Noncharacter = 10,
+    /// Two or more spaces between two words, not after a sentence's end.
+    DoubleSpace = 11,
+    /// Two or more spaces after a sentence's end, in a corpus that mostly
+    /// puts one there.
+    DoubleSpaceAfterSentence = 12,
 }
 
 impl HygieneClass {
-    pub const ALL: [Self; 11] = [
+    pub const ALL: [Self; 13] = [
         Self::C0Control,
         Self::Delete,
         Self::C1Control,
@@ -53,6 +58,8 @@ impl HygieneClass {
         Self::MisplacedFormat,
         Self::NoBreakSpace,
         Self::Noncharacter,
+        Self::DoubleSpace,
+        Self::DoubleSpaceAfterSentence,
     ];
 
     pub const fn name(self) -> &'static str {
@@ -68,6 +75,8 @@ impl HygieneClass {
             Self::MisplacedFormat => "MisplacedFormat",
             Self::NoBreakSpace => "NoBreakSpace",
             Self::Noncharacter => "Noncharacter",
+            Self::DoubleSpace => "DoubleSpace",
+            Self::DoubleSpaceAfterSentence => "DoubleSpaceAfterSentence",
         }
     }
 
@@ -94,6 +103,10 @@ impl HygieneClass {
                 "A no-break space beside other white space or at the edge of the text."
             }
             Self::Noncharacter => "A Unicode noncharacter, which no text should contain.",
+            Self::DoubleSpace => "Two or more spaces in a row between words.",
+            Self::DoubleSpaceAfterSentence => {
+                "Two or more spaces after a sentence's end, where this project almost always puts one."
+            }
         }
     }
 }
@@ -476,10 +489,10 @@ mod tests {
     fn hygiene_wire_fails_closed_on_class_run_and_flag_misuse() {
         let record = hygiene(0, 1, HygieneClass::ConflictMarker, 1);
         let mut bad_class = record.encode();
-        bad_class[12] = 11;
+        bad_class[12] = 13;
         assert_eq!(
             PackedFinding::decode(&bad_class, &[1]),
-            Err(CodecError::UnknownHygieneClass(11))
+            Err(CodecError::UnknownHygieneClass(13))
         );
         let mut no_placement = record.encode();
         no_placement[13] = 6;

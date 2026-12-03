@@ -266,6 +266,25 @@ pub struct SentenceStartConfig {
     pub upper_bp: u16,
 }
 
+/// The vote behind `HygieneClass::DoubleSpaceAfterSentence`: two spaces
+/// after a sentence's end are named only where they are the corpus's
+/// minority.
+///
+/// ```text
+/// en_ulb   after . ? ! :  single 21,400  double 15   → the 15 fire
+/// typed    after . ? ! :  single 3       double 900  → silent
+/// ```
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct SentenceSpacingConfig {
+    pub enabled: bool,
+    /// The doubles' share of the spaced handoffs after a sentence's end must
+    /// stay under this, in basis points.
+    pub max_bp: u16,
+    /// The single-spaced handoffs the corpus needs before its doubles are
+    /// judged at all.
+    pub singles_min: u32,
+}
+
 /// [`Channel::WordLength`]'s ceiling.
 #[derive(Debug, Clone, Copy)]
 pub struct WordLengthConfig {
@@ -341,6 +360,7 @@ pub struct JudgingConfig {
     pub word_length: WordLengthConfig,
     pub doubled: DoubledConfig,
     pub book_rate: BookRateConfig,
+    pub sentence_spacing: SentenceSpacingConfig,
     /// The source-compared lane's own checks. Judged by
     /// [`crate::proportionality::judge_lengths`], which is a corpus-level step
     /// beside the chapter passes rather than one of them; a resident host
@@ -388,6 +408,11 @@ impl Default for JudgingConfig {
                 ratio: 10,
                 min_bp: 4_000,
                 min_uses: 100,
+            },
+            sentence_spacing: SentenceSpacingConfig {
+                enabled: true,
+                max_bp: 2_000,
+                singles_min: 20,
             },
             lengths: LengthConfig::default(),
             channels: Channels::default(),

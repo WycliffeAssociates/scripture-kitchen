@@ -3,7 +3,7 @@
 Hygiene finds text states that are mechanically suspect independent of
 language convention. It walks projected content at high speed and coalesces
 maximal same-class runs. Deterministic lane: enable or disable, no bands, no
-support floor.
+support floor, save `DoubleSpaceAfterSentence`, which a corpus vote gates.
 
 Scan implementation: [`../core/src/hygiene.md`](../core/src/hygiene.md).
 Wire lanes: [`../core/src/codec/README.md`](../core/src/codec/README.md).
@@ -58,6 +58,29 @@ it in `core/src/substrate.rs`.
 | `FreeCombiningMark` | a `Mark` whose preceding scalar is absent, whitespace, a control, or a non-glue format character | the mark has a base — a decomposed grapheme is ordinary text | `a_decomposed_graphemes_combining_mark_is_not_a_free_mark`, `a_bare_combining_mark_after_a_space_or_at_the_start_is_reported` |
 | `MisplacedFormat` | a `Cf` scalar outside any glue position | ZWJ/ZWNJ or ZWSP between letters, or a Prepend introducing what follows it — each is doing its defined job (ZWSP is the word space of scripts written without spaces) | `zwj_and_zwnj_between_letters_are_silent`, `a_zero_width_space_between_letters_is_a_word_break`, `a_stray_byte_order_mark_mid_text_is_reported` |
 | `NoBreakSpace` | U+00A0 beside other whitespace, or at an edge of the analyzed text | NBSP inside a phrase, which is convention rather than damage | `nbsp_speaks_only_where_the_claim_is_deterministic` |
+
+### Space runs
+
+Two or more U+0020 in a row with a non-space scalar on each side, found in
+the substrate walk's chapter text (`core/src/hygiene/spaces.rs`). The fix
+keeps one space (`lone_is_silent` is always set).
+
+| check | observation | silent when | pinned by |
+| --- | --- | --- | --- |
+| `DoubleSpace` | an interior run not after a sentence's end | the run touches a line break, a tab, an NBSP, a chapter edge, or a verse edge (`\v 2  text` is onion's `delimiter-single`, a run before `\v` its `trim-text-edges`); galley also drops a run that crosses removed markup (`word \f …\f* next`) | `a_double_space_mid_sentence_fires_and_keeps_one`, `a_run_touching_a_verse_edge_or_a_line_break_is_not_interior`, `spaces_beside_a_no_break_space_are_left_to_no_break_space`, `a_space_run_across_a_marker_publishes_nothing` |
+| `DoubleSpaceAfterSentence` | the same run after `. ? ! :` or a glyph the terminal table forces bare, through any closing quotes and brackets | the corpus's own doubles there are not its minority: doubles over single plus double spaced handoffs from those glyphs to a letter reach `sentence_spacing.max_bp` (2,000), or singles are under `sentence_spacing.singles_min` (20); off with `sentence_spacing.enabled` | `a_double_space_after_a_sentence_fires_where_one_is_the_habit`, `a_corpus_that_types_two_spaces_after_every_sentence_is_silent` |
+
+```text
+according to the  will of God          DoubleSpace
+elders,  your brothers                 DoubleSpace       // a comma ends no sentence
+'A hundred baths of olive oil.'  He    DoubleSpaceAfterSentence, in en_ulb (one space is the habit)
+Go now.  Then come.  Why?  So it is.   silent: two spaces are the habit
+```
+
+The one hygiene class with settings, so the one whose code has a check
+(`SentenceSpacing`). A character marker's text is unwrapped into the
+projection, so `\w word\w*  next` reads as `word  next` and fires. A tab or
+U+3000 is no member and no interior neighbour.
 
 Cross-cutting: `clean_multilingual_text_is_silent` and
 `every_emitted_span_lies_on_atom_boundaries`.

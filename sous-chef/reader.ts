@@ -107,7 +107,7 @@ export interface LengthProportionalityFinding {
 }
 
 /** Byte 12 is the class index into this table. */
-export const HYGIENE_CLASSES = ["C0Control", "Delete", "C1Control", "ReplacementChar", "StrayCarriageReturn", "StrandedBackslash", "ConflictMarker", "FreeCombiningMark", "MisplacedFormat", "NoBreakSpace", "Noncharacter"] as const;
+export const HYGIENE_CLASSES = ["C0Control", "Delete", "C1Control", "ReplacementChar", "StrayCarriageReturn", "StrandedBackslash", "ConflictMarker", "FreeCombiningMark", "MisplacedFormat", "NoBreakSpace", "Noncharacter", "DoubleSpace", "DoubleSpaceAfterSentence"] as const;
 export type HygieneClass = (typeof HYGIENE_CLASSES)[number];
 /** Byte 13 is the site: placement in bits 0..2, anchor in bits 3..4, then
  * the one-unit and lone-is-silent bits; bit 7 is refused. */
@@ -388,6 +388,10 @@ export type SousCode =
   | "hygiene.NoBreakSpace"
   /** A Unicode noncharacter, which no text should contain. */
   | "hygiene.Noncharacter"
+  /** Two or more spaces in a row between words. */
+  | "hygiene.DoubleSpace"
+  /** Two or more spaces after a sentence's end, where this project almost always puts one. */
+  | "hygiene.DoubleSpaceAfterSentence"
   /** A verse the source text has and this book lacks. */
   | "presence.Missing"
   /** A verse this book has and the source text lacks. */
@@ -434,6 +438,8 @@ export const SOUS_CODES: readonly SousCode[] = [
   "hygiene.MisplacedFormat",
   "hygiene.NoBreakSpace",
   "hygiene.Noncharacter",
+  "hygiene.DoubleSpace",
+  "hygiene.DoubleSpaceAfterSentence",
   "presence.Missing",
   "presence.Extra",
   "presence.Empty",
@@ -1115,6 +1121,8 @@ export interface HygieneDeletion {
 const REMOVED_BESIDE: Readonly<Record<string, readonly HygienePlacement[]>> = {
   NoBreakSpace: ["BesideSpace", "AtEdge", "Alone"],
   MisplacedFormat: ["BesideSpace", "BesidePunctuation", "AtEdge", "Alone"],
+  DoubleSpace: [],
+  DoubleSpaceAfterSentence: [],
 };
 
 /** The fix table: `galley/sous-messages.md`, "Hygiene fixes". */

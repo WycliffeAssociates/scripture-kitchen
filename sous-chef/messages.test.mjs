@@ -415,6 +415,8 @@ test("describe reaches every catalog id, each from the situation it names", () =
   expect("hygiene.format", ...row("MisplacedFormat", "‌", "remove"));
   expect("hygiene.noBreakSpace", ...row("NoBreakSpace", " ", "remove"));
   expect("hygiene.noncharacter", ...row("Noncharacter", "﷐", "remove"));
+  expect("hygiene.doubleSpace", ...row("DoubleSpace", "  ", "keepOne"));
+  expect("hygiene.doubleSpaceAfterSentence", ...row("DoubleSpaceAfterSentence", "  ", "keepOne"));
   expect("hygiene.unidentified", ...row("MisplacedFormat", "", "remove"));
   expect("hygiene.unidentified", ...row("Noncharacter", "", "remove"));
 

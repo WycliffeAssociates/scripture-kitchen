@@ -48,6 +48,9 @@ export type SettingKey =
   | "book_rate_ratio"
   | "book_rate_min_bp"
   | "book_rate_min_uses"
+  | "sentence_spacing"
+  | "sentence_spacing_max_bp"
+  | "sentence_spacing_singles_min"
   | "lengths_enabled"
   | "z_long"
   | "z_short"
@@ -85,6 +88,9 @@ export interface SousSettingsValues {
   readonly book_rate_ratio: number;
   readonly book_rate_min_bp: number;
   readonly book_rate_min_uses: number;
+  readonly sentence_spacing: boolean;
+  readonly sentence_spacing_max_bp: number;
+  readonly sentence_spacing_singles_min: number;
   readonly lengths_enabled: boolean;
   readonly z_long: number;
   readonly z_short: number;
@@ -110,6 +116,7 @@ export type SousCheck =
   | "LetterRun"
   | "SentenceStart"
   | "BookRate"
+  | "SentenceSpacing"
   | "Presence"
   | "SourceCopy"
   | "LengthProportionality";
@@ -158,6 +165,9 @@ export const SETTING_KEYS: readonly SettingKey[] = [
   "book_rate_ratio",
   "book_rate_min_bp",
   "book_rate_min_uses",
+  "sentence_spacing",
+  "sentence_spacing_max_bp",
+  "sentence_spacing_singles_min",
   "lengths_enabled",
   "z_long",
   "z_short",
@@ -441,6 +451,40 @@ export const SOUS_SETTINGS: { readonly [K in SettingKey]: SettingSpec<K> } = {
     description:
       "How many times a book must use a mark before the one-book check may flag that book for it.",
   },
+  sentence_spacing: {
+    key: "sentence_spacing",
+    check: "SentenceSpacing",
+    kind: "switch",
+    default: true,
+    group: "rules",
+    label: "Two spaces after a sentence",
+    description:
+      "Flags two spaces between the end of one sentence and the start of the next, when this project almost always puts one space there.",
+  },
+  sentence_spacing_max_bp: {
+    key: "sentence_spacing_max_bp",
+    check: "SentenceSpacing",
+    kind: "share-bp",
+    default: 2000,
+    min: 0,
+    max: 10000,
+    group: "thresholds",
+    label: "Two spaces: most share",
+    description:
+      "The two-space check stays silent unless two spaces are rarer than this after the ends of sentences, so a project that types two spaces on purpose is left alone.",
+  },
+  sentence_spacing_singles_min: {
+    key: "sentence_spacing_singles_min",
+    check: "SentenceSpacing",
+    kind: "count",
+    default: 20,
+    min: 1,
+    max: 4294967295,
+    group: "thresholds",
+    label: "Two spaces: least single spaces",
+    description:
+      "How many times this project must put one space after the end of a sentence before the two-space check compares the two habits.",
+  },
   lengths_enabled: {
     key: "lengths_enabled",
     check: "LengthProportionality",
@@ -555,6 +599,8 @@ const CHECKS: { readonly [C in SousCode]: SousCheck | null } = {
   "hygiene.MisplacedFormat": null,
   "hygiene.NoBreakSpace": null,
   "hygiene.Noncharacter": null,
+  "hygiene.DoubleSpace": null,
+  "hygiene.DoubleSpaceAfterSentence": "SentenceSpacing",
   "presence.Missing": "Presence",
   "presence.Extra": "Presence",
   "presence.Empty": "Presence",
@@ -573,7 +619,8 @@ const CHECKS: { readonly [C in SousCode]: SousCheck | null } = {
   "lengthProportionality": "LengthProportionality",
 };
 
-/** The check a finding code belongs to; `null` for hygiene, which no setting tunes. */
+/** The check a finding code belongs to; `null` for hygiene, which no setting tunes,
+ * but for the sentence-spacing vote. */
 export function checkOf(code: SousCode): SousCheck | null {
   return CHECKS[code];
 }
@@ -626,6 +673,9 @@ export function fromSettings(galley: SettingsHost): SousSettingsValues {
       book_rate_ratio: handle.book_rate_ratio,
       book_rate_min_bp: handle.book_rate_min_bp,
       book_rate_min_uses: handle.book_rate_min_uses,
+      sentence_spacing: handle.sentence_spacing,
+      sentence_spacing_max_bp: handle.sentence_spacing_max_bp,
+      sentence_spacing_singles_min: handle.sentence_spacing_singles_min,
       lengths_enabled: handle.lengths_enabled,
       z_long: handle.z_long,
       z_short: handle.z_short,
@@ -670,6 +720,9 @@ export function toSettings(galley: SettingsHost, values: SousSettingsValues): vo
     handle.book_rate_ratio = values.book_rate_ratio;
     handle.book_rate_min_bp = values.book_rate_min_bp;
     handle.book_rate_min_uses = values.book_rate_min_uses;
+    handle.sentence_spacing = values.sentence_spacing;
+    handle.sentence_spacing_max_bp = values.sentence_spacing_max_bp;
+    handle.sentence_spacing_singles_min = values.sentence_spacing_singles_min;
     handle.lengths_enabled = values.lengths_enabled;
     handle.z_long = values.z_long;
     handle.z_short = values.z_short;

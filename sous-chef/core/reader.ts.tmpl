@@ -1036,6 +1036,8 @@ export interface HygieneDeletion {
 const REMOVED_BESIDE: Readonly<Record<string, readonly HygienePlacement[]>> = {
   NoBreakSpace: ["BesideSpace", "AtEdge", "Alone"],
   MisplacedFormat: ["BesideSpace", "BesidePunctuation", "AtEdge", "Alone"],
+  DoubleSpace: [],
+  DoubleSpaceAfterSentence: [],
 };
 
 /** The fix table: `galley/sous-messages.md`, "Hygiene fixes". */

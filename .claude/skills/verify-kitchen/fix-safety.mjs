@@ -33,6 +33,8 @@ const MEMBER = {
   NoBreakSpace: (c) => c === 0xa0,
   MisplacedFormat: (c) => /\p{Cf}/u.test(String.fromCodePoint(c)),
   Noncharacter: (c) => (c >= 0xfdd0 && c <= 0xfdef) || (c & 0xfffe) === 0xfffe,
+  DoubleSpace: (c) => c === 0x20,
+  DoubleSpaceAfterSentence: (c) => c === 0x20,
 };
 
 function publish(texts) {

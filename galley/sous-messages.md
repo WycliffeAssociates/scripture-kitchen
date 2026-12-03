@@ -111,7 +111,7 @@ The ids `describe` splits by situation; every other id is one situation
 
 | id | situation |
 | --- | --- |
-| `hygiene.control` `.delete` `.replacement` `.carriageReturn` `.backslash` `.conflict` `.combiningMark` `.format` `.noBreakSpace` `.noncharacter` | one id per class; the headline chooses by `where`, the details by `fix` and `run` |
+| `hygiene.control` `.delete` `.replacement` `.carriageReturn` `.backslash` `.conflict` `.combiningMark` `.format` `.noBreakSpace` `.noncharacter` `.doubleSpace` `.doubleSpaceAfterSentence` | one id per class; the headline chooses by `where`, the details by `fix` and `run` |
 | `hygiene.unidentified` | the site text does not show which character it is, so the headline names the class alone |
 | `convention.exactNeighbor` | a rare pair the project never writes the other way round |
 | `convention.exactNeighbor.alsoReversed` | a rare pair the project also writes the other way round, but not as a habit |
@@ -655,7 +655,8 @@ and `usual` on placement and book rate `letter | space | digit | punctuation`;
 `quote | bracket | dash | sentenceEnd | separator | digit | symbol | letter |
 space | other`; `pool` the same without `letter` and `space`;
 `class` `control | delete | replacement | carriageReturn | backslash | conflict |
-combiningMark | format | noBreakSpace | noncharacter`; `where`
+combiningMark | format | noBreakSpace | noncharacter | doubleSpace |
+doubleSpaceAfterSentence`; `where`
 `space | edge | letters | punctuation | alone | other`; `fix`
 `remove | keepOne | none`. `digit` is true on the
 pooled digit row of `convention.placement.inside` and book rate, whose `glyph`

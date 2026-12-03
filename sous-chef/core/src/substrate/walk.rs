@@ -10,9 +10,10 @@ use rustc_hash::FxHashMap;
 
 use super::{
     Case, ChapterRow, Edge, Facing, FollowCounts, FollowKey, OuterClass, PairKey, Ride, RunSpan,
-    ScalarKey, VerseLength, is_directionless, is_nonletter, is_run_atom, ride_of,
+    ScalarKey, Spacing, VerseLength, is_directionless, is_nonletter, is_run_atom, ride_of,
 };
 use crate::Verse;
+use crate::hygiene::spaces::{gap_before, space_runs, verse_edges};
 use crate::hygiene::{NBSP, SUSPECT, ScalarSites};
 use mise::unicode::Class;
 use mise::unicode::lookup::{ascii_class, trie_at};
@@ -37,6 +38,7 @@ struct Slot {
     pairs: [u32; OuterClass::COUNT * OuterClass::COUNT],
     /// One per [`FollowKey::context`].
     follows: [FollowCounts; FollowKey::CONTEXTS],
+    spacing: Spacing,
     /// What the atom does to the handoff chain.
     ride: Ride,
     /// A `"` or `'`, so the run holding it records a facing.
@@ -118,11 +120,13 @@ struct Counters {
     lead: Edge,
     trail_pair: Option<(ScalarKey, OuterClass)>,
     sites: ScalarSites,
+    /// Every verse edge, ascending: a space run touching one is no gap.
+    edges: Vec<u32>,
 }
 
 pub(crate) fn walk(text: &str, verses: &[Verse]) -> ChapterRow {
     let bytes = text.as_bytes();
-    let mut counters = Counters::new(bytes.len());
+    let mut counters = Counters::new(bytes.len(), verse_edges(verses));
     let mut hot = Hot::new();
     let (mut at, mut armed, mut ascii_run) = (0usize, true, 0u32);
     while at < bytes.len() {
@@ -132,6 +136,7 @@ pub(crate) fn walk(text: &str, verses: &[Verse]) -> ChapterRow {
                 for (offset, &byte) in bytes[at..at + 8].iter().enumerate() {
                     counters.step::<true>(
                         &mut hot,
+                        text,
                         u32::from(byte),
                         ascii_class(byte),
                         at + offset,
@@ -145,7 +150,14 @@ pub(crate) fn walk(text: &str, verses: &[Verse]) -> ChapterRow {
             ascii_run = 0;
         }
         let (class, width) = trie_at(&bytes[at..]);
-        counters.step::<false>(&mut hot, scalar_at(&bytes[at..], width), class, at, width);
+        counters.step::<false>(
+            &mut hot,
+            text,
+            scalar_at(&bytes[at..], width),
+            class,
+            at,
+            width,
+        );
         if width == 1 {
             ascii_run += 1;
             armed |= ascii_run >= REARM_AFTER;
@@ -181,7 +193,7 @@ impl Counters {
     /// `hint` is the chapter's byte length. Nonletters run 5-15% of scalars
     /// and their runs a tenth of that, so the two arenas are sized from it
     /// once instead of doubling a dozen times per chapter.
-    fn new(hint: usize) -> Self {
+    fn new(hint: usize, edges: Vec<u32>) -> Self {
         Self {
             ascii: [0; 128],
             probe_keys: [0; PROBE],
@@ -200,6 +212,7 @@ impl Counters {
             lead: Edge::default(),
             trail_pair: None,
             sites: ScalarSites::new(),
+            edges,
         }
     }
 
@@ -210,6 +223,7 @@ impl Counters {
     fn step<const ASCII: bool>(
         &mut self,
         hot: &mut Hot,
+        text: &str,
         cp: u32,
         class: Class,
         at: usize,
@@ -278,8 +292,14 @@ impl Counters {
             if class.is_alphabetic() {
                 let case = Case::of(class);
                 if hot.chain != NO_ID {
-                    self.slots[hot.chain as usize].follows[usize::from(hot.chain_context)].0
-                        [case as usize] += 1;
+                    let gap = gap_before(text, at, &self.edges);
+                    let slot = &mut self.slots[hot.chain as usize];
+                    slot.follows[usize::from(hot.chain_context)].0[case as usize] += 1;
+                    match gap {
+                        Some(1) => slot.spacing.single += 1,
+                        Some(_) => slot.spacing.double += 1,
+                        None => {}
+                    }
                     hot.chain = NO_ID;
                 }
                 if hot.leading {
@@ -398,6 +418,7 @@ impl Counters {
             key,
             pairs: [0; OuterClass::COUNT * OuterClass::COUNT],
             follows: [FollowCounts::default(); FollowKey::CONTEXTS],
+            spacing: Spacing::default(),
             ride,
             directionless: is_directionless(key),
         });
@@ -416,6 +437,7 @@ impl Counters {
         }
         self.close_run(&mut hot, OuterClass::Edge);
         let hygiene = self.sites.finish(text);
+        let spaces = space_runs(text, &self.edges).into_boxed_slice();
 
         let trail = Edge {
             outer: hot.prev,
@@ -476,6 +498,13 @@ impl Counters {
         }
         pairs.sort_unstable_by_key(|entry| entry.0);
         follows.sort_unstable_by_key(|entry| entry.0);
+        let mut spacing: Vec<(ScalarKey, Spacing)> = self
+            .slots
+            .iter()
+            .filter(|slot| slot.spacing != Spacing::default())
+            .map(|slot| (slot.key, slot.spacing))
+            .collect();
+        spacing.sort_unstable_by_key(|entry| entry.0);
 
         let keys: Vec<ScalarKey> = self.slots.iter().map(|slot| slot.key).collect();
         let atoms = &self.run_atoms;
@@ -542,6 +571,8 @@ impl Counters {
             run_atoms: run_atoms.into_boxed_slice(),
             follows: follows.into_boxed_slice(),
             hygiene,
+            spaces,
+            spacing: spacing.into_boxed_slice(),
             verses,
             lead: self.lead,
             trail,

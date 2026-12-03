@@ -163,6 +163,16 @@ settings! {
         "One book: least uses",
         "How many times a book must use a mark before the one-book check may flag that book for it.",
         min 1.0;
+    sentence_spacing: bool = sentence_spacing.enabled => Switch, Rules,
+        "Two spaces after a sentence",
+        "Flags two spaces between the end of one sentence and the start of the next, when this project almost always puts one space there.";
+    sentence_spacing_max_bp: u16 = sentence_spacing.max_bp => ShareBp, Thresholds,
+        "Two spaces: most share",
+        "The two-space check stays silent unless two spaces are rarer than this after the ends of sentences, so a project that types two spaces on purpose is left alone.";
+    sentence_spacing_singles_min: u32 = sentence_spacing.singles_min => Count, Thresholds,
+        "Two spaces: least single spaces",
+        "How many times this project must put one space after the end of a sentence before the two-space check compares the two habits.",
+        min 1.0;
     lengths_enabled: bool = lengths.proportionality.enabled => Switch, Reference,
         "Verse lengths",
         "Compares each verse's length with the same verse in the source text and flags verses much longer or shorter than this project usually is.";
@@ -242,7 +252,7 @@ pub struct Setting {
 
 /// The config segment each check owns. `shared` and `words` are the ladders
 /// several checks read; `channels` and `lengths` only hold checks.
-const SEGMENTS: [(&str, Option<Check>); 16] = [
+const SEGMENTS: [(&str, Option<Check>); 17] = [
     ("shared", None),
     ("words", None),
     (
@@ -265,6 +275,7 @@ const SEGMENTS: [(&str, Option<Check>); 16] = [
         Some(Check::Convention(Channel::SentenceStart)),
     ),
     ("book_rate", Some(Check::Convention(Channel::BookRate))),
+    ("sentence_spacing", Some(Check::SentenceSpacing)),
     ("presence", Some(Check::Presence)),
     ("source_copy", Some(Check::SourceCopy)),
     ("proportionality", Some(Check::LengthProportionality)),
@@ -542,7 +553,7 @@ pub fn settings_ts() -> String {
     }
     ts.push_str("};\n\n");
     ts.push_str(
-        "/** The check a finding code belongs to; `null` for hygiene, which no setting tunes. */\n",
+        "/** The check a finding code belongs to; `null` for hygiene, which no setting tunes,\n * but for the sentence-spacing vote. */\n",
     );
     ts.push_str("export function checkOf(code: SousCode): SousCheck | null {\n  return CHECKS[code];\n}\n\n");
     ts.push_str(EXACT);
@@ -652,6 +663,7 @@ mod tests {
         assert_eq!(check_of("lengths_enabled"), "LengthProportionality");
         assert_eq!(check_of("presence"), "Presence");
         assert_eq!(check_of("source_copy_min_run"), "SourceCopy");
+        assert_eq!(check_of("sentence_spacing_max_bp"), "SentenceSpacing");
         assert_eq!(check_of("support_floor"), "general");
         assert_eq!(check_of("word_support_floor"), "general");
     }
@@ -676,7 +688,8 @@ mod tests {
         for code in finding_codes() {
             assert_eq!(
                 code.check.is_none(),
-                code.code.starts_with("hygiene."),
+                code.code.starts_with("hygiene.")
+                    && code.code != "hygiene.DoubleSpaceAfterSentence",
                 "{}",
                 code.code
             );

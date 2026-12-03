@@ -1094,20 +1094,18 @@ impl<P: ChapterPass + Sync> Expediter<P> {
                 .pantry
                 .products(&books[index].0)
                 .expect("judge named an open book");
+            let Some(kind) = restate(products.mask, finding.from()..finding.to(), finding.kind())
+            else {
+                continue;
+            };
             let (from, to) = rebase_span(
                 products.mask,
                 |byte| products.utf16.to_utf16(byte),
                 finding.from()..finding.to(),
             );
             per_book[index].push(
-                PackedFinding::new(
-                    from,
-                    to,
-                    finding.book_idx(),
-                    restate(products.mask, finding.from()..finding.to(), finding.kind()),
-                    &published_lens,
-                )
-                .map_err(|error| PublishError::Rebase { row, error })?,
+                PackedFinding::new(from, to, finding.book_idx(), kind, &published_lens)
+                    .map_err(|error| PublishError::Rebase { row, error })?,
             );
         }
 

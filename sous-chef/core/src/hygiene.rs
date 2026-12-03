@@ -27,6 +27,7 @@
 //! Scan shape, throughput, and the lone-backslash caveat: hygiene.md.
 
 pub mod groups;
+pub(crate) mod spaces;
 
 use crate::pass::{ChapterInput, ChapterObs, ChapterPass, Findings, SchemaStamp};
 use mise::unicode::{Class, bits, class_of};
@@ -109,6 +110,23 @@ impl HygieneFinding {
 
     pub const fn site(self) -> HygieneSite {
         self.site
+    }
+
+    /// The exact run `from..to` of `text`, widened to atoms and sited.
+    pub(crate) fn sited(text: &str, class: HygieneClass, from: usize, to: usize) -> Self {
+        let exact = TextRange::new(from as u32, to as u32).expect("runs advance forward");
+        let span = widen_to_atoms(text, exact);
+        Self {
+            class,
+            span,
+            run: text[from..to].chars().count() as u32,
+            site: site(text, class, exact, span),
+        }
+    }
+
+    /// The same run under another class whose site reads the same.
+    pub(crate) const fn reclassed(self, class: HygieneClass) -> Self {
+        Self { class, ..self }
     }
 
     /// The same finding in book coordinates, given its chapter's start.
@@ -565,6 +583,7 @@ fn site(text: &str, class: HygieneClass, exact: TextRange, span: TextRange) -> H
     let lone_is_silent = lone.is_some_and(|c| match class {
         HygieneClass::NoBreakSpace => !nbsp_is_suspect(prev, next),
         HygieneClass::MisplacedFormat => format_is_placed(c as u32, class_of(c), prev, next),
+        HygieneClass::DoubleSpace | HygieneClass::DoubleSpaceAfterSentence => true,
         _ => false,
     });
     HygieneSite::new(
