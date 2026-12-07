@@ -1,0 +1,109 @@
+---
+id: 7b1e4c2a-9d3f-4e8b-a6c5-2f0d81e93b47
+title: "Deterministic checks the learned lanes miss, and project-level findings"
+kind: plan
+status: in-progress
+created: 2026-12-07
+updated: 2026-12-07
+sha: 7e75795
+priority: 0
+tags: [sous]
+related: [da636331-8c78-4833-89ec-ef8d9712ed65]
+source: conversation 2026-12-07 (Bemba bem_reg report from MEL; a designer's checklist)
+---
+
+Branch `sous-checks-2026-12`. Kitchen only (sous, galley, wire, proved with
+`verify-kitchen`); Sefer rendering is a follow-up. No stop points: carry on
+through probes, wire shapes and version bumps.
+
+## Why
+
+A learned lane goes quiet once a slip recurs past `support_floor`: in Bemba
+(`~/Downloads/bem_reg 2`) about 40 verse numbers run into the next word
+(`7Kwali`, `33Pa`) across 8 books, so "digit before a letter" reads as the
+language. Careless typing that recurs looks like convention. The checks here
+are shapes no language writes on purpose, so they are always on and a host
+suppresses them where a language proves otherwise.
+
+## The agreed list
+
+1. **Digit inside a word → hygiene.** Letter, digit(s), letter
+   (`temibe3le`, `Elamu0uku`). Verse text only. Suppressible (tone-digit
+   orthographies). Bemba: 6.
+2. **Digit run stuck to the start of a capitalized word → hygiene.** A verse
+   number run into the text (`7Kwali`). Verse text only, so `1Sam` in a note or
+   cross reference is silent. A lowercase ending (`1st`, `2e`, `1er`) stays with
+   the learned lanes. Bemba: ~40 in 8 books.
+3. **Space inside a number that cannot be a thousands separator → hygiene.**
+   A digit group, one space (any `Zs`), then a digit group whose length is not
+   exactly 3 (`1 23`). French `1 000` is silent.
+4. **Held Shift → always on.** A word starting with two capitals then at
+   least two lowercase letters (`YAwe`, `MOse`, `ILyo`). The finding is keyed
+   by its two capitals so a host suppresses one pair (Dutch `IJ`). Bemba: 79
+   in 22 books; en_ulb and BSB: 0. Probably rides the word rows' `Mixed` count.
+5. **Bracket pairing leaves the parked list.** Unicode bracket pairs
+   (`Bidi_Paired_Bracket`: `() [] {}` …), on by default, suppressible per pair.
+   Quotes stay out. A stack with a fixed depth limit and an overflow state that
+   never manufactures a finding. Opens carry across chapter breaks (John
+   7:53–8:11 does), each tagged with its verse, and expire after
+   `bracket_max_verses` (default 20; the longest real span in the tier is 12,
+   Mark 16:9–20 and John 7:53–8:11). Findings: a close with no open; an open
+   with no close within the cap or by the end of the book. Pairs are not
+   learned: Bemba's 11 `[ ]` uses are all typos (`p[ali`, `uko[oma`), so a
+   learned test would silence exactly them. Bemba: 23 unmatched, all real so
+   far (PSA 136:1–9 ends seven verses with `)` and no `(`).
+6. **`--names`, on request.** Names only (words capitalized where a capital is
+   not forced, from the casing lane). Rare and common variants one edit apart
+   (two for long names), grouped under the most frequent spelling (`Aaroni`
+   207 / `Aroni` 139; `Egypto` 330 / `Egupto` 263). With a source loaded, a
+   pair whose verses map to different most-common source names is dropped
+   (`Adam` / `Aram`); without one, or with an uncased source, everything is
+   reported as unconfirmed. The algorithm lives in sous-core like `typos`;
+   galley serves it on request over the pantry, outside the Expediter. The
+   source side needs a new opt-in reference lane: per verse, the hashes of the
+   source's likely names. Ordinary words stay on `--typos`: Bemba has 3,351
+   common-vs-common one-edit pairs among ordinary words (grammar and slips
+   alike: `ukufumya` is the causative, `ukufuam` a typo) against 162 among
+   names.
+7. **Learned number shapes (later, lowest priority).** Each number's shape
+   (digit count, separator, leading zero); the rare shapes for a given digit
+   count fire. A few hundred numbers per Bible (en_ulb 368, Bemba 302).
+
+Plus **mixed quote characters, one project-level finding.** Lookalikes from
+Unicode's confusables skeleton (`testdata/ucd/confusables.txt`): `‘ ’ ‛ \` ´ ′`
+→ `'`, and `" “ ” ‟` → `''`, so Bemba's `''`-as-a-double-quote joins `"`.
+`« »` and `„` are not in it, so French and German quotes are never compared.
+Compared separately at each placement (inside a word, at a word's edge), so the
+role of `'` never has to be known. One finding per project: the competing
+characters, their counts, and the books each is in. This is the first
+project-level finding; "uses mixed normalization" (charter) is the second user
+of the same shape.
+
+| Corpus | Position | Plain | Curly |
+| --- | --- | --- | --- |
+| en_ulb | edge | `"` 7,476 · `'` 2,588 | `“` 3 · `‘` 2 |
+| BSB | inside | — | `ʼ` 2,620 · `’` 9 |
+| Bemba | edge | `"` 6,032 · `'` 4,109 | `“` 1,284 · `”` 415 · `‘` 225 · `’` 137 |
+
+`ʼ` (U+02BC) is a letter, not in confusables; BSB's 9 `’` inside words should
+already come from the learned "mark inside a word" Placement rule. Confirm
+that rather than add a glyph by hand.
+
+## Measurements owed
+
+- `--names` distance cost on the 8-corpus tier plus Bemba: one-edit variants
+  (as `typos`), symmetric deletes for distance 2, and all-pairs by length
+  bucket. Record in `evidence.md`.
+- Volume of every new check on the tier plus Bemba, in `evidence.md`.
+
+## Decided against
+
+- Learning which brackets pair (silences Bemba's typos).
+- Quote pairing and discourse (a quotation is not bounded by any unit sous
+  sees; stays parked).
+- Fractions as hygiene (a slash between digits is already its own G0 cell).
+- The Dutch `IJ` comparison for held Shift (suppression covers it).
+- Rare ordinary-word typos as findings (stays `sous --typos`).
+
+<Followup id="sefer">Sefer renders the new hygiene classes, bracket findings,
+held Shift and the project-level findings (a project page).</Followup>
