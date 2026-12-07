@@ -1,8 +1,8 @@
 //! Complete-corpus findings publication.
 //!
 //! ```text
-//! encode_to_corpus_buffer(id, Utf16, [PublicationBook("MRK", "books/mrk.usfm", 50, [finding])], [], [], [])
-//!   → 64-byte header · one 20-byte directory row · "books/mrk.usfm" in the id
+//! encode_to_corpus_buffer(id, Utf16, [PublicationBook("MRK", "books/mrk.usfm", 50, [finding])], [], [], [], [])
+//!   → 72-byte header · one 20-byte directory row · "books/mrk.usfm" in the id
 //!     string table · one 16-byte record
 //! ```
 //!
@@ -14,6 +14,7 @@ use rustc_hash::FxHashSet;
 
 use crate::codec::{PackedFinding, RECORD_LEN};
 use crate::judge::{Cluster, Pattern, TerminalCount};
+use crate::project::ProjectFinding;
 use crate::{BookIndex, BookKey};
 
 mod cluster_row;
@@ -21,6 +22,7 @@ mod codes;
 mod error;
 pub mod layout;
 mod pattern_row;
+mod project_row;
 mod reader_ts;
 mod terminal_row;
 #[cfg(test)]
@@ -122,8 +124,8 @@ impl<'a> PublicationBook<'a> {
 }
 
 /// Encode one complete corpus publication: the pattern table the judge
-/// produced, the clusters its `RunShape` rows list, the terminal counts, then
-/// every book's records.
+/// produced, the clusters its `RunShape` rows list, the terminal counts, the
+/// project findings, then every book's records.
 pub fn encode_to_corpus_buffer(
     snapshot_id: SnapshotId,
     coordinate_space: CoordinateSpace,
@@ -131,6 +133,7 @@ pub fn encode_to_corpus_buffer(
     patterns: &[Pattern],
     clusters: &[Cluster],
     terminals: &[TerminalCount],
+    projects: &[ProjectFinding],
 ) -> Result<Vec<u8>, CorpusWireError> {
     if patterns.len() > usize::from(u16::MAX) {
         return Err(CorpusWireError::PatternCountOverflow {
@@ -216,11 +219,22 @@ pub fn encode_to_corpus_buffer(
         terminal_row::in_order(last, terminal, entry)?;
         last = Some(terminal.key);
     }
-    let data_start = terminals
+    let project_start = terminals
         .len()
         .checked_mul(TERMINAL_ENTRY_BYTES)
         .and_then(|bytes| terminal_start.checked_add(bytes))
         .ok_or(CorpusWireError::SizeOverflow)?;
+    let project_count = u32::try_from(projects.len()).map_err(|_| CorpusWireError::SizeOverflow)?;
+    let mut last = None;
+    let mut data_start = project_start;
+    for (entry, project) in projects.iter().enumerate() {
+        project_row::validate(project, entry, sections.len())?;
+        project_row::in_order(last, project, entry)?;
+        last = Some(project.key);
+        data_start = data_start
+            .checked_add(project_row::entry_len(project))
+            .ok_or(CorpusWireError::SizeOverflow)?;
+    }
     let total_bytes = data_start
         .checked_add(
             usize::try_from(total_findings)
@@ -254,6 +268,12 @@ pub fn encode_to_corpus_buffer(
     out.extend_from_slice(&terminal_count.to_le_bytes());
     out.extend_from_slice(
         &u32::try_from(terminal_start)
+            .map_err(|_| CorpusWireError::SizeOverflow)?
+            .to_le_bytes(),
+    );
+    out.extend_from_slice(&project_count.to_le_bytes());
+    out.extend_from_slice(
+        &u32::try_from(project_start)
             .map_err(|_| CorpusWireError::SizeOverflow)?
             .to_le_bytes(),
     );
@@ -331,6 +351,10 @@ pub fn encode_to_corpus_buffer(
     for terminal in terminals {
         terminal_row::encode_terminal(terminal, &mut out);
     }
+    debug_assert_eq!(out.len(), project_start);
+    for project in projects {
+        project_row::encode_project(project, &mut out);
+    }
     debug_assert_eq!(out.len(), data_start);
 
     for section in sections {
@@ -357,6 +381,8 @@ pub struct CorpusSnapshot<'a> {
     cluster_count: usize,
     terminal_start: usize,
     terminal_count: usize,
+    project_start: usize,
+    project_count: usize,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -490,7 +516,7 @@ impl<'a> CorpusSnapshot<'a> {
         }
         let terminal_count = usize::try_from(read_u32(bytes, HEADER_TERMINAL_COUNT_OFFSET))
             .map_err(|_| CorpusWireError::SizeOverflow)?;
-        let data_start = terminal_count
+        let project_start = terminal_count
             .checked_mul(TERMINAL_ENTRY_BYTES)
             .and_then(|len| terminal_start.checked_add(len))
             .filter(|end| *end <= bytes.len())
@@ -503,6 +529,25 @@ impl<'a> CorpusSnapshot<'a> {
             let terminal = terminal_row::decode_terminal(bytes, at, entry)?;
             terminal_row::in_order(last, &terminal, entry)?;
             last = Some(terminal.key);
+        }
+        if read_u32(bytes, HEADER_PROJECT_OFFSET_OFFSET)
+            != u32::try_from(project_start).unwrap_or(u32::MAX)
+        {
+            return Err(CorpusWireError::ProjectSectionOutOfOrder {
+                expected: project_start,
+                actual: usize::try_from(read_u32(bytes, HEADER_PROJECT_OFFSET_OFFSET))
+                    .unwrap_or(usize::MAX),
+            });
+        }
+        let project_count = usize::try_from(read_u32(bytes, HEADER_PROJECT_COUNT_OFFSET))
+            .map_err(|_| CorpusWireError::SizeOverflow)?;
+        let mut data_start = project_start;
+        let mut last = None;
+        for entry in 0..project_count {
+            let (project, end) = project_row::decode_project(bytes, data_start, entry, book_count)?;
+            project_row::in_order(last, &project, entry)?;
+            last = Some(project.key);
+            data_start = end;
         }
 
         let mut books = Vec::with_capacity(book_count);
@@ -590,7 +635,22 @@ impl<'a> CorpusSnapshot<'a> {
             cluster_count,
             terminal_start,
             terminal_count,
+            project_start,
+            project_count,
         })
+    }
+
+    /// Every project finding, in key order.
+    pub fn projects(&self) -> Result<Vec<ProjectFinding>, CorpusWireError> {
+        let mut at = self.project_start;
+        (0..self.project_count)
+            .map(|entry| {
+                let (project, end) =
+                    project_row::decode_project(self.bytes, at, entry, self.books.len())?;
+                at = end;
+                Ok(project)
+            })
+            .collect()
     }
 
     /// What the corpus hands off to after each mark in each context, in

@@ -825,7 +825,7 @@ impl<P: ChapterPass + Sync> Expediter<P> {
         let (mut folds, mut located, mut sited) = (0, 0, 0);
         let (pairings, wordless);
         let mut walked = 0u64;
-        let (projected, patterns, clusters, terminals) = {
+        let (projected, patterns, clusters, terminals, projects) = {
             let Self {
                 pantry,
                 versification,
@@ -1132,6 +1132,7 @@ impl<P: ChapterPass + Sync> Expediter<P> {
             &patterns,
             &clusters,
             &terminals,
+            &projects,
         )
         .map_err(PublishError::Wire)
     }

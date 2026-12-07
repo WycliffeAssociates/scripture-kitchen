@@ -22,7 +22,7 @@ scalar.
 | `GraphemeBreakProperty.txt` | `auxiliary/GraphemeBreakProperty.txt` | pristine | extender, complex, gcb-control, prepend |
 | `emoji-data.txt` | `emoji/emoji-data.txt` | Extended_Pictographic | complex |
 | `GraphemeBreakTest.txt` | `auxiliary/GraphemeBreakTest.txt` | pristine | `tests/atom_conformance.rs` only |
-| `confusables.txt` | `https://www.unicode.org/Public/17.0.0/security/confusables.txt` (not under `ucd/`) | the 11-line header, then lines whose source is GC `P*` or `S*` | `LOOKALIKES` in `src/unicode/pools.rs` |
+| `confusables.txt` | `https://www.unicode.org/Public/17.0.0/security/confusables.txt` (not under `ucd/`) | the 11-line header, then lines whose source is GC `P*` or `S*` | `LOOKALIKES` in `src/unicode/pools.rs`, and through it the quote groups of `src/project.rs` |
 | `UnicodeData.txt` | `UnicodeData.txt` | lines whose general category (field 3) is `P*`, `S*`, `Cf`, `Cc` or `Z*`: every pooled mark, and every scalar a hygiene message names | `NAMES` in `galley/sous-unicode-names.ts`, lowercased |
 | `NameAliases.txt` | `NameAliases.txt` | the 8-line header, then the `control` and `figment` aliases | a control's name in `NAMES`: its first alias, since `UnicodeData.txt` calls it `<control>` |
 | `BidiBrackets.txt` | `BidiBrackets.txt` | the 8-line header, then every data line | `BRACKETS` and `BRACKET_PAIRS` in `src/unicode/pools.rs` and `galley/sous-unicode.ts`, less any pair with a `Quotation_Mark` side |

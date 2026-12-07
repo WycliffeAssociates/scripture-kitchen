@@ -26,7 +26,7 @@
 
 // The readers' types only, so this module loads beside them without importing them.
 import type { DiagnosticName } from "../onion-wasm/reader.ts";
-import type { Finding, Pattern } from "./sous-reader.ts";
+import type { Finding, Pattern, ProjectFinding } from "./sous-reader.ts";
 import { bracketPair } from "./sous-unicode.ts";
 
 /** The format's version, the first field of every identity. */
@@ -189,6 +189,17 @@ export function ordinalOf(verseText: string, siteText: string, at: number): numb
     count += 1;
   }
   return count;
+}
+
+/** A project finding's identity: its kind and key, which say what it
+ * compares; the members and their counts move with every edit.
+ *
+ * ```text
+ * projectIdentity({ kind: "MixedQuotes", group: "Double", placement: "Edge" }) → "v1:pq:Double:edge"
+ * ```
+ */
+export function projectIdentity(project: ProjectFinding): string {
+  return [IDENTITY_VERSION, "pq", project.group, project.placement.toLowerCase()].join(":");
 }
 
 /**

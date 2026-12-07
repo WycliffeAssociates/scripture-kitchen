@@ -127,6 +127,8 @@ Decoding refuses rather than guesses:
 | a cluster naming a row past the table or not `RunShape`, atoms that cannot be its shape, low flag bits outside `RECURRING \| TRUNCATED`, a facing past `4` or disagreeing with whether its atoms hold a directionless quote, a zero count, or an entry out of order or the ninth of a row | `InvalidCluster` |
 | a `terminal_offset` that is not the running cursor after the cluster section | `TerminalSectionOutOfOrder` |
 | a terminal entry whose glyph is no scalar, whose context or pad bits are set, whose `cased` is zero or below `upper`, or whose `(glyph, context)` is not strictly after the last | `InvalidTerminal` |
+| a `project_offset` that is not the running cursor after the terminal section | `ProjectSectionOutOfOrder` |
+| a project entry whose kind or key is unknown, with fewer than two styles, a member the key does not admit, a zero count, books empty, unsorted or past `book_count`, members out of order, or keys not strictly ascending | `InvalidProject` |
 | more than 65,535 patterns | `PatternCountOverflow` |
 
 `i16::MIN` cannot be constructed as a `QuantizedDeviation`, and a zero run
@@ -143,12 +145,13 @@ chapter may move a project denominator and thereby add or remove findings in an
 untouched book.
 
 ```text
-  header  64 bytes   SOUS magic · format version · coordinate flags ·
+  header  72 bytes   SOUS magic · format version · coordinate flags ·
                      book count · record stride (16) · total findings ·
                      pattern count · absolute pattern offset ·
                      opaque 16-byte SnapshotId · cluster count ·
                      absolute cluster offset · terminal count ·
-                     absolute terminal offset
+                     absolute terminal offset · project count ·
+                     absolute project offset
   directory          one 20-byte row per book, in caller order:
                      3 BookKey bytes + zero terminator · published length ·
                      absolute section offset · finding count ·
@@ -163,6 +166,8 @@ untouched book.
                      8 bytes plus 4 per atom, so it stays aligned too
   terminal section   what the corpus hands off to after each mark, one
                      16-byte entry per mark and context
+  project section    facts about the whole project, one entry per key
+                     with its members, 4-byte aligned
   sections           contiguous 16-byte records, no incidental padding
 ```
 
@@ -384,6 +389,39 @@ forever.) to    ('.', bracketed)
 said "Go        none
 ```
 
+### The project section
+
+A project finding names the project rather than a place
+([`rules/mixed-quotes.md`](../../../rules/mixed-quotes.md)):
+
+```text
+MixedQuotes Double Edge   " 6,032 in [0] · '' 2,527 in [0] · “ 1,284 in [0]
+```
+
+| bytes | field |
+| --- | --- |
+| 0 | `kind: u8` — 0 `MixedQuotes` |
+| 1 | `key: u8` — `group << 4 \| placement`; group 0 Single, 1 Double; placement 0 Inside, 1 Edge |
+| 2 | `member_count: u8` |
+| 3 | pad, 0 |
+
+Each member follows its entry:
+
+| bytes | field |
+| --- | --- |
+| 0..4 | `count: u32`, never 0 |
+| 4 | `atom_count: u8`, 1..=16 |
+| 5 | pad, 0 |
+| 6..8 | `book_count: u16`, never 0 |
+| 8.. | `atoms: u32 × atom_count`, then `books: u16 × book_count` ascending, zero-padded to 4 bytes |
+
+Entries ascend by (kind, key), and members by count descending, then atoms.
+The section has no sites. The kind byte leaves room for later project facts
+such as mixed normalization. Rust reads it as `CorpusSnapshot::projects`, the
+generated reader as `snapshot.projects()`. The reader checks everything above
+except that each atom belongs to its group, which only Rust's confusables
+table knows.
+
 ### The id string table
 
 The host's opaque `BookId` — a file path in practice — travels in the wire so a
@@ -397,6 +435,8 @@ and must be exactly the running cursor, so the strings cannot overlap,
 reorder, or hide bytes. The length prefix means an id needs no forbidden byte
 and no scan. The 4-byte padding after the section keeps every record section
 aligned for a typed-array view.
+
+Version 4 grew the header from 64 bytes to 72 for the project section.
 
 Version 3 put the hygiene site in lane A's high byte. The row layout did not
 move, but a version 2 reader would read the whole lane as the class and

@@ -7,6 +7,7 @@
 //!     &[],                   // no pattern fired
 //!     &[],                   // so no cluster is listed
 //!     &[],                   // and no terminal counts
+//!     &[],                   // nor project findings
 //!     snapshot,
 //! )
 //!   → SOUS corpus buffer, CoordinateSpace::Utf16
@@ -32,7 +33,7 @@ use core::ops::Range;
 use rustc_hash::FxHashSet;
 use sous_core::{
     BookKey, Cluster, CodecError, CoordinateSpace, CorpusWireError, FindingKind, HygieneClass,
-    InputError, PackedFinding, Pattern, PublicationBook, SnapshotId, TerminalCount,
+    InputError, PackedFinding, Pattern, ProjectFinding, PublicationBook, SnapshotId, TerminalCount,
     encode_to_corpus_buffer,
 };
 
@@ -132,6 +133,7 @@ pub fn publish_onion_findings(
     patterns: &[Pattern],
     clusters: &[Cluster],
     terminals: &[TerminalCount],
+    projects: &[ProjectFinding],
     snapshot: SnapshotId,
 ) -> Result<Vec<u8>, PublishError> {
     struct Derived<'s> {
@@ -212,6 +214,7 @@ pub fn publish_onion_findings(
         patterns,
         clusters,
         terminals,
+        projects,
     )
     .map_err(PublishError::Wire)
 }
@@ -399,6 +402,7 @@ mod tests {
             &[],
             &[],
             &[],
+            &[],
             SnapshotId::new(core::array::from_fn(|index| index as u8)),
         )
         .unwrap()
@@ -454,12 +458,12 @@ mod tests {
                 .collect();
             let path = concat!(
                 env!("CARGO_MANIFEST_DIR"),
-                "/../sous-chef/testdata/corpus_v3_utf16.hex"
+                "/../sous-chef/testdata/corpus_v4_utf16.hex"
             );
             std::fs::write(path, format!("{}\n", hex.join(" "))).unwrap();
-            panic!("UPDATE_HEX rewrote corpus_v3_utf16.hex; rerun without it to test it");
+            panic!("UPDATE_HEX rewrote corpus_v4_utf16.hex; rerun without it to test it");
         }
-        let golden: Vec<u8> = include_str!("../../../sous-chef/testdata/corpus_v3_utf16.hex")
+        let golden: Vec<u8> = include_str!("../../../sous-chef/testdata/corpus_v4_utf16.hex")
             .split_whitespace()
             .map(|byte| u8::from_str_radix(byte, 16).unwrap())
             .collect();
@@ -473,6 +477,7 @@ mod tests {
         let buffer = publish_onion_findings(
             books(),
             &[finding(at, at, 0, kind(None, None, false))],
+            &[],
             &[],
             &[],
             &[],
@@ -500,6 +505,7 @@ mod tests {
             &[],
             &[],
             &[],
+            &[],
             SnapshotId::new([0; 16]),
         )
         .unwrap();
@@ -519,7 +525,8 @@ mod tests {
     #[test]
     fn empty_findings_still_publish_every_book_directory_row() {
         let buffer =
-            publish_onion_findings(books(), &[], &[], &[], &[], SnapshotId::new([7; 16])).unwrap();
+            publish_onion_findings(books(), &[], &[], &[], &[], &[], SnapshotId::new([7; 16]))
+                .unwrap();
         let snapshot = CorpusSnapshot::open(&buffer).unwrap();
         assert_eq!(snapshot.len(), 2);
         assert_eq!(snapshot.book(BookIndex::new(0).unwrap()).unwrap().len(), 0);
@@ -533,6 +540,7 @@ mod tests {
                     "scratch.usfm",
                     "\\c 1\n\\p\n\\v 1 keyless\n".to_string()
                 )],
+                &[],
                 &[],
                 &[],
                 &[],
@@ -552,6 +560,7 @@ mod tests {
                 &[],
                 &[],
                 &[],
+                &[],
                 SnapshotId::new([0; 16]),
             ),
             Err(PublishError::DuplicateBookId {
@@ -563,6 +572,7 @@ mod tests {
             publish_onion_findings(
                 books(),
                 &[finding(0, 0, 3, kind(None, None, false))],
+                &[],
                 &[],
                 &[],
                 &[],
@@ -580,6 +590,7 @@ mod tests {
             publish_onion_findings(
                 books(),
                 &[finding(0, projected_len + 1, 1, kind(None, None, false))],
+                &[],
                 &[],
                 &[],
                 &[],
@@ -604,6 +615,7 @@ mod tests {
                     0,
                     kind(None, None, false)
                 )],
+                &[],
                 &[],
                 &[],
                 &[],
@@ -808,6 +820,7 @@ mod split_runs {
             &[],
             &[],
             &[],
+            &[],
             SnapshotId::new([0; 16]),
         )
         .unwrap()
@@ -837,6 +850,7 @@ mod split_runs {
         let cold = publish_onion_findings(
             vec![OnionInputBook::new("mrk.usfm", SPLIT.to_string())],
             &[finding],
+            &[],
             &[],
             &[],
             &[],

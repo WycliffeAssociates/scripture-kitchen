@@ -51,7 +51,7 @@ use crate::hygiene::brackets::BracketMark;
 use crate::hygiene::{HygieneFinding, shapes};
 use crate::substrate::{FollowKey, Ride, ScalarKey, ride_of};
 use crate::unicode::bracket_of;
-use crate::{Verse, VerseKey};
+use crate::{HygieneClass, Verse, VerseKey};
 use mise::unicode::Class;
 use mise::words::{Run, Splitter, Step, class_of, fold, is_core};
 
@@ -74,6 +74,9 @@ pub struct Occurrence {
     /// The verse the word starts in; `None` before the first verse or when
     /// the walk was handed none.
     pub verse: Option<VerseKey>,
+    /// A `HeldShift` site opens the word, so the casing lane leaves it to
+    /// hygiene.
+    pub held_shift: bool,
 }
 
 /// The chain past one run atom: a leading glyph replaces it, a quote or a
@@ -246,17 +249,15 @@ impl<'a> Scan<'a> {
         self.opened = false;
     }
 
-    fn shapes(&mut self, run: Run, built: Building) {
+    fn shapes(&mut self, run: Run, built: Building) -> bool {
         if run.word {
             self.number = None;
-            if built.digits > 0 || (built.upper >= 2 && built.upper < built.cased) {
-                self.word_shapes(run);
-            }
-            return;
+            return (built.digits > 0 || (built.upper >= 2 && built.upper < built.cased))
+                && self.word_shapes(run);
         }
         if built.digits != built.scalars {
             self.number = None;
-            return;
+            return false;
         }
         if let Some((from, to)) = self.number
             && let Some(site) = shapes::space_in_number(self.text, to, run.from, built.digits)
@@ -264,21 +265,26 @@ impl<'a> Scan<'a> {
             self.shapes.push((site, from, run.to));
         }
         self.number = Some((run.from, run.to));
+        false
     }
 
     #[cold]
-    fn word_shapes(&mut self, run: Run) {
+    fn word_shapes(&mut self, run: Run) -> bool {
         let mut found = Vec::new();
         shapes::in_word(self.text, run.from, run.to, &mut found);
+        let held = found
+            .iter()
+            .any(|site| site.class() == HygieneClass::HeldShift);
         self.shapes
             .extend(found.into_iter().map(|site| (site, run.from, run.to)));
+        held
     }
 
     fn close(&mut self, run: Run, visit: &mut impl FnMut(Occurrence)) {
         let Some(built) = self.word.take() else {
             return;
         };
-        self.shapes(run, built);
+        let held_shift = self.shapes(run, built);
         if !run.word {
             return;
         }
@@ -292,6 +298,7 @@ impl<'a> Scan<'a> {
             before: built.before,
             len: u8::try_from(built.scalars).unwrap_or(u8::MAX),
             verse: built.verse,
+            held_shift,
         });
     }
 }
@@ -496,9 +503,10 @@ pub(crate) fn walk(text: &str, verses: &[Verse]) -> WordRow {
             let slot = lane_of(hash, &mut doubles);
             doubles[slot].add(gap);
         }
-        if word.form == Form::Uncased {
+        if word.form == Form::Uncased || word.held_shift {
             let slot = lane_of(word.hash, &mut doubles);
             doubles[slot].uncased = doubles[slot].uncased.saturating_add(1);
+            cased |= word.held_shift;
             return;
         }
         cased = true;

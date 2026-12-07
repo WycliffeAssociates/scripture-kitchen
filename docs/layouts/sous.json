@@ -2,13 +2,13 @@
   "format": "sous",
   "magic": "SOUS",
   "magic_hex": "0x53554f53",
-  "version": 3,
+  "version": 4,
   "declared_in": "sous-chef/core/src/corpus/layout.rs",
   "reader": "galley/sous-reader.ts",
   "generated": false,
   "doc": "One complete corpus publication: every finding, the patterns that argue for them, and what the corpus does instead.",
   "envelope": [
-    {"region": "header", "at": "0", "kind": "fixed", "bytes": 64, "doc": "Counts and absolute offsets for every section behind it.", "fields": [
+    {"region": "header", "at": "0", "kind": "fixed", "bytes": 72, "doc": "Counts and absolute offsets for every section behind it.", "fields": [
       {"name": "magic", "offset": 0, "width": 4, "doc": "`SOUS`, little-endian."},
       {"name": "version", "offset": 4, "width": 4, "doc": "FORMAT_VERSION. A reader that does not know it stops."},
       {"name": "flags", "offset": 8, "width": 4, "doc": "Bit 0: every span is raw-book UTF-16 rather than bytes."},
@@ -21,9 +21,11 @@
       {"name": "clusterCount", "offset": 48, "width": 4, "doc": "Entries in the cluster section."},
       {"name": "clusterOffset", "offset": 52, "width": 4, "doc": "Where it starts: the running cursor after the pattern table."},
       {"name": "terminalCount", "offset": 56, "width": 4, "doc": "Entries in the terminal section."},
-      {"name": "terminalOffset", "offset": 60, "width": 4, "doc": "Where it starts: the running cursor after the cluster section."}
+      {"name": "terminalOffset", "offset": 60, "width": 4, "doc": "Where it starts: the running cursor after the cluster section."},
+      {"name": "projectCount", "offset": 64, "width": 4, "doc": "Entries in the project section."},
+      {"name": "projectOffset", "offset": 68, "width": 4, "doc": "Where it starts: the running cursor after the terminal section."}
     ]},
-    {"region": "directory", "at": "64", "kind": "table", "entry_bytes": 20, "count": "header.bookCount", "doc": "One row per book, in caller order.", "fields": [
+    {"region": "directory", "at": "72", "kind": "table", "entry_bytes": 20, "count": "header.bookCount", "doc": "One row per book, in caller order.", "fields": [
       {"name": "key", "offset": 0, "width": 3, "doc": "The book code, ASCII."},
       {"name": "terminator", "offset": 3, "width": 1, "doc": "NUL."},
       {"name": "publishedLength", "offset": 4, "width": 4, "doc": "The book's length in the header's coordinate space; no span passes it."},
@@ -60,6 +62,12 @@
       {"name": "pad", "offset": 5, "width": 3, "doc": "Zero."},
       {"name": "upper", "offset": 8, "width": 4, "doc": "Handoffs to an uppercase letter."},
       {"name": "cased", "offset": 12, "width": 4, "doc": "Handoffs to a cased letter; never 0, at least upper."}
+    ]},
+    {"region": "projects", "at": "header.projectOffset", "kind": "table", "entry_bytes": 4, "count": "header.projectCount", "doc": "Facts about the whole project. Each entry is followed by memberCount members: count u32, atomCount u8, a zero byte, bookCount u16, atomCount u32 scalars, then bookCount u16 directory positions padded to 4 bytes.", "fields": [
+      {"name": "kind", "offset": 0, "width": 1, "doc": "0 MixedQuotes."},
+      {"name": "key", "offset": 1, "width": 1, "doc": "MixedQuotes: group << 4 | placement; group 0 Single, 1 Double; placement 0 Inside, 1 Edge."},
+      {"name": "memberCount", "offset": 2, "width": 1, "doc": "Members behind the entry, at least 2."},
+      {"name": "pad", "offset": 3, "width": 1, "doc": "Zero."}
     ]},
     {"region": "records", "at": "directory[book].sectionOffset", "kind": "table", "entry_bytes": 16, "count": "directory[book].findingCount", "doc": "Fixed-width findings, one section per book, no padding.", "fields": [
       {"name": "from", "offset": 0, "width": 4, "doc": "Start, in the coordinate space the header declares."},

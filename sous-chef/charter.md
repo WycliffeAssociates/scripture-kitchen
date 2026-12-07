@@ -290,6 +290,9 @@ derived state recomputed from the current invocation after any corpus change.
   change because of one.
 - Script mixing is not a rule of its own. A stray script's letters are rare in
   a corpus that does not mix them, so letter rarity already carries it.
+- A project-level finding names the project, not a place: each competing
+  member with its count and books, and no sites. Mixed quote characters is the
+  first ([rules/mixed-quotes.md](rules/mixed-quotes.md)).
 - Normalization is a project-level fact — "uses mixed normalization" — not a
   row per site. Field translators do not act on NFC/NFD detail.
 - Untranslated words belong to the paired source-comparison path beside length

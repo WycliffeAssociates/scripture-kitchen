@@ -9,7 +9,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { FindingsSnapshot } from "../galley/sous-reader.ts";
-import { describe, markBefore } from "../galley/sous-messages.ts";
+import { describe, describeProject, markBefore } from "../galley/sous-messages.ts";
 import {
   diagnosticIdentityOf,
   diagnosticSubjectIdentity,
@@ -18,6 +18,7 @@ import {
   patternIdentity,
   siteIdentityOf,
   hygieneSubjectIdentity,
+  projectIdentity,
 } from "../galley/sous-identity.ts";
 import { kindOf } from "../galley/sous-unicode.ts";
 import { codePointOf, nameOf } from "../galley/sous-unicode-names.ts";
@@ -77,6 +78,9 @@ test("every golden finding's identities match the committed fixture", () => {
     const site = { verseRef, siteText, ordinal };
     lines.push(`${name} ${identityOf(finding, pattern, { ...site, bookKey })}`);
     lines.push(`${name} ${siteIdentityOf(site)}`);
+  }
+  for (const [name, snapshot] of publications()) {
+    for (const project of snapshot.projects()) lines.push(`${name} ${projectIdentity(project)}`);
   }
   const fresh = `${lines.join("\n")}\n`;
   if (process.env.UPDATE_IDENTITIES === "1") writeFileSync(IDENTITIES, fresh);
@@ -486,5 +490,45 @@ test("describe reaches every catalog id, each from the situation it names", () =
     expect(id, one, conv(0x2014, { kind: "BookRate", side, class: "Digit", book: 1 }, { kind: "BookRate", baselineBp: 0, otherBooks: 30 }));
   }
 
+  const mixed = (placement) => ({
+    kind: "MixedQuotes",
+    group: "Double",
+    placement,
+    members: [
+      { atoms: [0x22], text: '"', count: 7476, books: [0, 1] },
+      { atoms: [0x201d], text: "\u201d", count: 5, books: [1] },
+    ],
+  });
+  assert.equal(describeProject(mixed("Edge"), { bookCount: 66 }).id, "project.mixedQuotes");
+  reached.add("project.mixedQuotes");
+
   assert.deepEqual([...reached].sort(), Object.keys(catalog).sort());
+});
+
+test("mixed quotes name the commonest mark against the next, search every other member, and are suppressible by group and placement", () => {
+  const project = (placement) => ({
+    kind: "MixedQuotes",
+    group: "Double",
+    placement,
+    members: [
+      { atoms: [0x22], text: '"', count: 7476, books: [0, 1] },
+      { atoms: [0x201d], text: "\u201d", count: 5, books: [3, 40] },
+      { atoms: [0x201c], text: "\u201c", count: 3, books: [3] },
+    ],
+  });
+  const books = ["GEN", "EXO", "LEV", "PSA"];
+  const edge = describeProject(project("Edge"), { bookCount: 66, bookName: (index) => books[index] ?? `#${index}` });
+  assert.deepEqual(edge.params, {
+    inWord: false,
+    usual: '"', usualKind: "quote", usualName: "quotation mark", usualCode: "U+0022", usualCount: 7476,
+    other: "\u201d", otherKind: "quote", otherName: "right double quotation mark", otherCode: "U+201D", otherCount: 5,
+    otherBooks: 2, bookTotal: 66, namedBooks: 2, book1: "PSA", book2: "#40", rest: 1,
+  });
+  assert.deepEqual(edge.queries.map((query) => [query.purpose, query.needle]), [["this", "\u201d"], ["this", "\u201c"], ["others", '"']]);
+  const inside = describeProject(project("Inside"), { bookCount: 66 });
+  assert.equal(inside.params.inWord, true);
+  assert.ok(new RegExp(inside.queries[0].source, "u").test("can\u201dt"));
+  assert.ok(!new RegExp(inside.queries[0].source, "u").test("\u201dGo"));
+  assert.equal(projectIdentity(project("Edge")), "v1:pq:Double:edge");
+  assert.equal(projectIdentity({ ...project("Inside"), group: "Single" }), "v1:pq:Single:inside");
 });

@@ -37,4 +37,4 @@ mod tests;
 pub use chapter::{ChapterInput, ChapterKey, ChapterObs, ChapterPass, CorpusTotals, SchemaStamp};
 pub(crate) use drivers::collect_verses;
 pub use drivers::{analyze, analyze_paired, analyze_with, for_each_chapter};
-pub use findings::Findings;
+pub use findings::{Findings, PublicationParts};

@@ -96,8 +96,20 @@ pub const HEADER: &[Slot] = &[
     slot(
         "terminalOffset",
         HEADER_TERMINAL_OFFSET_OFFSET,
-        HEADER_BYTES,
+        HEADER_PROJECT_COUNT_OFFSET,
         "Where it starts: the running cursor after the cluster section.",
+    ),
+    slot(
+        "projectCount",
+        HEADER_PROJECT_COUNT_OFFSET,
+        HEADER_PROJECT_OFFSET_OFFSET,
+        "Entries in the project section.",
+    ),
+    slot(
+        "projectOffset",
+        HEADER_PROJECT_OFFSET_OFFSET,
+        HEADER_BYTES,
+        "Where it starts: the running cursor after the terminal section.",
     ),
 ];
 
@@ -287,6 +299,33 @@ pub const TERMINAL_ENTRY: &[Slot] = &[
     ),
 ];
 
+pub const PROJECT_ENTRY: &[Slot] = &[
+    slot(
+        "kind",
+        PROJECT_KIND_OFFSET,
+        PROJECT_KEY_OFFSET,
+        "0 MixedQuotes.",
+    ),
+    slot(
+        "key",
+        PROJECT_KEY_OFFSET,
+        PROJECT_MEMBER_COUNT_OFFSET,
+        "MixedQuotes: group << 4 | placement; group 0 Single, 1 Double; placement 0 Inside, 1 Edge.",
+    ),
+    slot(
+        "memberCount",
+        PROJECT_MEMBER_COUNT_OFFSET,
+        PROJECT_MEMBER_COUNT_OFFSET + 1,
+        "Members behind the entry, at least 2.",
+    ),
+    slot(
+        "pad",
+        PROJECT_MEMBER_COUNT_OFFSET + 1,
+        PROJECT_ENTRY_BYTES,
+        "Zero.",
+    ),
+];
+
 pub const RECORD: &[Slot] = &[
     slot(
         "from",
@@ -402,6 +441,14 @@ pub fn layout() -> Layout {
                 "header.terminalCount",
                 TERMINAL_ENTRY,
                 "What the corpus hands off to after each mark, one entry per mark and context.",
+            ),
+            table(
+                "projects",
+                "header.projectOffset",
+                PROJECT_ENTRY_BYTES,
+                "header.projectCount",
+                PROJECT_ENTRY,
+                "Facts about the whole project. Each entry is followed by memberCount members: count u32, atomCount u8, a zero byte, bookCount u16, atomCount u32 scalars, then bookCount u16 directory positions padded to 4 bytes.",
             ),
             table(
                 "records",

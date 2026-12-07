@@ -828,6 +828,9 @@ impl ChapterPass for Substrate {
             }
         }
         crate::judge::judge_corpus(corpus, config, out);
+        for finding in crate::project::mixed_quotes(corpus) {
+            out.push_project(finding);
+        }
     }
 
     fn aggregate_bytes(&self, aggregate: &BookAggregate) -> usize {

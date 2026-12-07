@@ -49,7 +49,7 @@ pub enum HygieneClass {
     DigitBeforeCapital = 14,
     /// One space between two digit runs, the second not three digits long.
     SpaceInNumber = 15,
-    /// A word's first two letters capitals and its next two lowercase.
+    /// A word's first two letters capitals and its third lowercase.
     HeldShift = 16,
     /// An opening bracket its pair never closes within the verse cap.
     UnclosedBracket = 17,
@@ -139,7 +139,7 @@ impl HygieneClass {
                 "A space inside a number where it cannot separate thousands (`1 23`)."
             }
             Self::HeldShift => {
-                "A word that opens with two capitals and then lowercase letters (`YAwe`)."
+                "A word that opens with two capitals and then a lowercase letter (`YAwe`, `LOi`)."
             }
             Self::UnclosedBracket => {
                 "An opening bracket with no closing bracket of its pair within the next verses."

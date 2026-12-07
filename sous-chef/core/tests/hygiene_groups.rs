@@ -77,7 +77,16 @@ fn publication(case: &Value) -> Vec<u8> {
         Some("utf8") => CoordinateSpace::Utf8,
         other => panic!("coordinates {other:?}"),
     };
-    encode_to_corpus_buffer(SnapshotId::new([0; 16]), space, &sections, &[], &[], &[]).unwrap()
+    encode_to_corpus_buffer(
+        SnapshotId::new([0; 16]),
+        space,
+        &sections,
+        &[],
+        &[],
+        &[],
+        &[],
+    )
+    .unwrap()
 }
 
 fn group_json(group: &HygieneGroup) -> Value {

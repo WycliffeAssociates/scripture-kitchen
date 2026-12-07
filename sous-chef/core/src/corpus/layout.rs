@@ -1,9 +1,9 @@
 //! The wire's byte offsets and magic numbers. Envelope layout: codec/README.md.
 
 pub const MAGIC: u32 = 0x5355_4f53; // ASCII "SOUS", little endian.
-pub const FORMAT_VERSION: u32 = 3;
+pub const FORMAT_VERSION: u32 = 4;
 pub const FLAG_UTF16: u32 = 1 << 0;
-pub const HEADER_BYTES: usize = 64;
+pub const HEADER_BYTES: usize = 72;
 pub const DIRECTORY_ENTRY_BYTES: usize = 20;
 pub const HEADER_MAGIC_OFFSET: usize = 0;
 pub const HEADER_VERSION_OFFSET: usize = 4;
@@ -18,6 +18,8 @@ pub const HEADER_CLUSTER_COUNT_OFFSET: usize = 48;
 pub const HEADER_CLUSTER_OFFSET_OFFSET: usize = 52;
 pub const HEADER_TERMINAL_COUNT_OFFSET: usize = 56;
 pub const HEADER_TERMINAL_OFFSET_OFFSET: usize = 60;
+pub const HEADER_PROJECT_COUNT_OFFSET: usize = 64;
+pub const HEADER_PROJECT_OFFSET_OFFSET: usize = 68;
 pub const DIRECTORY_KEY_OFFSET: usize = 0;
 pub const DIRECTORY_KEY_TERMINATOR_OFFSET: usize = 3;
 pub const DIRECTORY_LENGTH_OFFSET: usize = 4;
@@ -78,3 +80,16 @@ pub const TERMINAL_CASED_OFFSET: usize = 12;
 /// Context bits: a quote, or a closing bracket, stood between mark and word.
 pub const TERMINAL_QUOTED: u8 = 1 << 0;
 pub const TERMINAL_BRACKETED: u8 = 1 << 1;
+/// One project entry before its members.
+pub const PROJECT_ENTRY_BYTES: usize = 4;
+pub const PROJECT_KIND_OFFSET: usize = 0;
+pub const PROJECT_KEY_OFFSET: usize = 1;
+pub const PROJECT_MEMBER_COUNT_OFFSET: usize = 2;
+/// One member before its atoms (`u32` each) and its books (`u16` each,
+/// padded to [`SECTION_ALIGNMENT`]).
+pub const PROJECT_MEMBER_BYTES: usize = 8;
+pub const PROJECT_MEMBER_OCCURRENCES_OFFSET: usize = 0;
+pub const PROJECT_MEMBER_ATOM_COUNT_OFFSET: usize = 4;
+pub const PROJECT_MEMBER_BOOK_COUNT_OFFSET: usize = 6;
+/// The most atoms a member may hold.
+pub const PROJECT_MEMBER_ATOMS: usize = 16;

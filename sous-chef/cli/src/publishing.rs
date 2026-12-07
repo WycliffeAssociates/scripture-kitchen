@@ -1,7 +1,7 @@
 //! The publication and the corpus listings beside it.
 //!
 //! ```text
-//! published 2 findings for 1 books (SOUS v3, UTF-16) to out.sous
+//! published 2 findings for 1 books (SOUS v4, UTF-16) to out.sous
 //! ```
 
 use crate::*;
@@ -15,6 +15,7 @@ pub(crate) fn publish(
     patterns: &[Pattern],
     clusters: &[Cluster],
     terminals: &[TerminalCount],
+    projects: &[ProjectFinding],
 ) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
     let books = paths
         .iter()
@@ -27,6 +28,7 @@ pub(crate) fn publish(
         patterns,
         clusters,
         terminals,
+        projects,
         SnapshotId::new([0; 16]),
     )?)
 }

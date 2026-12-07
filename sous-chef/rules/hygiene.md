@@ -96,15 +96,20 @@ whose two capitals removed markup splits. None has a fix.
 | `DigitInWord` | a run of `Nd` digits with a letter on both sides in one word; the span is the digits | the digits open or close the word (`3rd`, `ab12`); a superscript or subscript tone digit is glue, not `Nd` | `a_digit_between_two_letters_of_a_word_fires_on_the_digits`, `a_digit_at_either_end_of_a_word_is_not_inside_it`, `a_superscript_tone_digit_is_glue_and_not_a_digit` |
 | `DigitBeforeCapital` | a digit run opening a word, then a capital (`Lu`, `Lt`) and one more letter; the span is the digits | a lowercase letter follows (`1st`, `2e`, `1er`), the capital is the word's last letter (`3K`), or a letter precedes the digits, which is `DigitInWord` | `a_number_run_into_a_capitalized_word_fires_on_the_number`, `a_number_before_a_lowercase_ending_or_a_lone_capital_is_silent`, `a_number_inside_a_word_before_a_capital_is_a_digit_in_a_word` |
 | `SpaceInNumber` | two digit runs with exactly one `Zs` scalar between them, the second not three digits long (`1 2345` fires); the span is the space | the second group is three digits (`1 000`, `12 000 000`), the gap is two scalars, a line break or a tab, or the second run holds a letter (`12 5th`) | `a_space_before_a_group_not_three_digits_long_fires_on_the_space`, `a_thousands_group_two_spaces_or_a_line_break_is_silent` |
-| `HeldShift` | a word whose first two letters are capitals and next two lowercase; the span is the two capitals, so the site text is the key a host suppresses by (`hygieneSubjectIdentity`, `v1:hs:HeldShift:IJ`) | all capitals (`LORD`, `MOSes`), title case, `McDonald`, fewer than two lowercase letters after (`YAw`), or an uncased script | `two_capitals_then_two_lowercase_letters_fire_on_the_capitals`, `all_caps_title_and_mcdonald_shapes_are_silent`, `a_held_shift_span_takes_the_mark_riding_the_second_capital` |
+| `HeldShift` | a word whose first two letters are capitals and third lowercase (`LOi`); the span is the two capitals, so the site text is the key a host suppresses by (`hygieneSubjectIdentity`, `v1:hs:HeldShift:IJ`) | all capitals (`LORD`, `MOSes`), three capitals before a suffix (`DILAVAule`, how bdf writes the divine name), a word of two capitals (`IJ`), title case, `McDonald`, or an uncased script | `two_capitals_then_a_lowercase_letter_fire_on_the_capitals`, `all_caps_title_and_mcdonald_shapes_are_silent`, `three_capitals_before_a_suffix_and_a_two_capital_word_are_silent`, `a_held_shift_span_takes_the_mark_riding_the_second_capital` |
 
 ```text
 ukuti temibe3le yandi        DigitInWord         "3"
 \v 33 33No bufumacumi        DigitBeforeCapital  "33"   // the verse number typed twice
 1 23   12\u{a0}5              SpaceInNumber       " "  "\u{a0}"
-YAwe  MIdiani  IJsland       HeldShift           "YA"  "MI"  "IJ"
+YAwe  LOi  IJsland           HeldShift           "YA"  "LO"  "IJ"
 1st  1 000  LORD  McDonald   silent
 ```
+
+A held-Shift word is in no casing row, so the casing lane's `Mixed` row on
+`LEsa` steps aside for the one `HeldShift` finding; the word still counts
+toward its doubled denominator
+(`a_held_shift_is_left_to_hygiene_and_no_casing_row_counts_it`).
 
 Verse text only: through the Onion producer a note, a cross reference and a
 heading never reach the walk, so `\x - \xt 1Sam 3:4\x*` is silent

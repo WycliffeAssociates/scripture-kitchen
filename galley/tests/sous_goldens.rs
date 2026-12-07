@@ -156,6 +156,19 @@ fn the_cold_golden_holds_a_row_of_every_wire_code_that_ships_on() {
         "no presence row: ref/RUT 2:11 found a target counterpart"
     );
     assert_eq!(copies, 0, "the source-copy lane ships off");
+    assert_eq!(
+        snapshot
+            .projects()
+            .expect("a readable project section")
+            .iter()
+            .map(|project| project.key)
+            .collect::<Vec<_>>(),
+        [sous_core::ProjectKey::MixedQuotes {
+            group: sous_core::QuoteGroup::Single,
+            placement: sous_core::QuotePlacement::Inside,
+        }],
+        "GEN's two straight apostrophes among the curly ones went quiet"
+    );
 }
 
 /// The lane the defaults leave off: the settings publication turns it on, so

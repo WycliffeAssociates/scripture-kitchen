@@ -37,6 +37,7 @@ import type {
   Pattern,
   Pool,
   PresenceKind,
+  ProjectFinding,
   TerminalContext,
 } from "./sous-reader.ts";
 import { CLOSERS, kindOf, type MarkKind } from "./sous-unicode.ts";
@@ -97,7 +98,8 @@ export type MessageId =
   | "convention.letterRun"
   | "convention.sentenceStart"
   | "convention.bookRate.follows"
-  | "convention.bookRate.precedes";
+  | "convention.bookRate.precedes"
+  | "project.mixedQuotes";
 
 export type MessageParams = Record<string, string | number | boolean>;
 
@@ -180,6 +182,7 @@ export interface ParamsById {
   "convention.sentenceStart": { glyph: Glyph; glyphKind: MarkKind; glyphName: string; glyphCode: string; word: string; usualWord: string; upper: number } & Spread;
   "convention.bookRate.follows": BookRate;
   "convention.bookRate.precedes": BookRate;
+  "project.mixedQuotes": { inWord: boolean; usual: Glyphs; usualKind: MarkKind; usualName: string; usualCode: string; usualCount: number; other: Glyphs; otherKind: MarkKind; otherName: string; otherCode: string; otherCount: number; otherBooks: number; bookTotal: number; namedBooks: number; book1: string; book2: string; rest: number };
 }
 
 // `MessageId` and `ParamsById` name the same ids.
@@ -988,4 +991,44 @@ function afterWord(word: string, usualWord: string): Query[] {
     ...(word === "" ? [] : [regex("this", `${head}${wordSource(word)}`, [{ text: word }])]),
     ...(usualWord === "" ? [] : [regex("alternative", `${head}${wordSource(usualWord)}`, [{ text: usualWord }])]),
   ];
+}
+
+/** A project finding as one message: the commonest member against the next,
+ * how many more there are, and a search for every member but the commonest.
+ *
+ * ```text
+ * describeProject({ group: "Double", placement: "Edge", members: ['"' 7476, '“' 3, '”' 5] }, …)
+ *   → { id: "project.mixedQuotes", params: { inWord: false, usual: '"', usualCount: 7476,
+ *       other: "”", otherCount: 5, otherBooks: 2, rest: 1, … },
+ *       queries: [this ”, this “, others "] }
+ * ```
+ */
+export function describeProject(project: ProjectFinding, context: MessageContext): Message {
+  const [usual, other, ...rest] = project.members;
+  const name = context.bookName;
+  const named = name !== undefined && other.books.length <= NAMED_BOOKS ? other.books.map(name) : [];
+  const inside = project.placement === "Inside";
+  const search = (purpose: QueryPurpose, text: string): Query[] =>
+    inside
+      ? [regex(purpose, `\\p{L}${escaped(text)}\\p{L}`, [{ class: "letter" }, { text }, { class: "letter" }])]
+      : query(purpose, text);
+  return {
+    id: "project.mixedQuotes",
+    params: {
+      inWord: inside,
+      usual: usual.text,
+      ...about("usual", usual.text),
+      usualCount: usual.count,
+      other: other.text,
+      ...about("other", other.text),
+      otherCount: other.count,
+      otherBooks: other.books.length,
+      bookTotal: context.bookCount,
+      namedBooks: named.length,
+      book1: named[0] ?? "",
+      book2: named[1] ?? "",
+      rest: rest.length,
+    },
+    queries: [...[other, ...rest].flatMap((member) => search("this", member.text)), ...search("others", usual.text)],
+  };
 }

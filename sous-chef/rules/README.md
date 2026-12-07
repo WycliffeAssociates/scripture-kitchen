@@ -48,6 +48,7 @@ Every rule answers these eight questions before implementation:
 | 3 | length proportionality | [length-proportionality.md](length-proportionality.md) | source-compared | landed (S1) |
 | 3 | source-copy residue | [source-copy-residue.md](source-copy-residue.md) | source-compared | landed (wire code 3), ships off |
 | 3 | presence and shear | [presence-shear.md](presence-shear.md) | source-compared | landed (wire code 2) |
+| — | mixed quote characters | [mixed-quotes.md](mixed-quotes.md) | deterministic, project-level | landed (project section) |
 | — | delimiter pairing | [delimiter-pairing.md](delimiter-pairing.md) | deterministic | parked pending a carry probe |
 | — | not our job | [outside-sous.md](outside-sous.md) | — | outside Sous |
 

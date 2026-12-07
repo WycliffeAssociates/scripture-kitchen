@@ -4,6 +4,7 @@
 use super::*;
 use crate::codec::{CodecError, HygieneClass, PresenceDigest, PresenceKind, SourceCopyDigest};
 use crate::judge::{Channel, Cluster, PatternKey, Side, TerminalCount, Usual};
+use crate::project::{ProjectFinding, ProjectKey, ProjectMember, QuoteGroup, QuotePlacement};
 use crate::substrate::{Facing, FollowKey, OuterClass, ScalarKey};
 use crate::unicode::Pool;
 use crate::words::Form;
@@ -261,6 +262,27 @@ fn fixture_terminals() -> Vec<TerminalCount> {
     ]
 }
 
+/// Bemba's double quotes at a word's edge: straight, typed as two
+/// apostrophes, and curly.
+fn fixture_projects() -> Vec<ProjectFinding> {
+    let member = |atoms: &[char], count| ProjectMember {
+        atoms: atoms.into(),
+        count,
+        books: Box::new([BookIndex::new(0).unwrap()]),
+    };
+    vec![ProjectFinding {
+        key: ProjectKey::MixedQuotes {
+            group: QuoteGroup::Double,
+            placement: QuotePlacement::Edge,
+        },
+        members: Box::new([
+            member(&['"'], 6_032),
+            member(&['\'', '\''], 2_527),
+            member(&['\u{201c}'], 1_284),
+        ]),
+    }]
+}
+
 fn parse_hex(text: &str) -> Vec<u8> {
     text.split_whitespace()
         .map(|byte| u8::from_str_radix(byte, 16).unwrap())
@@ -314,12 +336,13 @@ fn writer_matches_shared_golden_buffer_and_reader_view() {
         &[],
         &[],
         &[],
+        &[],
     )
     .unwrap();
     assert_hex(
         &encoded,
-        include_str!("../../../testdata/corpus_v3.hex"),
-        "corpus_v3.hex",
+        include_str!("../../../testdata/corpus_v4.hex"),
+        "corpus_v4.hex",
     );
 
     let snapshot = CorpusSnapshot::open(&encoded).unwrap();
@@ -447,18 +470,20 @@ fn mixed_kind_golden_buffer_decodes_in_both_readers() {
         &fixture_patterns(),
         &fixture_clusters(),
         &fixture_terminals(),
+        &fixture_projects(),
     )
     .unwrap();
     assert_hex(
         &encoded,
-        include_str!("../../../testdata/corpus_v3_hygiene.hex"),
-        "corpus_v3_hygiene.hex",
+        include_str!("../../../testdata/corpus_v4_hygiene.hex"),
+        "corpus_v4_hygiene.hex",
     );
 
     let snapshot = CorpusSnapshot::open(&encoded).unwrap();
     assert_eq!(snapshot.patterns().unwrap(), fixture_patterns());
     assert_eq!(snapshot.clusters().unwrap(), fixture_clusters());
     assert_eq!(snapshot.terminals().unwrap(), fixture_terminals());
+    assert_eq!(snapshot.projects().unwrap(), fixture_projects());
     let book = snapshot.book_by_key(BookKey::new(*b"MRK")).unwrap();
     assert_eq!(book.at(0).unwrap(), findings[0]);
     assert_eq!(book.at(1).unwrap(), findings[1]);
@@ -491,8 +516,10 @@ fn mixed_kind_golden_buffer_decodes_in_both_readers() {
 }
 
 #[test]
-fn header_is_64_bytes() {
-    assert_eq!(HEADER_BYTES, 64);
+fn header_is_72_bytes() {
+    assert_eq!(HEADER_BYTES, 72);
+    assert_eq!(HEADER_PROJECT_COUNT_OFFSET, 64);
+    assert_eq!(HEADER_PROJECT_OFFSET_OFFSET, 68);
     assert_eq!(HEADER_TERMINAL_COUNT_OFFSET, 56);
     assert_eq!(HEADER_TERMINAL_OFFSET_OFFSET, 60);
     assert_eq!(TERMINAL_ENTRY_BYTES, 16);
@@ -510,6 +537,7 @@ fn header_is_64_bytes() {
     let empty = encode_to_corpus_buffer(
         SnapshotId::new([0; 16]),
         CoordinateSpace::Utf8,
+        &[],
         &[],
         &[],
         &[],
@@ -532,6 +560,124 @@ fn header_is_64_bytes() {
         read_u32(&empty, HEADER_TERMINAL_OFFSET_OFFSET),
         HEADER_BYTES as u32
     );
+    assert_eq!(read_u32(&empty, HEADER_PROJECT_COUNT_OFFSET), 0);
+    assert_eq!(
+        read_u32(&empty, HEADER_PROJECT_OFFSET_OFFSET),
+        HEADER_BYTES as u32
+    );
+}
+
+/// One book's table with a project entry behind its terminal counts, and
+/// where the project section starts.
+fn with_projects() -> (Vec<u8>, usize) {
+    let books = [PublicationBook::new(BookKey::new(*b"MRK"), "m", 0, &[])];
+    let encoded = encode_to_corpus_buffer(
+        SnapshotId::new([0; 16]),
+        CoordinateSpace::Utf8,
+        &books,
+        &[],
+        &[],
+        &[],
+        &fixture_projects(),
+    )
+    .unwrap();
+    let start = read_u32(&encoded, HEADER_PROJECT_OFFSET_OFFSET) as usize;
+    assert_eq!(start, HEADER_BYTES + DIRECTORY_ENTRY_BYTES + 4);
+    (encoded, start)
+}
+
+#[test]
+fn a_project_finding_round_trips_with_its_members_and_books() {
+    let (encoded, start) = with_projects();
+    assert_eq!(read_u32(&encoded, HEADER_PROJECT_COUNT_OFFSET), 1);
+    assert_eq!(
+        encoded[start..start + PROJECT_ENTRY_BYTES + PROJECT_MEMBER_BYTES + 8],
+        [
+            0, 0x11, 3, 0, 0x90, 0x17, 0, 0, 1, 0, 1, 0, 0x22, 0, 0, 0, 0, 0, 0, 0
+        ]
+    );
+    assert_eq!(
+        CorpusSnapshot::open(&encoded).unwrap().projects().unwrap(),
+        fixture_projects()
+    );
+}
+
+/// A member its key does not admit, one style alone, a zero count, books out
+/// of order or past the table, and members or entries out of order are
+/// refused on the way in; a torn byte is refused on the way out.
+#[test]
+fn a_project_finding_the_encoder_cannot_write_is_refused() {
+    let books = [PublicationBook::new(BookKey::new(*b"MRK"), "m", 0, &[])];
+    let encode = |projects: &[ProjectFinding]| {
+        encode_to_corpus_buffer(
+            SnapshotId::new([0; 16]),
+            CoordinateSpace::Utf8,
+            &books,
+            &[],
+            &[],
+            &[],
+            projects,
+        )
+        .err()
+    };
+    let refused = |entry, field| Some(CorpusWireError::InvalidProject { entry, field });
+    let good = fixture_projects().remove(0);
+    let with = |edit: &dyn Fn(&mut Vec<ProjectMember>)| {
+        let mut members = good.members.to_vec();
+        edit(&mut members);
+        ProjectFinding {
+            members: members.into_boxed_slice(),
+            ..good.clone()
+        }
+    };
+    for (project, expected) in [
+        (
+            with(&|m| m[1].atoms = Box::new(['\''])),
+            refused(0, "atoms"),
+        ),
+        (with(&|m| m.truncate(1)), refused(0, "members")),
+        (
+            with(&|m| {
+                m[0].atoms = Box::new(['\u{201d}']);
+                m.remove(1);
+            }),
+            refused(0, "members"),
+        ),
+        (with(&|m| m[2].count = 0), refused(0, "count")),
+        (
+            with(&|m| m[2].books = Box::new([BookIndex::new(1).unwrap()])),
+            refused(0, "books"),
+        ),
+        (with(&|m| m.swap(0, 1)), refused(0, "order")),
+    ] {
+        assert_eq!(
+            encode(std::slice::from_ref(&project)),
+            expected,
+            "{project:?}"
+        );
+    }
+    assert_eq!(encode(&[good.clone(), good]), refused(1, "order"));
+
+    let (encoded, start) = with_projects();
+    let torn = |at: usize, byte: u8| {
+        let mut torn = encoded.clone();
+        torn[at] = byte;
+        CorpusSnapshot::open(&torn).err()
+    };
+    assert_eq!(torn(start + PROJECT_KIND_OFFSET, 1), refused(0, "key"));
+    assert_eq!(torn(start + PROJECT_KEY_OFFSET, 0x21), refused(0, "key"));
+    assert_eq!(
+        torn(start + PROJECT_MEMBER_COUNT_OFFSET + 1, 1),
+        refused(0, "pad")
+    );
+    assert_eq!(
+        torn(start + PROJECT_ENTRY_BYTES + 8 + 2, 0xd8),
+        refused(0, "atoms")
+    );
+    assert!(matches!(
+        torn(HEADER_PROJECT_OFFSET_OFFSET, 0xff),
+        Some(CorpusWireError::ProjectSectionOutOfOrder { .. })
+    ));
 }
 
 /// The one-book table with its clusters and terminal counts, and where the
@@ -545,6 +691,7 @@ fn with_terminals() -> (Vec<u8>, usize) {
         &fixture_patterns(),
         &fixture_clusters(),
         &fixture_terminals(),
+        &[],
     )
     .unwrap();
     let (_, cluster_start) = clustered();
@@ -588,6 +735,7 @@ fn a_terminal_count_the_encoder_cannot_write_is_refused() {
             &[],
             &[],
             terminals,
+            &[],
         )
         .err()
     };
@@ -667,6 +815,7 @@ fn clustered() -> (Vec<u8>, usize) {
         &fixture_patterns(),
         &fixture_clusters(),
         &[],
+        &[],
     )
     .unwrap();
     let start =
@@ -698,6 +847,7 @@ fn a_cluster_the_encoder_cannot_write_is_refused() {
             &books,
             &fixture_patterns(),
             clusters,
+            &[],
             &[],
         )
         .err()
@@ -799,6 +949,7 @@ fn pattern_table_round_trips() {
         &patterns,
         &[],
         &[],
+        &[],
     )
     .unwrap();
     let snapshot = CorpusSnapshot::open(&encoded).unwrap();
@@ -895,6 +1046,7 @@ fn fixture_table() -> (Vec<u8>, usize) {
         &fixture_patterns(),
         &[],
         &[],
+        &[],
     )
     .unwrap();
     (encoded, HEADER_BYTES + DIRECTORY_ENTRY_BYTES + 16)
@@ -928,6 +1080,7 @@ fn usual_lanes_round_trip_per_channel() {
         CoordinateSpace::Utf8,
         &books,
         &alone,
+        &[],
         &[],
         &[],
     )
@@ -1036,6 +1189,7 @@ fn an_inconsistent_share_is_refused_on_the_way_in_and_out() {
             &patterns,
             &[],
             &[],
+            &[],
         ),
         Err(CorpusWireError::InvalidPattern {
             row: 1,
@@ -1049,6 +1203,7 @@ fn an_inconsistent_share_is_refused_on_the_way_in_and_out() {
         CoordinateSpace::Utf8,
         &books,
         &valid,
+        &[],
         &[],
         &[],
     )
@@ -1098,6 +1253,7 @@ fn pattern_index_past_count_is_refused() {
         &patterns,
         &[],
         &[],
+        &[],
     )
     .unwrap();
     assert_eq!(
@@ -1124,6 +1280,7 @@ fn pattern_index_past_count_is_refused() {
         &patterns,
         &[],
         &[],
+        &[],
     )
     .unwrap();
     assert_eq!(
@@ -1146,6 +1303,7 @@ fn a_pattern_table_over_sixty_five_thousand_rows_is_refused() {
             &[],
             &patterns,
             &[],
+            &[],
             &[]
         ),
         Err(CorpusWireError::PatternCountOverflow { count: 65_536 })
@@ -1157,6 +1315,7 @@ fn empty_corpus_and_empty_books_are_valid() {
     let empty = encode_to_corpus_buffer(
         SnapshotId::new([0; 16]),
         CoordinateSpace::Utf16,
+        &[],
         &[],
         &[],
         &[],
@@ -1174,6 +1333,7 @@ fn empty_corpus_and_empty_books_are_valid() {
         SnapshotId::new([1; 16]),
         CoordinateSpace::Utf16,
         &books,
+        &[],
         &[],
         &[],
         &[],
@@ -1202,6 +1362,7 @@ fn duplicate_book_keys_are_legal_and_the_ids_tell_them_apart() {
         SnapshotId::new([2; 16]),
         CoordinateSpace::Utf8,
         &books,
+        &[],
         &[],
         &[],
         &[],
@@ -1235,6 +1396,7 @@ fn a_repeated_id_is_refused_on_the_way_in_and_out() {
             &books,
             &[],
             &[],
+            &[],
             &[]
         ),
         Err(CorpusWireError::DuplicateBookId { book: 1 })
@@ -1253,6 +1415,7 @@ fn a_moved_or_malformed_id_offset_fails_closed() {
         SnapshotId::new([0; 16]),
         CoordinateSpace::Utf8,
         &books,
+        &[],
         &[],
         &[],
         &[],
@@ -1284,6 +1447,7 @@ fn malformed_directory_and_record_fail_closed() {
         SnapshotId::new([0; 16]),
         CoordinateSpace::Utf8,
         &[section],
+        &[],
         &[],
         &[],
         &[],

@@ -11,6 +11,7 @@ mod input;
 pub mod judge;
 mod pass;
 pub mod presence;
+pub mod project;
 pub mod proportionality;
 pub mod sites;
 pub mod source_copy;
@@ -44,10 +45,11 @@ pub use judge::{
     books_touched, merged_follows,
 };
 pub use pass::{
-    ChapterInput, ChapterKey, ChapterObs, ChapterPass, CorpusTotals, Findings, SchemaStamp,
-    analyze, analyze_paired, analyze_with, for_each_chapter,
+    ChapterInput, ChapterKey, ChapterObs, ChapterPass, CorpusTotals, Findings, PublicationParts,
+    SchemaStamp, analyze, analyze_paired, analyze_with, for_each_chapter,
 };
 pub use presence::PresenceRow;
+pub use project::{ProjectFinding, ProjectKey, ProjectMember, QuoteGroup, QuotePlacement};
 pub use proportionality::{
     LengthConfig, Paired, PairedBook, ProjectSpread, ProportionalityConfig, SourceCopyConfig,
     SourceLengths, SourceVerse, TargetLengths, judge_lengths, judge_paired, source_lengths,

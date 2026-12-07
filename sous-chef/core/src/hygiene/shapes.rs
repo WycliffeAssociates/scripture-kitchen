@@ -22,17 +22,10 @@ pub(crate) fn in_word(text: &str, from: u32, to: u32, out: &mut Vec<HygieneFindi
 }
 
 fn held_shift(text: &str, scalars: &[(usize, char, Class)], out: &mut Vec<HygieneFinding>) {
-    if let [
-        (first, a, a_class),
-        (second, b, b_class),
-        (_, _, c),
-        (_, _, d),
-        ..,
-    ] = *scalars
+    if let [(first, a, a_class), (second, b, b_class), (_, _, c), ..] = *scalars
         && capital(a, a_class)
         && capital(b, b_class)
         && c.is_lowercase()
-        && d.is_lowercase()
     {
         out.push(HygieneFinding::sited(
             text,
@@ -199,22 +192,28 @@ mod tests {
     }
 
     #[test]
-    fn two_capitals_then_two_lowercase_letters_fire_on_the_capitals() {
+    fn two_capitals_then_a_lowercase_letter_fire_on_the_capitals() {
         assert_eq!(
-            fired("YAwe MOse ILyo MIdiani IJsland"),
+            fired("YAwe MOse ILyo IJsland LOi IGe"),
             [
                 (HygieneClass::HeldShift, "YA"),
                 (HygieneClass::HeldShift, "MO"),
                 (HygieneClass::HeldShift, "IL"),
-                (HygieneClass::HeldShift, "MI"),
                 (HygieneClass::HeldShift, "IJ"),
+                (HygieneClass::HeldShift, "LO"),
+                (HygieneClass::HeldShift, "IG"),
             ]
         );
     }
 
     #[test]
     fn all_caps_title_and_mcdonald_shapes_are_silent() {
-        assert!(fired("LORD Lord McDonald MOSes YAw lORd O'NEal \u{5d0}\u{5d1}\u{5d2}").is_empty());
+        assert!(fired("LORD Lord McDonald MOSes lORd O'NEal \u{5d0}\u{5d1}\u{5d2}").is_empty());
+    }
+
+    #[test]
+    fn three_capitals_before_a_suffix_and_a_two_capital_word_are_silent() {
+        assert!(fired("DILAVAule IESUle LORDs IJ OK").is_empty());
     }
 
     #[test]

@@ -224,6 +224,46 @@ pub(crate) fn print_sites(corpus: &Corpus<'_, OnionBook>, sites: &[&PackedFindin
     }
 }
 
+/// One line per project finding, each member with its count and books.
+///
+/// ```text
+/// project MixedQuotes Double Edge: '"' 7476 in 66 books · '“' 3 in 2 books (GEN 1SA)
+/// ```
+pub(crate) fn print_projects(corpus: &Corpus<'_, OnionBook>, projects: &[ProjectFinding]) {
+    for project in projects {
+        let ProjectKey::MixedQuotes { group, placement } = project.key;
+        let members: Vec<String> = project
+            .members
+            .iter()
+            .map(|member| {
+                let atoms: String = member.atoms.iter().collect();
+                let named = if member.books.len() <= 8 {
+                    let keys: Vec<String> = member
+                        .books
+                        .iter()
+                        .filter_map(|book| corpus.get(*book))
+                        .map(|book| ProjectedBook::key(book).to_string())
+                        .collect();
+                    format!(" ({})", keys.join(" "))
+                } else {
+                    String::new()
+                };
+                format!(
+                    "{atoms:?} {} in {} books{named}",
+                    member.count,
+                    member.books.len()
+                )
+            })
+            .collect();
+        println!(
+            "project MixedQuotes {} {}: {}",
+            group.name(),
+            placement.name(),
+            members.join(" \u{b7} ")
+        );
+    }
+}
+
 /// `U+002C ','`, or the pooled digit lane.
 pub(crate) fn glyph(key: ScalarKey) -> String {
     match key.scalar() {

@@ -10,6 +10,16 @@
 //! row can never name a coordinate outside the book it was found in.
 
 use super::*;
+use crate::project::ProjectFinding;
+
+/// Rows, patterns, clusters, terminal counts and project findings.
+pub type PublicationParts = (
+    Vec<PackedFinding>,
+    Vec<Pattern>,
+    Vec<Cluster>,
+    Vec<TerminalCount>,
+    Vec<ProjectFinding>,
+);
 
 /// The judge sink: rows in projected book coordinates, each naming its book.
 ///
@@ -24,6 +34,7 @@ pub struct Findings {
     clusters: Vec<Cluster>,
     terminals: Option<TerminalTable>,
     terminal_counts: Vec<TerminalCount>,
+    projects: Vec<ProjectFinding>,
     explained: Explained,
 }
 
@@ -38,6 +49,7 @@ impl Findings {
             clusters: Vec::new(),
             terminals: None,
             terminal_counts: Vec::new(),
+            projects: Vec::new(),
             explained: Explained::default(),
         }
     }
@@ -111,6 +123,15 @@ impl Findings {
         self.terminal_counts = counts;
     }
 
+    /// Facts about the whole project, which name no site.
+    pub fn projects(&self) -> &[ProjectFinding] {
+        &self.projects
+    }
+
+    pub fn push_project(&mut self, finding: ProjectFinding) {
+        self.projects.push(finding);
+    }
+
     /// What the firing rows leave to a finer judgment: corpus evidence the
     /// substrate rescan reads so its sites agree with each row's numerator.
     pub const fn explained(&self) -> &Explained {
@@ -129,21 +150,14 @@ impl Findings {
             .sort_by_key(|row| (row.book_idx().get(), row.from(), row.to()));
     }
 
-    /// Rows, patterns, clusters and terminal counts: everything a
-    /// publication encodes.
-    pub fn into_parts(
-        self,
-    ) -> (
-        Vec<PackedFinding>,
-        Vec<Pattern>,
-        Vec<Cluster>,
-        Vec<TerminalCount>,
-    ) {
+    /// Everything a publication encodes.
+    pub fn into_parts(self) -> PublicationParts {
         (
             self.rows,
             self.patterns,
             self.clusters,
             self.terminal_counts,
+            self.projects,
         )
     }
 
