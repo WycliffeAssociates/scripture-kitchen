@@ -744,6 +744,25 @@ galley.updateReference("ref/RUT.usfm", rutText);   // the same bytes is enough
 the lane set is part of what the Pantry serves a book from, as `keepText` is.
 Turn the knob on BEFORE loading the sources and none of this arises.
 
+## Spellings of one name: `keepReferenceNames`, `names`
+
+`--names` on the handle, asked for by a reviewer and never published. A
+reference checks spellings only if it keeps the name lane, which, like the
+word lane, is decided when it is registered:
+
+```js
+galley.names().namelessReferences;          // ["ref/EXO.usfm"]: registered without the lane
+galley.keepReferenceNames(true);
+galley.updateReference("ref/EXO.usfm", ulb); // sent again, now with names
+galley.names().groups[0];
+// { head: { text: "Aaroni", count: 207, refs: ["EXO 4:14", …] },
+//   variants: [{ text: "Aroni", count: 139, refs: […], distance: 1, verdict: "confirmed" }, …] }
+```
+
+`NamesResult` in the `.d.ts` is the shape; `sous-chef/core/src/names.md` is
+the rule. Keeping the lane moves no published byte (the conformance script
+checks it against `knobs.bin`).
+
 ## A book that is not analyzable is left out, not fatal
 
 ```js

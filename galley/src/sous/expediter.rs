@@ -90,6 +90,8 @@ pub struct Expediter<P: ChapterPass> {
     /// References the last publication would have walked and could not,
     /// because they were registered while the lane was off.
     wordless: u64,
+    /// Whether a reference registered now keeps the name lane.
+    names_lane: bool,
     /// Target books the last publication left out because their projection is
     /// not an analyzable `sous-core` input, with why.
     skipped: Vec<(BookId, InputError)>,
@@ -164,6 +166,8 @@ enum Redo {
 }
 
 mod keys;
+mod names;
+pub use names::NameReport;
 mod pairing;
 mod residency;
 mod siting;
@@ -197,6 +201,7 @@ impl<P: ChapterPass + Sync> Expediter<P> {
             paired: Store::default(),
             project: None,
             wordless: 0,
+            names_lane: false,
             skipped: Vec::new(),
             totals: CorpusTotals::default(),
             tallied: FxHashMap::default(),
@@ -290,14 +295,20 @@ impl<P: ChapterPass + Sync> Expediter<P> {
     /// to re-send their text; `last_wordless_references` is how a publication
     /// says so out loud instead of publishing nothing.
     fn source_lanes(&self) -> SourceLanes {
-        match self
-            .pass
-            .length_config(&self.config)
-            .is_some_and(|lengths| lengths.source_copy.enabled)
-        {
-            true => SourceLanes::LengthsAndWords,
-            false => SourceLanes::Lengths,
+        SourceLanes {
+            words: self
+                .pass
+                .length_config(&self.config)
+                .is_some_and(|lengths| lengths.source_copy.enabled),
+            names: self.names_lane,
         }
+    }
+
+    /// Whether a reference registered from now on keeps the name lane
+    /// [`names`](Self::names) reads. One registered before keeps what it had
+    /// until the host re-sends its text.
+    pub fn keep_reference_names(&mut self, on: bool) {
+        self.names_lane = on;
     }
 
     /// Drop a book's products, its text, and its retained generations; the

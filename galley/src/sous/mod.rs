@@ -40,7 +40,7 @@ use sous_core::{
 use crate::onion::{Filter, Mask, Utf16Index, cst, lex, mask, toc, utf16_index};
 use crate::pantry::{BookId, PantryError};
 
-pub use expediter::{Expediter, ObservationKey};
+pub use expediter::{Expediter, NameReport, ObservationKey};
 pub use onion_book::{LocatedRange, OnionBook, SourceSpans};
 pub use settings::SousSettings;
 

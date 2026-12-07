@@ -65,6 +65,12 @@ suppresses them where a language proves otherwise.
    common-vs-common one-edit pairs among ordinary words (grammar and slips
    alike: `ukufumya` is the causative, `ukufuam` a typo) against 162 among
    names.
+   *Landed 2026-12-07* (`sous-chef/core/src/names.md`). A likely name is at
+   least 90% Title in free positions. Pairs come from symmetric deletes, with
+   two edits allowed when both spellings are 8 or more long. The galley
+   lane is `keep_reference_names` (0.57 MB over en_ulb). Bemba against
+   en_ulb: 1,137 confirmed, 13 unconfirmed, 1,013 dropped, in 702 shown
+   groups. A source that inflects a name (`David's`) drops a real slip.
 7. **Learned number shapes (later, lowest priority).** Each number's shape
    (digit count, separator, leading zero); the rare shapes for a given digit
    count fire. A few hundred numbers per Bible (en_ulb 368, Bemba 302).
@@ -118,6 +124,17 @@ that rather than add a glyph by hand.
   casing row on the same site steps aside, so a reviewer sees one finding.
 - Lowercase then a capital (`yUda`, `lEsa` vs `baYuda`, `muSioni`; Zulu
   `uYesu` is correct) stays with the learned casing lane.
+
+## Modifier-letter apostrophes join the single group, inside a word only (2026-12-07)
+
+Confirmed: the Placement rule does not name BSB's 9 `’` inside words where it
+writes `ʼ` ~2,600 times, and confusables has no entry for U+02BC or U+02BB
+(Unicode treats both as letters). Decided: add `ʼ` (U+02BC) and `ʻ` (U+02BB)
+to the Single group by hand, compared **inside a word only** — there `'`, `’`
+and `ʼ` all do the apostrophe/glottal job, while at a word edge `ʼ` is often a
+real word-final glottal stop beside `'` quotes. The one hand-listed exception
+to "groups come from Unicode". Expected: BSB gains one finding; the rest of the
+tier and Bemba are unchanged.
 
 <Question id="run-together">Maybe, outstanding: words run together with no
 space (`SimoniBita`, `EicoYesu`, `ApoYawe`, `WaipayaUria`; bdf 5, Bemba 6) as

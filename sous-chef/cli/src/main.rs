@@ -46,6 +46,7 @@ use usfm_galley::sous::{OnionBook, OnionInputBook, publish_onion_findings};
 mod args;
 mod lengths;
 mod load;
+mod names;
 mod patterns;
 mod publishing;
 mod report;
@@ -61,6 +62,7 @@ use lengths::{
     print_source_copy, print_unpaired,
 };
 use load::{load_input, supported_extension};
+use names::run_names;
 use patterns::{print_findings, print_patterns, print_projects};
 use publishing::{print_alignment, print_books, print_source_books, publish};
 use stats::OperationStats;
@@ -77,6 +79,9 @@ fn main() -> ExitCode {
 }
 
 fn run(args: Args) -> Result<(), Box<dyn std::error::Error>> {
+    if args.names {
+        return run_names(&args);
+    }
     let started = Instant::now();
     let target = load_input(&args.target, args.parallel)?;
     let target_corpus = Corpus::try_new(&target.books)

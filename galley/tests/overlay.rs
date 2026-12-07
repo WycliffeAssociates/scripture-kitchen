@@ -47,7 +47,7 @@ fn loaded(target: &str, source: &str) -> Pantry {
             SOURCE,
             Role::Reference,
             Retain::Text,
-            SourceLanes::Lengths,
+            SourceLanes::LENGTHS,
             source,
         )
         .expect("the source registers with its text");

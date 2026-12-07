@@ -25,6 +25,7 @@ use mise::utf16::{Utf16Table, utf16_table};
 use rustc_hash::{FxHashMap, FxHashSet};
 use xxhash_rust::xxh3::xxh3_128;
 
+use sous_core::names::SourceNames;
 use sous_core::{InputError, SourceVerse, SourceWords, source_lengths};
 
 use crate::onion::extensions::Extensions;
@@ -147,19 +148,28 @@ impl Role {
 
 /// Which verse lanes a [`Role::Reference`] derives and keeps.
 ///
-/// The word lane is the expensive half — 2.77 MB against 0.37 MB of lengths
-/// over a whole Bible — so it is built only for a host that will judge with
-/// it. A reference registered under [`Lengths`](Self::Lengths) and later
-/// judged with the source-copy lane on publishes nothing for that book until
-/// the host re-sends its text; the publication reports how many books that
-/// was rather than going quietly silent.
+/// Lengths always; the word and name lanes only for a host that will read
+/// them. The word lane is the expensive one, 2.77 MB against 0.37 MB of
+/// lengths over a whole Bible. A reference registered without a lane and
+/// later read through it answers nothing for that book until the host
+/// re-sends its text, and the reader says how many books that was.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
-pub enum SourceLanes {
-    /// One projected grapheme count per verse, and nothing else.
-    #[default]
-    Lengths,
-    /// The grapheme counts plus each verse's sorted deduplicated word hashes.
-    LengthsAndWords,
+pub struct SourceLanes {
+    /// Each verse's sorted deduplicated word hashes, for source copy.
+    pub words: bool,
+    /// Each verse's likely names, for `names`.
+    pub names: bool,
+}
+
+impl SourceLanes {
+    pub const LENGTHS: Self = Self {
+        words: false,
+        names: false,
+    };
+    pub const WORDS: Self = Self {
+        words: true,
+        names: false,
+    };
 }
 
 /// The custom `\z` markers a book lexes by.
@@ -312,6 +322,8 @@ struct Book {
     /// [`Role::Reference`] only: the same verses' word sets, index-aligned
     /// with `lengths`.
     words: Option<Box<SourceWords>>,
+    /// [`Role::Reference`] only: the same verses' likely names.
+    names: Option<Box<SourceNames>>,
     /// The text as last updated; `None` under [`Retain::ProductsOnly`].
     text: Option<String>,
     bytes: usize,
@@ -346,10 +358,9 @@ impl Book {
     /// Read back off the lanes themselves, so a re-registration under a
     /// different setting is not served from the cheaper one.
     fn lanes(&self) -> SourceLanes {
-        if self.words.is_some() {
-            SourceLanes::LengthsAndWords
-        } else {
-            SourceLanes::Lengths
+        SourceLanes {
+            words: self.words.is_some(),
+            names: self.names.is_some(),
         }
     }
 }
@@ -456,7 +467,7 @@ impl Pantry {
         role: Role,
         text: &str,
     ) -> Result<Entry<'_>, PantryError> {
-        self.update_with(id, role, role.retention(), SourceLanes::Lengths, text)
+        self.update_with(id, role, role.retention(), SourceLanes::LENGTHS, text)
     }
 
     /// Derive and retain this book's products, keeping or dropping its text,
@@ -526,9 +537,9 @@ impl Pantry {
         );
         // A reference counts its verses once, here, and then owns neither the
         // mask that projected them nor the text they came from.
-        let (lengths, words) =
+        let (lengths, words, names) =
             match role {
-                Role::Target => (None, None),
+                Role::Target => (None, None, None),
                 Role::Reference => {
                     let projected = OnionBook::from_parts(text, mask.clone(), toc.clone())
                         .map_err(|error| PantryError::InvalidBook {
@@ -537,8 +548,8 @@ impl Pantry {
                         })?;
                     (
                         Some(source_lengths(&projected).into_boxed_slice()),
-                        (lanes == SourceLanes::LengthsAndWords)
-                            .then(|| Box::new(SourceWords::of(&projected))),
+                        lanes.words.then(|| Box::new(SourceWords::of(&projected))),
+                        lanes.names.then(|| Box::new(SourceNames::of(&projected))),
                     )
                 }
             };
@@ -567,7 +578,8 @@ impl Pantry {
                 &toc,
                 projection.as_ref(),
                 lengths.as_deref(),
-                words.as_deref(),
+                words.as_deref().map_or(0, SourceWords::resident_bytes)
+                    + names.as_deref().map_or(0, SourceNames::resident_bytes),
                 &print,
                 &id,
                 kept.as_deref(),
@@ -577,6 +589,7 @@ impl Pantry {
             projection,
             lengths,
             words,
+            names,
             text: kept,
         };
         self.derivations += 1;
@@ -801,6 +814,12 @@ impl Pantry {
         self.books.get(id)?.words.as_deref()
     }
 
+    /// One reference book's retained likely names, index-aligned with
+    /// [`reference_lengths`](Self::reference_lengths).
+    pub(crate) fn reference_names(&self, id: &BookId) -> Option<&SourceNames> {
+        self.books.get(id)?.names.as_deref()
+    }
+
     /// The chunk cache's lint over one book's retained text. Split-borrowed,
     /// which is why this is not `Entry::text` plus a call.
     fn lint_book(&mut self, id: &BookId) -> Result<LintReport, PantryError> {
@@ -989,6 +1008,16 @@ impl Entry<'_> {
             })
     }
 
+    /// The same verses' likely names, as `names` reads them.
+    pub fn verse_names(&self) -> Result<&SourceNames, PantryError> {
+        self.book()
+            .names
+            .as_deref()
+            .ok_or_else(|| PantryError::NoLengths {
+                id: self.id.clone(),
+            })
+    }
+
     /// [`Pantry::lint`] over the retained text.
     pub fn lint(&mut self) -> Result<LintReport, PantryError> {
         self.pantry.lint_book(&self.id)
@@ -1062,7 +1091,7 @@ fn book_bytes(
     toc: &Toc,
     projection: Option<&Projection>,
     lengths: Option<&[SourceVerse]>,
-    words: Option<&SourceWords>,
+    lanes: usize,
     print: &Fingerprint,
     id: &BookId,
     text: Option<&str>,
@@ -1078,7 +1107,7 @@ fn book_bytes(
         + toc.members.capacity() * size_of::<onion::VerseMember>()
         + projected
         + lengths.map_or(0, size_of_val)
-        + words.map_or(0, SourceWords::resident_bytes)
+        + lanes
         + print.resident_bytes()
         + id.as_str().len()
         + text.map_or(0, str::len)

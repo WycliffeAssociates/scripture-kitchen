@@ -54,6 +54,11 @@ pub(crate) struct Args {
     #[usage(long)]
     pub(crate) typos: bool,
 
+    /// Report spellings of one name one edit apart (two when long), checked
+    /// against `--source` when given; runs alone, and reads USFM or vref.
+    #[usage(long)]
+    pub(crate) names: bool,
+
     /// One .sfm/.usfm file or a directory of immediate .sfm/.usfm files.
     pub(crate) target: PathBuf,
 }

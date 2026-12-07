@@ -1723,3 +1723,92 @@ fn two_configs_publish_two_snapshot_ids() {
         snapshot_of(JudgingConfig::default()),
     );
 }
+
+/// One chapter, a verse per string.
+fn verses(code: &str, texts: &[&str]) -> String {
+    let mut text = format!("\\id {code}\n\\c 1\n\\p\n");
+    for (number, body) in texts.iter().enumerate() {
+        text.push_str(&format!("\\v {} {body}\n", number + 1));
+    }
+    text
+}
+
+#[test]
+fn names_answer_from_the_pantry_and_say_which_source_kept_no_lane() {
+    let target = verses(
+        "EXO",
+        &[
+            "na Aaroni aile",
+            "na Aaroni aile",
+            "na Aaroni aile",
+            "na Aroni aile",
+            "na Aramu aile",
+            "na Aramu aile",
+            "na Adamu aile",
+        ],
+    );
+    let source = verses(
+        "EXO",
+        &[
+            "and Aaron went",
+            "and Aaron went",
+            "and Aaron went",
+            "and Aaron went",
+            "and Aram went",
+            "and Aram went",
+            "and Adam went",
+        ],
+    );
+    let verdicts =
+        |sous: &Expediter<Brigade>| -> Vec<(String, Vec<(String, sous_core::names::Verdict)>)> {
+            sous.names(&sous_core::names::NameConfig::default())
+                .unwrap()
+                .groups
+                .iter()
+                .map(|group| {
+                    let variants = group
+                        .variants
+                        .iter()
+                        .map(|v| (v.spelling.shown.clone(), v.verdict))
+                        .collect();
+                    (group.head.shown.clone(), variants)
+                })
+                .collect()
+        };
+    let mut sous = Expediter::new(Brigade::default(), 1 << 20);
+    sous.update("t/exo.usfm", Role::Target, &target).unwrap();
+    sous.update("s/exo.usfm", Role::Reference, &source).unwrap();
+    let report = sous
+        .names(&sous_core::names::NameConfig::default())
+        .unwrap();
+    assert_eq!(report.nameless, [BookId::from("s/exo.usfm")]);
+    use sous_core::names::Verdict::{Confirmed, Dropped, Unconfirmed};
+    assert_eq!(
+        verdicts(&sous),
+        [
+            (
+                "Aaroni".to_string(),
+                vec![("Aroni".to_string(), Unconfirmed)]
+            ),
+            (
+                "Aramu".to_string(),
+                vec![("Adamu".to_string(), Unconfirmed)]
+            ),
+        ]
+    );
+    sous.keep_reference_names(true);
+    sous.update("s/exo.usfm", Role::Reference, &source).unwrap();
+    assert!(
+        sous.names(&sous_core::names::NameConfig::default())
+            .unwrap()
+            .nameless
+            .is_empty()
+    );
+    assert_eq!(
+        verdicts(&sous),
+        [
+            ("Aaroni".to_string(), vec![("Aroni".to_string(), Confirmed)]),
+            ("Aramu".to_string(), vec![("Adamu".to_string(), Dropped)]),
+        ]
+    );
+}

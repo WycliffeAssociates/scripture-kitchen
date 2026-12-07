@@ -13,7 +13,7 @@
 //! Defaults match the 2026-09-04/09-06 sweep rows in `evidence.md`: 10,000
 //! keystrokes, a 16 MiB rebuildable budget. An optional first argument is a
 //! second directory under `testData/exampleCorpora/` registered as a
-//! `Role::Reference` (default `SourceLanes::Lengths`) alongside the `en_ulb`
+//! `Role::Reference` (default `SourceLanes::LENGTHS`) alongside the `en_ulb`
 //! target; `--source-copy` flips `JudgingConfig::lengths.source_copy` on
 //! BEFORE that reference is registered, so it retains the word lane instead
 //! of only lengths (`Expediter::source_lanes` reads the config at the moment

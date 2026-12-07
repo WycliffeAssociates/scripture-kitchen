@@ -128,7 +128,7 @@ fn a_reference_is_searched_only_when_it_keeps_its_text() {
     let mut pantry = Pantry::new(1 << 20);
     let register = |pantry: &mut Pantry, id: &str, retain| {
         pantry
-            .update_with(id, Role::Reference, retain, SourceLanes::Lengths, NOTED)
+            .update_with(id, Role::Reference, retain, SourceLanes::LENGTHS, NOTED)
             .expect("a well-formed book");
     };
     register(&mut pantry, "ref/kept.usfm", Retain::Text);

@@ -78,7 +78,7 @@ fn pantry(books: &[&(String, String, String)]) -> Pantry {
                 source_id(name),
                 Role::Reference,
                 Retain::Text,
-                SourceLanes::Lengths,
+                SourceLanes::LENGTHS,
                 source,
             )
             .unwrap_or_else(|error| panic!("{name} source: {error}"));

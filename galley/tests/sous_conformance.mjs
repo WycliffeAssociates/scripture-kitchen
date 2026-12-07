@@ -295,6 +295,17 @@ galley.updateReference("ref/JON.usfm", fixture("ref/JON.usfm"));
 const knobsBytes = galley.publish();
 check(sameBytes(knobsBytes, golden("knobs.bin")), "the settings publication equals knobs.bin");
 
+// Names answer on request: a reference keeps the lane only once asked and
+// sent again, and keeping it moves no published byte.
+eq(galley.names().namelessReferences.join(" "), "ref/RUT.usfm ref/JON.usfm", "no reference kept names yet, in target order");
+galley.keepReferenceNames(true);
+galley.updateReference("ref/RUT.usfm", fixture("ref/RUT.usfm"));
+galley.updateReference("ref/JON.usfm", fixture("ref/JON.usfm"));
+const named = galley.names();
+eq(named.namelessReferences.length, 0, "both references now keep names");
+check(named.groups.every((group) => group.variants.every((v) => ["confirmed", "dropped", "unconfirmed"].includes(v.verdict))), "verdicts are the three names");
+check(sameBytes(galley.publish(), golden("knobs.bin")), "the name lane moves no published byte");
+
 // --- and the reader agrees about what they say ----------------------------
 
 const cold = FindingsSnapshot.open(coldBytes);

@@ -33,6 +33,7 @@ pub use crate::sous::SousSettings;
 
 mod find;
 mod mask;
+mod names;
 pub mod onion;
 pub mod overlay;
 mod reference;
@@ -90,6 +91,32 @@ export interface VersificationMapping {
   excludedVerses?: string[];
   /** Accepted and not read. */
   partialVerses?: unknown;
+}
+
+/** One spelling: as first written in Title case, how often, and its first verses. */
+export interface NameSpelling {
+  text: string;
+  count: number;
+  refs: string[];
+}
+
+/** A spelling one edit from its group's commonest, or two when both are long. */
+export interface NameVariant extends NameSpelling {
+  distance: 1 | 2;
+  /**
+   * `"confirmed"`: its verses and the commonest's name the same source name most.
+   * `"dropped"`: they name different ones (two people). `"unconfirmed"`: no source
+   * kept names for these verses, or the source is uncased.
+   */
+  verdict: "confirmed" | "dropped" | "unconfirmed";
+}
+
+/** `galley.names()`. */
+export interface NamesResult {
+  /** Commonest spelling first; variants by count, then text. */
+  groups: { head: NameSpelling; variants: NameVariant[] }[];
+  /** References a target pairs with that kept no name lane: send their text again after `keepReferenceNames(true)`. */
+  namelessReferences: string[];
 }
 
 /** `galley.sniff()`. */
@@ -1287,6 +1314,26 @@ impl Galley {
     #[wasm_bindgen(js_name = lastWordlessReferences)]
     pub fn last_wordless_references(&self) -> f64 {
         self.sous.last_wordless_references() as f64
+    }
+
+    /// Whether a reference registered from now on keeps the name lane
+    /// `names()` checks spellings against. One registered before keeps what
+    /// it had until its text is sent again.
+    #[wasm_bindgen(js_name = keepReferenceNames)]
+    pub fn keep_reference_names(&mut self, on: bool) {
+        self.sous.keep_reference_names(on);
+    }
+
+    /// Spellings of one name across the targets ([`NamesResult`]), checked
+    /// against each book's reference where one kept the name lane. Never
+    /// published: a reviewer asks for it.
+    #[wasm_bindgen(unchecked_return_type = "NamesResult")]
+    pub fn names(&self) -> Result<JsValue, JsError> {
+        let report = self
+            .sous
+            .names(&sous_core::names::NameConfig::default())
+            .map_err(|error| JsError::new(&error.to_string()))?;
+        names::names_json(&report)
     }
 
     /// Ids of the target books the last publication left out because their

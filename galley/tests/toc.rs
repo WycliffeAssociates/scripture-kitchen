@@ -406,7 +406,7 @@ fn utf16_over_a_textless_reference_refuses_by_name() {
             "ref/GEN.usfm",
             Role::Reference,
             Retain::ProductsOnly,
-            SourceLanes::Lengths,
+            SourceLanes::LENGTHS,
             SOURCE,
         )
         .expect("a reference");
