@@ -51,10 +51,14 @@ pub enum HygieneClass {
     SpaceInNumber = 15,
     /// A word's first two letters capitals and its next two lowercase.
     HeldShift = 16,
+    /// An opening bracket its pair never closes within the verse cap.
+    UnclosedBracket = 17,
+    /// A closing bracket with no open of its pair before it.
+    UnopenedBracket = 18,
 }
 
 impl HygieneClass {
-    pub const ALL: [Self; 17] = [
+    pub const ALL: [Self; 19] = [
         Self::C0Control,
         Self::Delete,
         Self::C1Control,
@@ -72,6 +76,8 @@ impl HygieneClass {
         Self::DigitBeforeCapital,
         Self::SpaceInNumber,
         Self::HeldShift,
+        Self::UnclosedBracket,
+        Self::UnopenedBracket,
     ];
 
     pub const fn name(self) -> &'static str {
@@ -93,6 +99,8 @@ impl HygieneClass {
             Self::DigitBeforeCapital => "DigitBeforeCapital",
             Self::SpaceInNumber => "SpaceInNumber",
             Self::HeldShift => "HeldShift",
+            Self::UnclosedBracket => "UnclosedBracket",
+            Self::UnopenedBracket => "UnopenedBracket",
         }
     }
 
@@ -132,6 +140,12 @@ impl HygieneClass {
             }
             Self::HeldShift => {
                 "A word that opens with two capitals and then lowercase letters (`YAwe`)."
+            }
+            Self::UnclosedBracket => {
+                "An opening bracket with no closing bracket of its pair within the next verses."
+            }
+            Self::UnopenedBracket => {
+                "A closing bracket with no opening bracket of its pair before it."
             }
         }
     }
@@ -515,10 +529,10 @@ mod tests {
     fn hygiene_wire_fails_closed_on_class_run_and_flag_misuse() {
         let record = hygiene(0, 1, HygieneClass::ConflictMarker, 1);
         let mut bad_class = record.encode();
-        bad_class[12] = 17;
+        bad_class[12] = 19;
         assert_eq!(
             PackedFinding::decode(&bad_class, &[1]),
-            Err(CodecError::UnknownHygieneClass(17))
+            Err(CodecError::UnknownHygieneClass(19))
         );
         let mut no_placement = record.encode();
         no_placement[13] = 6;

@@ -63,6 +63,14 @@
     "headline": "This word starts with two capital letters.",
     "details": "Its first two letters are capitals and the letters after them are lowercase, as happens when the Shift key is held down a moment too long."
   },
+  "hygiene.unclosedBracket": {
+    "headline": "This opening bracket is never closed.",
+    "details": "No closing bracket of the same kind follows it within the next few verses, so a closing bracket may be missing, or this one may have been typed by mistake."
+  },
+  "hygiene.unopenedBracket": {
+    "headline": "This closing bracket has no opening bracket before it.",
+    "details": "No opening bracket of the same kind comes before it in the verses just before it, so an opening bracket may be missing, or this one may have been typed by mistake."
+  },
   "hygiene.unidentified": {
     "headline": "{class, select, control {An invisible control character is here.} delete {An invisible delete character is here.} combiningMark {An accent or other mark with no letter to sit on is here.} format {An invisible formatting character is here.} noBreakSpace {A no-break space is here.} noncharacter {A character that never belongs in text is here.} other {Something that does not belong in text is here.}}",
     "details": "{fix, select, remove {{atLeast, select, true {{run, plural, other {At least # characters of this kind are here in a row. It shows nothing, or something unexpected, on the page. Removing them changes nothing on the page.}}} other {{run, plural, =1 {One character of this kind is here. It shows nothing, or something unexpected, on the page. Removing it changes nothing on the page.} other {# characters of this kind are here in a row. It shows nothing, or something unexpected, on the page. Removing them changes nothing on the page.}}}}} keepOne {{atLeast, select, true {{run, plural, other {At least # characters of this kind are here in a row. It shows nothing, or something unexpected, on the page. One would do the same job here, so removing the others changes nothing on the page.}}} other {{run, plural, other {# characters of this kind are here in a row. It shows nothing, or something unexpected, on the page. One would do the same job here, so removing the others changes nothing on the page.}}}}} other {{atLeast, select, true {{run, plural, other {At least # characters of this kind are here in a row. It shows nothing, or something unexpected, on the page.}}} other {{run, plural, =1 {One character of this kind is here. It shows nothing, or something unexpected, on the page.} other {# characters of this kind are here in a row. It shows nothing, or something unexpected, on the page.}}}}}}"

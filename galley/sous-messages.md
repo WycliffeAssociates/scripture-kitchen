@@ -477,6 +477,7 @@ identityOf(finding, pattern, { ...site, bookKey })
                                            // v1:f:p:Placement:2014:next:Digit:EXO 38%3A26:—:0
 siteIdentityOf(site)                       // v1:s:EXO 38%3A26:—:0
 hygieneSubjectIdentity(finding, "IJ")      // v1:hs:HeldShift:IJ, a held Shift by its capitals
+hygieneSubjectIdentity(finding, ")")       // v1:hs:Bracket:(), an unmatched bracket by its pair
 ```
 
 | identity | means | fields after `v1` |
@@ -485,7 +486,7 @@ hygieneSubjectIdentity(finding, "IJ")      // v1:hs:HeldShift:IJ, a held Shift b
 | `v1:f:…` | this finding here | `f`, the pattern's fields from `p` on (or `hygiene` and its class, `presence` and its kind, `sourceCopy`, `length`), then the verse, the site's text and the ordinal |
 | `v1:s:…` | this text here, whatever flags it | `s`, the verse, the site's text and the ordinal |
 | `v1:o:…` | this onion diagnostic here | `o`, the diagnostic's name, then the verse, its span's text and the ordinal |
-| `v1:hs:…` | this hygiene finding's subject, anywhere | `hs`, the class, then the site's text; only `HeldShift` has one, its two capitals (`v1:hs:HeldShift:IJ`) |
+| `v1:hs:…` | this hygiene finding's subject, anywhere | `hs`, the class, then the site's text; `HeldShift` has its two capitals (`v1:hs:HeldShift:IJ`), and both bracket classes share their pair (`v1:hs:Bracket:()`); no other class has one |
 | `v1:os:…` | this onion diagnostic's subject, anywhere | `os`, the name, then the marker (`unknown-marker`, `deprecated-marker`) or the marker and attribute (`attr-unknown-name`); no other diagnostic has one |
 
 - **Onion diagnostics.** The same contract over a lint report, with the

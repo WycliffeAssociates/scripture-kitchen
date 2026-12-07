@@ -47,8 +47,10 @@ use super::{
     Before, DoubleCount, Form, LETTER_RUN_LANES, LETTER_RUN_MAX, LETTER_RUN_MIN, WordCount,
     WordRow, letter_run_lane,
 };
+use crate::hygiene::brackets::BracketMark;
 use crate::hygiene::{HygieneFinding, shapes};
 use crate::substrate::{FollowKey, Ride, ScalarKey, ride_of};
+use crate::unicode::bracket_of;
 use crate::{Verse, VerseKey};
 use mise::unicode::Class;
 use mise::words::{Run, Splitter, Step, class_of, fold, is_core};
@@ -158,6 +160,9 @@ struct Scan<'a> {
     number: Option<(u32, u32)>,
     /// Hygiene sites, each with the run or number it was found in.
     shapes: Vec<(HygieneFinding, u32, u32)>,
+    /// The verse rows started before the cursor, less one.
+    ordinal: u32,
+    brackets: Vec<BracketMark>,
 }
 
 impl<'a> Scan<'a> {
@@ -172,6 +177,8 @@ impl<'a> Scan<'a> {
             split: Splitter::default(),
             number: None,
             shapes: Vec::new(),
+            ordinal: 0,
+            brackets: Vec::new(),
         }
     }
 
@@ -211,6 +218,18 @@ impl<'a> Scan<'a> {
             self.chain = Before::None;
         } else if !class.is_whitespace() {
             self.chain = chained(self.chain, scalar);
+            if class.is_punctuation()
+                && let Some((pair, opens)) = bracket_of(scalar)
+            {
+                self.brackets.push(BracketMark::at(
+                    self.text,
+                    at as usize,
+                    scalar,
+                    self.ordinal,
+                    pair,
+                    opens,
+                ));
+            }
         }
     }
 
@@ -287,12 +306,12 @@ pub fn for_each_word(text: &str, verses: &[Verse], visit: impl FnMut(Occurrence)
 }
 
 /// [`for_each_word`], returning the hygiene sites of every word and number
-/// that lies inside one verse, in text order.
+/// that lies inside one verse, and every paired bracket, in text order.
 fn scan_words(
     text: &str,
     verses: &[Verse],
     mut visit: impl FnMut(Occurrence),
-) -> Vec<HygieneFinding> {
+) -> (Vec<HygieneFinding>, Vec<BracketMark>) {
     let mut scan = Scan::new(text);
     let mut verse = 0usize;
     for (at, scalar) in text.char_indices() {
@@ -302,6 +321,7 @@ fn scan_words(
             // does not make the NEXT word a verse-start capital.
             scan.opened = scan.word.is_none();
             scan.verse = Some(verses[verse].key());
+            scan.ordinal = verse as u32;
             verse += 1;
         }
         scan.step(at, scalar, &mut visit);
@@ -321,7 +341,7 @@ fn scan_words(
         .map(|(site, _, _)| site)
         .collect();
     sites.sort_by_key(|site| site.span().from());
-    sites
+    (sites, scan.brackets)
 }
 
 /// Calls `visit` with every same-letter run of two or more inside one word.
@@ -449,7 +469,7 @@ pub(crate) fn walk(text: &str, verses: &[Verse]) -> WordRow {
     let mut cased = false;
     let mut previous: Option<(u64, u32, Option<VerseKey>)> = None;
 
-    let hygiene = scan_words(text, verses, |word| {
+    let (hygiene, brackets) = scan_words(text, verses, |word| {
         let mut lane_of = |hash: u64, doubles: &mut Vec<DoubleCount>| {
             *lanes.entry(hash).or_insert_with(|| {
                 doubles.push(DoubleCount::new(hash));
@@ -500,6 +520,8 @@ pub(crate) fn walk(text: &str, verses: &[Verse]) -> WordRow {
         doubles: doubles.into_boxed_slice(),
         letter_runs: runs.into_boxed_slice(),
         hygiene: hygiene.into_boxed_slice(),
+        brackets: brackets.into_boxed_slice(),
+        verse_rows: verses.len() as u32,
         released: false,
     }
 }

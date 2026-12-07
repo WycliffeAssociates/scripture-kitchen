@@ -9,7 +9,7 @@ use std::path::PathBuf;
 
 use mise::unicode::{Class, bits, class_of, lookup::trie_at};
 
-use super::{Pool, closes, is_directionless_quote, pool_of};
+use super::{Pool, bracket_of, bracket_pair, closes, is_directionless_quote, pool_of};
 
 fn ucd(file: &str) -> String {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -289,6 +289,54 @@ fn the_closers_are_the_pe_brackets_for_every_scalar() {
         assert_eq!(closes(c), want, "U+{:04X}", c as u32);
     }
     assert!(closes(')') && !closes('(') && !closes('\u{300D}'));
+}
+
+/// The pairs, re-derived: every `o` line of `BidiBrackets.txt` whose sides
+/// are not `Quotation_Mark`, each side answering with its pair.
+#[test]
+fn every_paired_bracket_but_a_quote_answers_with_its_pair() {
+    let quotes = ucd("PropList.txt")
+        .lines()
+        .filter(|line| line.contains("; Quotation_Mark"))
+        .flat_map(|line| {
+            let range = line.split(';').next().unwrap().trim();
+            let (lo, hi) = range.split_once("..").unwrap_or((range, range));
+            u32::from_str_radix(lo, 16).unwrap()..=u32::from_str_radix(hi, 16).unwrap()
+        })
+        .collect::<Vec<u32>>();
+    let mut pairs = 0;
+    for line in ucd("BidiBrackets.txt").lines() {
+        let fields: Vec<&str> = line
+            .split('#')
+            .next()
+            .unwrap()
+            .split(';')
+            .map(str::trim)
+            .collect();
+        if fields.len() != 3 || fields[2] != "o" {
+            continue;
+        }
+        let open = u32::from_str_radix(fields[0], 16).unwrap();
+        let close = u32::from_str_radix(fields[1], 16).unwrap();
+        let (o, c) = (
+            char::from_u32(open).unwrap(),
+            char::from_u32(close).unwrap(),
+        );
+        if quotes.contains(&open) || quotes.contains(&close) {
+            assert_eq!((bracket_of(o), bracket_of(c)), (None, None), "U+{open:04X}");
+            continue;
+        }
+        let (pair, opens) = bracket_of(o).expect("an opener is paired");
+        assert!(opens);
+        assert_eq!(bracket_of(c), Some((pair, false)));
+        assert_eq!(bracket_pair(pair), (o, c));
+        pairs += 1;
+    }
+    assert_eq!(pairs, 61);
+    assert_eq!(bracket_of('('), Some((0, true)));
+    for quote in ['"', '\u{201C}', '\u{300C}', '\u{AB}', 'a', '.'] {
+        assert_eq!(bracket_of(quote), None, "{quote}");
+    }
 }
 
 /// First match wins, and the two pairs the charter kept apart stay apart.

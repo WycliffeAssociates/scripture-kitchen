@@ -732,6 +732,66 @@ mod split_runs {
         assert_eq!(hygiene_rows(&cold), hygiene_rows(&resident));
     }
 
+    fn bracket_rows(buffer: &[u8], source: &str) -> Vec<(HygieneClass, String)> {
+        hygiene_rows(buffer)
+            .into_iter()
+            .filter(|row| {
+                matches!(
+                    row.0,
+                    HygieneClass::UnclosedBracket | HygieneClass::UnopenedBracket
+                )
+            })
+            .map(|(class, _, _, from, to)| (class, source[from as usize..to as usize].to_string()))
+            .collect()
+    }
+
+    #[test]
+    fn a_bracket_pairs_across_a_chapter_and_never_in_a_note_or_a_heading() {
+        const BRACKETS: &str = concat!(
+            "\\id MRK\n\\c 1\n\\s (Heading\n\\p\n",
+            "\\v 1 One \\f + \\ft (see 2:1\\f* text.\n",
+            "\\v 2 [Then they went \\x - \\xt Jn 8:1]\\x* home.\n",
+            "\\c 2\n\\p\n\\v 1 Sin no more.] And ati],\n",
+        );
+        let mut sous = Expediter::new(Brigade::default(), 1 << 20);
+        sous.update("mrk.usfm", Role::Target, BRACKETS).unwrap();
+        let resident = sous.publish().unwrap();
+        assert_eq!(
+            bracket_rows(&resident, BRACKETS),
+            [(HygieneClass::UnopenedBracket, "]".to_string())]
+        );
+        let at = BRACKETS.rfind(']').unwrap() as u32;
+        assert_eq!(hygiene_rows(&resident)[0].3, at);
+        assert_eq!(
+            hygiene_rows(&cold_publication(BRACKETS)),
+            hygiene_rows(&resident)
+        );
+    }
+
+    #[test]
+    fn editing_one_chapter_names_the_brackets_a_cold_run_names() {
+        let before = concat!(
+            "\\id MRK\n\\c 1\n\\p\n\\v 1 One (two.\n\\v 2 Three.\n",
+            "\\c 2\n\\p\n\\v 1 Four) five.\n\\v 2 Six [seven.\n",
+            "\\c 3\n\\p\n\\v 1 Eight] nine.\n",
+        );
+        let after = before.replace("Four) five", "Four five");
+        let mut sous = Expediter::new(Brigade::default(), 1 << 20);
+        sous.update("mrk.usfm", Role::Target, before).unwrap();
+        let first = sous.publish().unwrap();
+        assert!(bracket_rows(&first, before).is_empty());
+        sous.update("mrk.usfm", Role::Target, &after).unwrap();
+        let edited = sous.publish().unwrap();
+        assert_eq!(
+            bracket_rows(&edited, &after),
+            [(HygieneClass::UnclosedBracket, "(".to_string())]
+        );
+        assert_eq!(
+            hygiene_rows(&cold_publication(&after)),
+            hygiene_rows(&edited)
+        );
+    }
+
     fn cold_publication(source: &str) -> Vec<u8> {
         let book = OnionBook::parse(source).unwrap();
         let corpus = sous_core::Corpus::try_new(std::slice::from_ref(&book)).unwrap();

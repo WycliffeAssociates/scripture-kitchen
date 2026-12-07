@@ -123,6 +123,34 @@ pub fn closes(c: char) -> bool {
     pools::CLOSERS.binary_search(&(c as u32)).is_ok()
 }
 
+/// A `Bidi_Paired_Bracket` scalar's pair, by position in [`bracket_pair`]'s
+/// table, and whether it opens.
+///
+/// ```text
+/// bracket_of('(')         → Some((0, true))
+/// bracket_of(')')         → Some((0, false))
+/// bracket_of('\u{201C}')  → None    // a quote is no bracket
+/// ```
+pub fn bracket_of(c: char) -> Option<(u8, bool)> {
+    if c.is_ascii() && !matches!(c, '(' | ')' | '[' | ']' | '{' | '}') {
+        return None;
+    }
+    let at = pools::BRACKETS
+        .binary_search_by_key(&(c as u32), |row| row.0)
+        .ok()?;
+    let (_, pair, opens) = pools::BRACKETS[at];
+    Some((pair, opens))
+}
+
+/// A pair's opener and closer.
+pub fn bracket_pair(pair: u8) -> (char, char) {
+    let (open, close) = pools::BRACKET_PAIRS[usize::from(pair)];
+    (
+        char::from_u32(open).expect("a pair is two scalars"),
+        char::from_u32(close).expect("a pair is two scalars"),
+    )
+}
+
 /// Whether a scalar is a quotation mark that does not say whether it opens or
 /// closes: general category `Po` within [`Pool::Quote`], where the curly and
 /// angle quotes are `Pi`, `Pf`, `Ps` or `Pe`.

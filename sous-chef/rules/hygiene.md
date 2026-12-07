@@ -114,6 +114,12 @@ heading never reach the walk, so `\x - \xt 1Sam 3:4\x*` is silent
 Cross-cutting: `clean_multilingual_text_is_silent` and
 `every_emitted_span_lies_on_atom_boundaries`.
 
+### Bracket pairing
+
+`UnclosedBracket` and `UnopenedBracket` pair Unicode's brackets across a
+book, within a verse cap. They are the one stack-shaped check:
+[`delimiter-pairing.md`](delimiter-pairing.md).
+
 ## Required examples
 
 - 223 contiguous NUL bytes produce one finding spanning the run.

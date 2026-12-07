@@ -22,7 +22,10 @@ letter. They are described in that order below. Beside them the row carries
 the word-shape hygiene sites (`DigitInWord`, `DigitBeforeCapital`,
 `SpaceInNumber`, `HeldShift`) in chapter coordinates, which the fold rebases
 and every judge path pushes as rows; what they claim is
-[`../../rules/hygiene.md`](../../rules/hygiene.md), "Word shapes".
+[`../../rules/hygiene.md`](../../rules/hygiene.md), "Word shapes". It also
+carries every paired bracket of verse text with its verse ordinal; the fold
+concatenates them and the judge pairs them
+([`../../rules/delimiter-pairing.md`](../../rules/delimiter-pairing.md)).
 
 ## What a word is
 

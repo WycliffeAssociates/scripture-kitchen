@@ -21,11 +21,16 @@
 //!                                      quote: `"`, `'`, and their fullwidths
 //!                        LOOKALIKES    sorted (scalar, skeleton), the marks
 //!                                      `confusables.txt` draws alike
+//!                        BRACKETS      sorted (scalar, pair, opens), every
+//!                                      `Bidi_Paired_Bracket` scalar
+//!                        BRACKET_PAIRS (open, close) by pair, ascending opener
 //!                     →  ../../galley/sous-unicode.ts
 //!                        KIND_RANGES   coalesced (lo, hi, kind): a message's
 //!                                      name for what a scalar is
 //!                        CLOSERS       the `Pe` brackets again, for the ride
 //!                                      rule in JavaScript
+//!                        BRACKET_PAIRS the paired brackets again, for a
+//!                                      suppression key
 //!                     →  ../../galley/sous-unicode-names.ts
 //!                        NAMES         sorted (scalar, name), every `P*`,
 //!                                      `S*`, `Cf`, `Cc` and `Z*` scalar's
@@ -69,15 +74,16 @@ fn main() -> std::io::Result<()> {
     let closers = in_pool(&ucd, &pools, "Pe", 1);
     let directionless = in_pool(&ucd, &pools, "Po", 0);
     let lookalikes = lookalikes(&ucd, &classes);
+    let pairs = bracket_pairs(&ucd);
     std::fs::write(
         &pools_out,
-        render_pools(&pools, &closers, &directionless, &lookalikes),
+        render_pools(&pools, &closers, &directionless, &lookalikes, &pairs),
     )?;
     let ts = args.next().map_or_else(
         || manifest.join("../../galley/sous-unicode.ts"),
         PathBuf::from,
     );
-    std::fs::write(&ts, render_ts(&kinds(&classes, &pools), &closers))?;
+    std::fs::write(&ts, render_ts(&kinds(&classes, &pools), &closers, &pairs))?;
     let names_out = args.next().map_or_else(
         || manifest.join("../../galley/sous-unicode-names.ts"),
         PathBuf::from,
@@ -118,6 +124,34 @@ fn for_each_range(path: &Path, mut visit: impl FnMut(&str, u32, u32)) {
         };
         visit(&property, lo, hi);
     }
+}
+
+/// `BidiBrackets.txt`'s pairs as `(open, close)`, ascending by opener, less
+/// every pair with a `Quotation_Mark` side: `「」` quotes speech.
+fn bracket_pairs(ucd: &Path) -> Vec<(u32, u32)> {
+    let mut quotes = Vec::new();
+    for_each_range(&ucd.join("PropList.txt"), |property, lo, hi| {
+        if property == "Quotation_Mark" {
+            quotes.extend(lo..=hi);
+        }
+    });
+    let path = ucd.join("BidiBrackets.txt");
+    let text = std::fs::read_to_string(&path).unwrap_or_else(|error| {
+        panic!(
+            "pinned UCD extract {} must be present: {error}",
+            path.display()
+        )
+    });
+    let mut pairs: Vec<(u32, u32)> = text
+        .lines()
+        .filter_map(|line| {
+            let fields: Vec<&str> = line.split('#').next()?.split(';').map(str::trim).collect();
+            (fields.len() == 3 && fields[2] == "o").then(|| (hex(fields[0]), hex(fields[1])))
+        })
+        .filter(|(open, close)| !quotes.contains(open) && !quotes.contains(close))
+        .collect();
+    pairs.sort_unstable();
+    pairs
 }
 
 fn hex(text: &str) -> u32 {
@@ -331,6 +365,7 @@ fn render_pools(
     closers: &[u32],
     directionless: &[u32],
     lookalikes: &[(u32, u16)],
+    pairs: &[(u32, u32)],
 ) -> String {
     let mut out = String::with_capacity(1 << 16);
     let _ = write!(
@@ -391,6 +426,44 @@ fn render_pools(
         out.push_str("   ");
         for &(cp, id) in chunk {
             let _ = write!(out, " (0x{cp:05X}, {id}),");
+        }
+        out.push('\n');
+    }
+    out.push_str("];\n");
+    let mut brackets: Vec<(u32, usize, bool)> = pairs
+        .iter()
+        .enumerate()
+        .flat_map(|(id, &(open, close))| [(open, id, true), (close, id, false)])
+        .collect();
+    brackets.sort_unstable();
+    let _ = write!(
+        out,
+        "\n/// The {} `Bidi_Paired_Bracket` scalars of `BidiBrackets.txt` but quotes, sorted, each\n\
+         /// with its pair's position in `BRACKET_PAIRS` and whether it opens.\n\
+         /// `bracket_of` binary searches it.\n\
+         #[rustfmt::skip]\n\
+         pub(super) static BRACKETS: &[(u32, u8, bool)] = &[\n",
+        brackets.len(),
+    );
+    for chunk in brackets.chunks(4) {
+        out.push_str("   ");
+        for &(cp, id, opens) in chunk {
+            let _ = write!(out, " (0x{cp:05X}, {id}, {opens}),");
+        }
+        out.push('\n');
+    }
+    out.push_str("];\n");
+    let _ = write!(
+        out,
+        "\n/// The {} pairs, `(open, close)`, ascending by opener.\n\
+         #[rustfmt::skip]\n\
+         pub(super) static BRACKET_PAIRS: &[(u32, u32)] = &[\n",
+        pairs.len(),
+    );
+    for chunk in pairs.chunks(4) {
+        out.push_str("   ");
+        for &(open, close) in chunk {
+            let _ = write!(out, " (0x{open:05X}, 0x{close:05X}),");
         }
         out.push('\n');
     }
@@ -523,7 +596,7 @@ export function closes(scalar: number): boolean {
 }
 "#;
 
-fn render_ts(kinds: &[(u32, u32, u8)], closers: &[u32]) -> String {
+fn render_ts(kinds: &[(u32, u32, u8)], closers: &[u32], pairs: &[(u32, u32)]) -> String {
     let mut out = String::with_capacity(1 << 16);
     out.push_str(TS_HEAD);
     let names = KIND_NAMES
@@ -562,8 +635,35 @@ fn render_ts(kinds: &[(u32, u32, u8)], closers: &[u32]) -> String {
         out.push('\n');
     }
     out.push_str("];\n");
+    let _ = write!(
+        out,
+        "\n/** The {} `Bidi_Paired_Bracket` pairs, `open, close`, ascending by opener. */\n\
+         const BRACKET_PAIRS: readonly number[] = [\n",
+        pairs.len(),
+    );
+    for chunk in pairs.chunks(6) {
+        out.push(' ');
+        for &(open, close) in chunk {
+            let _ = write!(out, " 0x{open:x}, 0x{close:x},");
+        }
+        out.push('\n');
+    }
+    out.push_str(TS_PAIRS);
     out
 }
+
+const TS_PAIRS: &str = r#"];
+
+/** The pair a bracket belongs to, opener first: `bracketPair(0x29)` → `"()"`. */
+export function bracketPair(scalar: number): string | undefined {
+  for (let at = 0; at < BRACKET_PAIRS.length; at += 2) {
+    if (BRACKET_PAIRS[at] === scalar || BRACKET_PAIRS[at + 1] === scalar) {
+      return String.fromCodePoint(BRACKET_PAIRS[at]!, BRACKET_PAIRS[at + 1]!);
+    }
+  }
+  return undefined;
+}
+"#;
 
 // ── The names ────────────────────────────────────────────────────────────
 

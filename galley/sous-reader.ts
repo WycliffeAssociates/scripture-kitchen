@@ -107,7 +107,7 @@ export interface LengthProportionalityFinding {
 }
 
 /** Byte 12 is the class index into this table. */
-export const HYGIENE_CLASSES = ["C0Control", "Delete", "C1Control", "ReplacementChar", "StrayCarriageReturn", "StrandedBackslash", "ConflictMarker", "FreeCombiningMark", "MisplacedFormat", "NoBreakSpace", "Noncharacter", "DoubleSpace", "DoubleSpaceAfterSentence", "DigitInWord", "DigitBeforeCapital", "SpaceInNumber", "HeldShift"] as const;
+export const HYGIENE_CLASSES = ["C0Control", "Delete", "C1Control", "ReplacementChar", "StrayCarriageReturn", "StrandedBackslash", "ConflictMarker", "FreeCombiningMark", "MisplacedFormat", "NoBreakSpace", "Noncharacter", "DoubleSpace", "DoubleSpaceAfterSentence", "DigitInWord", "DigitBeforeCapital", "SpaceInNumber", "HeldShift", "UnclosedBracket", "UnopenedBracket"] as const;
 export type HygieneClass = (typeof HYGIENE_CLASSES)[number];
 /** Byte 13 is the site: placement in bits 0..2, anchor in bits 3..4, then
  * the one-unit and lone-is-silent bits; bit 7 is refused. */
@@ -400,6 +400,10 @@ export type SousCode =
   | "hygiene.SpaceInNumber"
   /** A word that opens with two capitals and then lowercase letters (`YAwe`). */
   | "hygiene.HeldShift"
+  /** An opening bracket with no closing bracket of its pair within the next verses. */
+  | "hygiene.UnclosedBracket"
+  /** A closing bracket with no opening bracket of its pair before it. */
+  | "hygiene.UnopenedBracket"
   /** A verse the source text has and this book lacks. */
   | "presence.Missing"
   /** A verse this book has and the source text lacks. */
@@ -452,6 +456,8 @@ export const SOUS_CODES: readonly SousCode[] = [
   "hygiene.DigitBeforeCapital",
   "hygiene.SpaceInNumber",
   "hygiene.HeldShift",
+  "hygiene.UnclosedBracket",
+  "hygiene.UnopenedBracket",
   "presence.Missing",
   "presence.Extra",
   "presence.Empty",

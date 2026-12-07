@@ -134,11 +134,15 @@ test("an onion diagnostic is named by its code and place, and by its subject whe
   }
 });
 
-test("a held Shift is suppressible by its two capitals and no other hygiene class has a subject", () => {
+test("a held Shift is suppressible by its two capitals, an unmatched bracket by its pair, and no other class has a subject", () => {
   const row = (hygieneClass) => ({ kind: "Hygiene", from: 0, to: 0, bookIdx: 0, hygiene: { class: hygieneClass } });
   assert.equal(hygieneSubjectIdentity(row("HeldShift"), "IJ"), "v1:hs:HeldShift:IJ");
   assert.equal(hygieneSubjectIdentity(row("HeldShift"), "YA"), "v1:hs:HeldShift:YA");
   assert.equal(hygieneSubjectIdentity(row("DigitInWord"), "3"), undefined);
+  assert.equal(hygieneSubjectIdentity(row("UnclosedBracket"), "["), "v1:hs:Bracket:[]");
+  assert.equal(hygieneSubjectIdentity(row("UnopenedBracket"), "]"), "v1:hs:Bracket:[]");
+  assert.equal(hygieneSubjectIdentity(row("UnopenedBracket"), ")"), "v1:hs:Bracket:()");
+  assert.equal(hygieneSubjectIdentity(row("UnclosedBracket"), "\u{2045}"), "v1:hs:Bracket:\u{2045}\u{2046}");
 });
 
 test("the kinds and names tables answer from UCD 17.0.0", () => {
@@ -429,6 +433,8 @@ test("describe reaches every catalog id, each from the situation it names", () =
   expect("hygiene.digitBeforeCapital", ...row("DigitBeforeCapital", "7"));
   expect("hygiene.spaceInNumber", ...row("SpaceInNumber", " "));
   expect("hygiene.heldShift", ...row("HeldShift", "YA"));
+  expect("hygiene.unclosedBracket", ...row("UnclosedBracket", "("));
+  expect("hygiene.unopenedBracket", ...row("UnopenedBracket", ")"));
   expect("hygiene.unidentified", ...row("MisplacedFormat", "", "remove"));
   expect("hygiene.unidentified", ...row("Noncharacter", "", "remove"));
 

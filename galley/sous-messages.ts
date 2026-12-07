@@ -65,6 +65,8 @@ export type MessageId =
   | "hygiene.digitBeforeCapital"
   | "hygiene.spaceInNumber"
   | "hygiene.heldShift"
+  | "hygiene.unclosedBracket"
+  | "hygiene.unopenedBracket"
   | "hygiene.unidentified"
   | "presence.missing"
   | "presence.extra"
@@ -145,6 +147,8 @@ export interface ParamsById {
   "hygiene.digitBeforeCapital": Hygiene;
   "hygiene.spaceInNumber": Hygiene;
   "hygiene.heldShift": Hygiene;
+  "hygiene.unclosedBracket": Hygiene;
+  "hygiene.unopenedBracket": Hygiene;
   "hygiene.unidentified": Hygiene;
   "presence.missing": { keys: number; atLeast: boolean };
   "presence.extra": { keys: number; atLeast: boolean };
@@ -366,7 +370,9 @@ export type HygieneName =
   | "digitInWord"
   | "digitBeforeCapital"
   | "spaceInNumber"
-  | "heldShift";
+  | "heldShift"
+  | "unclosedBracket"
+  | "unopenedBracket";
 
 /** Where a hygiene run sits, from the scalars just outside it. */
 export type HygieneWhere = "space" | "edge" | "letters" | "punctuation" | "alone" | "other";
@@ -422,6 +428,8 @@ const HYGIENE: Record<HygieneClass, HygieneName> = {
   DigitBeforeCapital: "digitBeforeCapital",
   SpaceInNumber: "spaceInNumber",
   HeldShift: "heldShift",
+  UnclosedBracket: "unclosedBracket",
+  UnopenedBracket: "unopenedBracket",
 };
 
 const WHERE: Record<HygienePlacement, HygieneWhere> = {
@@ -452,6 +460,8 @@ const MEMBER: Record<HygieneClass, (scalar: number) => boolean> = {
   DigitBeforeCapital: (c) => /\p{Nd}/u.test(String.fromCodePoint(c)),
   SpaceInNumber: (c) => /\p{Zs}/u.test(String.fromCodePoint(c)),
   HeldShift: (c) => /[\p{Lu}\p{Lt}]/u.test(String.fromCodePoint(c)),
+  UnclosedBracket: (c) => /\p{Ps}/u.test(String.fromCodePoint(c)),
+  UnopenedBracket: (c) => /\p{Pe}/u.test(String.fromCodePoint(c)),
 };
 
 /** The run's first scalar in the site's text. The anchor says which end of

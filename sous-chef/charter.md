@@ -296,9 +296,10 @@ derived state recomputed from the current invocation after any corpus change.
   proportionality, and as a run length rather than a score: some language pairs
   legitimately share words, so `LengthConfig::source_copy_min_run` is a floor
   on how many consecutive words a row needs and not a sensitivity dial.
-- Bracket pairing is undecided. LIFO is easy to write and easy to blow up on
-  prose; whatever ships must be bounded, and bounding it for prose is the hard
-  part.
+- Bracket pairing is Unicode's pairs, never quotes, with a bounded stack: a
+  pair spans at most `brackets.max_verses` verses, across chapters, and a stack
+  past its depth abstains rather than naming a bracket
+  ([rules/delimiter-pairing.md](rules/delimiter-pairing.md)).
 
 ## Finding and wire contract
 

@@ -255,7 +255,7 @@ test("decodes mixed proportionality, hygiene, presence, and source-copy rows, sa
   assert.throws(() => FindingsSnapshot.open(zeroKeys).book(0).at(6), FindingsSnapshotError);
 
   const badClass = hexFixture("corpus_v3_hygiene.hex");
-  badClass[FIRST_MIXED_RECORD + 12] = 17;
+  badClass[FIRST_MIXED_RECORD + 12] = 19;
   assert.throws(() => FindingsSnapshot.open(badClass).book(0).at(0), FindingsSnapshotError);
   const noPlacement = hexFixture("corpus_v3_hygiene.hex");
   noPlacement[FIRST_MIXED_RECORD + 13] = 6;

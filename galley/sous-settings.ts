@@ -51,6 +51,8 @@ export type SettingKey =
   | "sentence_spacing"
   | "sentence_spacing_max_bp"
   | "sentence_spacing_singles_min"
+  | "brackets"
+  | "bracket_max_verses"
   | "lengths_enabled"
   | "z_long"
   | "z_short"
@@ -91,6 +93,8 @@ export interface SousSettingsValues {
   readonly sentence_spacing: boolean;
   readonly sentence_spacing_max_bp: number;
   readonly sentence_spacing_singles_min: number;
+  readonly brackets: boolean;
+  readonly bracket_max_verses: number;
   readonly lengths_enabled: boolean;
   readonly z_long: number;
   readonly z_short: number;
@@ -117,6 +121,7 @@ export type SousCheck =
   | "SentenceStart"
   | "BookRate"
   | "SentenceSpacing"
+  | "Brackets"
   | "Presence"
   | "SourceCopy"
   | "LengthProportionality";
@@ -168,6 +173,8 @@ export const SETTING_KEYS: readonly SettingKey[] = [
   "sentence_spacing",
   "sentence_spacing_max_bp",
   "sentence_spacing_singles_min",
+  "brackets",
+  "bracket_max_verses",
   "lengths_enabled",
   "z_long",
   "z_short",
@@ -485,6 +492,28 @@ export const SOUS_SETTINGS: { readonly [K in SettingKey]: SettingSpec<K> } = {
     description:
       "How many times this project must put one space after the end of a sentence before the two-space check compares the two habits.",
   },
+  brackets: {
+    key: "brackets",
+    check: "Brackets",
+    kind: "switch",
+    default: true,
+    group: "rules",
+    label: "Unmatched brackets",
+    description:
+      "Flags an opening bracket that is never closed, and a closing bracket with no opening one, like a “(” left open or a stray “]”.",
+  },
+  bracket_max_verses: {
+    key: "bracket_max_verses",
+    check: "Brackets",
+    kind: "count",
+    default: 20,
+    min: 1,
+    max: 4294967295,
+    group: "thresholds",
+    label: "Brackets: most verses",
+    description:
+      "How many verses an opening bracket may stay open, its own verse included, before it is flagged as never closed.",
+  },
   lengths_enabled: {
     key: "lengths_enabled",
     check: "LengthProportionality",
@@ -605,6 +634,8 @@ const CHECKS: { readonly [C in SousCode]: SousCheck | null } = {
   "hygiene.DigitBeforeCapital": null,
   "hygiene.SpaceInNumber": null,
   "hygiene.HeldShift": null,
+  "hygiene.UnclosedBracket": "Brackets",
+  "hygiene.UnopenedBracket": "Brackets",
   "presence.Missing": "Presence",
   "presence.Extra": "Presence",
   "presence.Empty": "Presence",
@@ -624,7 +655,7 @@ const CHECKS: { readonly [C in SousCode]: SousCheck | null } = {
 };
 
 /** The check a finding code belongs to; `null` for hygiene, which no setting tunes,
- * but for the sentence-spacing vote. */
+ * but for the sentence-spacing vote and bracket pairing. */
 export function checkOf(code: SousCode): SousCheck | null {
   return CHECKS[code];
 }
@@ -680,6 +711,8 @@ export function fromSettings(galley: SettingsHost): SousSettingsValues {
       sentence_spacing: handle.sentence_spacing,
       sentence_spacing_max_bp: handle.sentence_spacing_max_bp,
       sentence_spacing_singles_min: handle.sentence_spacing_singles_min,
+      brackets: handle.brackets,
+      bracket_max_verses: handle.bracket_max_verses,
       lengths_enabled: handle.lengths_enabled,
       z_long: handle.z_long,
       z_short: handle.z_short,
@@ -727,6 +760,8 @@ export function toSettings(galley: SettingsHost, values: SousSettingsValues): vo
     handle.sentence_spacing = values.sentence_spacing;
     handle.sentence_spacing_max_bp = values.sentence_spacing_max_bp;
     handle.sentence_spacing_singles_min = values.sentence_spacing_singles_min;
+    handle.brackets = values.brackets;
+    handle.bracket_max_verses = values.bracket_max_verses;
     handle.lengths_enabled = values.lengths_enabled;
     handle.z_long = values.z_long;
     handle.z_short = values.z_short;

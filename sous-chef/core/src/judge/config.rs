@@ -285,6 +285,19 @@ pub struct SentenceSpacingConfig {
     pub singles_min: u32,
 }
 
+/// Bracket pairing's switch and how long an open may wait for its close.
+///
+/// ```text
+/// [ at JHN 7:53, ] at JHN 8:11   12 verses apart  → paired
+/// ( at verse 1, ) at verse 21    max_verses 20    → both named
+/// ```
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct BracketConfig {
+    pub enabled: bool,
+    /// Verses an open may span, its own included, before it is unclosed.
+    pub max_verses: u32,
+}
+
 /// [`Channel::WordLength`]'s ceiling.
 #[derive(Debug, Clone, Copy)]
 pub struct WordLengthConfig {
@@ -361,6 +374,7 @@ pub struct JudgingConfig {
     pub doubled: DoubledConfig,
     pub book_rate: BookRateConfig,
     pub sentence_spacing: SentenceSpacingConfig,
+    pub brackets: BracketConfig,
     /// The source-compared lane's own checks. Judged by
     /// [`crate::proportionality::judge_lengths`], which is a corpus-level step
     /// beside the chapter passes rather than one of them; a resident host
@@ -413,6 +427,10 @@ impl Default for JudgingConfig {
                 enabled: true,
                 max_bp: 2_000,
                 singles_min: 20,
+            },
+            brackets: BracketConfig {
+                enabled: true,
+                max_verses: 20,
             },
             lengths: LengthConfig::default(),
             channels: Channels::default(),
