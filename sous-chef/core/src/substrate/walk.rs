@@ -15,6 +15,7 @@ use super::{
 use crate::Verse;
 use crate::hygiene::spaces::{gap_before, space_runs, verse_edges};
 use crate::hygiene::{NBSP, SUSPECT, ScalarSites};
+use crate::project::MODIFIER_APOSTROPHES;
 use mise::unicode::Class;
 use mise::unicode::lookup::{ascii_class, trie_at};
 
@@ -119,6 +120,7 @@ struct Counters {
     run_directionless: bool,
     lead: Edge,
     trail_pair: Option<(ScalarKey, OuterClass)>,
+    apostrophes: [u32; 2],
     sites: ScalarSites,
     /// Every verse edge, ascending: a space run touching one is no gap.
     edges: Vec<u32>,
@@ -211,6 +213,7 @@ impl Counters {
             run_directionless: false,
             lead: Edge::default(),
             trail_pair: None,
+            apostrophes: [0; 2],
             sites: ScalarSites::new(),
             edges,
         }
@@ -426,6 +429,7 @@ impl Counters {
     }
 
     fn finish(mut self, mut hot: Hot, text: &str, verses: &[Verse]) -> ChapterRow {
+        let trail_apostrophe = self.modifier_apostrophes(text);
         if hot.pending != NO_ID {
             let slot = &mut self.slots[hot.pending as usize];
             slot.pairs[pair_index(hot.pending_prev, OuterClass::Edge)] += 1;
@@ -450,6 +454,7 @@ impl Counters {
             }),
             edge_case: None,
             edge_marks: 0,
+            open_apostrophe: trail_apostrophe,
             blank: hot.leading && hot.scalar_count > 0,
         };
 
@@ -578,6 +583,7 @@ impl Counters {
             trail,
             scalar_count: hot.scalar_count,
             word_count: hot.word_count,
+            apostrophes: self.apostrophes,
         }
     }
 }
@@ -599,5 +605,42 @@ const fn outer_at(index: usize) -> OuterClass {
         2 => OuterClass::Digit,
         3 => OuterClass::Nonletter,
         _ => OuterClass::Edge,
+    }
+}
+
+impl Counters {
+    /// Counts each modifier apostrophe with a letter on both sides, and
+    /// returns one ending the chapter with the class before it. UTF-8 leads
+    /// U+0280..U+02BF and nothing else with 0xCA, so a text without one is
+    /// one `memchr`.
+    fn modifier_apostrophes(&mut self, text: &str) -> Option<(u8, OuterClass)> {
+        let outer = |scalar: Option<char>| {
+            scalar.map_or(OuterClass::Edge, |c| {
+                OuterClass::of(c as u32, mise::unicode::class_of(c))
+            })
+        };
+        let mut trail = None;
+        for at in memchr::memchr_iter(0xCA, text.as_bytes()) {
+            let Some(scalar) = text[at..].chars().next() else {
+                continue;
+            };
+            let Some(index) = MODIFIER_APOSTROPHES.iter().position(|c| *c == scalar) else {
+                continue;
+            };
+            let index = index as u8;
+            let after = at + scalar.len_utf8();
+            let prev = outer(text[..at].chars().next_back());
+            let next = outer(text[after..].chars().next());
+            if prev == OuterClass::Letter && next == OuterClass::Letter {
+                self.apostrophes[usize::from(index)] += 1;
+            }
+            if at == 0 {
+                self.lead.open_apostrophe = Some((index, next));
+            }
+            if after == text.len() {
+                trail = Some((index, prev));
+            }
+        }
+        trail
     }
 }

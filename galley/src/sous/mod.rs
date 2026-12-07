@@ -458,12 +458,12 @@ mod tests {
                 .collect();
             let path = concat!(
                 env!("CARGO_MANIFEST_DIR"),
-                "/../sous-chef/testdata/corpus_v4_utf16.hex"
+                "/../sous-chef/testdata/corpus_v5_utf16.hex"
             );
             std::fs::write(path, format!("{}\n", hex.join(" "))).unwrap();
-            panic!("UPDATE_HEX rewrote corpus_v4_utf16.hex; rerun without it to test it");
+            panic!("UPDATE_HEX rewrote corpus_v5_utf16.hex; rerun without it to test it");
         }
-        let golden: Vec<u8> = include_str!("../../../sous-chef/testdata/corpus_v4_utf16.hex")
+        let golden: Vec<u8> = include_str!("../../../sous-chef/testdata/corpus_v5_utf16.hex")
             .split_whitespace()
             .map(|byte| u8::from_str_radix(byte, 16).unwrap())
             .collect();

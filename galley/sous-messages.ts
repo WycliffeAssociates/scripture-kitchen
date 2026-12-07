@@ -99,7 +99,8 @@ export type MessageId =
   | "convention.sentenceStart"
   | "convention.bookRate.follows"
   | "convention.bookRate.precedes"
-  | "project.mixedQuotes";
+  | "project.mixedQuotes"
+  | "project.numberShapes";
 
 export type MessageParams = Record<string, string | number | boolean>;
 
@@ -182,6 +183,7 @@ export interface ParamsById {
   "convention.sentenceStart": { glyph: Glyph; glyphKind: MarkKind; glyphName: string; glyphCode: string; word: string; usualWord: string; upper: number } & Spread;
   "convention.bookRate.follows": BookRate;
   "convention.bookRate.precedes": BookRate;
+  "project.numberShapes": { digits: number; usual: Glyphs; usualCount: number; other: Glyphs; otherCount: number; otherBooks: number; bookTotal: number; namedBooks: number; book1: string; book2: string; rest: number };
   "project.mixedQuotes": { inWord: boolean; usual: Glyphs; usualKind: MarkKind; usualName: string; usualCode: string; usualCount: number; other: Glyphs; otherKind: MarkKind; otherName: string; otherCode: string; otherCount: number; otherBooks: number; bookTotal: number; namedBooks: number; book1: string; book2: string; rest: number };
 }
 
@@ -993,6 +995,26 @@ function afterWord(word: string, usualWord: string): Query[] {
   ];
 }
 
+/** A number template as a number a reader recognizes: each `9` the next of
+ * 1 2 3 … 9 0 1, a leading `0` kept.
+ *
+ * ```text
+ * 9,999 → 1,234     99 999 → 12 345     099 → 012
+ * ```
+ */
+function numberSample(template: string): string {
+  let next = 0;
+  return template.replace(/9/g, () => String((next += 1) % 10));
+}
+
+/** Every number of one template: digits where it has `9`, a zero where it
+ * has `0`, its separators, and no digit group joined on either side. */
+function numberQuery(purpose: QueryPurpose, template: string): Query {
+  const source = [...template].map((char) => (char === "9" ? "\\p{Nd}" : char === "0" ? "0" : escaped(char))).join("");
+  const shape = [...template].map((char) => (char === "9" ? { class: "digit" as const } : { text: char }));
+  return regex(purpose, `(?<!\\p{Nd}[,.'\u2019\\p{Zs}]?)${source}(?![,.'\u2019\\p{Zs}]?\\p{Nd})`, shape);
+}
+
 /** A project finding as one message: the commonest member against the next,
  * how many more there are, and a search for every member but the commonest.
  *
@@ -1007,6 +1029,25 @@ export function describeProject(project: ProjectFinding, context: MessageContext
   const [usual, other, ...rest] = project.members;
   const name = context.bookName;
   const named = name !== undefined && other.books.length <= NAMED_BOOKS ? other.books.map(name) : [];
+  if (project.kind === "NumberShapes") {
+    return {
+      id: "project.numberShapes",
+      params: {
+        digits: project.digits,
+        usual: numberSample(usual.text),
+        usualCount: usual.count,
+        other: numberSample(other.text),
+        otherCount: other.count,
+        otherBooks: other.books.length,
+        bookTotal: context.bookCount,
+        namedBooks: named.length,
+        book1: named[0] ?? "",
+        book2: named[1] ?? "",
+        rest: rest.length,
+      },
+      queries: [...[other, ...rest].map((member) => numberQuery("this", member.text)), numberQuery("others", usual.text)],
+    };
+  }
   const inside = project.placement === "Inside";
   const search = (purpose: QueryPurpose, text: string): Query[] =>
     inside

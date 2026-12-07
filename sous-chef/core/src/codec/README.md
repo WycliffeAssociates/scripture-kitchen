@@ -392,16 +392,18 @@ said "Go        none
 ### The project section
 
 A project finding names the project rather than a place
-([`rules/mixed-quotes.md`](../../../rules/mixed-quotes.md)):
+([`rules/mixed-quotes.md`](../../../rules/mixed-quotes.md),
+[`rules/number-shapes.md`](../../../rules/number-shapes.md)):
 
 ```text
 MixedQuotes Double Edge   " 6,032 in [0] · '' 2,527 in [0] · “ 1,284 in [0]
+NumberShapes 4            9,999 63 in [0] · 9999 4 in [0] · 9.999 1 in [0]
 ```
 
 | bytes | field |
 | --- | --- |
-| 0 | `kind: u8` — 0 `MixedQuotes` |
-| 1 | `key: u8` — `group << 4 \| placement`; group 0 Single, 1 Double; placement 0 Inside, 1 Edge |
+| 0 | `kind: u8` — 0 `MixedQuotes`, 1 `NumberShapes` |
+| 1 | `key: u8` — `MixedQuotes`: `group << 4 \| placement`; group 0 Single, 1 Double; placement 0 Inside, 1 Edge. `NumberShapes`: the digit count, 2..=16 |
 | 2 | `member_count: u8` |
 | 3 | pad, 0 |
 
@@ -415,12 +417,16 @@ Each member follows its entry:
 | 6..8 | `book_count: u16`, never 0 |
 | 8.. | `atoms: u32 × atom_count`, then `books: u16 × book_count` ascending, zero-padded to 4 bytes |
 
+A `NumberShapes` member's atoms are a template: `9` per digit, `0` for a
+leading zero, and one separator (`, . ' ’` or a space separator) between
+digits, holding exactly the key's digits.
+
 Entries ascend by (kind, key), and members by count descending, then atoms.
 The section has no sites. The kind byte leaves room for later project facts
 such as mixed normalization. Rust reads it as `CorpusSnapshot::projects`, the
 generated reader as `snapshot.projects()`. The reader checks everything above
-except that each atom belongs to its group, which only Rust's confusables
-table knows.
+except that each quote atom belongs to its group, which only Rust's
+confusables table knows.
 
 ### The id string table
 
@@ -435,6 +441,9 @@ and must be exactly the running cursor, so the strings cannot overlap,
 reorder, or hide bytes. The length prefix means an id needs no forbidden byte
 and no scan. The 4-byte padding after the section keeps every record section
 aligned for a typed-array view.
+
+Version 5 added the `NumberShapes` kind. A version 4 reader would refuse the
+whole section at kind 1, so the version is what it checks.
 
 Version 4 grew the header from 64 bytes to 72 for the project section.
 

@@ -263,24 +263,34 @@ fn fixture_terminals() -> Vec<TerminalCount> {
 }
 
 /// Bemba's double quotes at a word's edge: straight, typed as two
-/// apostrophes, and curly.
+/// apostrophes, and curly; and its four-digit numbers.
 fn fixture_projects() -> Vec<ProjectFinding> {
     let member = |atoms: &[char], count| ProjectMember {
         atoms: atoms.into(),
         count,
         books: Box::new([BookIndex::new(0).unwrap()]),
     };
-    vec![ProjectFinding {
-        key: ProjectKey::MixedQuotes {
-            group: QuoteGroup::Double,
-            placement: QuotePlacement::Edge,
+    vec![
+        ProjectFinding {
+            key: ProjectKey::MixedQuotes {
+                group: QuoteGroup::Double,
+                placement: QuotePlacement::Edge,
+            },
+            members: Box::new([
+                member(&['"'], 6_032),
+                member(&['\'', '\''], 2_527),
+                member(&['\u{201c}'], 1_284),
+            ]),
         },
-        members: Box::new([
-            member(&['"'], 6_032),
-            member(&['\'', '\''], 2_527),
-            member(&['\u{201c}'], 1_284),
-        ]),
-    }]
+        ProjectFinding {
+            key: ProjectKey::NumberShapes { digits: 4 },
+            members: Box::new([
+                member(&['9', ',', '9', '9', '9'], 63),
+                member(&['9', '9', '9', '9'], 4),
+                member(&['9', '.', '9', '9', '9'], 1),
+            ]),
+        },
+    ]
 }
 
 fn parse_hex(text: &str) -> Vec<u8> {
@@ -341,8 +351,8 @@ fn writer_matches_shared_golden_buffer_and_reader_view() {
     .unwrap();
     assert_hex(
         &encoded,
-        include_str!("../../../testdata/corpus_v4.hex"),
-        "corpus_v4.hex",
+        include_str!("../../../testdata/corpus_v5.hex"),
+        "corpus_v5.hex",
     );
 
     let snapshot = CorpusSnapshot::open(&encoded).unwrap();
@@ -475,8 +485,8 @@ fn mixed_kind_golden_buffer_decodes_in_both_readers() {
     .unwrap();
     assert_hex(
         &encoded,
-        include_str!("../../../testdata/corpus_v4_hygiene.hex"),
-        "corpus_v4_hygiene.hex",
+        include_str!("../../../testdata/corpus_v5_hygiene.hex"),
+        "corpus_v5_hygiene.hex",
     );
 
     let snapshot = CorpusSnapshot::open(&encoded).unwrap();
@@ -589,7 +599,7 @@ fn with_projects() -> (Vec<u8>, usize) {
 #[test]
 fn a_project_finding_round_trips_with_its_members_and_books() {
     let (encoded, start) = with_projects();
-    assert_eq!(read_u32(&encoded, HEADER_PROJECT_COUNT_OFFSET), 1);
+    assert_eq!(read_u32(&encoded, HEADER_PROJECT_COUNT_OFFSET), 2);
     assert_eq!(
         encoded[start..start + PROJECT_ENTRY_BYTES + PROJECT_MEMBER_BYTES + 8],
         [
@@ -658,6 +668,23 @@ fn a_project_finding_the_encoder_cannot_write_is_refused() {
     }
     assert_eq!(encode(&[good.clone(), good]), refused(1, "order"));
 
+    let numbers = fixture_projects().remove(1);
+    for atoms in [
+        &['9', ',', '9', '9'][..],
+        &['9', '0', '9', '9'],
+        &['9', ',', ',', '9', '9', '9'],
+        &['9', '-', '9', '9', '9'],
+        &['9', '9', '9', '9', ','],
+    ] {
+        let mut members = numbers.members.to_vec();
+        members[2].atoms = atoms.into();
+        let project = ProjectFinding {
+            members: members.into_boxed_slice(),
+            ..numbers.clone()
+        };
+        assert_eq!(encode(&[project]), refused(0, "atoms"), "{atoms:?}");
+    }
+
     let (encoded, start) = with_projects();
     let torn = |at: usize, byte: u8| {
         let mut torn = encoded.clone();
@@ -666,6 +693,9 @@ fn a_project_finding_the_encoder_cannot_write_is_refused() {
     };
     assert_eq!(torn(start + PROJECT_KIND_OFFSET, 1), refused(0, "key"));
     assert_eq!(torn(start + PROJECT_KEY_OFFSET, 0x21), refused(0, "key"));
+    let second = start + super::project_row::entry_len(&fixture_projects()[0]);
+    assert_eq!(torn(second + PROJECT_KEY_OFFSET, 1), refused(1, "key"));
+    assert_eq!(torn(second + PROJECT_KEY_OFFSET, 5), refused(1, "atoms"));
     assert_eq!(
         torn(start + PROJECT_MEMBER_COUNT_OFFSET + 1, 1),
         refused(0, "pad")

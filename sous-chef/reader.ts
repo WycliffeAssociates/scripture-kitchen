@@ -7,7 +7,7 @@
  */
 
 export const MAGIC = 0x53554f53;
-export const FORMAT_VERSION = 4;
+export const FORMAT_VERSION = 5;
 export const FLAG_UTF16 = 1;
 export const HEADER_BYTES = 72;
 export const DIRECTORY_ENTRY_BYTES = 20;
@@ -103,8 +103,9 @@ export const PROJECT_MEMBER_ATOM_COUNT_OFFSET = 4;
 export const PROJECT_MEMBER_BOOK_COUNT_OFFSET = 6;
 export const PROJECT_MEMBER_ATOMS = 16;
 /** Byte 0 of a project entry indexes this table. */
-export const PROJECT_KINDS = ["MixedQuotes"] as const;
-/** A `MixedQuotes` key byte is `group << 4 | placement`. */
+export const PROJECT_KINDS = ["MixedQuotes", "NumberShapes"] as const;
+/** A `MixedQuotes` key byte is `group << 4 | placement`; a `NumberShapes`
+ * key byte is the digit count. */
 export const QUOTE_GROUPS = ["Single", "Double"] as const;
 export const QUOTE_PLACEMENTS = ["Inside", "Edge"] as const;
 
@@ -352,8 +353,17 @@ export interface MixedQuotesFinding {
   readonly members: readonly ProjectMember[];
 }
 
+/** Numbers of one digit count written more than one way: commonest shape
+ * first. A member's text is a template, `9` for any digit, `0` for a leading
+ * zero, a separator as itself (`9,999`, `099`). */
+export interface NumberShapesFinding {
+  readonly kind: "NumberShapes";
+  readonly digits: number;
+  readonly members: readonly ProjectMember[];
+}
+
 /** A fact about the whole project, which names no site. */
-export type ProjectFinding = MixedQuotesFinding;
+export type ProjectFinding = MixedQuotesFinding | NumberShapesFinding;
 
 /** One corpus-level pattern: a glyph, the channel that convicted it, the
  * fraction behind the claim, and what is usual instead. */
@@ -995,8 +1005,9 @@ function readTerminalSection(view: DataView, start: number, count: number): [Ter
  * known kind and key, at least two members, each with a nonzero count, one to
  * `PROJECT_MEMBER_ATOMS` scalars and books strictly ascending inside the
  * directory; members commonest first, a tie by atoms; entries strictly
- * ascending by kind then key. Which marks a group admits needs Rust's
- * confusables table and is checked there only. */
+ * ascending by kind then key; a number template holds the key's digits.
+ * Which marks a quote group admits needs Rust's confusables table and is
+ * checked there only. */
 function readProjectSection(
   view: DataView,
   start: number,
@@ -1019,8 +1030,14 @@ function readProjectSection(
     const at = need(PROJECT_ENTRY_BYTES, bad);
     const kind = PROJECT_KINDS[view.getUint8(at + PROJECT_KIND_OFFSET)] ?? bad("key");
     const key = view.getUint8(at + PROJECT_KEY_OFFSET);
-    const group = QUOTE_GROUPS[key >> 4] ?? bad("key");
-    const placement = QUOTE_PLACEMENTS[key & 0x0f] ?? bad("key");
+    const group = QUOTE_GROUPS[key >> 4];
+    const placement = QUOTE_PLACEMENTS[key & 0x0f];
+    if (kind === "MixedQuotes" && (group === undefined || placement === undefined)) {
+      return bad("key");
+    }
+    if (kind === "NumberShapes" && (key < 2 || key > PROJECT_MEMBER_ATOMS)) {
+      return bad("key");
+    }
     const memberCount = view.getUint8(at + PROJECT_MEMBER_COUNT_OFFSET);
     if (view.getUint8(at + PROJECT_MEMBER_COUNT_OFFSET + 1) !== 0) {
       return bad("pad");
@@ -1047,7 +1064,7 @@ function readProjectSection(
       }
       const atomsAt = need(4 * atomCount, bad);
       const atoms = Array.from({ length: atomCount }, (_, atom) => u32(view, atomsAt + 4 * atom));
-      if (!atoms.every(isScalar)) {
+      if (!atoms.every(isScalar) || (kind === "NumberShapes" && !isNumberTemplate(atoms, key))) {
         return bad("atoms");
       }
       const padded = Math.ceil((2 * bookTotal) / SECTION_ALIGNMENT) * SECTION_ALIGNMENT;
@@ -1070,9 +1087,20 @@ function readProjectSection(
       }
       members.push({ atoms, text: String.fromCodePoint(...atoms), count: occurrences, books });
     }
-    projects.push({ kind, group, placement, members });
+    projects.push(
+      kind === "NumberShapes"
+        ? { kind, digits: key, members }
+        : { kind, group: group ?? bad("key"), placement: placement ?? bad("key"), members },
+    );
   }
   return [projects, cursor];
+}
+
+/** `9` per digit, `0` only first, one separator (`, . ' ’` or a space
+ * separator) between digits. */
+function isNumberTemplate(atoms: readonly number[], digits: number): boolean {
+  const text = String.fromCodePoint(...atoms);
+  return /^[09](?:[,.'\u2019\p{Zs}]?9)*$/u.test(text) && text.replace(/[^09]/g, "").length === digits;
 }
 
 function compareAtoms(a: readonly number[], b: readonly number[]): number {

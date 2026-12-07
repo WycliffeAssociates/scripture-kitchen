@@ -163,11 +163,14 @@ fn the_cold_golden_holds_a_row_of_every_wire_code_that_ships_on() {
             .iter()
             .map(|project| project.key)
             .collect::<Vec<_>>(),
-        [sous_core::ProjectKey::MixedQuotes {
-            group: sous_core::QuoteGroup::Single,
-            placement: sous_core::QuotePlacement::Inside,
-        }],
-        "GEN's two straight apostrophes among the curly ones went quiet"
+        [
+            sous_core::ProjectKey::MixedQuotes {
+                group: sous_core::QuoteGroup::Single,
+                placement: sous_core::QuotePlacement::Inside,
+            },
+            sous_core::ProjectKey::NumberShapes { digits: 4 },
+        ],
+        "GEN's two straight apostrophes among the curly ones, or its 5000, went quiet"
     );
 }
 
@@ -297,7 +300,7 @@ fn resident_bytes_is_pinned_across_the_three_publications() {
 
     assert_eq!(
         [cold, edit, settings],
-        [104_248, 112_213, 119_305],
+        [105_146, 113_200, 120_292],
         "resident bytes moved: cold, edit, settings"
     );
 }

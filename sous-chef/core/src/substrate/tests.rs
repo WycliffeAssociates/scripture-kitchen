@@ -500,8 +500,8 @@ fn every_book_folds_from_a_fresh_edge() {
 /// lane is 16 more and is empty only for a chapter with no verse rows.
 #[test]
 fn the_row_and_its_edges_are_the_size_the_budget_assumes() {
-    assert_eq!(size_of::<ChapterRow>(), 192);
-    assert_eq!(size_of::<Edge>(), 20);
+    assert_eq!(size_of::<ChapterRow>(), 208);
+    assert_eq!(size_of::<Edge>(), 24);
     assert_eq!(size_of::<VerseLength>(), 20);
     assert_eq!(size_of::<SpaceRun>(), 24);
 }

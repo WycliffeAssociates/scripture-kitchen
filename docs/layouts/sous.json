@@ -2,7 +2,7 @@
   "format": "sous",
   "magic": "SOUS",
   "magic_hex": "0x53554f53",
-  "version": 4,
+  "version": 5,
   "declared_in": "sous-chef/core/src/corpus/layout.rs",
   "reader": "galley/sous-reader.ts",
   "generated": false,
@@ -64,8 +64,8 @@
       {"name": "cased", "offset": 12, "width": 4, "doc": "Handoffs to a cased letter; never 0, at least upper."}
     ]},
     {"region": "projects", "at": "header.projectOffset", "kind": "table", "entry_bytes": 4, "count": "header.projectCount", "doc": "Facts about the whole project. Each entry is followed by memberCount members: count u32, atomCount u8, a zero byte, bookCount u16, atomCount u32 scalars, then bookCount u16 directory positions padded to 4 bytes.", "fields": [
-      {"name": "kind", "offset": 0, "width": 1, "doc": "0 MixedQuotes."},
-      {"name": "key", "offset": 1, "width": 1, "doc": "MixedQuotes: group << 4 | placement; group 0 Single, 1 Double; placement 0 Inside, 1 Edge."},
+      {"name": "kind", "offset": 0, "width": 1, "doc": "0 MixedQuotes, 1 NumberShapes."},
+      {"name": "key", "offset": 1, "width": 1, "doc": "MixedQuotes: group << 4 | placement; group 0 Single, 1 Double; placement 0 Inside, 1 Edge. NumberShapes: the digit count, 2 to 16."},
       {"name": "memberCount", "offset": 2, "width": 1, "doc": "Members behind the entry, at least 2."},
       {"name": "pad", "offset": 3, "width": 1, "doc": "Zero."}
     ]},

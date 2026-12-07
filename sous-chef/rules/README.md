@@ -49,6 +49,7 @@ Every rule answers these eight questions before implementation:
 | 3 | source-copy residue | [source-copy-residue.md](source-copy-residue.md) | source-compared | landed (wire code 3), ships off |
 | 3 | presence and shear | [presence-shear.md](presence-shear.md) | source-compared | landed (wire code 2) |
 | — | mixed quote characters | [mixed-quotes.md](mixed-quotes.md) | deterministic, project-level | landed (project section) |
+| — | number shapes | [number-shapes.md](number-shapes.md) | convention-learned, project-level | landed (project section, kind 1) |
 | — | delimiter pairing | [delimiter-pairing.md](delimiter-pairing.md) | deterministic | parked pending a carry probe |
 | — | not our job | [outside-sous.md](outside-sous.md) | — | outside Sous |
 

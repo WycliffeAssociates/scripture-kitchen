@@ -25,7 +25,10 @@ and every judge path pushes as rows; what they claim is
 [`../../rules/hygiene.md`](../../rules/hygiene.md), "Word shapes". It also
 carries every paired bracket of verse text with its verse ordinal; the fold
 concatenates them and the judge pairs them
-([`../../rules/delimiter-pairing.md`](../../rules/delimiter-pairing.md)).
+([`../../rules/delimiter-pairing.md`](../../rules/delimiter-pairing.md)),
+and the count of each number shape (`9,999`, `099`) of verse text, which the
+fold merges and the judge compares by digit count
+([`../../rules/number-shapes.md`](../../rules/number-shapes.md)).
 A word that opens with a held Shift (`LEsa`) is hygiene's: the casing lane
 counts it nowhere and `DoubleCount::uncased` takes it instead, so a reviewer
 sees one finding and the doubled denominator stays whole.

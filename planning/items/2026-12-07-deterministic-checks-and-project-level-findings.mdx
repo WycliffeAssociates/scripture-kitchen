@@ -2,7 +2,7 @@
 id: 7b1e4c2a-9d3f-4e8b-a6c5-2f0d81e93b47
 title: "Deterministic checks the learned lanes miss, and project-level findings"
 kind: plan
-status: in-progress
+status: done
 created: 2026-12-07
 updated: 2026-12-07
 sha: 7e75795
@@ -30,17 +30,23 @@ suppresses them where a language proves otherwise.
 1. **Digit inside a word → hygiene.** Letter, digit(s), letter
    (`temibe3le`, `Elamu0uku`). Verse text only. Suppressible (tone-digit
    orthographies). Bemba: 6.
+   *Landed 2026-12-07* with 2-4 as always-on hygiene classes
+   (`rules/hygiene.md`, "Word shapes").
 2. **Digit run stuck to the start of a capitalized word → hygiene.** A verse
    number run into the text (`7Kwali`). Verse text only, so `1Sam` in a note or
    cross reference is silent. A lowercase ending (`1st`, `2e`, `1er`) stays with
    the learned lanes. Bemba: ~40 in 8 books.
+   *Landed 2026-12-07*: Bemba 38 in 13 books.
 3. **Space inside a number that cannot be a thousands separator → hygiene.**
    A digit group, one space (any `Zs`), then a digit group whose length is not
    exactly 3 (`1 23`). French `1 000` is silent.
+   *Landed 2026-12-07*: silent on the tier and Bemba; its silent cases are
+   pinned.
 4. **Held Shift → always on.** A word starting with two capitals then at
    least two lowercase letters (`YAwe`, `MOse`, `ILyo`). The finding is keyed
    by its two capitals so a host suppresses one pair (Dutch `IJ`). Bemba: 79
    in 22 books; en_ulb and BSB: 0. Probably rides the word rows' `Mixed` count.
+   *Landed 2026-12-07*, widened below to one lowercase letter.
 5. **Bracket pairing leaves the parked list.** Unicode bracket pairs
    (`Bidi_Paired_Bracket`: `() [] {}` …), on by default, suppressible per pair.
    Quotes stay out. A stack with a fixed depth limit and an overflow state that
@@ -52,6 +58,8 @@ suppresses them where a language proves otherwise.
    learned: Bemba's 11 `[ ]` uses are all typos (`p[ali`, `uko[oma`), so a
    learned test would silence exactly them. Bemba: 23 unmatched, all real so
    far (PSA 136:1–9 ends seven verses with `)` and no `(`).
+   *Landed 2026-12-07* (`rules/delimiter-pairing.md`): Bemba 13 unclosed and
+   10 unopened, all real; en_ulb's JHN 7:53–8:11 pairs.
 6. **`--names`, on request.** Names only (words capitalized where a capital is
    not forced, from the casing lane). Rare and common variants one edit apart
    (two for long names), grouped under the most frequent spelling (`Aaroni`
@@ -74,6 +82,12 @@ suppresses them where a language proves otherwise.
 7. **Learned number shapes (later, lowest priority).** Each number's shape
    (digit count, separator, leading zero); the rare shapes for a given digit
    count fire. A few hundred numbers per Bible (en_ulb 368, Bemba 302).
+   *Landed 2026-12-07* as the second project-level finding, kind 1
+   (`rules/number-shapes.md`; `FORMAT_VERSION` 5). A space before a group
+   not 3 long splits the number, so `SpaceInNumber` keeps its sites. The
+   shared ladder judges per digit count. Bemba: two findings (`9999` and
+   `9.999` among `9,999`; `099` from `50, 070`-style slips); the tier is
+   silent.
 
 Plus **mixed quote characters, one project-level finding.** Lookalikes from
 Unicode's confusables skeleton (`testdata/ucd/confusables.txt`): `‘ ’ ‛ \` ´ ′`
@@ -94,6 +108,9 @@ of the same shape.
 `ʼ` (U+02BC) is a letter, not in confusables; BSB's 9 `’` inside words should
 already come from the learned "mark inside a word" Placement rule. Confirm
 that rather than add a glyph by hand.
+
+*Landed 2026-12-07* (`rules/mixed-quotes.md`, `FORMAT_VERSION` 4). Not
+confirmed: see the modifier-letter section below.
 
 ## Measurements owed
 
@@ -135,6 +152,8 @@ and `ʼ` all do the apostrophe/glottal job, while at a word edge `ʼ` is often a
 real word-final glottal stop beside `'` quotes. The one hand-listed exception
 to "groups come from Unicode". Expected: BSB gains one finding; the rest of the
 tier and Bemba are unchanged.
+*Landed 2026-12-07* (`MODIFIER_APOSTROPHES`): BSB `Single Inside: ʼ 2,066
+in 61 books · ’ 6 in SNG, LAM`, every other corpus unchanged.
 
 <Question id="run-together">Maybe, outstanding: words run together with no
 space (`SimoniBita`, `EicoYesu`, `ApoYawe`, `WaipayaUria`; bdf 5, Bemba 6) as

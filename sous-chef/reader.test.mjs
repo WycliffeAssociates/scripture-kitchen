@@ -49,7 +49,7 @@ function hexFixture(name) {
 }
 
 function fixture() {
-  return hexFixture("corpus_v4.hex");
+  return hexFixture("corpus_v5.hex");
 }
 
 // One book under "books/mrk.usfm": the header, one directory row, a 16-byte
@@ -59,10 +59,12 @@ const FIRST_RECORD = HEADER_BYTES + DIRECTORY_ENTRY_BYTES + 16;
 const FIRST_CLUSTER = FIRST_RECORD + 12 * PATTERN_ROW_LEN;
 // Then three terminal entries.
 const FIRST_TERMINAL = FIRST_CLUSTER + 2 * (CLUSTER_ENTRY_BYTES + 4 * 4);
-// Then one project entry: three members, the second two atoms long, each in
-// one book padded to four bytes.
+// Then two project entries, each member in one book padded to four bytes:
+// three quote marks, the second two atoms long, and three number templates
+// of five, four and five atoms.
 const FIRST_PROJECT = FIRST_TERMINAL + 3 * TERMINAL_ENTRY_BYTES;
-const FIRST_MIXED_RECORD = FIRST_PROJECT + PROJECT_ENTRY_BYTES + 3 * (PROJECT_MEMBER_BYTES + 4 + 4) + 4;
+const SECOND_PROJECT = FIRST_PROJECT + PROJECT_ENTRY_BYTES + 3 * (PROJECT_MEMBER_BYTES + 4 + 4) + 4;
+const FIRST_MIXED_RECORD = SECOND_PROJECT + PROJECT_ENTRY_BYTES + 3 * (PROJECT_MEMBER_BYTES + 4) + 4 * 14;
 
 function expectOpenFailure(bytes) {
   assert.throws(() => FindingsSnapshot.open(bytes), FindingsSnapshotError);
@@ -97,7 +99,7 @@ test("opens the shared golden buffer and lazily decodes a typed row", () => {
 });
 
 test("seeks by host id through the string table", () => {
-  const snapshot = FindingsSnapshot.open(hexFixture("corpus_v4_utf16.hex"));
+  const snapshot = FindingsSnapshot.open(hexFixture("corpus_v5_utf16.hex"));
   assert.deepEqual(
     [snapshot.book(0).id, snapshot.book(1).id],
     ["books/mrk.usfm", "books/gen.usfm"],
@@ -121,7 +123,7 @@ test("seeks by host id through the string table", () => {
 test("decodes the galley-published UTF-16 golden with rebased spans", () => {
   // Produced by galley::sous::publish_onion_findings: caller order MRK before
   // GEN, a split-mask bounding span, an astral span, and a plain ASCII span.
-  const snapshot = FindingsSnapshot.open(hexFixture("corpus_v4_utf16.hex"));
+  const snapshot = FindingsSnapshot.open(hexFixture("corpus_v5_utf16.hex"));
   assert.equal(snapshot.coordinateSpace, "utf16");
   assert.deepEqual([...snapshot.snapshotId], [...Array(16).keys()]);
   assert.equal(snapshot.length, 2);
@@ -158,7 +160,7 @@ test("decodes the galley-published UTF-16 golden with rebased spans", () => {
 });
 
 test("decodes mixed proportionality, hygiene, presence, and source-copy rows, saturation included", () => {
-  const snapshot = FindingsSnapshot.open(hexFixture("corpus_v4_hygiene.hex"));
+  const snapshot = FindingsSnapshot.open(hexFixture("corpus_v5_hygiene.hex"));
   const mark = snapshot.book("MRK");
   assert.equal(mark.count, 8);
   assert.deepEqual(mark.at(0), {
@@ -244,43 +246,43 @@ test("decodes mixed proportionality, hygiene, presence, and source-copy rows, sa
   });
 
   const COPY_RECORD = FIRST_MIXED_RECORD + 7 * RECORD_LEN;
-  const zeroRunLength = hexFixture("corpus_v4_hygiene.hex");
+  const zeroRunLength = hexFixture("corpus_v5_hygiene.hex");
   zeroRunLength[COPY_RECORD + 12] = 0;
   assert.throws(() => FindingsSnapshot.open(zeroRunLength).book(0).at(7), FindingsSnapshotError);
-  const runPastTheUnit = hexFixture("corpus_v4_hygiene.hex");
+  const runPastTheUnit = hexFixture("corpus_v5_hygiene.hex");
   runPastTheUnit[COPY_RECORD + 14] = 1;
   assert.throws(() => FindingsSnapshot.open(runPastTheUnit).book(0).at(7), FindingsSnapshotError);
-  const copySaturation = hexFixture("corpus_v4_hygiene.hex");
+  const copySaturation = hexFixture("corpus_v5_hygiene.hex");
   copySaturation[COPY_RECORD + 11] = 1;
   assert.throws(() => FindingsSnapshot.open(copySaturation).book(0).at(7), FindingsSnapshotError);
 
   const PRESENCE_RECORD = FIRST_MIXED_RECORD + 6 * RECORD_LEN;
-  const badKind = hexFixture("corpus_v4_hygiene.hex");
+  const badKind = hexFixture("corpus_v5_hygiene.hex");
   badKind[PRESENCE_RECORD + 12] = 3;
   assert.throws(() => FindingsSnapshot.open(badKind).book(0).at(6), FindingsSnapshotError);
-  const zeroKeys = hexFixture("corpus_v4_hygiene.hex");
+  const zeroKeys = hexFixture("corpus_v5_hygiene.hex");
   zeroKeys[PRESENCE_RECORD + 14] = 0;
   assert.throws(() => FindingsSnapshot.open(zeroKeys).book(0).at(6), FindingsSnapshotError);
 
-  const badClass = hexFixture("corpus_v4_hygiene.hex");
+  const badClass = hexFixture("corpus_v5_hygiene.hex");
   badClass[FIRST_MIXED_RECORD + 12] = 19;
   assert.throws(() => FindingsSnapshot.open(badClass).book(0).at(0), FindingsSnapshotError);
-  const noPlacement = hexFixture("corpus_v4_hygiene.hex");
+  const noPlacement = hexFixture("corpus_v5_hygiene.hex");
   noPlacement[FIRST_MIXED_RECORD + 13] = 6;
   assert.throws(() => FindingsSnapshot.open(noPlacement).book(0).at(0), /unknown hygiene site byte 0x06/);
-  const topBit = hexFixture("corpus_v4_hygiene.hex");
+  const topBit = hexFixture("corpus_v5_hygiene.hex");
   topBit[FIRST_MIXED_RECORD + 13] |= 0x80;
   assert.throws(() => FindingsSnapshot.open(topBit).book(0).at(0), /unknown hygiene site byte/);
-  const zeroRun = hexFixture("corpus_v4_hygiene.hex");
+  const zeroRun = hexFixture("corpus_v5_hygiene.hex");
   zeroRun[FIRST_MIXED_RECORD + 14] = 0;
   assert.throws(() => FindingsSnapshot.open(zeroRun).book(0).at(0), FindingsSnapshotError);
-  const falseSaturation = hexFixture("corpus_v4_hygiene.hex");
+  const falseSaturation = hexFixture("corpus_v5_hygiene.hex");
   falseSaturation[FIRST_MIXED_RECORD + 11] = 1;
   assert.throws(() => FindingsSnapshot.open(falseSaturation).book(0).at(0), FindingsSnapshotError);
 });
 
 test("decodes the project section: each member's text, count and books", () => {
-  const snapshot = FindingsSnapshot.open(hexFixture("corpus_v4_hygiene.hex"));
+  const snapshot = FindingsSnapshot.open(hexFixture("corpus_v5_hygiene.hex"));
   assert.deepEqual(snapshot.projects(), [
     {
       kind: "MixedQuotes",
@@ -292,9 +294,18 @@ test("decodes the project section: each member's text, count and books", () => {
         { atoms: [0x201c], text: "\u201c", count: 1284, books: [0] },
       ],
     },
+    {
+      kind: "NumberShapes",
+      digits: 4,
+      members: [
+        { atoms: [0x39, 0x2c, 0x39, 0x39, 0x39], text: "9,999", count: 63, books: [0] },
+        { atoms: [0x39, 0x39, 0x39, 0x39], text: "9999", count: 4, books: [0] },
+        { atoms: [0x39, 0x2e, 0x39, 0x39, 0x39], text: "9.999", count: 1, books: [0] },
+      ],
+    },
   ]);
   const torn = (at, byte) => {
-    const bytes = hexFixture("corpus_v4_hygiene.hex");
+    const bytes = hexFixture("corpus_v5_hygiene.hex");
     bytes[at] = byte;
     return () => FindingsSnapshot.open(bytes);
   };
@@ -302,10 +313,15 @@ test("decodes the project section: each member's text, count and books", () => {
   const second = FIRST_PROJECT + PROJECT_ENTRY_BYTES + PROJECT_MEMBER_BYTES + 4 + 4;
   assert.throws(torn(second + PROJECT_MEMBER_OCCURRENCES_OFFSET + 2, 1), /project entry 0 has an invalid order/);
   assert.throws(torn(second + PROJECT_MEMBER_BYTES + 8, 1), /project entry 0 has an invalid books/);
+  assert.throws(torn(SECOND_PROJECT + PROJECT_KEY_OFFSET, 1), /project entry 1 has an invalid key/);
+  assert.throws(torn(SECOND_PROJECT + PROJECT_KEY_OFFSET, 5), /project entry 1 has an invalid atoms/);
+  const comma = SECOND_PROJECT + PROJECT_ENTRY_BYTES + PROJECT_MEMBER_BYTES + 4;
+  assert.throws(torn(comma, 0x2d), /project entry 1 has an invalid atoms/);
+  assert.throws(torn(comma, 0x30), /project entry 1 has an invalid atoms/);
 });
 
 test("decodes the pattern table the judge published", () => {
-  const snapshot = FindingsSnapshot.open(hexFixture("corpus_v4_hygiene.hex"));
+  const snapshot = FindingsSnapshot.open(hexFixture("corpus_v5_hygiene.hex"));
   assert.equal(snapshot.patternCount, 12);
   assert.deepEqual(snapshot.patterns(), [
     {
@@ -465,37 +481,37 @@ test("decodes the pattern table the judge published", () => {
     [22, 2],   // books: past the snapshot's book count
     [22, 0],   // books: none, on a row with a numerator
   ]) {
-    const torn = hexFixture("corpus_v4_hygiene.hex");
+    const torn = hexFixture("corpus_v5_hygiene.hex");
     torn[start + offset] = byte;
     expectOpenFailure(torn);
   }
   // The lookalike flag belongs to a Rarity row, and to one that names a usual.
-  const flaggedNeighbor = hexFixture("corpus_v4_hygiene.hex");
+  const flaggedNeighbor = hexFixture("corpus_v5_hygiene.hex");
   flaggedNeighbor[start + PATTERN_ROW_LEN + 11] = 1;
   expectOpenFailure(flaggedNeighbor);
-  const flaggedNone = hexFixture("corpus_v4_hygiene.hex");
+  const flaggedNone = hexFixture("corpus_v5_hygiene.hex");
   new DataView(flaggedNone.buffer).setUint32(start + PATTERN_USUAL_OFFSET, 0, true);
   new DataView(flaggedNone.buffer).setUint32(start + PATTERN_USUAL_COUNT_OFFSET, 0, true);
   expectOpenFailure(flaggedNone);
   // A facing belongs to a pair holding a directionless quote, and stays in
   // its table.
   for (const byte of [1, 5]) {
-    const faced = hexFixture("corpus_v4_hygiene.hex");
+    const faced = hexFixture("corpus_v5_hygiene.hex");
     faced[start + PATTERN_ROW_LEN + 23] = byte;
     expectOpenFailure(faced);
   }
   // Both sides at once is a Placement key of class Letter with no usual, and
   // never a BookRate key.
   for (const [row, byte] of [[11, 0x21], [11, 0x30], [10, 0x20]]) {
-    const torn = hexFixture("corpus_v4_hygiene.hex");
+    const torn = hexFixture("corpus_v5_hygiene.hex");
     torn[start + row * PATTERN_ROW_LEN + 9] = byte;
     expectOpenFailure(torn);
   }
-  const usualInside = hexFixture("corpus_v4_hygiene.hex");
+  const usualInside = hexFixture("corpus_v5_hygiene.hex");
   new DataView(usualInside.buffer).setUint32(start + 11 * PATTERN_ROW_LEN + PATTERN_USUAL_COUNT_OFFSET, 1, true);
   expectOpenFailure(usualInside);
   // Channel 1 is a live channel; its key byte is a POOLS index.
-  const badPool = hexFixture("corpus_v4_hygiene.hex");
+  const badPool = hexFixture("corpus_v5_hygiene.hex");
   badPool[start + 2 * PATTERN_ROW_LEN + 9] = POOLS.length;
   expectOpenFailure(badPool);
 
@@ -514,18 +530,18 @@ test("decodes the pattern table the judge published", () => {
     [10, PATTERN_USUAL_OFFSET, 10001],    // a baseline over 100%
     [10, PATTERN_USUAL_COUNT_OFFSET, 2],  // under three other books
   ]) {
-    const torn = hexFixture("corpus_v4_hygiene.hex");
+    const torn = hexFixture("corpus_v5_hygiene.hex");
     new DataView(torn.buffer).setUint32(start + row * PATTERN_ROW_LEN + offset, value, true);
     expectOpenFailure(torn);
   }
 
-  const moved = hexFixture("corpus_v4_hygiene.hex");
+  const moved = hexFixture("corpus_v5_hygiene.hex");
   moved[HEADER_PATTERN_OFFSET_OFFSET] = 0xff;
   expectOpenFailure(moved);
 });
 
 test("lists a RunShape row's clusters and refuses one the encoder cannot write", () => {
-  const snapshot = FindingsSnapshot.open(hexFixture("corpus_v4_hygiene.hex"));
+  const snapshot = FindingsSnapshot.open(hexFixture("corpus_v5_hygiene.hex"));
   assert.equal(snapshot.pattern(3).clusters.length, 2);
   assert.equal(snapshot.pattern(4).clusters, undefined, "clusters ride RunShape rows only");
 
@@ -541,14 +557,14 @@ test("lists a RunShape row's clusters and refuses one the encoder cannot write",
     [second + CLUSTER_COUNT_OFFSET, 0xff],          // counts must descend
     [HEADER_CLUSTER_OFFSET_OFFSET, 0xff],           // the section moved
   ]) {
-    const torn = hexFixture("corpus_v4_hygiene.hex");
+    const torn = hexFixture("corpus_v5_hygiene.hex");
     torn[at] = byte;
     expectOpenFailure(torn);
   }
 });
 
 test("reads the terminal counts and refuses one the encoder cannot write", () => {
-  const snapshot = FindingsSnapshot.open(hexFixture("corpus_v4_hygiene.hex"));
+  const snapshot = FindingsSnapshot.open(hexFixture("corpus_v5_hygiene.hex"));
   assert.deepEqual(snapshot.terminals(), [
     { glyph: 0x2c, quoted: true, bracketed: false, upper: 6748, cased: 7156 },
     { glyph: 0x2e, quoted: false, bracketed: true, upper: 33, cased: 54 },
@@ -569,11 +585,11 @@ test("reads the terminal counts and refuses one the encoder cannot write", () =>
     [HEADER_TERMINAL_OFFSET_OFFSET, 0xff],                // the section moved
     [HEADER_TERMINAL_COUNT_OFFSET, 4],                    // runs into the records
   ]) {
-    const torn = hexFixture("corpus_v4_hygiene.hex");
+    const torn = hexFixture("corpus_v5_hygiene.hex");
     torn[at] = byte;
     expectOpenFailure(torn);
   }
-  const empty = hexFixture("corpus_v4_hygiene.hex");
+  const empty = hexFixture("corpus_v5_hygiene.hex");
   new DataView(empty.buffer).setUint32(FIRST_TERMINAL + TERMINAL_CASED_OFFSET, 0, true);
   expectOpenFailure(empty);
 });

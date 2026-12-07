@@ -103,5 +103,8 @@ knobs.bin v1:s:JON 2%3A17:road of the flint and the wick beside the:0
 knobs.bin v1:f:sourceCopy:JON 2%3A20:and the cloud beside the:0
 knobs.bin v1:s:JON 2%3A20:and the cloud beside the:0
 cold.bin v1:pq:Single:inside
+cold.bin v1:pn:4
 edit.bin v1:pq:Single:inside
+edit.bin v1:pn:4
 knobs.bin v1:pq:Single:inside
+knobs.bin v1:pn:4

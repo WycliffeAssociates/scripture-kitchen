@@ -501,6 +501,9 @@ test("describe reaches every catalog id, each from the situation it names", () =
   });
   assert.equal(describeProject(mixed("Edge"), { bookCount: 66 }).id, "project.mixedQuotes");
   reached.add("project.mixedQuotes");
+  const numbers = { kind: "NumberShapes", digits: 4, members: mixed("Edge").members };
+  assert.equal(describeProject(numbers, { bookCount: 66 }).id, "project.numberShapes");
+  reached.add("project.numberShapes");
 
   assert.deepEqual([...reached].sort(), Object.keys(catalog).sort());
 });
@@ -531,4 +534,35 @@ test("mixed quotes name the commonest mark against the next, search every other 
   assert.ok(!new RegExp(inside.queries[0].source, "u").test("\u201dGo"));
   assert.equal(projectIdentity(project("Edge")), "v1:pq:Double:edge");
   assert.equal(projectIdentity({ ...project("Inside"), group: "Single" }), "v1:pq:Single:inside");
+});
+
+test("number shapes show each template as a number, search every other shape whole, and are suppressible by digit count", () => {
+  const project = {
+    kind: "NumberShapes",
+    digits: 4,
+    members: [
+      { atoms: [], text: "9,999", count: 63, books: [0, 1] },
+      { atoms: [], text: "9999", count: 4, books: [3, 40] },
+      { atoms: [], text: "9.999", count: 1, books: [3] },
+    ],
+  };
+  const books = ["GEN", "EXO", "LEV", "NUM"];
+  const message = describeProject(project, { bookCount: 66, bookName: (index) => books[index] ?? `#${index}` });
+  assert.equal(message.id, "project.numberShapes");
+  assert.deepEqual(message.params, {
+    digits: 4, usual: "1,234", usualCount: 63, other: "1234", otherCount: 4,
+    otherBooks: 2, bookTotal: 66, namedBooks: 2, book1: "NUM", book2: "#40", rest: 1,
+  });
+  const [bare, dotted, grouped] = message.queries.map((query) => new RegExp(query.source, "gu"));
+  const text = "5000 men, 12,000 more, 4.500 sheep, 3:16, 1-2000 and 10000";
+  assert.deepEqual(text.match(bare), ["5000", "2000"]);
+  assert.deepEqual(text.match(dotted), ["4.500"]);
+  assert.deepEqual(text.match(grouped), null);
+  assert.deepEqual(message.queries.map((query) => query.purpose), ["this", "this", "others"]);
+  const padded = describeProject({ kind: "NumberShapes", digits: 3, members: [
+    { atoms: [], text: "999", count: 190, books: [0] }, { atoms: [], text: "099", count: 4, books: [0] },
+  ] }, { bookCount: 1 });
+  assert.equal(padded.params.other, "012");
+  assert.deepEqual("070 and 1070, 100".match(new RegExp(padded.queries[0].source, "gu")), ["070"]);
+  assert.equal(projectIdentity(project), "v1:pn:4");
 });

@@ -231,7 +231,6 @@ pub(crate) fn print_sites(corpus: &Corpus<'_, OnionBook>, sites: &[&PackedFindin
 /// ```
 pub(crate) fn print_projects(corpus: &Corpus<'_, OnionBook>, projects: &[ProjectFinding]) {
     for project in projects {
-        let ProjectKey::MixedQuotes { group, placement } = project.key;
         let members: Vec<String> = project
             .members
             .iter()
@@ -255,12 +254,13 @@ pub(crate) fn print_projects(corpus: &Corpus<'_, OnionBook>, projects: &[Project
                 )
             })
             .collect();
-        println!(
-            "project MixedQuotes {} {}: {}",
-            group.name(),
-            placement.name(),
-            members.join(" \u{b7} ")
-        );
+        let key = match project.key {
+            ProjectKey::MixedQuotes { group, placement } => {
+                format!("MixedQuotes {} {}", group.name(), placement.name())
+            }
+            ProjectKey::NumberShapes { digits } => format!("NumberShapes {digits} digits"),
+        };
+        println!("project {key}: {}", members.join(" \u{b7} "));
     }
 }
 

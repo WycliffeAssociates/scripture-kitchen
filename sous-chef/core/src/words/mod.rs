@@ -33,6 +33,7 @@ use crate::substrate::{FollowKey, ScalarKey};
 use crate::{BookIndex, Chapter, Verse};
 
 pub(crate) mod fold;
+mod numbers;
 mod sites;
 #[cfg(test)]
 mod tests;
@@ -41,6 +42,7 @@ mod verdicts;
 pub mod walk;
 
 pub use fold::fold_book;
+pub use numbers::{TEMPLATE_MAX, is_number_separator};
 pub use totals::{DoubleTally, RunTally, WordTally, WordTotals};
 pub use verdicts::{MovedWords, WordVerdicts};
 pub use walk::{Gap, Occurrence, for_each_letter_run, for_each_word, gap_between, word_around};
@@ -328,6 +330,8 @@ pub struct WordRow {
     letter_runs: Box<[(ScalarKey, [u16; LETTER_RUN_LANES])]>,
     hygiene: Box<[HygieneFinding]>,
     brackets: Box<[BracketMark]>,
+    /// Every number template the chapter's verse text holds, sorted.
+    numbers: Box<[(Box<str>, u32)]>,
     verse_rows: u32,
     cased: bool,
     /// Set only by [`ChapterPass::release`]; read by
@@ -369,6 +373,11 @@ impl WordRow {
         &self.brackets
     }
 
+    /// Every number template and its count, sorted by template.
+    pub fn numbers(&self) -> &[(Box<str>, u32)] {
+        &self.numbers
+    }
+
     /// The verse rows the chapter declared.
     pub const fn verse_rows(&self) -> u32 {
         self.verse_rows
@@ -383,6 +392,11 @@ impl WordRow {
             + size_of_val(&*self.letter_runs)
             + size_of_val(&*self.hygiene)
             + size_of_val(&*self.brackets)
+            + self
+                .numbers
+                .iter()
+                .map(|(template, _)| size_of_val(&**template) + size_of::<(Box<str>, u32)>())
+                .sum::<usize>()
             + self
                 .doubles
                 .iter()
@@ -486,6 +500,7 @@ pub struct WordAggregate {
     letter_runs: Vec<(ScalarKey, [u32; LETTER_RUN_LANES])>,
     hygiene: Vec<HygieneFinding>,
     brackets: Vec<BracketMark>,
+    numbers: Vec<(Box<str>, u32)>,
     cased: bool,
 }
 
@@ -496,6 +511,7 @@ impl WordAggregate {
         letter_runs: Vec<(ScalarKey, [u32; LETTER_RUN_LANES])>,
         hygiene: Vec<HygieneFinding>,
         brackets: Vec<BracketMark>,
+        numbers: Vec<(Box<str>, u32)>,
         cased: bool,
     ) -> Self {
         Self {
@@ -504,6 +520,7 @@ impl WordAggregate {
             letter_runs,
             hygiene,
             brackets,
+            numbers,
             cased,
         }
     }
@@ -513,9 +530,22 @@ impl WordAggregate {
         &self.brackets
     }
 
+    /// Every number template and its count over the book, sorted.
+    pub fn numbers(&self) -> &[(Box<str>, u32)] {
+        &self.numbers
+    }
+
     /// Every chapter's hygiene sites, in book coordinates.
     pub fn hygiene(&self) -> &[HygieneFinding] {
         &self.hygiene
+    }
+
+    /// The number shapes the corpus writes more than one way.
+    pub(crate) fn push_numbers(corpus: &[&Self], config: &JudgingConfig, out: &mut Findings) {
+        let books = corpus.iter().map(|book| &*book.numbers);
+        for finding in crate::project::number_shapes(books, config.shared) {
+            out.push_project(finding);
+        }
     }
 
     /// Opens each book and pushes its hygiene sites and unmatched brackets.
@@ -673,7 +703,7 @@ impl ChapterPass for Words {
     /// The same type `Substrate` judges under: the word knobs live in the one
     /// config struct, and a host sets the same value in both tuple slots.
     type Config = JudgingConfig;
-    const SCHEMA: SchemaStamp = SchemaStamp::new(8);
+    const SCHEMA: SchemaStamp = SchemaStamp::new(9);
     /// Book grain: a chapter's word rows are 5 KB of cased Latin against the
     /// substrate's 0.3, and the whole book is rewalked for the ~200 µs a phone
     /// never notices. `rules/word-conventions.md` carries the ruling.
@@ -711,6 +741,7 @@ impl ChapterPass for Words {
     /// it there; `Words` alone abstains and says so.
     fn judge(&self, corpus: &[&WordAggregate], config: &JudgingConfig, out: &mut Findings) {
         WordAggregate::push_hygiene(corpus, config, out);
+        WordAggregate::push_numbers(corpus, config, out);
         if !judges_anything(corpus, config) {
             return;
         }
@@ -758,6 +789,7 @@ impl ChapterPass for Words {
         out: &mut Findings,
     ) {
         WordAggregate::push_hygiene(corpus, config, out);
+        WordAggregate::push_numbers(corpus, config, out);
         if !judges_anything(corpus, config) {
             kept.clear();
             return;
@@ -779,6 +811,7 @@ impl ChapterPass for Words {
         out: &mut Findings,
     ) {
         WordAggregate::push_hygiene(corpus, config, out);
+        WordAggregate::push_numbers(corpus, config, out);
         if !judges_anything(corpus, config) {
             return;
         }

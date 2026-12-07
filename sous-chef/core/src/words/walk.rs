@@ -43,6 +43,7 @@
 use rustc_hash::FxHashMap;
 use xxhash_rust::xxh3::xxh3_64;
 
+use super::numbers::Numbers;
 use super::{
     Before, DoubleCount, Form, LETTER_RUN_LANES, LETTER_RUN_MAX, LETTER_RUN_MIN, WordCount,
     WordRow, letter_run_lane,
@@ -166,6 +167,7 @@ struct Scan<'a> {
     /// The verse rows started before the cursor, less one.
     ordinal: u32,
     brackets: Vec<BracketMark>,
+    numbers: Numbers,
 }
 
 impl<'a> Scan<'a> {
@@ -182,12 +184,14 @@ impl<'a> Scan<'a> {
             shapes: Vec::new(),
             ordinal: 0,
             brackets: Vec::new(),
+            numbers: Numbers::default(),
         }
     }
 
     #[inline]
     fn step(&mut self, at: u32, scalar: char, visit: &mut impl FnMut(Occurrence)) {
         let class = class_of(scalar);
+        self.numbers.step(scalar, class);
         // Every core scalar ends the chain, as it does the substrate's: the
         // letter after an inner joiner (`long-suffering`) is where that joiner
         // hands off.
@@ -313,12 +317,17 @@ pub fn for_each_word(text: &str, verses: &[Verse], visit: impl FnMut(Occurrence)
 }
 
 /// [`for_each_word`], returning the hygiene sites of every word and number
-/// that lies inside one verse, and every paired bracket, in text order.
+/// that lies inside one verse, every paired bracket in text order, and every
+/// number shape.
 fn scan_words(
     text: &str,
     verses: &[Verse],
     mut visit: impl FnMut(Occurrence),
-) -> (Vec<HygieneFinding>, Vec<BracketMark>) {
+) -> (
+    Vec<HygieneFinding>,
+    Vec<BracketMark>,
+    FxHashMap<String, u32>,
+) {
     let mut scan = Scan::new(text);
     let mut verse = 0usize;
     for (at, scalar) in text.char_indices() {
@@ -327,6 +336,7 @@ fn scan_words(
             // Only when no word is standing: a verse that starts inside one
             // does not make the NEXT word a verse-start capital.
             scan.opened = scan.word.is_none();
+            scan.numbers.close();
             scan.verse = Some(verses[verse].key());
             scan.ordinal = verse as u32;
             verse += 1;
@@ -336,6 +346,7 @@ fn scan_words(
     if let Some(run) = scan.split.finish(text.len() as u32) {
         scan.close(run, &mut visit);
     }
+    scan.numbers.close();
     let edges = || {
         verses
             .iter()
@@ -348,7 +359,7 @@ fn scan_words(
         .map(|(site, _, _)| site)
         .collect();
     sites.sort_by_key(|site| site.span().from());
-    (sites, scan.brackets)
+    (sites, scan.brackets, scan.numbers.shapes)
 }
 
 /// Calls `visit` with every same-letter run of two or more inside one word.
@@ -476,7 +487,7 @@ pub(crate) fn walk(text: &str, verses: &[Verse]) -> WordRow {
     let mut cased = false;
     let mut previous: Option<(u64, u32, Option<VerseKey>)> = None;
 
-    let (hygiene, brackets) = scan_words(text, verses, |word| {
+    let (hygiene, brackets, numbers) = scan_words(text, verses, |word| {
         let mut lane_of = |hash: u64, doubles: &mut Vec<DoubleCount>| {
             *lanes.entry(hash).or_insert_with(|| {
                 doubles.push(DoubleCount::new(hash));
@@ -529,9 +540,19 @@ pub(crate) fn walk(text: &str, verses: &[Verse]) -> WordRow {
         letter_runs: runs.into_boxed_slice(),
         hygiene: hygiene.into_boxed_slice(),
         brackets: brackets.into_boxed_slice(),
+        numbers: sorted_numbers(numbers),
         verse_rows: verses.len() as u32,
         released: false,
     }
+}
+
+fn sorted_numbers(numbers: FxHashMap<String, u32>) -> Box<[(Box<str>, u32)]> {
+    let mut out: Vec<(Box<str>, u32)> = numbers
+        .into_iter()
+        .map(|(template, count)| (template.into_boxed_str(), count))
+        .collect();
+    out.sort_unstable();
+    out.into_boxed_slice()
 }
 
 /// The word's scalars, simple-folded to lowercase, hashed.

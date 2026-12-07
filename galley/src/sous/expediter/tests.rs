@@ -743,7 +743,7 @@ fn a_book_that_falls_out_of_the_hot_set_walks_whole_again() {
     let warm = word_row_bytes(&sous);
 
     for (id, code) in [("c/luk.usfm", "LUK"), ("d/rev.usfm", "REV")] {
-        let text = book(code, &["A first \\\\ chapter.", "A later \\\\ one."]);
+        let text = book(code, &["A first \\\\ chapter."]);
         sous.update(id, Role::Target, &text).unwrap();
         sous.publish().unwrap();
     }

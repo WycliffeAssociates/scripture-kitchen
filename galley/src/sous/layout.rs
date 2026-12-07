@@ -304,13 +304,13 @@ pub const PROJECT_ENTRY: &[Slot] = &[
         "kind",
         PROJECT_KIND_OFFSET,
         PROJECT_KEY_OFFSET,
-        "0 MixedQuotes.",
+        "0 MixedQuotes, 1 NumberShapes.",
     ),
     slot(
         "key",
         PROJECT_KEY_OFFSET,
         PROJECT_MEMBER_COUNT_OFFSET,
-        "MixedQuotes: group << 4 | placement; group 0 Single, 1 Double; placement 0 Inside, 1 Edge.",
+        "MixedQuotes: group << 4 | placement; group 0 Single, 1 Double; placement 0 Inside, 1 Edge. NumberShapes: the digit count, 2 to 16.",
     ),
     slot(
         "memberCount",

@@ -196,10 +196,13 @@ export function ordinalOf(verseText: string, siteText: string, at: number): numb
  *
  * ```text
  * projectIdentity({ kind: "MixedQuotes", group: "Double", placement: "Edge" }) → "v1:pq:Double:edge"
+ * projectIdentity({ kind: "NumberShapes", digits: 4 })                          → "v1:pn:4"
  * ```
  */
 export function projectIdentity(project: ProjectFinding): string {
-  return [IDENTITY_VERSION, "pq", project.group, project.placement.toLowerCase()].join(":");
+  return project.kind === "NumberShapes"
+    ? [IDENTITY_VERSION, "pn", project.digits].join(":")
+    : [IDENTITY_VERSION, "pq", project.group, project.placement.toLowerCase()].join(":");
 }
 
 /**

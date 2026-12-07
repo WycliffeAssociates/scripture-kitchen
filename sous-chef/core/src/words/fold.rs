@@ -24,6 +24,7 @@ pub fn fold_book(book: &[ChapterObs<&WordRow>]) -> WordAggregate {
     let mut runs: Vec<(ScalarKey, [u32; LETTER_RUN_LANES])> = Vec::new();
     let mut hygiene = Vec::new();
     let mut brackets = Vec::new();
+    let mut numbers: Vec<(Box<str>, u32)> = Vec::new();
     let mut verses = 0u32;
     let mut cased = false;
     for chapter in book {
@@ -35,6 +36,7 @@ pub fn fold_book(book: &[ChapterObs<&WordRow>]) -> WordAggregate {
                 .map(|mark| mark.rebased(chapter.start, verses)),
         );
         verses += chapter.obs.verse_rows();
+        numbers.extend(chapter.obs.numbers().iter().cloned());
         cased |= chapter.obs.cased();
         hygiene.extend(
             chapter
@@ -120,5 +122,13 @@ pub fn fold_book(book: &[ChapterObs<&WordRow>]) -> WordAggregate {
     out.shrink_to_fit();
     lane.shrink_to_fit();
     letters.shrink_to_fit();
-    WordAggregate::new(out, lane, letters, hygiene, brackets, cased)
+    numbers.sort_unstable_by(|a, b| a.0.cmp(&b.0));
+    let mut shapes: Vec<(Box<str>, u32)> = Vec::with_capacity(numbers.len());
+    for (template, count) in numbers {
+        match shapes.last_mut() {
+            Some(last) if last.0 == template => last.1 = last.1.saturating_add(count),
+            _ => shapes.push((template, count)),
+        }
+    }
+    WordAggregate::new(out, lane, letters, hygiene, brackets, shapes, cased)
 }

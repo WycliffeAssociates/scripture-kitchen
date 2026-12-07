@@ -591,6 +591,11 @@ pub struct Edge {
     /// Whether a quote or a closing bracket stands among those, packed as
     /// [`FollowKey::context`], so the neighbor's open follow arrives marked.
     edge_marks: u8,
+    /// The edge scalar when it is a [`MODIFIER_APOSTROPHES`] letter: its index
+    /// and the one neighbor class it already knows, as `open_pair`.
+    ///
+    /// [`MODIFIER_APOSTROPHES`]: crate::project::MODIFIER_APOSTROPHES
+    open_apostrophe: Option<(u8, OuterClass)>,
     /// The chapter held only whitespace, quotes, and brackets, so a
     /// neighbor's open follow survives it.
     blank: bool,
@@ -646,6 +651,9 @@ pub struct ChapterRow {
     trail: Edge,
     scalar_count: u32,
     word_count: u32,
+    /// Each [`crate::project::MODIFIER_APOSTROPHES`] letter between two
+    /// letters.
+    apostrophes: [u32; 2],
 }
 
 impl ChapterRow {
@@ -733,6 +741,12 @@ impl ChapterRow {
         self.word_count
     }
 
+    /// Each [`crate::project::MODIFIER_APOSTROPHES`] letter between two
+    /// letters, in that order.
+    pub const fn apostrophes(&self) -> [u32; 2] {
+        self.apostrophes
+    }
+
     /// Inline size plus every byte the lanes own; what a resident cache pays.
     pub fn resident_bytes(&self) -> usize {
         size_of::<Self>()
@@ -790,7 +804,7 @@ impl ChapterPass for Substrate {
     type Observation = ChapterRow;
     type Aggregate = BookAggregate;
     type Config = JudgingConfig;
-    const SCHEMA: SchemaStamp = SchemaStamp::new(9);
+    const SCHEMA: SchemaStamp = SchemaStamp::new(10);
 
     fn map(&self, chapter: ChapterInput<'_>) -> ChapterRow {
         walk::walk(chapter.text, chapter.verses)
@@ -924,6 +938,7 @@ pub struct BookAggregate {
     scalar_count: u64,
     word_count: u64,
     chapters: u32,
+    apostrophes: [u32; 2],
 }
 
 impl BookAggregate {
@@ -987,6 +1002,11 @@ impl BookAggregate {
 
     pub const fn word_count(&self) -> u64 {
         self.word_count
+    }
+
+    /// As [`ChapterRow::apostrophes`], seams resolved.
+    pub const fn apostrophes(&self) -> [u32; 2] {
+        self.apostrophes
     }
 
     pub const fn chapters(&self) -> u32 {

@@ -11,8 +11,10 @@
 use std::collections::BTreeMap;
 
 use crate::BookIndex;
+use crate::judge::Ladder;
 use crate::substrate::{BookAggregate, Facing, OuterClass, ScalarKey};
 use crate::unicode::{Pool, is_directionless_quote, lookalike_of, pool_of};
+use crate::words::{TEMPLATE_MAX, is_number_separator};
 
 /// One `confusables.txt` skeleton of quote marks.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -75,20 +77,25 @@ pub enum ProjectKey {
         group: QuoteGroup,
         placement: QuotePlacement,
     },
+    /// Numbers of `digits` digits written more than one way; each member's
+    /// atoms are a template (`9,999`, `099`).
+    NumberShapes { digits: u8 },
 }
 
 impl ProjectKey {
-    pub const KIND_NAMES: [&'static str; 1] = ["MixedQuotes"];
+    pub const KIND_NAMES: [&'static str; 2] = ["MixedQuotes", "NumberShapes"];
 
     pub const fn kind(self) -> u8 {
         match self {
             Self::MixedQuotes { .. } => 0,
+            Self::NumberShapes { .. } => 1,
         }
     }
 
     pub const fn key(self) -> u8 {
         match self {
             Self::MixedQuotes { group, placement } => (group as u8) << 4 | placement as u8,
+            Self::NumberShapes { digits } => digits,
         }
     }
 
@@ -98,6 +105,9 @@ impl ProjectKey {
                 group: *QuoteGroup::ALL.get(usize::from(key >> 4))?,
                 placement: *QuotePlacement::ALL.get(usize::from(key & 0x0F))?,
             }),
+            1 if (2..=TEMPLATE_MAX as u8).contains(&key) => {
+                Some(Self::NumberShapes { digits: key })
+            }
             _ => None,
         }
     }
@@ -106,6 +116,9 @@ impl ProjectKey {
     /// (`‘ ’ ‛`, `“ ” ‟`) is one, since a text that opens with one closes
     /// with another, and every other member is its own.
     pub fn styles(self, members: &[ProjectMember]) -> usize {
+        if let Self::NumberShapes { .. } = self {
+            return members.len();
+        }
         let curly = |atoms: &[char]| matches!(atoms, [one] if pool_of(*one) == Pool::Quote && !is_directionless_quote(*one));
         let curlies = members.iter().filter(|member| curly(&member.atoms)).count();
         members.len() - curlies + usize::from(curlies > 0)
@@ -115,10 +128,19 @@ impl ProjectKey {
     pub fn admits(self, atoms: &[char]) -> bool {
         match self {
             Self::MixedQuotes { group, .. } => match atoms {
-                [one] => QuoteGroup::of(*one) == Some(group),
+                [one] => {
+                    QuoteGroup::of(*one) == Some(group)
+                        || (self
+                            == Self::MixedQuotes {
+                                group: QuoteGroup::Single,
+                                placement: QuotePlacement::Inside,
+                            }
+                            && MODIFIER_APOSTROPHES.contains(one))
+                }
                 ['\'', '\''] => group == QuoteGroup::Double,
                 _ => false,
             },
+            Self::NumberShapes { digits } => is_template(atoms, digits),
         }
     }
 }
@@ -140,7 +162,83 @@ pub struct ProjectFinding {
     pub members: Box<[ProjectMember]>,
 }
 
+/// `9` per digit, `0` for a leading zero, one separator between groups.
+fn is_template(atoms: &[char], digits: u8) -> bool {
+    let place = |c: char| matches!(c, '0' | '9');
+    atoms.len() <= TEMPLATE_MAX
+        && atoms.first().is_some_and(|c| place(*c))
+        && atoms.last().is_some_and(|c| place(*c))
+        && atoms.iter().skip(1).all(|c| *c != '0')
+        && atoms.iter().all(|c| place(*c) || is_number_separator(*c))
+        && atoms
+            .windows(2)
+            .all(|pair| place(pair[0]) || place(pair[1]))
+        && atoms.iter().filter(|c| place(**c)).count() == usize::from(digits)
+}
+
+/// One finding per digit count whose numbers take two or more shapes and
+/// one of them falls under `ladder`'s share for that many numbers.
+pub fn number_shapes<'a>(
+    books: impl IntoIterator<Item = &'a [(Box<str>, u32)]>,
+    ladder: Ladder,
+) -> Vec<ProjectFinding> {
+    let mut seen: BTreeMap<(u8, &str), (u64, Vec<BookIndex>)> = BTreeMap::new();
+    for (index, shapes) in books.into_iter().enumerate() {
+        let book = BookIndex::new(index).expect("a corpus indexes every book");
+        for (template, count) in shapes {
+            let digits = template.chars().filter(|c| matches!(c, '0' | '9')).count() as u8;
+            let entry = seen.entry((digits, template)).or_default();
+            entry.0 += u64::from(*count);
+            entry.1.push(book);
+        }
+    }
+    let mut out = Vec::new();
+    let mut rest = seen.into_iter().peekable();
+    while let Some(((digits, template), first)) = rest.next() {
+        let mut members = vec![(template, first)];
+        while let Some(((next, _), _)) = rest.peek()
+            && *next == digits
+        {
+            let ((_, template), entry) = rest.next().expect("peeked");
+            members.push((template, entry));
+        }
+        let total: u64 = members.iter().map(|(_, (count, _))| count).sum();
+        let Some((_, ceiling)) = ladder.entitled(total) else {
+            continue;
+        };
+        let minority = members
+            .iter()
+            .any(|(_, (count, _))| count * 10_000 < u64::from(ceiling) * total);
+        if members.len() < 2 || !minority {
+            continue;
+        }
+        let mut members: Vec<ProjectMember> = members
+            .into_iter()
+            .map(|(template, (count, books))| ProjectMember {
+                atoms: template.chars().collect(),
+                count: u32::try_from(count).unwrap_or(u32::MAX),
+                books: books.into_boxed_slice(),
+            })
+            .collect();
+        members.sort_by(|a, b| b.count.cmp(&a.count).then_with(|| a.atoms.cmp(&b.atoms)));
+        out.push(ProjectFinding {
+            key: ProjectKey::NumberShapes { digits },
+            members: members.into_boxed_slice(),
+        });
+    }
+    out
+}
+
 const APOSTROPHE: ScalarKey = ScalarKey::of('\'');
+
+/// The one hand-listed exception to groups from `confusables.txt`: `ʼ`
+/// (U+02BC) and `ʻ` (U+02BB) join Single inside a word only.
+///
+/// Unicode makes them letters, so confusables leaves them out. Inside a word
+/// `'`, `’` and `ʼ` all do the apostrophe or glottal stop's job (BSB `ʼ`
+/// 2,600 times against `’` 9). At a word's edge `ʼ` is often a real final
+/// glottal stop beside `'` quotes, so it is never compared there.
+pub const MODIFIER_APOSTROPHES: [char; 2] = ['\u{02BC}', '\u{02BB}'];
 
 /// One finding per group and placement where members of two or more
 /// [styles](ProjectKey::styles) occur.
@@ -206,6 +304,16 @@ fn book_quotes(book: &BookAggregate) -> BTreeMap<(ProjectKey, Vec<char>), i64> {
         };
         *out.entry((ProjectKey::MixedQuotes { group, placement }, vec![scalar]))
             .or_default() += i64::from(*count);
+    }
+    for (letter, count) in MODIFIER_APOSTROPHES.iter().zip(book.apostrophes()) {
+        *out.entry((
+            ProjectKey::MixedQuotes {
+                group: QuoteGroup::Single,
+                placement: QuotePlacement::Inside,
+            },
+            vec![*letter],
+        ))
+        .or_default() += i64::from(count);
     }
     for (atoms, facing, count) in book.faced_runs() {
         let doubles = atoms
