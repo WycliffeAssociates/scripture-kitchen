@@ -61,6 +61,10 @@ export type MessageId =
   | "hygiene.noncharacter"
   | "hygiene.doubleSpace"
   | "hygiene.doubleSpaceAfterSentence"
+  | "hygiene.digitInWord"
+  | "hygiene.digitBeforeCapital"
+  | "hygiene.spaceInNumber"
+  | "hygiene.heldShift"
   | "hygiene.unidentified"
   | "presence.missing"
   | "presence.extra"
@@ -137,6 +141,10 @@ export interface ParamsById {
   "hygiene.noncharacter": Hygiene;
   "hygiene.doubleSpace": Hygiene;
   "hygiene.doubleSpaceAfterSentence": Hygiene;
+  "hygiene.digitInWord": Hygiene;
+  "hygiene.digitBeforeCapital": Hygiene;
+  "hygiene.spaceInNumber": Hygiene;
+  "hygiene.heldShift": Hygiene;
   "hygiene.unidentified": Hygiene;
   "presence.missing": { keys: number; atLeast: boolean };
   "presence.extra": { keys: number; atLeast: boolean };
@@ -354,7 +362,11 @@ export type HygieneName =
   | "noBreakSpace"
   | "noncharacter"
   | "doubleSpace"
-  | "doubleSpaceAfterSentence";
+  | "doubleSpaceAfterSentence"
+  | "digitInWord"
+  | "digitBeforeCapital"
+  | "spaceInNumber"
+  | "heldShift";
 
 /** Where a hygiene run sits, from the scalars just outside it. */
 export type HygieneWhere = "space" | "edge" | "letters" | "punctuation" | "alone" | "other";
@@ -406,6 +418,10 @@ const HYGIENE: Record<HygieneClass, HygieneName> = {
   Noncharacter: "noncharacter",
   DoubleSpace: "doubleSpace",
   DoubleSpaceAfterSentence: "doubleSpaceAfterSentence",
+  DigitInWord: "digitInWord",
+  DigitBeforeCapital: "digitBeforeCapital",
+  SpaceInNumber: "spaceInNumber",
+  HeldShift: "heldShift",
 };
 
 const WHERE: Record<HygienePlacement, HygieneWhere> = {
@@ -432,6 +448,10 @@ const MEMBER: Record<HygieneClass, (scalar: number) => boolean> = {
   Noncharacter: (c) => (c >= 0xfdd0 && c <= 0xfdef) || (c & 0xfffe) === 0xfffe,
   DoubleSpace: (c) => c === 0x20,
   DoubleSpaceAfterSentence: (c) => c === 0x20,
+  DigitInWord: (c) => /\p{Nd}/u.test(String.fromCodePoint(c)),
+  DigitBeforeCapital: (c) => /\p{Nd}/u.test(String.fromCodePoint(c)),
+  SpaceInNumber: (c) => /\p{Zs}/u.test(String.fromCodePoint(c)),
+  HeldShift: (c) => /[\p{Lu}\p{Lt}]/u.test(String.fromCodePoint(c)),
 };
 
 /** The run's first scalar in the site's text. The anchor says which end of

@@ -27,6 +27,7 @@
 //! Scan shape, throughput, and the lone-backslash caveat: hygiene.md.
 
 pub mod groups;
+pub(crate) mod shapes;
 pub(crate) mod spaces;
 
 use crate::pass::{ChapterInput, ChapterObs, ChapterPass, Findings, SchemaStamp};

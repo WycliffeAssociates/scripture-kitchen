@@ -43,10 +43,18 @@ pub enum HygieneClass {
     /// Two or more spaces after a sentence's end, in a corpus that mostly
     /// puts one there.
     DoubleSpaceAfterSentence = 12,
+    /// A digit run with a letter on both sides, inside one word.
+    DigitInWord = 13,
+    /// A digit run opening a word whose next letter is a capital.
+    DigitBeforeCapital = 14,
+    /// One space between two digit runs, the second not three digits long.
+    SpaceInNumber = 15,
+    /// A word's first two letters capitals and its next two lowercase.
+    HeldShift = 16,
 }
 
 impl HygieneClass {
-    pub const ALL: [Self; 13] = [
+    pub const ALL: [Self; 17] = [
         Self::C0Control,
         Self::Delete,
         Self::C1Control,
@@ -60,6 +68,10 @@ impl HygieneClass {
         Self::Noncharacter,
         Self::DoubleSpace,
         Self::DoubleSpaceAfterSentence,
+        Self::DigitInWord,
+        Self::DigitBeforeCapital,
+        Self::SpaceInNumber,
+        Self::HeldShift,
     ];
 
     pub const fn name(self) -> &'static str {
@@ -77,6 +89,10 @@ impl HygieneClass {
             Self::Noncharacter => "Noncharacter",
             Self::DoubleSpace => "DoubleSpace",
             Self::DoubleSpaceAfterSentence => "DoubleSpaceAfterSentence",
+            Self::DigitInWord => "DigitInWord",
+            Self::DigitBeforeCapital => "DigitBeforeCapital",
+            Self::SpaceInNumber => "SpaceInNumber",
+            Self::HeldShift => "HeldShift",
         }
     }
 
@@ -106,6 +122,16 @@ impl HygieneClass {
             Self::DoubleSpace => "Two or more spaces in a row between words.",
             Self::DoubleSpaceAfterSentence => {
                 "Two or more spaces after a sentence's end, where this project almost always puts one."
+            }
+            Self::DigitInWord => "A digit typed between two letters of a word.",
+            Self::DigitBeforeCapital => {
+                "A number run into the capitalized word after it, as a verse number typed into the text."
+            }
+            Self::SpaceInNumber => {
+                "A space inside a number where it cannot separate thousands (`1 23`)."
+            }
+            Self::HeldShift => {
+                "A word that opens with two capitals and then lowercase letters (`YAwe`)."
             }
         }
     }
@@ -489,10 +515,10 @@ mod tests {
     fn hygiene_wire_fails_closed_on_class_run_and_flag_misuse() {
         let record = hygiene(0, 1, HygieneClass::ConflictMarker, 1);
         let mut bad_class = record.encode();
-        bad_class[12] = 13;
+        bad_class[12] = 17;
         assert_eq!(
             PackedFinding::decode(&bad_class, &[1]),
-            Err(CodecError::UnknownHygieneClass(13))
+            Err(CodecError::UnknownHygieneClass(17))
         );
         let mut no_placement = record.encode();
         no_placement[13] = 6;

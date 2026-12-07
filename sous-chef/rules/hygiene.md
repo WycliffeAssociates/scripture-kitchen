@@ -82,6 +82,35 @@ The one hygiene class with settings, so the one whose code has a check
 projection, so `\w word\w*  next` reads as `word  next` and fires. A tab or
 U+3000 is no member and no interior neighbour.
 
+### Word shapes
+
+Shapes no orthography writes on purpose, found inside the word walk's words
+and letterless digit runs (`core/src/hygiene/shapes.rs`, driven from
+`core/src/words/walk.rs`) and published from the `Words` pass. A host that
+proves a language writes one (tone digits, Dutch `IJ`) suppresses it. A site
+whose word or number a verse edge cuts is silent; galley drops a held Shift
+whose two capitals removed markup splits. None has a fix.
+
+| check | observation | silent when | pinned by |
+| --- | --- | --- | --- |
+| `DigitInWord` | a run of `Nd` digits with a letter on both sides in one word; the span is the digits | the digits open or close the word (`3rd`, `ab12`); a superscript or subscript tone digit is glue, not `Nd` | `a_digit_between_two_letters_of_a_word_fires_on_the_digits`, `a_digit_at_either_end_of_a_word_is_not_inside_it`, `a_superscript_tone_digit_is_glue_and_not_a_digit` |
+| `DigitBeforeCapital` | a digit run opening a word, then a capital (`Lu`, `Lt`) and one more letter; the span is the digits | a lowercase letter follows (`1st`, `2e`, `1er`), the capital is the word's last letter (`3K`), or a letter precedes the digits, which is `DigitInWord` | `a_number_run_into_a_capitalized_word_fires_on_the_number`, `a_number_before_a_lowercase_ending_or_a_lone_capital_is_silent`, `a_number_inside_a_word_before_a_capital_is_a_digit_in_a_word` |
+| `SpaceInNumber` | two digit runs with exactly one `Zs` scalar between them, the second not three digits long (`1 2345` fires); the span is the space | the second group is three digits (`1 000`, `12 000 000`), the gap is two scalars, a line break or a tab, or the second run holds a letter (`12 5th`) | `a_space_before_a_group_not_three_digits_long_fires_on_the_space`, `a_thousands_group_two_spaces_or_a_line_break_is_silent` |
+| `HeldShift` | a word whose first two letters are capitals and next two lowercase; the span is the two capitals, so the site text is the key a host suppresses by (`hygieneSubjectIdentity`, `v1:hs:HeldShift:IJ`) | all capitals (`LORD`, `MOSes`), title case, `McDonald`, fewer than two lowercase letters after (`YAw`), or an uncased script | `two_capitals_then_two_lowercase_letters_fire_on_the_capitals`, `all_caps_title_and_mcdonald_shapes_are_silent`, `a_held_shift_span_takes_the_mark_riding_the_second_capital` |
+
+```text
+ukuti temibe3le yandi        DigitInWord         "3"
+\v 33 33No bufumacumi        DigitBeforeCapital  "33"   // the verse number typed twice
+1 23   12\u{a0}5              SpaceInNumber       " "  "\u{a0}"
+YAwe  MIdiani  IJsland       HeldShift           "YA"  "MI"  "IJ"
+1st  1 000  LORD  McDonald   silent
+```
+
+Verse text only: through the Onion producer a note, a cross reference and a
+heading never reach the walk, so `\x - \xt 1Sam 3:4\x*` is silent
+(`word_shapes_fire_in_verse_text_and_never_in_a_note_a_cross_reference_or_a_heading`,
+`a_site_reaching_across_a_verse_edge_is_silent`).
+
 Cross-cutting: `clean_multilingual_text_is_silent` and
 `every_emitted_span_lies_on_atom_boundaries`.
 

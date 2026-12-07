@@ -18,7 +18,11 @@ the public surface. The four channels this walk feeds live beside the other judg
 
 One walk fills **three lanes**: the casing lane keyed by `(hash, Before)`, the
 doubles lane keyed by hash alone, and the letter-run lane keyed by the folded
-letter. They are described in that order below.
+letter. They are described in that order below. Beside them the row carries
+the word-shape hygiene sites (`DigitInWord`, `DigitBeforeCapital`,
+`SpaceInNumber`, `HeldShift`) in chapter coordinates, which the fold rebases
+and every judge path pushes as rows; what they claim is
+[`../../rules/hygiene.md`](../../rules/hygiene.md), "Word shapes".
 
 ## What a word is
 

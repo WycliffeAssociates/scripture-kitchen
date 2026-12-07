@@ -80,17 +80,21 @@ fn rebase_span(mask: &Mask, to_published: impl Fn(u32) -> u32, span: Range<u32>)
 /// cannot carry it at all. A hygiene anchor says where the run sits in one
 /// contiguous piece of text, so across removed markup it becomes `Neither`
 /// and no fix reads a marker as part of the run. A space run across removed
-/// markup is two marker edges, onion's `trim-text-edges`, and is dropped:
+/// markup is two marker edges, onion's `trim-text-edges`, and is dropped, as
+/// is a held Shift whose two capitals markup splits:
 ///
 /// ```text
 /// Jesus \f + \ft note\f* wept   projected "Jesus  wept"   no row
+/// Y\f + \ft note\f*Awe          projected "YAwe"          no row
 /// ```
 fn restate(mask: &Mask, span: Range<u32>, kind: FindingKind) -> Option<FindingKind> {
     let split = span.start < span.end
         && mask.to_source(span.end - 1) + 1 - mask.to_source(span.start) != span.end - span.start;
     match kind {
         FindingKind::Hygiene(digest) if split => match digest.class() {
-            HygieneClass::DoubleSpace | HygieneClass::DoubleSpaceAfterSentence => None,
+            HygieneClass::DoubleSpace
+            | HygieneClass::DoubleSpaceAfterSentence
+            | HygieneClass::HeldShift => None,
             _ => Some(FindingKind::Hygiene(digest.unanchored())),
         },
         kind => Some(kind),
@@ -698,6 +702,33 @@ mod split_runs {
             )]
         );
         let cold = cold_publication(SPACES);
+        assert_eq!(hygiene_rows(&cold), hygiene_rows(&resident));
+    }
+
+    #[test]
+    fn word_shapes_fire_in_verse_text_and_never_in_a_note_a_cross_reference_or_a_heading() {
+        const SHAPES: &str = concat!(
+            "\\id MRK\n\\c 1\n\\s 1Sam MOse 12 5\n\\p\n",
+            "\\v 1 7Kwali \\f + \\fr 1:1 \\ft 1Sam 3:4 MOse 12 5 te3le\\f* na\n",
+            "\\v 2 te3le \\x - \\xt 1Sam 3:4\\x* 12 5 MOse Y\\f + \\ft n\\f*Awe.\n",
+        );
+        let mut sous = Expediter::new(Brigade::default(), 1 << 20);
+        sous.update("mrk.usfm", Role::Target, SHAPES).unwrap();
+        let resident = sous.publish().unwrap();
+        let rows: Vec<(HygieneClass, &str)> = hygiene_rows(&resident)
+            .into_iter()
+            .map(|(class, _, _, from, to)| (class, &SHAPES[from as usize..to as usize]))
+            .collect();
+        assert_eq!(
+            rows,
+            [
+                (HygieneClass::DigitBeforeCapital, "7"),
+                (HygieneClass::DigitInWord, "3"),
+                (HygieneClass::SpaceInNumber, " "),
+                (HygieneClass::HeldShift, "MO"),
+            ]
+        );
+        let cold = cold_publication(SHAPES);
         assert_eq!(hygiene_rows(&cold), hygiene_rows(&resident));
     }
 

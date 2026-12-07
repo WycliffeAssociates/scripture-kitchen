@@ -17,6 +17,7 @@ import {
   ordinalOf,
   patternIdentity,
   siteIdentityOf,
+  hygieneSubjectIdentity,
 } from "../galley/sous-identity.ts";
 import { kindOf } from "../galley/sous-unicode.ts";
 import { codePointOf, nameOf } from "../galley/sous-unicode-names.ts";
@@ -131,6 +132,13 @@ test("an onion diagnostic is named by its code and place, and by its subject whe
   for (const [name, siteText, secondText, subject] of subjects) {
     assert.equal(diagnosticSubjectIdentity(name, siteText, secondText), subject, `${name} on ${siteText}`);
   }
+});
+
+test("a held Shift is suppressible by its two capitals and no other hygiene class has a subject", () => {
+  const row = (hygieneClass) => ({ kind: "Hygiene", from: 0, to: 0, bookIdx: 0, hygiene: { class: hygieneClass } });
+  assert.equal(hygieneSubjectIdentity(row("HeldShift"), "IJ"), "v1:hs:HeldShift:IJ");
+  assert.equal(hygieneSubjectIdentity(row("HeldShift"), "YA"), "v1:hs:HeldShift:YA");
+  assert.equal(hygieneSubjectIdentity(row("DigitInWord"), "3"), undefined);
 });
 
 test("the kinds and names tables answer from UCD 17.0.0", () => {
@@ -417,6 +425,10 @@ test("describe reaches every catalog id, each from the situation it names", () =
   expect("hygiene.noncharacter", ...row("Noncharacter", "﷐", "remove"));
   expect("hygiene.doubleSpace", ...row("DoubleSpace", "  ", "keepOne"));
   expect("hygiene.doubleSpaceAfterSentence", ...row("DoubleSpaceAfterSentence", "  ", "keepOne"));
+  expect("hygiene.digitInWord", ...row("DigitInWord", "3"));
+  expect("hygiene.digitBeforeCapital", ...row("DigitBeforeCapital", "7"));
+  expect("hygiene.spaceInNumber", ...row("SpaceInNumber", " "));
+  expect("hygiene.heldShift", ...row("HeldShift", "YA"));
   expect("hygiene.unidentified", ...row("MisplacedFormat", "", "remove"));
   expect("hygiene.unidentified", ...row("Noncharacter", "", "remove"));
 

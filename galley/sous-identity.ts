@@ -15,6 +15,7 @@
  *                                             → "v1:o:unknown-marker:GEN 1%3A1:\\zqq:1"
  * diagnosticSubjectIdentity("unknown-marker", "\\zqq")
  *                                             → "v1:os:unknown-marker:zqq"
+ * hygieneSubjectIdentity(heldShift, "IJ")     → "v1:hs:HeldShift:IJ"
  * ```
  *
  * Fields are `:`-separated, and every field is escaped: `%`, `:` and the C0
@@ -186,6 +187,21 @@ export function ordinalOf(verseText: string, siteText: string, at: number): numb
     count += 1;
   }
   return count;
+}
+
+/**
+ * What a hygiene finding is about, anywhere: a held Shift by its two
+ * capitals, `siteText` being its span sliced from the book's text. Every other
+ * class has none.
+ *
+ * ```text
+ * HeldShift  IJ   → v1:hs:HeldShift:IJ
+ * DigitInWord 3   → undefined
+ * ```
+ */
+export function hygieneSubjectIdentity(finding: Finding, siteText: string): string | undefined {
+  if (finding.kind !== "Hygiene" || finding.hygiene.class !== "HeldShift") return undefined;
+  return [IDENTITY_VERSION, "hs", finding.hygiene.class, escape(siteText)].join(":");
 }
 
 /**

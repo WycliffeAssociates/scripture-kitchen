@@ -284,7 +284,7 @@ fn resident_bytes_is_pinned_across_the_three_publications() {
 
     assert_eq!(
         [cold, edit, settings],
-        [103_832, 111_765, 118_857],
+        [104_016, 111_965, 119_057],
         "resident bytes moved: cold, edit, settings"
     );
 }

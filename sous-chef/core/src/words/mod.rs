@@ -25,6 +25,7 @@
 //! neither doubling nor a repeated letter has anything to do with case. The
 //! walk rule, the terminal rule, and the fold's seam argument: words.md.
 
+use crate::hygiene::HygieneFinding;
 use crate::judge::{JudgingConfig, Pattern, PatternIndex, TerminalTable};
 use crate::pass::{ChapterInput, ChapterObs, ChapterPass, CorpusTotals, Findings, SchemaStamp};
 use crate::substrate::{FollowKey, ScalarKey};
@@ -324,6 +325,7 @@ pub struct WordRow {
     words: Box<[WordCount]>,
     doubles: Box<[DoubleCount]>,
     letter_runs: Box<[(ScalarKey, [u16; LETTER_RUN_LANES])]>,
+    hygiene: Box<[HygieneFinding]>,
     cased: bool,
     /// Set only by [`ChapterPass::release`]; read by
     /// [`ChapterPass::is_released`] to decide the row must be walked again.
@@ -354,13 +356,19 @@ impl WordRow {
         self.cased
     }
 
-    /// Inline size plus every byte the three lanes own, the doubles lane's own
+    /// The word walk's hygiene sites, chapter-relative and ordered by start.
+    pub fn hygiene(&self) -> &[HygieneFinding] {
+        &self.hygiene
+    }
+
+    /// Inline size plus every byte the lanes own, the doubles lane's own
     /// per-glyph heap included; what a resident cache pays.
     pub fn resident_bytes(&self) -> usize {
         size_of::<Self>()
             + size_of_val(&*self.words)
             + size_of_val(&*self.doubles)
             + size_of_val(&*self.letter_runs)
+            + size_of_val(&*self.hygiene)
             + self
                 .doubles
                 .iter()
@@ -462,6 +470,7 @@ pub struct WordAggregate {
     words: Vec<WordTotal>,
     doubles: Vec<DoubleTotal>,
     letter_runs: Vec<(ScalarKey, [u32; LETTER_RUN_LANES])>,
+    hygiene: Vec<HygieneFinding>,
     cased: bool,
 }
 
@@ -470,13 +479,33 @@ impl WordAggregate {
         words: Vec<WordTotal>,
         doubles: Vec<DoubleTotal>,
         letter_runs: Vec<(ScalarKey, [u32; LETTER_RUN_LANES])>,
+        hygiene: Vec<HygieneFinding>,
         cased: bool,
     ) -> Self {
         Self {
             words,
             doubles,
             letter_runs,
+            hygiene,
             cased,
+        }
+    }
+
+    /// Every chapter's hygiene sites, in book coordinates.
+    pub fn hygiene(&self) -> &[HygieneFinding] {
+        &self.hygiene
+    }
+
+    /// Opens each book and pushes its hygiene sites.
+    fn push_hygiene(corpus: &[&Self], out: &mut Findings) {
+        for (index, book) in corpus.iter().enumerate() {
+            if book.hygiene.is_empty() {
+                continue;
+            }
+            out.open_book(BookIndex::new(index).expect("a corpus indexes every book"));
+            for finding in &book.hygiene {
+                finding.push_into(out);
+            }
         }
     }
 
@@ -544,6 +573,7 @@ impl WordAggregate {
             + self.words.capacity() * size_of::<WordTotal>()
             + self.doubles.capacity() * size_of::<DoubleTotal>()
             + self.letter_runs.capacity() * size_of::<(ScalarKey, [u32; LETTER_RUN_LANES])>()
+            + self.hygiene.capacity() * size_of::<HygieneFinding>()
             + self
                 .doubles
                 .iter()
@@ -619,7 +649,7 @@ impl ChapterPass for Words {
     /// The same type `Substrate` judges under: the word knobs live in the one
     /// config struct, and a host sets the same value in both tuple slots.
     type Config = JudgingConfig;
-    const SCHEMA: SchemaStamp = SchemaStamp::new(5);
+    const SCHEMA: SchemaStamp = SchemaStamp::new(6);
     /// Book grain: a chapter's word rows are 5 KB of cased Latin against the
     /// substrate's 0.3, and the whole book is rewalked for the ~200 µs a phone
     /// never notices. `rules/word-conventions.md` carries the ruling.
@@ -656,6 +686,7 @@ impl ChapterPass for Words {
     /// nobody measured. `Brigade` judges `Substrate` first, which is what puts
     /// it there; `Words` alone abstains and says so.
     fn judge(&self, corpus: &[&WordAggregate], config: &JudgingConfig, out: &mut Findings) {
+        WordAggregate::push_hygiene(corpus, out);
         if !judges_anything(corpus, config) {
             return;
         }
@@ -702,6 +733,7 @@ impl ChapterPass for Words {
         kept: &mut WordVerdicts,
         out: &mut Findings,
     ) {
+        WordAggregate::push_hygiene(corpus, out);
         if !judges_anything(corpus, config) {
             kept.clear();
             return;
@@ -722,6 +754,7 @@ impl ChapterPass for Words {
         config: &JudgingConfig,
         out: &mut Findings,
     ) {
+        WordAggregate::push_hygiene(corpus, out);
         if !judges_anything(corpus, config) {
             return;
         }

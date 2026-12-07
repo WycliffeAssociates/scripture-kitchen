@@ -107,7 +107,7 @@ export interface LengthProportionalityFinding {
 }
 
 /** Byte 12 is the class index into this table. */
-export const HYGIENE_CLASSES = ["C0Control", "Delete", "C1Control", "ReplacementChar", "StrayCarriageReturn", "StrandedBackslash", "ConflictMarker", "FreeCombiningMark", "MisplacedFormat", "NoBreakSpace", "Noncharacter", "DoubleSpace", "DoubleSpaceAfterSentence"] as const;
+export const HYGIENE_CLASSES = ["C0Control", "Delete", "C1Control", "ReplacementChar", "StrayCarriageReturn", "StrandedBackslash", "ConflictMarker", "FreeCombiningMark", "MisplacedFormat", "NoBreakSpace", "Noncharacter", "DoubleSpace", "DoubleSpaceAfterSentence", "DigitInWord", "DigitBeforeCapital", "SpaceInNumber", "HeldShift"] as const;
 export type HygieneClass = (typeof HYGIENE_CLASSES)[number];
 /** Byte 13 is the site: placement in bits 0..2, anchor in bits 3..4, then
  * the one-unit and lone-is-silent bits; bit 7 is refused. */
@@ -392,6 +392,14 @@ export type SousCode =
   | "hygiene.DoubleSpace"
   /** Two or more spaces after a sentence's end, where this project almost always puts one. */
   | "hygiene.DoubleSpaceAfterSentence"
+  /** A digit typed between two letters of a word. */
+  | "hygiene.DigitInWord"
+  /** A number run into the capitalized word after it, as a verse number typed into the text. */
+  | "hygiene.DigitBeforeCapital"
+  /** A space inside a number where it cannot separate thousands (`1 23`). */
+  | "hygiene.SpaceInNumber"
+  /** A word that opens with two capitals and then lowercase letters (`YAwe`). */
+  | "hygiene.HeldShift"
   /** A verse the source text has and this book lacks. */
   | "presence.Missing"
   /** A verse this book has and the source text lacks. */
@@ -440,6 +448,10 @@ export const SOUS_CODES: readonly SousCode[] = [
   "hygiene.Noncharacter",
   "hygiene.DoubleSpace",
   "hygiene.DoubleSpaceAfterSentence",
+  "hygiene.DigitInWord",
+  "hygiene.DigitBeforeCapital",
+  "hygiene.SpaceInNumber",
+  "hygiene.HeldShift",
   "presence.Missing",
   "presence.Extra",
   "presence.Empty",

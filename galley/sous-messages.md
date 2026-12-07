@@ -111,7 +111,7 @@ The ids `describe` splits by situation; every other id is one situation
 
 | id | situation |
 | --- | --- |
-| `hygiene.control` `.delete` `.replacement` `.carriageReturn` `.backslash` `.conflict` `.combiningMark` `.format` `.noBreakSpace` `.noncharacter` `.doubleSpace` `.doubleSpaceAfterSentence` | one id per class; the headline chooses by `where`, the details by `fix` and `run` |
+| `hygiene.control` `.delete` `.replacement` `.carriageReturn` `.backslash` `.conflict` `.combiningMark` `.format` `.noBreakSpace` `.noncharacter` `.doubleSpace` `.doubleSpaceAfterSentence` `.digitInWord` `.digitBeforeCapital` `.spaceInNumber` `.heldShift` | one id per class; the headline chooses by `where`, the details by `fix` and `run` |
 | `hygiene.unidentified` | the site text does not show which character it is, so the headline names the class alone |
 | `convention.exactNeighbor` | a rare pair the project never writes the other way round |
 | `convention.exactNeighbor.alsoReversed` | a rare pair the project also writes the other way round, but not as a habit |
@@ -476,6 +476,7 @@ patternIdentity(pattern, { bookKey })      // v1:p:Placement:2014:next:Digit
 identityOf(finding, pattern, { ...site, bookKey })
                                            // v1:f:p:Placement:2014:next:Digit:EXO 38%3A26:—:0
 siteIdentityOf(site)                       // v1:s:EXO 38%3A26:—:0
+hygieneSubjectIdentity(finding, "IJ")      // v1:hs:HeldShift:IJ, a held Shift by its capitals
 ```
 
 | identity | means | fields after `v1` |
@@ -484,6 +485,7 @@ siteIdentityOf(site)                       // v1:s:EXO 38%3A26:—:0
 | `v1:f:…` | this finding here | `f`, the pattern's fields from `p` on (or `hygiene` and its class, `presence` and its kind, `sourceCopy`, `length`), then the verse, the site's text and the ordinal |
 | `v1:s:…` | this text here, whatever flags it | `s`, the verse, the site's text and the ordinal |
 | `v1:o:…` | this onion diagnostic here | `o`, the diagnostic's name, then the verse, its span's text and the ordinal |
+| `v1:hs:…` | this hygiene finding's subject, anywhere | `hs`, the class, then the site's text; only `HeldShift` has one, its two capitals (`v1:hs:HeldShift:IJ`) |
 | `v1:os:…` | this onion diagnostic's subject, anywhere | `os`, the name, then the marker (`unknown-marker`, `deprecated-marker`) or the marker and attribute (`attr-unknown-name`); no other diagnostic has one |
 
 - **Onion diagnostics.** The same contract over a lint report, with the
@@ -656,7 +658,8 @@ and `usual` on placement and book rate `letter | space | digit | punctuation`;
 space | other`; `pool` the same without `letter` and `space`;
 `class` `control | delete | replacement | carriageReturn | backslash | conflict |
 combiningMark | format | noBreakSpace | noncharacter | doubleSpace |
-doubleSpaceAfterSentence`; `where`
+doubleSpaceAfterSentence | digitInWord | digitBeforeCapital | spaceInNumber |
+heldShift`; `where`
 `space | edge | letters | punctuation | alone | other`; `fix`
 `remove | keepOne | none`. `digit` is true on the
 pooled digit row of `convention.placement.inside` and book rate, whose `glyph`
