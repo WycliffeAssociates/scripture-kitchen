@@ -204,5 +204,12 @@ pub fn check_digest() -> u64 {
         }
     }
     h.eat(findings.len() as u64);
+    let ranked = pairing::coverage(&verses, &pairing::CoverageOpts::default());
+    for c in &ranked {
+        for x in [c.key, c.linked, c.content, c.any_link as u32] {
+            h.eat(x as u64);
+        }
+    }
+    h.eat(ranked.len() as u64);
     h.0
 }

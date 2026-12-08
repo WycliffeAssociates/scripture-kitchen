@@ -1,6 +1,7 @@
 //! Parity with the lab's findings v2 check (`scripts/findings_v2.py`) on its
 //! draft-history corpora, setting "+ Unigram + affixes", then this crate's
-//! own stems and segmenter against the lab's files.
+//! own stems and segmenter against the lab's files, and the coverage list
+//! against `scripts/verse_alert.py`'s.
 //!
 //! ```text
 //! cd ~/projects/pairing-lab
@@ -18,6 +19,7 @@
 //! Python side's dump.
 
 use pairing::check::{self, CheckOpts, Finding, Inputs, Verse};
+use pairing::coverage::{CoverageOpts, coverage};
 use pairing::fastloop::{Link, Origin, SourceWord};
 use pairing::segment::{self, AffixOpts, Affixes, Unigram, UnigramOpts};
 use pairing::stems::{self, StemOpts, StemVerse};
@@ -302,6 +304,36 @@ fn verses_of<'a>(c: &'a Corpus, links: &'a [Vec<Link>]) -> Vec<Verse<'a>> {
         .collect()
 }
 
+/// `pairing::coverage` against verse_alert.py's, ranked: same verses, same
+/// order, the same share bit for bit.
+fn coverage_parity(verses: &[Verse], c: &Corpus, py: &Path) -> bool {
+    let ours: Vec<(String, Option<f64>)> = coverage(verses, &CoverageOpts::default())
+        .iter()
+        .map(|v| (c.keys[v.key as usize].clone(), v.any_link.then(|| v.share())))
+        .collect();
+    let theirs: Vec<(String, Option<f64>)> = lines(py)
+        .iter()
+        .map(|l| {
+            let (k, x) = l.split_once('\t').expect("key, coverage");
+            (k.to_owned(), (x != "none").then(|| x.parse().expect("coverage")))
+        })
+        .collect();
+    let unlinked = theirs.iter().filter(|(_, x)| x.is_none()).count();
+    let first = ours.iter().zip(&theirs).position(|(a, b)| a != b);
+    let equal = ours.len() == theirs.len() && first.is_none();
+    println!(
+        "    coverage: python {} verses ({unlinked} with no link), rust {}, {}",
+        theirs.len(),
+        ours.len(),
+        match (equal, first) {
+            (true, _) => "equal in order".to_owned(),
+            (false, Some(i)) => format!("DIFFER at rank {i}: rust {:?}, python {:?}", ours[i], theirs[i]),
+            (false, None) => "DIFFER in length".to_owned(),
+        }
+    );
+    equal
+}
+
 fn agreement(ours: &FxHashMap<String, Vec<String>>, lab: &FxHashMap<String, Vec<String>>) -> String {
     let same = lab.iter().filter(|(w, ms)| ours.get(*w).is_some_and(|o| o == *ms)).count();
     format!("{same}/{} words identical ({:.1}%)", lab.len(), 100.0 * same as f64 / lab.len().max(1) as f64)
@@ -442,6 +474,8 @@ fn main() {
                 ours.len(),
                 if equal { "equal".to_owned() } else { format!("DIFFER: only rust {only_ours:?}, only python {only_py:?}") }
             );
+            let cov_equal = coverage_parity(&verses, &corpus, &dump.join(c).join(format!("{a}.cov.tsv")));
+            all_equal &= cov_equal;
             // stems: ours (v1's words, restricted to the lemmas the file lists) against the file
             let same = st.iter().filter(|(l, s)| own_stems_all.get(l) == Some(s)).count();
             let own_st: FxHashMap<u32, String> =

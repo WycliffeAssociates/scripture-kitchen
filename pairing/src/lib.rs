@@ -18,6 +18,7 @@
 //! are [`num`]'s own.
 
 pub mod check;
+pub mod coverage;
 pub mod extract;
 pub mod fastloop;
 pub mod hmm;
@@ -28,5 +29,6 @@ pub mod spelling;
 pub mod stems;
 
 pub use check::{Carry, CheckOpts, Finding, Inputs, Verse, check};
+pub use coverage::{CoverageOpts, Covered, coverage};
 pub use fastloop::{FastLoop, Link, Opts, Origin, Saved, SourceWord, Unit, UnitInput};
 pub use hmm::{HmmOpts, HmmState};

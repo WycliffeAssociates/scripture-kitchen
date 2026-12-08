@@ -10,6 +10,8 @@ writes /tmp/v2/
   <c>/names.txt         findings_v2's proper-name lemmas (MACULA type proper or LN 93)
   <c>/content.txt       findings_v2's content flags, one 0/1 string per verse
   <c>/<a>.tsv           the check's findings, setting "+ Unigram + affixes"
+  <c>/<a>.cov.tsv       verse_alert.py's coverage as a ranked list: verses with no
+                        link first ("none"), then ascending, ties in verse order
 """
 import os, sys
 
@@ -17,6 +19,7 @@ LAB = os.getcwd()
 sys.path.insert(0, os.path.join(LAB, "scripts"))
 import findings_v2 as F  # noqa: E402
 import heart_findings as H  # noqa: E402
+import verse_alert as VA  # noqa: E402
 
 CFG = "conf=1,guard=True,gfreq=2,galt=3,names=True,gw=verse,mp=0.4,rend=stemmorph,mspec=0.4,mseg=uniaff"
 
@@ -54,6 +57,13 @@ def main():
                 for x in fs:
                     f.write("\t".join(map(str, x)) + "\n")
             print(c, a, len(fs), flush=True)
+            clk = corp.links(p, judged=False)
+            cov = VA.coverage(corp, clk)
+            none = [u.key for u, l in zip(corp.units, clk)
+                    if sum(u.content) >= 3 and u.words and not any(l)]
+            with open(f"{d}/{a}.cov.tsv", "w", encoding="utf-8") as f:
+                f.writelines(f"{k}\tnone\n" for k in none)
+                f.writelines(f"{k}\t{cov[k]!r}\n" for k in sorted(cov, key=cov.get))
 
 
 if __name__ == "__main__":

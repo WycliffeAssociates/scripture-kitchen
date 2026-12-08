@@ -58,7 +58,7 @@ minute has links now, and the next server pass upgrades them.
 Measured against the lab's aligner on the Reina-Valera 1909 (7,938 verses):
 Model 2 and HMM links identical on every verse (AER 27.89 and 25.25 both). The
 check takes 0.1–0.2 s on a New Testament; training Unigram 0.5–3.7 s. The
-check, stems and pieces have their own native = wasm digest (`cc1868c34b6919c7`).
+check, stems and pieces have their own native = wasm digest (`5e73797699168b9e`).
 
 ## Licences
 
