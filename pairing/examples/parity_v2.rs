@@ -1,7 +1,8 @@
 //! Parity with the lab's findings v2 check (`scripts/findings_v2.py`) on its
-//! draft-history corpora, setting "+ Unigram + affixes", then this crate's
-//! own stems and segmenter against the lab's files, and the coverage list
-//! against `scripts/verse_alert.py`'s.
+//! draft-history corpora, setting "+ Unigram + affixes" (Hebrew: stems
+//! only, the lab has no segmentation there), then this crate's own stems and
+//! segmenter against the lab's files, and the coverage list against
+//! `scripts/verse_alert.py`'s.
 //!
 //! ```text
 //! cd ~/projects/pairing-lab
@@ -9,16 +10,20 @@
 //! cargo run --release -p pairing --example parity_v2 -- ~/projects/pairing-lab /tmp/v2 heart-bem-draft heart-pnb-draft
 //!   heart-bem-draft eflomal: python 1051, rust 1051, equal
 //!   …
+//! PARITY_SET=ot tools/venv-binaryalign/bin/python <worktree>/pairing/examples/parity_v2.py /tmp/v2ot heart-itz-draft heart-pid-draft
+//! cargo run --release -p pairing --example parity_v2 -- ~/projects/pairing-lab /tmp/v2ot heart-itz-draft heart-pid-draft
 //! ```
 //!
-//! Source words come from the recipe NT pack (`target/recipe/nt.recipe`, or
-//! `RECIPE_NT`): content flags per token, and name flags for the second
-//! names run. Lemmas are keyed by the lab's lemma strings, whose mapping to
-//! recipe lemma ids is checked one to one. Links, the lab's seg file and its
-//! stems (`rend.tsv`) are read as the lab read them; the priors are the
-//! Python side's dump.
+//! Source words come from the recipe packs (`target/recipe/{nt,ot}.recipe`,
+//! or `RECIPE_NT`, `RECIPE_OT`): content flags per token (Hebrew: the lab's,
+//! from MACULA's part of speech), and name flags for the second names run.
+//! Lemmas are keyed by the lab's lemma strings, whose mapping to recipe lemma
+//! ids is checked one to one. Links, the lab's seg file and its stems
+//! (`rend.tsv`) are read as the lab read them; the priors are the Python
+//! side's dump. The recipe-keyed run is the host's keying: Greek ids merged
+//! by lemma, Hebrew ids as they are.
 
-use pairing::check::{self, CheckOpts, Finding, Inputs, Verse};
+use pairing::check::{self, Carry, CheckOpts, Finding, Inputs, Verse};
 use pairing::coverage::{CoverageOpts, coverage};
 use pairing::fastloop::{Link, Origin, SourceWord};
 use pairing::segment::{self, AffixOpts, Affixes, Unigram, UnigramOpts};
@@ -29,7 +34,7 @@ use std::path::{Path, PathBuf};
 
 const ALIGNERS: [(&str, &str); 3] = [
     ("eflomal", "{c}.eflomal-grow-diag-final-and.align"),
-    ("comp", "{c}.comp-ulb-gdfa+eflint.align"),
+    ("comp", "{c}.comp-{gw}-gdfa+eflint.align"),
     ("head", "{c}.head-d43multi.align"),
 ];
 
@@ -84,9 +89,41 @@ struct Corpus {
     recipe_name_ids: FxHashSet<u32>,
 }
 
-fn load(lab: &Path, c: &str, nt: &Recipe) -> Corpus {
+/// MACULA Hebrew id → recipe token index: recipe's tokens are MACULA's rows
+/// in order, verse by verse (`org`).
+fn macula_ids(lab: &Path, ot: &Recipe) -> FxHashMap<String, u32> {
+    let rows = lines(&lab.join("data/raw/macula-hebrew/macula-hebrew.tsv"));
+    let mut by_verse: Vec<(&str, Vec<&str>)> = Vec::new();
+    for r in &rows[1..] {
+        let mut f = r.split('\t');
+        let (id, verse) = (f.next().expect("xml:id"), f.next().expect("ref").split('!').next().expect("ref"));
+        match by_verse.last_mut() {
+            Some((v, ids)) if *v == verse => ids.push(id),
+            _ => by_verse.push((verse, vec![id])),
+        }
+    }
+    let (mut out, mut off) = (FxHashMap::default(), 0);
+    for (v, ids) in by_verse {
+        let toks: Vec<recipe::Token> =
+            VerseId::parse(v).and_then(|v| ot.verse(v)).map(|t| t.collect()).unwrap_or_default();
+        if toks.len() == ids.len() {
+            out.extend(ids.iter().zip(&toks).map(|(i, t)| (i.to_string(), t.index)));
+        } else {
+            off += 1;
+        }
+    }
+    println!("  MACULA Hebrew → recipe: {} ids, {off} verses whose token count differs (left unmatched)", out.len());
+    out
+}
+
+/// `content`: findings_v2's content flags, one 0/1 string per verse, used
+/// in place of recipe's on the lab-keyed source (Hebrew).
+fn load(lab: &Path, c: &str, nt: &Recipe, content: Option<&[String]>) -> Corpus {
     let d = lab.join("data/derived");
     let keys = lines(&d.join(format!("{c}.keys")));
+    // an OT line is keyed in English versification; its tokens are those of one Hebrew verse
+    let heb_ids =
+        d.join(format!("{c}.srcids")).exists().then(|| (lines(&d.join(format!("{c}.srcids"))), macula_ids(lab, nt)));
     let src = lines(&d.join(format!("{c}.src")));
     let trg = lines(&d.join(format!("{c}.trg")));
     assert_eq!((keys.len(), src.len()), (trg.len(), trg.len()));
@@ -98,47 +135,78 @@ fn load(lab: &Path, c: &str, nt: &Recipe) -> Corpus {
     let mut source = Vec::new();
     let mut by_recipe = Vec::new();
     let mut recipe_name_ids = FxHashSet::default();
-    // The check keys on the lemma. recipe ids are Strong's numbers, and old
-    // Strong's numbers some inflected forms apart (εἰμί has 17), so ids with
-    // the same MACULA lemma share one key: the first such id.
+    // The check keys on the lemma. Greek recipe ids are Strong's numbers, and
+    // old Strong's numbers some inflected forms apart (εἰμί has 17), so ids
+    // with the same MACULA lemma share one key: the first such id. Hebrew
+    // keeps recipe's ids: there one pointed lemma is several homonyms
+    // (MERGE_HEBREW=1 merges them too, to measure that).
+    let merge = heb_ids.is_none() || std::env::var_os("MERGE_HEBREW").is_some();
     let mut first_of: FxHashMap<&str, u32> = FxHashMap::default();
     let key_of: Vec<u32> = (0..=u16::MAX)
-        .map_while(|id| nt.lemma(id).map(|l| *first_of.entry(l.lemma).or_insert(id as u32)))
+        .map_while(|id| {
+            nt.lemma(id).map(|l| if merge { *first_of.entry(l.lemma).or_insert(id as u32) } else { id as u32 })
+        })
         .collect();
-    for (k, s) in keys.iter().zip(&src) {
+    for (n, (k, s)) in keys.iter().zip(&src).enumerate() {
         let toks: Vec<&str> = s.split_whitespace().collect();
-        let rv: Vec<recipe::Token> =
-            VerseId::parse(k).and_then(|v| nt.verse(v)).map(|t| t.collect()).unwrap_or_default();
-        let ok = rv.len() == toks.len();
-        if ok { matched += 1 } else { unmatched += 1 }
+        // lab token → recipe token. Greek: the same index when the counts agree.
+        // Hebrew: through the token's MACULA id (`<c>.srcids`), since WLCM's
+        // token order is not always MACULA's, and recipe keeps the article
+        // MACULA implies in a prefixed preposition (לַ), which WLCM leaves out.
+        let rt: Vec<Option<recipe::Token>> = match &heb_ids {
+            None => {
+                let rv: Vec<recipe::Token> =
+                    VerseId::parse(k).and_then(|v| nt.verse(v)).map(|t| t.collect()).unwrap_or_default();
+                match rv.len() == toks.len() {
+                    true => rv.into_iter().map(Some).collect(),
+                    false => vec![None; toks.len()],
+                }
+            }
+            Some((ids, at)) => {
+                let row: Vec<&str> = ids[n].split_whitespace().collect();
+                assert_eq!(row.len(), toks.len(), "{c} line {n}: srcids");
+                row.iter().map(|x| at.get(*x).and_then(|&i| nt.token(i))).collect()
+            }
+        };
+        let ok = rt.iter().all(Option::is_some);
+        if ok {
+            matched += 1
+        } else {
+            unmatched += 1
+        }
+        let flags = content.map(|c| c[n].as_bytes());
         source.push(
             toks.iter()
                 .enumerate()
                 .map(|(i, t)| {
                     let lemma = lemmas.id(t);
-                    if ok {
-                        to_recipe.entry(lemma).or_default().insert(rv[i].lemma);
-                        from_recipe.entry(rv[i].lemma).or_default().insert(lemma);
-                        if rv[i].name {
+                    if let (true, Some(r)) = (ok, &rt[i]) {
+                        to_recipe.entry(lemma).or_default().insert(r.lemma);
+                        from_recipe.entry(r.lemma).or_default().insert(lemma);
+                        if r.name {
                             recipe_names.insert(lemma);
                         }
                     }
-                    SourceWord { lemma, content: ok && rv[i].content }
+                    let content = match flags {
+                        Some(f) => f[i] == b'1',
+                        None => rt[i].as_ref().is_some_and(|r| r.content),
+                    };
+                    SourceWord { lemma, content }
                 })
                 .collect::<Vec<_>>(),
         );
         by_recipe.push(
             toks.iter()
-                .enumerate()
-                .map(|(i, t)| match ok {
-                    true => {
-                        let lemma = key_of[rv[i].lemma as usize];
-                        if rv[i].name {
+                .zip(&rt)
+                .map(|(t, r)| match r {
+                    Some(r) => {
+                        let lemma = key_of[r.lemma as usize];
+                        if r.name {
                             recipe_name_ids.insert(lemma);
                         }
-                        SourceWord { lemma, content: rv[i].content }
+                        SourceWord { lemma, content: r.content }
                     }
-                    false => SourceWord { lemma: 1 << 20 | lemmas.ids[*t], content: false },
+                    None => SourceWord { lemma: 1 << 20 | lemmas.ids[*t], content: false },
                 })
                 .collect::<Vec<_>>(),
         );
@@ -146,7 +214,7 @@ fn load(lab: &Path, c: &str, nt: &Recipe) -> Corpus {
     let split = to_recipe.values().filter(|s| s.len() > 1).count();
     let merged = from_recipe.values().filter(|s| s.len() > 1).count();
     println!(
-        "{c}: {} verses, {matched} with recipe's tokens, {unmatched} without (content off); lemma strings → recipe ids: {} lemmas, {split} map to 2+ ids, {merged} ids take 2+ strings",
+        "{c}: {} verses, {matched} with all their tokens in recipe's, {unmatched} without (no content flag where unmatched); lemma strings → recipe ids: {} lemmas, {split} map to 2+ ids, {merged} ids take 2+ strings",
         keys.len(),
         to_recipe.len()
     );
@@ -188,7 +256,8 @@ fn read_stems(p: &Path, lemmas: &Ids) -> FxHashMap<u32, String> {
 
 /// The rows findings_v2 writes: type, lemma, verse, word, usual, carried, of.
 fn rows(fs: &[Finding], c: &Corpus) -> Vec<String> {
-    let (l, k, w) = (|i: u32| &c.lemmas.strs[i as usize], |u: u32| &c.keys[u as usize], |i: u32| &c.words.strs[i as usize]);
+    let (l, k, w) =
+        (|i: u32| &c.lemmas.strs[i as usize], |u: u32| &c.keys[u as usize], |i: u32| &c.words.strs[i as usize]);
     let mut out: Vec<String> = fs
         .iter()
         .map(|f| match *f {
@@ -339,20 +408,72 @@ fn agreement(ours: &FxHashMap<String, Vec<String>>, lab: &FxHashMap<String, Vec<
     format!("{same}/{} words identical ({:.1}%)", lab.len(), 100.0 * same as f64 / lab.len().max(1) as f64)
 }
 
+/// Unigram at the lab's vocabulary (Morfessor's distinct morphs) ∪ affixes
+/// from eflomal links, each against the lab's files; the union as pieces.
+fn own_segmenter(
+    d: &Path,
+    c: &str,
+    corpus: &Corpus,
+    lab_seg: &FxHashMap<String, Vec<String>>,
+    opts: &CheckOpts,
+) -> Vec<Vec<String>> {
+    let forms: Vec<&str> = corpus.words.strs.iter().map(String::as_str).collect();
+    let morf = read_seg(&d.join(format!("morph/{c}.seg.tsv")));
+    let vocab = morf.values().flatten().collect::<FxHashSet<_>>().len();
+    let mut types: Vec<&str> = corpus.words.strs[1..].iter().map(String::as_str).collect();
+    types.sort_unstable();
+    let t0 = std::time::Instant::now();
+    let uni = Unigram::train(&types, UnigramOpts { vocab, ..UnigramOpts::default() });
+    let t_uni = t0.elapsed().as_secs_f64();
+    let eflinks = read_links(&d.join(format!("{c}.eflomal-grow-diag-final-and.align")));
+    let linked = check::linked_forms(&verses_of(corpus, &eflinks), forms.len(), opts);
+    let mut lemma_order: Vec<&u32> = linked.keys().collect();
+    lemma_order.sort_unstable();
+    let aff =
+        Affixes::learn(lemma_order.iter().map(|l| linked[*l].iter().map(|&w| forms[w as usize])), AffixOpts::default());
+    let (mut own_uni, mut own_aff, mut own_union) = (FxHashMap::default(), FxHashMap::default(), FxHashMap::default());
+    for w in &types {
+        let (u, a) = (uni.segment(w), aff.segment(w));
+        own_union.insert(w.to_string(), segment::union(&u, &a));
+        own_uni.insert(w.to_string(), u);
+        own_aff.insert(w.to_string(), a);
+    }
+    println!(
+        "  segmenter: Unigram {} pieces in {t_uni:.1}s, unigram {}; affixes ({} prefixes, {} suffixes) {}; union {}",
+        uni.len(),
+        agreement(&own_uni, &read_seg(&d.join(format!("morph/{c}-unigram.seg.tsv")))),
+        aff.prefixes.len(),
+        aff.suffixes.len(),
+        agreement(&own_aff, &read_seg(&d.join(format!("morph/{c}-align.seg.tsv")))),
+        agreement(&own_union, lab_seg),
+    );
+    corpus.words.strs.iter().map(|w| own_union.get(w).cloned().unwrap_or_default()).collect()
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let (lab, dump) = (PathBuf::from(&args[1]), PathBuf::from(&args[2]));
-    let pack = std::env::var("RECIPE_NT")
-        .map(PathBuf::from)
-        .unwrap_or_else(|_| Path::new(env!("CARGO_MANIFEST_DIR")).join("../target/recipe/nt.recipe"));
-    let bytes = std::fs::read(&pack).unwrap_or_else(|e| panic!("{}: {e}", pack.display()));
-    let nt = Recipe::open(&bytes).expect("recipe pack");
-    let opts = CheckOpts::default();
+    let read = |var: &str, name: &str| {
+        let p = std::env::var(var)
+            .map(PathBuf::from)
+            .unwrap_or_else(|_| Path::new(env!("CARGO_MANIFEST_DIR")).join("../target/recipe").join(name));
+        std::fs::read(&p).unwrap_or_else(|e| panic!("{}: {e}", p.display()))
+    };
+    let (nt_bytes, ot_bytes) = (read("RECIPE_NT", "nt.recipe"), read("RECIPE_OT", "ot.recipe"));
+    let (nt, ot) = (Recipe::open(&nt_bytes).expect("NT pack"), Recipe::open(&ot_bytes).expect("OT pack"));
     let mut all_equal = true;
     for c in &args[3..] {
-        let corpus = load(&lab, c, &nt);
         let d = lab.join("data/derived");
-        let key_of: FxHashMap<&str, u32> = corpus.keys.iter().enumerate().map(|(i, k)| (k.as_str(), i as u32)).collect();
+        // Hebrew: the lab has no segmentation of the OT drafts, so stems without pieces
+        let hebrew = d.join(format!("{c}.srcids")).exists();
+        let opts = match hebrew {
+            true => CheckOpts { carry: Carry::Stem, ..CheckOpts::default() },
+            false => CheckOpts::default(),
+        };
+        let py_content = lines(&dump.join(c).join("content.txt"));
+        let corpus = load(&lab, c, if hebrew { &ot } else { &nt }, hebrew.then_some(py_content.as_slice()));
+        let key_of: FxHashMap<&str, u32> =
+            corpus.keys.iter().enumerate().map(|(i, k)| (k.as_str(), i as u32)).collect();
         let pair = |l: &str, v: &str| Some((*corpus.lemmas.ids.get(l)?, *key_of.get(v)?));
         let gw: FxHashSet<(u32, u32)> = lines(&dump.join("gw.tsv"))
             .iter()
@@ -369,60 +490,38 @@ fn main() {
             .iter()
             .filter_map(|l| corpus.lemmas.ids.get(l.as_str()).copied())
             .collect();
-        let py_content = lines(&dump.join(c).join("content.txt"));
-        let content_diff = corpus
-            .source
-            .iter()
-            .zip(&py_content)
-            .filter(|(s, p)| s.iter().map(|w| if w.content { '1' } else { '0' }).collect::<String>() != **p)
-            .count();
-        let (only_py, only_recipe) = (names.difference(&corpus.recipe_names).count(), corpus.recipe_names.difference(&names).count());
+        // recipe's content flags against findings_v2's, on the tokens matched to recipe's
+        let (mut content_diff, mut content_of) = (0, 0);
+        for (r, p) in corpus.by_recipe.iter().zip(&py_content) {
+            for (w, f) in r.iter().zip(p.bytes()).filter(|(w, _)| w.lemma < 1 << 20) {
+                content_of += 1;
+                content_diff += usize::from(w.content != (f == b'1'));
+            }
+        }
+        let (only_py, only_recipe) =
+            (names.difference(&corpus.recipe_names).count(), corpus.recipe_names.difference(&names).count());
         println!(
-            "  content flags differ from findings_v2's on {content_diff} verses; names: findings_v2 {}, recipe {} ({only_py} only findings_v2's, {only_recipe} only recipe's)",
+            "  recipe's content flags differ from findings_v2's on {content_diff} of {content_of} matched tokens; names: findings_v2 {}, recipe {} ({only_py} only findings_v2's, {only_recipe} only recipe's)",
             names.len(),
             corpus.recipe_names.len()
         );
         let forms: Vec<&str> = corpus.words.strs.iter().map(String::as_str).collect();
-        let lab_seg = read_seg(&d.join(format!("morph/{c}-uniaff.seg.tsv")));
+        let lab_seg = match hebrew {
+            true => FxHashMap::default(),
+            false => read_seg(&d.join(format!("morph/{c}-uniaff.seg.tsv"))),
+        };
         let pieces_of = |seg: &FxHashMap<String, Vec<String>>| -> Vec<Vec<String>> {
             corpus.words.strs.iter().map(|w| seg.get(w).cloned().unwrap_or_default()).collect()
         };
         let lab_pieces = pieces_of(&lab_seg);
 
-        // own segmenter: Unigram at the lab's vocabulary (Morfessor's distinct morphs), affixes from eflomal links
-        let morf = read_seg(&d.join(format!("morph/{c}.seg.tsv")));
-        let vocab = morf.values().flatten().collect::<FxHashSet<_>>().len();
-        let mut types: Vec<&str> = corpus.words.strs[1..].iter().map(String::as_str).collect();
-        types.sort_unstable();
-        let t0 = std::time::Instant::now();
-        let uni = Unigram::train(&types, UnigramOpts { vocab, ..UnigramOpts::default() });
-        let t_uni = t0.elapsed().as_secs_f64();
-        let eflinks = read_links(&d.join(format!("{c}.eflomal-grow-diag-final-and.align")));
-        let linked = check::linked_forms(&verses_of(&corpus, &eflinks), forms.len(), &opts);
-        let mut lemma_order: Vec<&u32> = linked.keys().collect();
-        lemma_order.sort_unstable();
-        let aff = Affixes::learn(
-            lemma_order.iter().map(|l| linked[*l].iter().map(|&w| forms[w as usize])),
-            AffixOpts::default(),
-        );
-        let (mut own_uni, mut own_aff, mut own_union) =
-            (FxHashMap::default(), FxHashMap::default(), FxHashMap::default());
-        for w in &types {
-            let (u, a) = (uni.segment(w), aff.segment(w));
-            own_union.insert(w.to_string(), segment::union(&u, &a));
-            own_uni.insert(w.to_string(), u);
-            own_aff.insert(w.to_string(), a);
-        }
-        println!(
-            "  segmenter: Unigram {} pieces in {t_uni:.1}s, unigram {}; affixes ({} prefixes, {} suffixes) {}; union {}",
-            uni.len(),
-            agreement(&own_uni, &read_seg(&d.join(format!("morph/{c}-unigram.seg.tsv")))),
-            aff.prefixes.len(),
-            aff.suffixes.len(),
-            agreement(&own_aff, &read_seg(&d.join(format!("morph/{c}-align.seg.tsv")))),
-            agreement(&own_union, &lab_seg),
-        );
-        let own_pieces = pieces_of(&own_union);
+        let own_pieces = if hebrew { Vec::new() } else { own_segmenter(&d, c, &corpus, &lab_seg, &opts) };
+        let py_flagged: Vec<Vec<SourceWord>> = corpus
+            .by_recipe
+            .iter()
+            .zip(&py_content)
+            .map(|(r, p)| r.iter().zip(p.bytes()).map(|(w, f)| SourceWord { content: f == b'1', ..*w }).collect())
+            .collect();
         let own_stems_all = v1_stems(&lab, c, &corpus.source);
         let recipe_stems = v1_stems(&lab, c, &corpus.by_recipe);
         // a prior on (lab lemma, verse) is on the recipe lemmas of that verse's tokens with the lab lemma
@@ -443,9 +542,10 @@ fn main() {
             to_recipe(&mut others.keys().copied()).into_iter().map(|(k, r)| (r, others[&k])).collect();
 
         for (a, pat) in ALIGNERS {
-            let lp = d.join(pat.replace("{c}", c));
+            // the composition goes through the gateway: the ULB, or the Spanish ULB for the OT
+            let lp = d.join(pat.replace("{c}", c).replace("{gw}", if hebrew { "es419ot" } else { "ulb" }));
             let py_path = dump.join(c).join(format!("{a}.tsv"));
-            if !lp.exists() || !py_path.exists() {
+            if !py_path.exists() {
                 continue;
             }
             let links = read_links(&lp);
@@ -472,7 +572,11 @@ fn main() {
                 py.len(),
                 counts(&py),
                 ours.len(),
-                if equal { "equal".to_owned() } else { format!("DIFFER: only rust {only_ours:?}, only python {only_py:?}") }
+                if equal {
+                    "equal".to_owned()
+                } else {
+                    format!("DIFFER: only rust {only_ours:?}, only python {only_py:?}")
+                }
             );
             let cov_equal = coverage_parity(&verses, &corpus, &dump.join(c).join(format!("{a}.cov.tsv")));
             all_equal &= cov_equal;
@@ -495,7 +599,12 @@ fn main() {
             println!("    stems {same}/{} as the lab's; {}", st.len(), moved.join("; "));
             // keyed on recipe's lemma ids: own stems (on lemmas with a confident link), own pieces, recipe's names
             let rverses: Vec<Verse> = (0..corpus.keys.len())
-                .map(|i| Verse { key: i as u32, source: &corpus.by_recipe[i], words: &corpus.target[i], links: &links[i] })
+                .map(|i| Verse {
+                    key: i as u32,
+                    source: &corpus.by_recipe[i],
+                    words: &corpus.target[i],
+                    links: &links[i],
+                })
                 .collect();
             let sure = check::linked_forms(&rverses, forms.len(), &opts);
             let rst: FxHashMap<u32, String> =
@@ -520,12 +629,18 @@ fn main() {
             };
             let lab_units = units(&check::check(&verses, &inp, &opts));
             let r_units = units(&rf);
+            // the same with findings_v2's content flags: what recipe's flags move
+            let pverses: Vec<Verse> =
+                rverses.iter().zip(&py_flagged).map(|(v, s)| Verse { source: s.as_slice(), ..*v }).collect();
+            let p_units = units(&check::check(&pverses, &rinp, &opts));
             println!(
-                "    recipe-keyed, all own: [{}]; (kind, verse) pairs shared with the lab-keyed run {}/{} (lab-keyed {})",
+                "    recipe-keyed, all own: [{}]; (kind, verse) pairs shared with the lab-keyed run {}/{} (lab-keyed {}); with findings_v2's content flags {}/{}",
                 counts(&rows_recipe(&rf)),
                 r_units.intersection(&lab_units).count(),
                 r_units.len(),
-                lab_units.len()
+                lab_units.len(),
+                p_units.intersection(&lab_units).count(),
+                p_units.len(),
             );
         }
     }

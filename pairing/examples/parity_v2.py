@@ -3,6 +3,11 @@ heart_findings.py runs it, with the inputs the Rust side needs beside it.
 
   cd ~/projects/pairing-lab
   tools/venv-binaryalign/bin/python <worktree>/pairing/examples/parity_v2.py /tmp/v2 heart-bem-draft heart-pnb-draft
+  PARITY_SET=ot tools/venv-binaryalign/bin/python <worktree>/pairing/examples/parity_v2.py /tmp/v2ot heart-itz-draft heart-pid-draft
+
+PARITY_SET=ot is heart_findings.py's set ot (Hebrew, the Spanish ULB as the
+gateway, Clear's four Hebrew OTs as the other translations), at "v2
+recommended" (rend=stem): the lab has no segmentation of the OT drafts.
 
 writes /tmp/v2/
   gw.tsv                lemma, verse: the gateway (ULB) lacks its rendering there
@@ -22,6 +27,13 @@ import heart_findings as H  # noqa: E402
 import verse_alert as VA  # noqa: E402
 
 CFG = "conf=1,guard=True,gfreq=2,galt=3,names=True,gw=verse,mp=0.4,rend=stemmorph,mspec=0.4,mseg=uniaff"
+if os.environ.get("PARITY_SET") == "ot":
+    CFG = "conf=1,guard=True,gfreq=2,galt=3,names=True,gw=verse,mp=0.4"
+    H.ALIGNERS = {"eflomal": "{c}.eflomal-grow-diag-final-and.align", "comp": "{c}.comp-es419ot-gdfa+eflint.align",
+                  "head": "{c}.head-d43multi.align"}
+    H.GWC, H.GWL = "es419ot", "es419ot.head-d43multi.align"
+    H.MP_DIR = f"{H.HD}/mp-full-ot"
+    H.MP_TEXTS = lambda: ["wlc-bsb", "wlc-rv09", "wlc-irvhin", "wlc-avd"]
 
 
 def main():
@@ -48,7 +60,7 @@ def main():
             f.writelines("".join("1" if x else "0" for x in u.content) + "\n" for u in corp.units)
         alt = F.Alternations(corp.freq)
         keys = F.sense_keys(corp, "lemma")
-        seg = H.load_seg(c, cfg.mseg)
+        seg = H.load_seg(c, cfg.mseg) if cfg.rend == "stemmorph" else None
         for a, p in H.aligners(c).items():
             lk = corp.links(p, noconf=True, judged=False)
             stems = F.read_stems(f"{H.HD}/findings/{c}/full-on-best/{a}.rend.tsv")
