@@ -96,6 +96,13 @@ fn load(lab: &Path, c: &str, nt: &Recipe) -> Corpus {
     let mut source = Vec::new();
     let mut by_recipe = Vec::new();
     let mut recipe_name_ids = FxHashSet::default();
+    // The check keys on the lemma. recipe ids are Strong's numbers, and old
+    // Strong's numbers some inflected forms apart (εἰμί has 17), so ids with
+    // the same MACULA lemma share one key: the first such id.
+    let mut first_of: FxHashMap<&str, u32> = FxHashMap::default();
+    let key_of: Vec<u32> = (0..=u16::MAX)
+        .map_while(|id| nt.lemma(id).map(|l| *first_of.entry(l.lemma).or_insert(id as u32)))
+        .collect();
     for (k, s) in keys.iter().zip(&src) {
         let toks: Vec<&str> = s.split_whitespace().collect();
         let rv: Vec<recipe::Token> =
@@ -123,10 +130,11 @@ fn load(lab: &Path, c: &str, nt: &Recipe) -> Corpus {
                 .enumerate()
                 .map(|(i, t)| match ok {
                     true => {
+                        let lemma = key_of[rv[i].lemma as usize];
                         if rv[i].name {
-                            recipe_name_ids.insert(rv[i].lemma as u32);
+                            recipe_name_ids.insert(lemma);
                         }
-                        SourceWord { lemma: rv[i].lemma as u32, content: rv[i].content }
+                        SourceWord { lemma, content: rv[i].content }
                     }
                     false => SourceWord { lemma: 1 << 20 | lemmas.ids[*t], content: false },
                 })
