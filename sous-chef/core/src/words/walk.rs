@@ -43,12 +43,16 @@
 use rustc_hash::FxHashMap;
 use xxhash_rust::xxh3::xxh3_64;
 
+use super::numbers::Numbers;
 use super::{
     Before, DoubleCount, Form, LETTER_RUN_LANES, LETTER_RUN_MAX, LETTER_RUN_MIN, WordCount,
     WordRow, letter_run_lane,
 };
+use crate::hygiene::brackets::BracketMark;
+use crate::hygiene::{HygieneFinding, shapes};
 use crate::substrate::{FollowKey, Ride, ScalarKey, ride_of};
-use crate::{Verse, VerseKey};
+use crate::unicode::bracket_of;
+use crate::{HygieneClass, Verse, VerseKey};
 use mise::unicode::Class;
 use mise::words::{Run, Splitter, Step, class_of, fold, is_core};
 
@@ -71,6 +75,9 @@ pub struct Occurrence {
     /// The verse the word starts in; `None` before the first verse or when
     /// the walk was handed none.
     pub verse: Option<VerseKey>,
+    /// A `HeldShift` site opens the word, so the casing lane leaves it to
+    /// hygiene.
+    pub held_shift: bool,
 }
 
 /// The chain past one run atom: a leading glyph replaces it, a quote or a
@@ -92,6 +99,7 @@ struct Building {
     scalars: u32,
     upper: u32,
     cased: u32,
+    digits: u32,
     /// Whether the word's FIRST alphabetic scalar is uppercase.
     first_upper: Option<bool>,
 }
@@ -104,6 +112,7 @@ impl Building {
             scalars: 0,
             upper: 0,
             cased: 0,
+            digits: 0,
             first_upper: None,
         }
     }
@@ -111,6 +120,7 @@ impl Building {
     fn add(&mut self, class: Class) {
         self.scalars += 1;
         if !class.is_alphabetic() {
+            self.digits += u32::from(class.is_decimal_digit());
             return;
         }
         let upper = class.is_uppercase();
@@ -150,6 +160,14 @@ struct Scan<'a> {
     verse: Option<VerseKey>,
     word: Option<Building>,
     split: Splitter,
+    /// The last core run, when it was digits alone.
+    number: Option<(u32, u32)>,
+    /// Hygiene sites, each with the run or number it was found in.
+    shapes: Vec<(HygieneFinding, u32, u32)>,
+    /// The verse rows started before the cursor, less one.
+    ordinal: u32,
+    brackets: Vec<BracketMark>,
+    numbers: Numbers,
 }
 
 impl<'a> Scan<'a> {
@@ -162,12 +180,18 @@ impl<'a> Scan<'a> {
             verse: None,
             word: None,
             split: Splitter::default(),
+            number: None,
+            shapes: Vec::new(),
+            ordinal: 0,
+            brackets: Vec::new(),
+            numbers: Numbers::default(),
         }
     }
 
     #[inline]
     fn step(&mut self, at: u32, scalar: char, visit: &mut impl FnMut(Occurrence)) {
         let class = class_of(scalar);
+        self.numbers.step(scalar, class);
         // Every core scalar ends the chain, as it does the substrate's: the
         // letter after an inner joiner (`long-suffering`) is where that joiner
         // hands off.
@@ -201,6 +225,18 @@ impl<'a> Scan<'a> {
             self.chain = Before::None;
         } else if !class.is_whitespace() {
             self.chain = chained(self.chain, scalar);
+            if class.is_punctuation()
+                && let Some((pair, opens)) = bracket_of(scalar)
+            {
+                self.brackets.push(BracketMark::at(
+                    self.text,
+                    at as usize,
+                    scalar,
+                    self.ordinal,
+                    pair,
+                    opens,
+                ));
+            }
         }
     }
 
@@ -217,10 +253,42 @@ impl<'a> Scan<'a> {
         self.opened = false;
     }
 
+    fn shapes(&mut self, run: Run, built: Building) -> bool {
+        if run.word {
+            self.number = None;
+            return (built.digits > 0 || (built.upper >= 2 && built.upper < built.cased))
+                && self.word_shapes(run);
+        }
+        if built.digits != built.scalars {
+            self.number = None;
+            return false;
+        }
+        if let Some((from, to)) = self.number
+            && let Some(site) = shapes::space_in_number(self.text, to, run.from, built.digits)
+        {
+            self.shapes.push((site, from, run.to));
+        }
+        self.number = Some((run.from, run.to));
+        false
+    }
+
+    #[cold]
+    fn word_shapes(&mut self, run: Run) -> bool {
+        let mut found = Vec::new();
+        shapes::in_word(self.text, run.from, run.to, &mut found);
+        let held = found
+            .iter()
+            .any(|site| site.class() == HygieneClass::HeldShift);
+        self.shapes
+            .extend(found.into_iter().map(|site| (site, run.from, run.to)));
+        held
+    }
+
     fn close(&mut self, run: Run, visit: &mut impl FnMut(Occurrence)) {
         let Some(built) = self.word.take() else {
             return;
         };
+        let held_shift = self.shapes(run, built);
         if !run.word {
             return;
         }
@@ -234,6 +302,7 @@ impl<'a> Scan<'a> {
             before: built.before,
             len: u8::try_from(built.scalars).unwrap_or(u8::MAX),
             verse: built.verse,
+            held_shift,
         });
     }
 }
@@ -243,7 +312,22 @@ impl<'a> Scan<'a> {
 /// `verses` are rebased to `text`, as [`crate::ChapterInput`] hands them over;
 /// an empty slice leaves verse starts out of the forced rule and every
 /// `verse` `None`.
-pub fn for_each_word(text: &str, verses: &[Verse], mut visit: impl FnMut(Occurrence)) {
+pub fn for_each_word(text: &str, verses: &[Verse], visit: impl FnMut(Occurrence)) {
+    scan_words(text, verses, visit);
+}
+
+/// [`for_each_word`], returning the hygiene sites of every word and number
+/// that lies inside one verse, every paired bracket in text order, and every
+/// number shape.
+fn scan_words(
+    text: &str,
+    verses: &[Verse],
+    mut visit: impl FnMut(Occurrence),
+) -> (
+    Vec<HygieneFinding>,
+    Vec<BracketMark>,
+    FxHashMap<String, u32>,
+) {
     let mut scan = Scan::new(text);
     let mut verse = 0usize;
     for (at, scalar) in text.char_indices() {
@@ -252,7 +336,9 @@ pub fn for_each_word(text: &str, verses: &[Verse], mut visit: impl FnMut(Occurre
             // Only when no word is standing: a verse that starts inside one
             // does not make the NEXT word a verse-start capital.
             scan.opened = scan.word.is_none();
+            scan.numbers.close();
             scan.verse = Some(verses[verse].key());
+            scan.ordinal = verse as u32;
             verse += 1;
         }
         scan.step(at, scalar, &mut visit);
@@ -260,6 +346,20 @@ pub fn for_each_word(text: &str, verses: &[Verse], mut visit: impl FnMut(Occurre
     if let Some(run) = scan.split.finish(text.len() as u32) {
         scan.close(run, &mut visit);
     }
+    scan.numbers.close();
+    let edges = || {
+        verses
+            .iter()
+            .flat_map(|row| [row.text().from(), row.text().to()])
+    };
+    let mut sites: Vec<HygieneFinding> = scan
+        .shapes
+        .into_iter()
+        .filter(|&(_, from, to)| edges().all(|edge| edge <= from || edge >= to))
+        .map(|(site, _, _)| site)
+        .collect();
+    sites.sort_by_key(|site| site.span().from());
+    (sites, scan.brackets, scan.numbers.shapes)
 }
 
 /// Calls `visit` with every same-letter run of two or more inside one word.
@@ -387,7 +487,7 @@ pub(crate) fn walk(text: &str, verses: &[Verse]) -> WordRow {
     let mut cased = false;
     let mut previous: Option<(u64, u32, Option<VerseKey>)> = None;
 
-    for_each_word(text, verses, |word| {
+    let (hygiene, brackets, numbers) = scan_words(text, verses, |word| {
         let mut lane_of = |hash: u64, doubles: &mut Vec<DoubleCount>| {
             *lanes.entry(hash).or_insert_with(|| {
                 doubles.push(DoubleCount::new(hash));
@@ -414,9 +514,10 @@ pub(crate) fn walk(text: &str, verses: &[Verse]) -> WordRow {
             let slot = lane_of(hash, &mut doubles);
             doubles[slot].add(gap);
         }
-        if word.form == Form::Uncased {
+        if word.form == Form::Uncased || word.held_shift {
             let slot = lane_of(word.hash, &mut doubles);
             doubles[slot].uncased = doubles[slot].uncased.saturating_add(1);
+            cased |= word.held_shift;
             return;
         }
         cased = true;
@@ -437,8 +538,21 @@ pub(crate) fn walk(text: &str, verses: &[Verse]) -> WordRow {
         words: rows.into_boxed_slice(),
         doubles: doubles.into_boxed_slice(),
         letter_runs: runs.into_boxed_slice(),
+        hygiene: hygiene.into_boxed_slice(),
+        brackets: brackets.into_boxed_slice(),
+        numbers: sorted_numbers(numbers),
+        verse_rows: verses.len() as u32,
         released: false,
     }
+}
+
+fn sorted_numbers(numbers: FxHashMap<String, u32>) -> Box<[(Box<str>, u32)]> {
+    let mut out: Vec<(Box<str>, u32)> = numbers
+        .into_iter()
+        .map(|(template, count)| (template.into_boxed_str(), count))
+        .collect();
+    out.sort_unstable();
+    out.into_boxed_slice()
 }
 
 /// The word's scalars, simple-folded to lowercase, hashed.

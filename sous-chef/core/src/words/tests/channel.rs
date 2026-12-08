@@ -226,6 +226,30 @@ fn locate_sites_every_free_occurrence_the_numerator_counted() {
     assert_eq!(free_in(&fold(&[&books[0].text]), &pattern, table), 2);
 }
 
+/// A held Shift is hygiene's, so the casing row on the same word steps aside;
+/// another mixed spelling of it still fires.
+#[test]
+fn a_held_shift_is_left_to_hygiene_and_no_casing_row_counts_it() {
+    let held = "and Lesa went ".repeat(40) + "and LEsa went and LEsa went";
+    assert!(judged(&[book(b"MRK", held)], &loose()).is_empty());
+    let mixed = "and Lesa went ".repeat(40) + "and LeSa went and LeSa went";
+    let patterns = judged(&[book(b"MRK", mixed)], &loose());
+    assert_eq!(
+        patterns
+            .iter()
+            .map(|row| (row.key, row.numerator, row.denominator))
+            .collect::<Vec<_>>(),
+        [(
+            PatternKey::Casing {
+                hash: hash_of("lesa"),
+                form: Form::Mixed
+            },
+            2,
+            42
+        )]
+    );
+}
+
 // -- The word length channel --------------------------------------------
 
 /// A rare word standing four deviations past the corpus's own mean, sited on

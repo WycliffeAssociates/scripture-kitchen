@@ -7,9 +7,9 @@
  */
 
 export const MAGIC = 0x53554f53;
-export const FORMAT_VERSION = 3;
+export const FORMAT_VERSION = 4;
 export const FLAG_UTF16 = 1;
-export const HEADER_BYTES = 64;
+export const HEADER_BYTES = 72;
 export const DIRECTORY_ENTRY_BYTES = 20;
 export const RECORD_LEN = 16;
 export const HEADER_MAGIC_OFFSET = 0;
@@ -25,6 +25,8 @@ export const HEADER_CLUSTER_COUNT_OFFSET = 48;
 export const HEADER_CLUSTER_OFFSET_OFFSET = 52;
 export const HEADER_TERMINAL_COUNT_OFFSET = 56;
 export const HEADER_TERMINAL_OFFSET_OFFSET = 60;
+export const HEADER_PROJECT_COUNT_OFFSET = 64;
+export const HEADER_PROJECT_OFFSET_OFFSET = 68;
 export const DIRECTORY_KEY_OFFSET = 0;
 export const DIRECTORY_KEY_TERMINATOR_OFFSET = 3;
 export const DIRECTORY_LENGTH_OFFSET = 4;
@@ -88,6 +90,24 @@ export const TERMINAL_UPPER_OFFSET = 8;
 export const TERMINAL_CASED_OFFSET = 12;
 export const TERMINAL_QUOTED = 1;
 export const TERMINAL_BRACKETED = 2;
+/** One project entry before its members; each member is
+ * `PROJECT_MEMBER_BYTES`, its atoms (`u32` each), then its books (`u16` each,
+ * padded to `SECTION_ALIGNMENT`). */
+export const PROJECT_ENTRY_BYTES = 4;
+export const PROJECT_KIND_OFFSET = 0;
+export const PROJECT_KEY_OFFSET = 1;
+export const PROJECT_MEMBER_COUNT_OFFSET = 2;
+export const PROJECT_MEMBER_BYTES = 8;
+export const PROJECT_MEMBER_OCCURRENCES_OFFSET = 0;
+export const PROJECT_MEMBER_ATOM_COUNT_OFFSET = 4;
+export const PROJECT_MEMBER_BOOK_COUNT_OFFSET = 6;
+export const PROJECT_MEMBER_ATOMS = 16;
+/** Byte 0 of a project entry indexes this table. */
+export const PROJECT_KINDS = ["MixedQuotes", "NumberShapes"] as const;
+/** A `MixedQuotes` key byte is `group << 4 | placement`; a `NumberShapes`
+ * key byte is the digit count. */
+export const QUOTE_GROUPS = ["Single", "Double"] as const;
+export const QUOTE_PLACEMENTS = ["Inside", "Edge"] as const;
 
 export type CoordinateSpace = "utf8" | "utf16";
 export type ByteSource = ArrayBuffer | ArrayBufferView;
@@ -107,7 +127,7 @@ export interface LengthProportionalityFinding {
 }
 
 /** Byte 12 is the class index into this table. */
-export const HYGIENE_CLASSES = ["C0Control", "Delete", "C1Control", "ReplacementChar", "StrayCarriageReturn", "StrandedBackslash", "ConflictMarker", "FreeCombiningMark", "MisplacedFormat", "NoBreakSpace", "Noncharacter", "DoubleSpace", "DoubleSpaceAfterSentence"] as const;
+export const HYGIENE_CLASSES = ["C0Control", "Delete", "C1Control", "ReplacementChar", "StrayCarriageReturn", "StrandedBackslash", "ConflictMarker", "FreeCombiningMark", "MisplacedFormat", "NoBreakSpace", "Noncharacter", "DoubleSpace", "DoubleSpaceAfterSentence", "DigitInWord", "DigitBeforeCapital", "SpaceInNumber", "HeldShift", "UnclosedBracket", "UnopenedBracket"] as const;
 export type HygieneClass = (typeof HYGIENE_CLASSES)[number];
 /** Byte 13 is the site: placement in bits 0..2, anchor in bits 3..4, then
  * the one-unit and lone-is-silent bits; bit 7 is refused. */
@@ -311,6 +331,40 @@ export interface Terminal extends TerminalContext {
   readonly cased: number;
 }
 
+export type ProjectKind = (typeof PROJECT_KINDS)[number];
+export type QuoteGroup = (typeof QUOTE_GROUPS)[number];
+export type QuotePlacement = (typeof QUOTE_PLACEMENTS)[number];
+
+/** One competing spelling: its scalars, how often it occurs, and the
+ * directory positions of the books it occurs in, ascending. */
+export interface ProjectMember {
+  readonly atoms: readonly number[];
+  readonly text: string;
+  readonly count: number;
+  readonly books: readonly number[];
+}
+
+/** Quote marks Unicode draws alike, written more than one way at one
+ * placement across the project: commonest member first. */
+export interface MixedQuotesFinding {
+  readonly kind: "MixedQuotes";
+  readonly group: QuoteGroup;
+  readonly placement: QuotePlacement;
+  readonly members: readonly ProjectMember[];
+}
+
+/** Numbers of one digit count written more than one way: commonest shape
+ * first. A member's text is a template, `9` for any digit, `0` for a leading
+ * zero, a separator as itself (`9,999`, `099`). */
+export interface NumberShapesFinding {
+  readonly kind: "NumberShapes";
+  readonly digits: number;
+  readonly members: readonly ProjectMember[];
+}
+
+/** A fact about the whole project, which names no site. */
+export type ProjectFinding = MixedQuotesFinding | NumberShapesFinding;
+
 /** One corpus-level pattern: a glyph, the channel that convicted it, the
  * fraction behind the claim, and what is usual instead. */
 export interface Pattern {
@@ -392,6 +446,18 @@ export type SousCode =
   | "hygiene.DoubleSpace"
   /** Two or more spaces after a sentence's end, where this project almost always puts one. */
   | "hygiene.DoubleSpaceAfterSentence"
+  /** A digit typed between two letters of a word. */
+  | "hygiene.DigitInWord"
+  /** A number run into the capitalized word after it, as a verse number typed into the text. */
+  | "hygiene.DigitBeforeCapital"
+  /** A space inside a number where it cannot separate thousands (`1 23`). */
+  | "hygiene.SpaceInNumber"
+  /** A word that opens with two capitals and then a lowercase letter (`YAwe`, `LOi`). */
+  | "hygiene.HeldShift"
+  /** An opening bracket with no closing bracket of its pair within the next verses. */
+  | "hygiene.UnclosedBracket"
+  /** A closing bracket with no opening bracket of its pair before it. */
+  | "hygiene.UnopenedBracket"
   /** A verse the source text has and this book lacks. */
   | "presence.Missing"
   /** A verse this book has and the source text lacks. */
@@ -440,6 +506,12 @@ export const SOUS_CODES: readonly SousCode[] = [
   "hygiene.Noncharacter",
   "hygiene.DoubleSpace",
   "hygiene.DoubleSpaceAfterSentence",
+  "hygiene.DigitInWord",
+  "hygiene.DigitBeforeCapital",
+  "hygiene.SpaceInNumber",
+  "hygiene.HeldShift",
+  "hygiene.UnclosedBracket",
+  "hygiene.UnopenedBracket",
   "presence.Missing",
   "presence.Extra",
   "presence.Empty",
@@ -929,6 +1001,117 @@ function readTerminalSection(view: DataView, start: number, count: number): [Ter
   return [terminals, start + count * TERMINAL_ENTRY_BYTES];
 }
 
+/** The project section, refusing every entry the encoder cannot write: a
+ * known kind and key, at least two members, each with a nonzero count, one to
+ * `PROJECT_MEMBER_ATOMS` scalars and books strictly ascending inside the
+ * directory; members commonest first, a tie by atoms; entries strictly
+ * ascending by kind then key; a number template holds the key's digits.
+ * Which marks a quote group admits needs Rust's confusables table and is
+ * checked there only. */
+function readProjectSection(
+  view: DataView,
+  start: number,
+  count: number,
+  bookCount: number,
+): [ProjectFinding[], number] {
+  const projects: ProjectFinding[] = [];
+  let cursor = start;
+  let last = -1;
+  const need = (bytes: number, bad: (field: string) => never): number => {
+    if (cursor + bytes > view.byteLength) {
+      return bad("length");
+    }
+    const at = cursor;
+    cursor += bytes;
+    return at;
+  };
+  for (let entry = 0; entry < count; entry += 1) {
+    const bad = (field: string): never => fail(`project entry ${entry} has an invalid ${field}`);
+    const at = need(PROJECT_ENTRY_BYTES, bad);
+    const kind = PROJECT_KINDS[view.getUint8(at + PROJECT_KIND_OFFSET)] ?? bad("key");
+    const key = view.getUint8(at + PROJECT_KEY_OFFSET);
+    const group = QUOTE_GROUPS[key >> 4];
+    const placement = QUOTE_PLACEMENTS[key & 0x0f];
+    if (kind === "MixedQuotes" && (group === undefined || placement === undefined)) {
+      return bad("key");
+    }
+    if (kind === "NumberShapes" && (key < 2 || key > PROJECT_MEMBER_ATOMS)) {
+      return bad("key");
+    }
+    const memberCount = view.getUint8(at + PROJECT_MEMBER_COUNT_OFFSET);
+    if (view.getUint8(at + PROJECT_MEMBER_COUNT_OFFSET + 1) !== 0) {
+      return bad("pad");
+    }
+    if (memberCount < 2) {
+      return bad("members");
+    }
+    const order = view.getUint8(at + PROJECT_KIND_OFFSET) * 256 + key;
+    if (order <= last) {
+      return bad("order");
+    }
+    last = order;
+    const members: ProjectMember[] = [];
+    for (let index = 0; index < memberCount; index += 1) {
+      const head = need(PROJECT_MEMBER_BYTES, bad);
+      const atomCount = view.getUint8(head + PROJECT_MEMBER_ATOM_COUNT_OFFSET);
+      if (view.getUint8(head + PROJECT_MEMBER_ATOM_COUNT_OFFSET + 1) !== 0) {
+        return bad("pad");
+      }
+      const bookTotal = view.getUint16(head + PROJECT_MEMBER_BOOK_COUNT_OFFSET, true);
+      const occurrences = u32(view, head + PROJECT_MEMBER_OCCURRENCES_OFFSET);
+      if (atomCount === 0 || atomCount > PROJECT_MEMBER_ATOMS) {
+        return bad("atoms");
+      }
+      const atomsAt = need(4 * atomCount, bad);
+      const atoms = Array.from({ length: atomCount }, (_, atom) => u32(view, atomsAt + 4 * atom));
+      if (!atoms.every(isScalar) || (kind === "NumberShapes" && !isNumberTemplate(atoms, key))) {
+        return bad("atoms");
+      }
+      const padded = Math.ceil((2 * bookTotal) / SECTION_ALIGNMENT) * SECTION_ALIGNMENT;
+      const booksAt = need(padded, bad);
+      const books = Array.from({ length: bookTotal }, (_, book) => view.getUint16(booksAt + 2 * book, true));
+      for (let pad = booksAt + 2 * bookTotal; pad < booksAt + padded; pad += 1) {
+        if (view.getUint8(pad) !== 0) {
+          return bad("pad");
+        }
+      }
+      if (occurrences === 0) {
+        return bad("count");
+      }
+      if (books.length === 0 || books.some((book, at) => book >= bookCount || (at > 0 && book <= books[at - 1]))) {
+        return bad("books");
+      }
+      const previous = members[members.length - 1];
+      if (previous !== undefined && (occurrences > previous.count || (occurrences === previous.count && compareAtoms(previous.atoms, atoms) >= 0))) {
+        return bad("order");
+      }
+      members.push({ atoms, text: String.fromCodePoint(...atoms), count: occurrences, books });
+    }
+    projects.push(
+      kind === "NumberShapes"
+        ? { kind, digits: key, members }
+        : { kind, group: group ?? bad("key"), placement: placement ?? bad("key"), members },
+    );
+  }
+  return [projects, cursor];
+}
+
+/** `9` per digit, `0` only first, one separator (`, . ' ’` or a space
+ * separator) between digits. */
+function isNumberTemplate(atoms: readonly number[], digits: number): boolean {
+  const text = String.fromCodePoint(...atoms);
+  return /^[09](?:[,.'\u2019\p{Zs}]?9)*$/u.test(text) && text.replace(/[^09]/g, "").length === digits;
+}
+
+function compareAtoms(a: readonly number[], b: readonly number[]): number {
+  for (let at = 0; at < Math.min(a.length, b.length); at += 1) {
+    if (a[at] !== b[at]) {
+      return a[at] - b[at];
+    }
+  }
+  return a.length - b.length;
+}
+
 function readReasons(bits: number): readonly ConventionReason[] {
   if (bits === 0) {
     return fail("a convention row carries at least one reason");
@@ -1225,6 +1408,7 @@ export class FindingsSnapshot {
   readonly #patternCount: number;
   readonly #clusters: ReadonlyMap<number, readonly ClusterEntry[]>;
   readonly #terminals: readonly Terminal[];
+  readonly #projects: readonly ProjectFinding[];
   readonly snapshotId: Uint8Array;
   readonly coordinateSpace: CoordinateSpace;
 
@@ -1237,6 +1421,7 @@ export class FindingsSnapshot {
     patternCount: number,
     clusters: ReadonlyMap<number, readonly ClusterEntry[]>,
     terminals: readonly Terminal[],
+    projects: readonly ProjectFinding[],
   ) {
     this.#view = view;
     this.#entries = entries;
@@ -1244,6 +1429,7 @@ export class FindingsSnapshot {
     this.#patternCount = patternCount;
     this.#clusters = clusters;
     this.#terminals = terminals;
+    this.#projects = projects;
     // First position wins: two ids may publish the same `\id`.
     this.#byKey = new Map([...entries].reverse().map((entry, at) => [entry.key, entries.length - 1 - at]));
     this.#byId = new Map(entries.map((entry, index) => [entry.id, index]));
@@ -1345,8 +1531,20 @@ export class FindingsSnapshot {
       u32(view, HEADER_TERMINAL_COUNT_OFFSET),
     );
 
+    if (u32(view, HEADER_PROJECT_OFFSET_OFFSET) !== terminalEnd) {
+      return fail(
+        `project section starts at ${u32(view, HEADER_PROJECT_OFFSET_OFFSET)}, expected ${terminalEnd}`,
+      );
+    }
+    const [projects, projectEnd] = readProjectSection(
+      view,
+      terminalEnd,
+      u32(view, HEADER_PROJECT_COUNT_OFFSET),
+      bookCount,
+    );
+
     const entries: BookEntry[] = [];
-    let cursor = terminalEnd;
+    let cursor = projectEnd;
     let totalSeen = 0;
     for (let index = 0; index < bookCount; index += 1) {
       const at = HEADER_BYTES + index * DIRECTORY_ENTRY_BYTES;
@@ -1371,7 +1569,7 @@ export class FindingsSnapshot {
     if (totalSeen !== totalFindings) {
       return fail(`header declares ${totalFindings} findings, directory contains ${totalSeen}`);
     }
-    return new FindingsSnapshot(view, entries, snapshotId, coordinateSpace, patternStart, patternCount, clusters, terminals);
+    return new FindingsSnapshot(view, entries, snapshotId, coordinateSpace, patternStart, patternCount, clusters, terminals, projects);
   }
 
   get length(): number {
@@ -1404,6 +1602,12 @@ export class FindingsSnapshot {
   /** The whole table, in emission order. */
   patterns(): Pattern[] {
     return Array.from({ length: this.#patternCount }, (_, row) => this.pattern(row));
+  }
+
+  /** Facts about the whole project, in kind then key order: a reviewer
+   * searches each member's books for its text. */
+  projects(): readonly ProjectFinding[] {
+    return this.#projects;
   }
 
   /** Every mark and context the corpus handed a cased letter off from,

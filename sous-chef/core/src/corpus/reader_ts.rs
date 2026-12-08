@@ -27,7 +27,7 @@ fn sous_codes(line: impl Fn(&str, &str) -> String) -> Vec<String> {
 
 /// Render the checked-in TypeScript reader from the Rust-owned wire schema.
 pub fn generated_reader_ts() -> String {
-    let substitutions: [(&str, String); 90] = [
+    let substitutions: [(&str, String); 104] = [
         ("@@MAGIC@@", format!("0x{MAGIC:08x}")),
         ("@@FORMAT_VERSION@@", FORMAT_VERSION.to_string()),
         ("@@FLAG_UTF16@@", FLAG_UTF16.to_string()),
@@ -154,6 +154,55 @@ pub fn generated_reader_ts() -> String {
             TERMINAL_CASED_OFFSET.to_string(),
         ),
         ("@@TERMINAL_QUOTED@@", TERMINAL_QUOTED.to_string()),
+        (
+            "@@HEADER_PROJECT_COUNT_OFFSET@@",
+            HEADER_PROJECT_COUNT_OFFSET.to_string(),
+        ),
+        (
+            "@@HEADER_PROJECT_OFFSET_OFFSET@@",
+            HEADER_PROJECT_OFFSET_OFFSET.to_string(),
+        ),
+        ("@@PROJECT_ENTRY_BYTES@@", PROJECT_ENTRY_BYTES.to_string()),
+        ("@@PROJECT_KIND_OFFSET@@", PROJECT_KIND_OFFSET.to_string()),
+        ("@@PROJECT_KEY_OFFSET@@", PROJECT_KEY_OFFSET.to_string()),
+        (
+            "@@PROJECT_MEMBER_COUNT_OFFSET@@",
+            PROJECT_MEMBER_COUNT_OFFSET.to_string(),
+        ),
+        ("@@PROJECT_MEMBER_BYTES@@", PROJECT_MEMBER_BYTES.to_string()),
+        (
+            "@@PROJECT_MEMBER_OCCURRENCES_OFFSET@@",
+            PROJECT_MEMBER_OCCURRENCES_OFFSET.to_string(),
+        ),
+        (
+            "@@PROJECT_MEMBER_ATOM_COUNT_OFFSET@@",
+            PROJECT_MEMBER_ATOM_COUNT_OFFSET.to_string(),
+        ),
+        (
+            "@@PROJECT_MEMBER_BOOK_COUNT_OFFSET@@",
+            PROJECT_MEMBER_BOOK_COUNT_OFFSET.to_string(),
+        ),
+        ("@@PROJECT_MEMBER_ATOMS@@", PROJECT_MEMBER_ATOMS.to_string()),
+        (
+            "@@PROJECT_KINDS@@",
+            names(crate::project::ProjectKey::KIND_NAMES.iter().copied()),
+        ),
+        (
+            "@@QUOTE_GROUPS@@",
+            names(
+                crate::project::QuoteGroup::ALL
+                    .iter()
+                    .map(|group| group.name()),
+            ),
+        ),
+        (
+            "@@QUOTE_PLACEMENTS@@",
+            names(
+                crate::project::QuotePlacement::ALL
+                    .iter()
+                    .map(|placement| placement.name()),
+            ),
+        ),
         ("@@TERMINAL_BRACKETED@@", TERMINAL_BRACKETED.to_string()),
         (
             "@@CLUSTER_PATTERN_OFFSET@@",
@@ -313,4 +362,11 @@ pub fn generated_reader_ts() -> String {
         text = text.replace(placeholder, &value);
     }
     text
+}
+
+fn names<'a>(names: impl Iterator<Item = &'a str>) -> String {
+    names
+        .map(|name| format!("\"{name}\""))
+        .collect::<Vec<_>>()
+        .join(", ")
 }

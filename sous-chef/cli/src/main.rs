@@ -36,9 +36,9 @@ use sous_core::unicode::atoms::count_atoms;
 use sous_core::words::LETTER_RUN_MAX;
 use sous_core::{
     AlignedUnit, Alignment, AlignmentFact, Brigade, ChapterPass, Cluster, Corpus, FORMAT_VERSION,
-    FindingKind, PackedFinding, Paired, Pattern, PatternKey, ProjectedBook, ScalarKey, SnapshotId,
-    SourceLengths, SourceVerse, SourceWords, TerminalCount, TextRange, Usual, align,
-    analyze_paired, source_lengths,
+    FindingKind, PackedFinding, Paired, Pattern, PatternKey, ProjectFinding, ProjectKey,
+    ProjectedBook, PublicationParts, ScalarKey, SnapshotId, SourceLengths, SourceVerse,
+    SourceWords, TerminalCount, TextRange, Usual, align, analyze_paired, source_lengths,
 };
 use usage::Cli;
 use usfm_galley::sous::{OnionBook, OnionInputBook, publish_onion_findings};
@@ -46,6 +46,7 @@ use usfm_galley::sous::{OnionBook, OnionInputBook, publish_onion_findings};
 mod args;
 mod lengths;
 mod load;
+mod names;
 mod patterns;
 mod publishing;
 mod report;
@@ -61,7 +62,8 @@ use lengths::{
     print_source_copy, print_unpaired,
 };
 use load::{load_input, supported_extension};
-use patterns::{print_findings, print_patterns};
+use names::run_names;
+use patterns::{print_findings, print_patterns, print_projects};
 use publishing::{print_alignment, print_books, print_source_books, publish};
 use stats::OperationStats;
 use typos::run_typos;
@@ -77,6 +79,9 @@ fn main() -> ExitCode {
 }
 
 fn run(args: Args) -> Result<(), Box<dyn std::error::Error>> {
+    if args.names {
+        return run_names(&args);
+    }
     let started = Instant::now();
     let target = load_input(&args.target, args.parallel)?;
     let target_corpus = Corpus::try_new(&target.books)
@@ -146,7 +151,7 @@ fn run(args: Args) -> Result<(), Box<dyn std::error::Error>> {
                 words: words.as_ref(),
             })
             .collect();
-        let (findings, patterns, clusters, terminals, paired) = brigade_findings(
+        let ((findings, patterns, clusters, terminals, projects), paired) = brigade_findings(
             &target_corpus,
             &source,
             args.source_copy,
@@ -164,6 +169,7 @@ fn run(args: Args) -> Result<(), Box<dyn std::error::Error>> {
                 print_unpaired(alignment);
             }
             print_patterns(&target_corpus, &findings, &patterns, &clusters);
+            print_projects(&target_corpus, &projects);
         }
         if let Some(path) = &args.report {
             let name = args.target.file_name().map_or_else(
@@ -196,6 +202,7 @@ fn run(args: Args) -> Result<(), Box<dyn std::error::Error>> {
                 &patterns,
                 &clusters,
                 &terminals,
+                &projects,
             )?;
             fs::write(path, &buffer)
                 .map_err(|error| format!("cannot write {}: {error}", path.display()))?;

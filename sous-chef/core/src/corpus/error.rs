@@ -115,6 +115,18 @@ pub enum CorpusWireError {
         entry: usize,
         field: &'static str,
     },
+    ProjectSectionOutOfOrder {
+        expected: usize,
+        actual: usize,
+    },
+    /// The project entry's named field is not a value the encoder can write:
+    /// an unknown kind or key, members of one style alone, a member its key does
+    /// not admit, a zero count, books empty, unordered or past the table, or
+    /// an entry or member out of order.
+    InvalidProject {
+        entry: usize,
+        field: &'static str,
+    },
 }
 
 impl fmt::Display for CorpusWireError {
@@ -197,6 +209,12 @@ impl fmt::Display for CorpusWireError {
             }
             Self::InvalidTerminal { entry, field } => {
                 write!(f, "terminal entry {entry} has an invalid {field}")
+            }
+            Self::ProjectSectionOutOfOrder { expected, actual } => {
+                write!(f, "project section starts at {actual}, expected {expected}")
+            }
+            Self::InvalidProject { entry, field } => {
+                write!(f, "project entry {entry} has an invalid {field}")
             }
             Self::PatternIndexPastTable { index, count, at } => match at {
                 Some((book, row)) => write!(

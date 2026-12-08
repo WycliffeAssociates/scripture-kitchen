@@ -258,8 +258,8 @@ impl WordSites {
                     }
                 });
             }
-            let (casing, length) = if word.form == Form::Uncased {
-                // An uncased word is in no casing row; its runs still are.
+            let (casing, length) = if word.form == Form::Uncased || word.held_shift {
+                // An uncased or held-Shift word is in no casing row; its runs still are.
                 (None, None)
             } else {
                 (

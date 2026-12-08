@@ -26,7 +26,9 @@
 //! What each class claims and when it stays silent: `rules/hygiene.md`.
 //! Scan shape, throughput, and the lone-backslash caveat: hygiene.md.
 
+pub mod brackets;
 pub mod groups;
+pub(crate) mod shapes;
 pub(crate) mod spaces;
 
 use crate::pass::{ChapterInput, ChapterObs, ChapterPass, Findings, SchemaStamp};

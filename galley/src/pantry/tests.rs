@@ -273,7 +273,7 @@ fn a_target_cannot_be_products_only() {
                 id.clone(),
                 Role::Target,
                 Retain::ProductsOnly,
-                SourceLanes::Lengths,
+                SourceLanes::LENGTHS,
                 &mark(),
             )
             .err(),
@@ -463,7 +463,7 @@ fn a_reference_keeps_the_word_lane_only_when_it_is_asked_for() {
         mrk(),
         Role::Reference,
         Retain::ProductsOnly,
-        SourceLanes::LengthsAndWords,
+        SourceLanes::WORDS,
         &mark(),
     )
     .unwrap();
@@ -484,7 +484,7 @@ fn a_reference_keeps_the_word_lane_only_when_it_is_asked_for() {
         mrk(),
         Role::Reference,
         Retain::ProductsOnly,
-        SourceLanes::LengthsAndWords,
+        SourceLanes::WORDS,
         &mark(),
     )
     .unwrap();
@@ -503,7 +503,7 @@ fn a_reference_may_keep_text_it_will_never_be_asked_for() {
             mrk(),
             Role::Reference,
             Retain::Text,
-            SourceLanes::Lengths,
+            SourceLanes::LENGTHS,
             &mark(),
         )
         .unwrap();
@@ -710,7 +710,7 @@ fn each_book_lexes_by_its_own_markers() {
                 id,
                 Role::Target,
                 Retain::Text,
-                SourceLanes::Lengths,
+                SourceLanes::LENGTHS,
                 markers,
                 text,
             )

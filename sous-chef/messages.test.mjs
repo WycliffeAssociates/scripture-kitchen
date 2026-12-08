@@ -9,7 +9,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { FindingsSnapshot } from "../galley/sous-reader.ts";
-import { describe, markBefore } from "../galley/sous-messages.ts";
+import { describe, describeProject, markBefore } from "../galley/sous-messages.ts";
 import {
   diagnosticIdentityOf,
   diagnosticSubjectIdentity,
@@ -17,6 +17,8 @@ import {
   ordinalOf,
   patternIdentity,
   siteIdentityOf,
+  hygieneSubjectIdentity,
+  projectIdentity,
 } from "../galley/sous-identity.ts";
 import { kindOf } from "../galley/sous-unicode.ts";
 import { codePointOf, nameOf } from "../galley/sous-unicode-names.ts";
@@ -77,6 +79,9 @@ test("every golden finding's identities match the committed fixture", () => {
     lines.push(`${name} ${identityOf(finding, pattern, { ...site, bookKey })}`);
     lines.push(`${name} ${siteIdentityOf(site)}`);
   }
+  for (const [name, snapshot] of publications()) {
+    for (const project of snapshot.projects()) lines.push(`${name} ${projectIdentity(project)}`);
+  }
   const fresh = `${lines.join("\n")}\n`;
   if (process.env.UPDATE_IDENTITIES === "1") writeFileSync(IDENTITIES, fresh);
   const held = readFileSync(IDENTITIES, "utf8");
@@ -131,6 +136,17 @@ test("an onion diagnostic is named by its code and place, and by its subject whe
   for (const [name, siteText, secondText, subject] of subjects) {
     assert.equal(diagnosticSubjectIdentity(name, siteText, secondText), subject, `${name} on ${siteText}`);
   }
+});
+
+test("a held Shift is suppressible by its two capitals, an unmatched bracket by its pair, and no other class has a subject", () => {
+  const row = (hygieneClass) => ({ kind: "Hygiene", from: 0, to: 0, bookIdx: 0, hygiene: { class: hygieneClass } });
+  assert.equal(hygieneSubjectIdentity(row("HeldShift"), "IJ"), "v1:hs:HeldShift:IJ");
+  assert.equal(hygieneSubjectIdentity(row("HeldShift"), "YA"), "v1:hs:HeldShift:YA");
+  assert.equal(hygieneSubjectIdentity(row("DigitInWord"), "3"), undefined);
+  assert.equal(hygieneSubjectIdentity(row("UnclosedBracket"), "["), "v1:hs:Bracket:[]");
+  assert.equal(hygieneSubjectIdentity(row("UnopenedBracket"), "]"), "v1:hs:Bracket:[]");
+  assert.equal(hygieneSubjectIdentity(row("UnopenedBracket"), ")"), "v1:hs:Bracket:()");
+  assert.equal(hygieneSubjectIdentity(row("UnclosedBracket"), "\u{2045}"), "v1:hs:Bracket:\u{2045}\u{2046}");
 });
 
 test("the kinds and names tables answer from UCD 17.0.0", () => {
@@ -417,6 +433,12 @@ test("describe reaches every catalog id, each from the situation it names", () =
   expect("hygiene.noncharacter", ...row("Noncharacter", "﷐", "remove"));
   expect("hygiene.doubleSpace", ...row("DoubleSpace", "  ", "keepOne"));
   expect("hygiene.doubleSpaceAfterSentence", ...row("DoubleSpaceAfterSentence", "  ", "keepOne"));
+  expect("hygiene.digitInWord", ...row("DigitInWord", "3"));
+  expect("hygiene.digitBeforeCapital", ...row("DigitBeforeCapital", "7"));
+  expect("hygiene.spaceInNumber", ...row("SpaceInNumber", " "));
+  expect("hygiene.heldShift", ...row("HeldShift", "YA"));
+  expect("hygiene.unclosedBracket", ...row("UnclosedBracket", "("));
+  expect("hygiene.unopenedBracket", ...row("UnopenedBracket", ")"));
   expect("hygiene.unidentified", ...row("MisplacedFormat", "", "remove"));
   expect("hygiene.unidentified", ...row("Noncharacter", "", "remove"));
 
@@ -468,5 +490,79 @@ test("describe reaches every catalog id, each from the situation it names", () =
     expect(id, one, conv(0x2014, { kind: "BookRate", side, class: "Digit", book: 1 }, { kind: "BookRate", baselineBp: 0, otherBooks: 30 }));
   }
 
+  const mixed = (placement) => ({
+    kind: "MixedQuotes",
+    group: "Double",
+    placement,
+    members: [
+      { atoms: [0x22], text: '"', count: 7476, books: [0, 1] },
+      { atoms: [0x201d], text: "\u201d", count: 5, books: [1] },
+    ],
+  });
+  assert.equal(describeProject(mixed("Edge"), { bookCount: 66 }).id, "project.mixedQuotes");
+  reached.add("project.mixedQuotes");
+  const numbers = { kind: "NumberShapes", digits: 4, members: mixed("Edge").members };
+  assert.equal(describeProject(numbers, { bookCount: 66 }).id, "project.numberShapes");
+  reached.add("project.numberShapes");
+
   assert.deepEqual([...reached].sort(), Object.keys(catalog).sort());
+});
+
+test("mixed quotes name the commonest mark against the next, search every other member, and are suppressible by group and placement", () => {
+  const project = (placement) => ({
+    kind: "MixedQuotes",
+    group: "Double",
+    placement,
+    members: [
+      { atoms: [0x22], text: '"', count: 7476, books: [0, 1] },
+      { atoms: [0x201d], text: "\u201d", count: 5, books: [3, 40] },
+      { atoms: [0x201c], text: "\u201c", count: 3, books: [3] },
+    ],
+  });
+  const books = ["GEN", "EXO", "LEV", "PSA"];
+  const edge = describeProject(project("Edge"), { bookCount: 66, bookName: (index) => books[index] ?? `#${index}` });
+  assert.deepEqual(edge.params, {
+    inWord: false,
+    usual: '"', usualKind: "quote", usualName: "quotation mark", usualCode: "U+0022", usualCount: 7476,
+    other: "\u201d", otherKind: "quote", otherName: "right double quotation mark", otherCode: "U+201D", otherCount: 5,
+    otherBooks: 2, bookTotal: 66, namedBooks: 2, book1: "PSA", book2: "#40", rest: 1,
+  });
+  assert.deepEqual(edge.queries.map((query) => [query.purpose, query.needle]), [["this", "\u201d"], ["this", "\u201c"], ["others", '"']]);
+  const inside = describeProject(project("Inside"), { bookCount: 66 });
+  assert.equal(inside.params.inWord, true);
+  assert.ok(new RegExp(inside.queries[0].source, "u").test("can\u201dt"));
+  assert.ok(!new RegExp(inside.queries[0].source, "u").test("\u201dGo"));
+  assert.equal(projectIdentity(project("Edge")), "v1:pq:Double:edge");
+  assert.equal(projectIdentity({ ...project("Inside"), group: "Single" }), "v1:pq:Single:inside");
+});
+
+test("number shapes show each template as a number, search every other shape whole, and are suppressible by digit count", () => {
+  const project = {
+    kind: "NumberShapes",
+    digits: 4,
+    members: [
+      { atoms: [], text: "9,999", count: 63, books: [0, 1] },
+      { atoms: [], text: "9999", count: 4, books: [3, 40] },
+      { atoms: [], text: "9.999", count: 1, books: [3] },
+    ],
+  };
+  const books = ["GEN", "EXO", "LEV", "NUM"];
+  const message = describeProject(project, { bookCount: 66, bookName: (index) => books[index] ?? `#${index}` });
+  assert.equal(message.id, "project.numberShapes");
+  assert.deepEqual(message.params, {
+    digits: 4, usual: "1,234", usualCount: 63, other: "1234", otherCount: 4,
+    otherBooks: 2, bookTotal: 66, namedBooks: 2, book1: "NUM", book2: "#40", rest: 1,
+  });
+  const [bare, dotted, grouped] = message.queries.map((query) => new RegExp(query.source, "gu"));
+  const text = "5000 men, 12,000 more, 4.500 sheep, 3:16, 1-2000 and 10000";
+  assert.deepEqual(text.match(bare), ["5000", "2000"]);
+  assert.deepEqual(text.match(dotted), ["4.500"]);
+  assert.deepEqual(text.match(grouped), null);
+  assert.deepEqual(message.queries.map((query) => query.purpose), ["this", "this", "others"]);
+  const padded = describeProject({ kind: "NumberShapes", digits: 3, members: [
+    { atoms: [], text: "999", count: 190, books: [0] }, { atoms: [], text: "099", count: 4, books: [0] },
+  ] }, { bookCount: 1 });
+  assert.equal(padded.params.other, "012");
+  assert.deepEqual("070 and 1070, 100".match(new RegExp(padded.queries[0].source, "gu")), ["070"]);
+  assert.equal(projectIdentity(project), "v1:pn:4");
 });

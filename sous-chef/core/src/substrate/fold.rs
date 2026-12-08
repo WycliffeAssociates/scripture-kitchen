@@ -43,6 +43,9 @@ pub fn fold_book(book: &[ChapterObs<&ChapterRow>], carry: &mut Edge) -> BookAggr
             .extend(row.verses.iter().map(|verse| verse.rebased(chapter.start)));
         out.scalar_count += u64::from(row.scalar_count);
         out.word_count += u64::from(row.word_count);
+        for (sum, count) in out.apostrophes.iter_mut().zip(row.apostrophes) {
+            *sum += count;
+        }
 
         if row.scalar_count == 0 {
             // An empty chapter is not a neighbor; the carry passes through it.
@@ -57,6 +60,11 @@ pub fn fold_book(book: &[ChapterObs<&ChapterRow>], carry: &mut Edge) -> BookAggr
         {
             // Lead and trail are the same scalar: its `prev` was just fixed.
             next.open_pair = Some((key, carry.outer));
+        }
+        if row.scalar_count == 1
+            && let Some((index, _)) = next.open_apostrophe
+        {
+            next.open_apostrophe = Some((index, carry.outer));
         }
         if next.blank {
             next.open_follow = carry.open_follow.map(|key| marked_by(key, row.lead));
@@ -101,6 +109,18 @@ fn resolve_seam(out: &mut BookAggregate, trail: Edge, lead: Edge) {
             Ok(at) => out.follows[at].1.absorb(counts),
             Err(at) => out.follows.insert(at, (key, counts)),
         }
+    }
+    if let Some((index, prev)) = trail.open_apostrophe
+        && prev == OuterClass::Letter
+        && lead.outer == OuterClass::Letter
+    {
+        out.apostrophes[usize::from(index)] += 1;
+    }
+    if let Some((index, next)) = lead.open_apostrophe
+        && trail.outer == OuterClass::Letter
+        && next == OuterClass::Letter
+    {
+        out.apostrophes[usize::from(index)] += 1;
     }
     let joins = |class: OuterClass| matches!(class, OuterClass::Letter | OuterClass::Digit);
     if joins(trail.outer) && joins(lead.outer) {

@@ -15,6 +15,8 @@
  *                                             → "v1:o:unknown-marker:GEN 1%3A1:\\zqq:1"
  * diagnosticSubjectIdentity("unknown-marker", "\\zqq")
  *                                             → "v1:os:unknown-marker:zqq"
+ * hygieneSubjectIdentity(heldShift, "IJ")     → "v1:hs:HeldShift:IJ"
+ * hygieneSubjectIdentity(unopened, ")")       → "v1:hs:Bracket:()"
  * ```
  *
  * Fields are `:`-separated, and every field is escaped: `%`, `:` and the C0
@@ -24,7 +26,8 @@
 
 // The readers' types only, so this module loads beside them without importing them.
 import type { DiagnosticName } from "../onion-wasm/reader.ts";
-import type { Finding, Pattern } from "./sous-reader.ts";
+import type { Finding, Pattern, ProjectFinding } from "./sous-reader.ts";
+import { bracketPair } from "./sous-unicode.ts";
 
 /** The format's version, the first field of every identity. */
 export const IDENTITY_VERSION = "v1";
@@ -186,6 +189,47 @@ export function ordinalOf(verseText: string, siteText: string, at: number): numb
     count += 1;
   }
   return count;
+}
+
+/** A project finding's identity: its kind and key, which say what it
+ * compares; the members and their counts move with every edit.
+ *
+ * ```text
+ * projectIdentity({ kind: "MixedQuotes", group: "Double", placement: "Edge" }) → "v1:pq:Double:edge"
+ * projectIdentity({ kind: "NumberShapes", digits: 4 })                          → "v1:pn:4"
+ * ```
+ */
+export function projectIdentity(project: ProjectFinding): string {
+  return project.kind === "NumberShapes"
+    ? [IDENTITY_VERSION, "pn", project.digits].join(":")
+    : [IDENTITY_VERSION, "pq", project.group, project.placement.toLowerCase()].join(":");
+}
+
+/**
+ * What a hygiene finding is about, anywhere, `siteText` being its span sliced
+ * from the book's text: a held Shift by its two capitals, an unmatched
+ * bracket by its pair, open or close. Every other class has none.
+ *
+ * ```text
+ * HeldShift        IJ   → v1:hs:HeldShift:IJ
+ * UnclosedBracket  [    → v1:hs:Bracket:[]
+ * UnopenedBracket  ]    → v1:hs:Bracket:[]
+ * DigitInWord      3    → undefined
+ * ```
+ */
+export function hygieneSubjectIdentity(finding: Finding, siteText: string): string | undefined {
+  if (finding.kind !== "Hygiene") return undefined;
+  switch (finding.hygiene.class) {
+    case "HeldShift":
+      return [IDENTITY_VERSION, "hs", "HeldShift", escape(siteText)].join(":");
+    case "UnclosedBracket":
+    case "UnopenedBracket": {
+      const pair = Array.from(siteText, (c) => bracketPair(c.codePointAt(0)!)).find((found) => found !== undefined);
+      return pair === undefined ? undefined : [IDENTITY_VERSION, "hs", "Bracket", escape(pair)].join(":");
+    }
+    default:
+      return undefined;
+  }
 }
 
 /**

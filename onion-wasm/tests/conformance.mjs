@@ -139,8 +139,8 @@ const BOOK = `\\id GEN
       `the table resolved \\${want} without slicing the document`,
     );
   }
-  eq(MARKERS.length, 170, "the whole marker table shipped");
-  eq(FIRST_EXTENSION_ROW, 153, "153 spec rows, then the extension templates");
+  eq(MARKERS.length, 172, "the whole marker table shipped");
+  eq(FIRST_EXTENSION_ROW, 155, "155 spec rows, then the extension templates");
   check(MARKERS[0].name === "", "row 0 has no name");
 
   // The templates sit at the END, so every spec index is where it always was

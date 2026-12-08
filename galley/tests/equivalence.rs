@@ -80,15 +80,16 @@ fn cold_publish_with<P: ChapterPass + Sync>(
             words: Some(words),
         })
         .collect();
-    let (findings, patterns, clusters, terminals) = analyze_paired(&corpus, pass, config, &source)
-        .0
-        .into_parts();
+    let (findings, patterns, clusters, terminals, projects) =
+        analyze_paired(&corpus, pass, config, &source)
+            .0
+            .into_parts();
     let inputs = books
         .iter()
         .map(|(id, text)| OnionInputBook::new(id.as_str(), text.clone()))
         .collect();
     publish_onion_findings(
-        inputs, &findings, &patterns, &clusters, &terminals, snapshot,
+        inputs, &findings, &patterns, &clusters, &terminals, &projects, snapshot,
     )
     .expect("cold publication")
 }
@@ -231,7 +232,7 @@ impl Rng {
 /// What a random run is drawn from: letters and space for ordinary text, then
 /// one of each thing hygiene and the classifier have to see — a NUL, a bare
 /// CR, the backslash Onion's mask hands through as content, a combining mark,
-/// an astral char, and a Devanagari conjunct.
+/// an astral char, a Devanagari conjunct, and quote marks of two styles.
 const ALPHABET: &[&str] = &[
     "a",
     "e",
@@ -247,6 +248,10 @@ const ALPHABET: &[&str] = &[
     "\u{301}",
     "\u{1F9C5}",
     "क्ष",
+    "'",
+    "\u{2019}",
+    "\"",
+    "\u{201C}",
 ];
 
 /// A run of at least `low` and at most about `high` bytes, drawn a piece at a

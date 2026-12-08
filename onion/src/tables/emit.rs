@@ -326,14 +326,14 @@ fn name_key(name: &str) -> u64 {
         name.len() <= 8,
         "canonical name `{name}` does not fit a u64 load"
     );
-    // The matcher is ONE compare because the alpha stem is the whole name. A
-    // canonical name carrying a digit would silently make `\p1` resolve to `p`
-    // + level 1 instead of to itself, so the invariant is asserted.
+    // `marker_idx` splits a spelling into an alpha stem and a digit run and
+    // tries the whole name before the stem, so a canonical name is reachable
+    // only in exactly that shape.
+    let stem = name.bytes().take_while(u8::is_ascii_lowercase).count();
     assert!(
-        name.bytes().all(|b| b.is_ascii_lowercase()),
-        "canonical name `{name}` is not pure lowercase ASCII — the single-compare \
-         matcher in the generated `by_name` assumes the alpha stem IS the name. \
-         Either drop the row or restore the exact-name-first pass."
+        stem > 0 && name.bytes().skip(stem).all(|b| b.is_ascii_digit()),
+        "canonical name `{name}` is not lowercase ASCII with an optional digit \
+         run — `marker_idx` could never spell it"
     );
     let mut bytes = [0u8; 8];
     bytes[..name.len()].copy_from_slice(name.as_bytes());

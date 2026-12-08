@@ -7,6 +7,7 @@
 //!     &[],                   // no pattern fired
 //!     &[],                   // so no cluster is listed
 //!     &[],                   // and no terminal counts
+//!     &[],                   // nor project findings
 //!     snapshot,
 //! )
 //!   → SOUS corpus buffer, CoordinateSpace::Utf16
@@ -32,14 +33,14 @@ use core::ops::Range;
 use rustc_hash::FxHashSet;
 use sous_core::{
     BookKey, Cluster, CodecError, CoordinateSpace, CorpusWireError, FindingKind, HygieneClass,
-    InputError, PackedFinding, Pattern, PublicationBook, SnapshotId, TerminalCount,
+    InputError, PackedFinding, Pattern, ProjectFinding, PublicationBook, SnapshotId, TerminalCount,
     encode_to_corpus_buffer,
 };
 
 use crate::onion::{Filter, Mask, Utf16Index, cst, lex, mask, toc, utf16_index};
 use crate::pantry::{BookId, PantryError};
 
-pub use expediter::{Expediter, ObservationKey};
+pub use expediter::{Expediter, NameReport, ObservationKey};
 pub use onion_book::{LocatedRange, OnionBook, SourceSpans};
 pub use settings::SousSettings;
 
@@ -80,17 +81,21 @@ fn rebase_span(mask: &Mask, to_published: impl Fn(u32) -> u32, span: Range<u32>)
 /// cannot carry it at all. A hygiene anchor says where the run sits in one
 /// contiguous piece of text, so across removed markup it becomes `Neither`
 /// and no fix reads a marker as part of the run. A space run across removed
-/// markup is two marker edges, onion's `trim-text-edges`, and is dropped:
+/// markup is two marker edges, onion's `trim-text-edges`, and is dropped, as
+/// is a held Shift whose two capitals markup splits:
 ///
 /// ```text
 /// Jesus \f + \ft note\f* wept   projected "Jesus  wept"   no row
+/// Y\f + \ft note\f*Awe          projected "YAwe"          no row
 /// ```
 fn restate(mask: &Mask, span: Range<u32>, kind: FindingKind) -> Option<FindingKind> {
     let split = span.start < span.end
         && mask.to_source(span.end - 1) + 1 - mask.to_source(span.start) != span.end - span.start;
     match kind {
         FindingKind::Hygiene(digest) if split => match digest.class() {
-            HygieneClass::DoubleSpace | HygieneClass::DoubleSpaceAfterSentence => None,
+            HygieneClass::DoubleSpace
+            | HygieneClass::DoubleSpaceAfterSentence
+            | HygieneClass::HeldShift => None,
             _ => Some(FindingKind::Hygiene(digest.unanchored())),
         },
         kind => Some(kind),
@@ -128,6 +133,7 @@ pub fn publish_onion_findings(
     patterns: &[Pattern],
     clusters: &[Cluster],
     terminals: &[TerminalCount],
+    projects: &[ProjectFinding],
     snapshot: SnapshotId,
 ) -> Result<Vec<u8>, PublishError> {
     struct Derived<'s> {
@@ -208,6 +214,7 @@ pub fn publish_onion_findings(
         patterns,
         clusters,
         terminals,
+        projects,
     )
     .map_err(PublishError::Wire)
 }
@@ -395,6 +402,7 @@ mod tests {
             &[],
             &[],
             &[],
+            &[],
             SnapshotId::new(core::array::from_fn(|index| index as u8)),
         )
         .unwrap()
@@ -450,12 +458,12 @@ mod tests {
                 .collect();
             let path = concat!(
                 env!("CARGO_MANIFEST_DIR"),
-                "/../sous-chef/testdata/corpus_v3_utf16.hex"
+                "/../sous-chef/testdata/corpus_v4_utf16.hex"
             );
             std::fs::write(path, format!("{}\n", hex.join(" "))).unwrap();
-            panic!("UPDATE_HEX rewrote corpus_v3_utf16.hex; rerun without it to test it");
+            panic!("UPDATE_HEX rewrote corpus_v4_utf16.hex; rerun without it to test it");
         }
-        let golden: Vec<u8> = include_str!("../../../sous-chef/testdata/corpus_v3_utf16.hex")
+        let golden: Vec<u8> = include_str!("../../../sous-chef/testdata/corpus_v4_utf16.hex")
             .split_whitespace()
             .map(|byte| u8::from_str_radix(byte, 16).unwrap())
             .collect();
@@ -469,6 +477,7 @@ mod tests {
         let buffer = publish_onion_findings(
             books(),
             &[finding(at, at, 0, kind(None, None, false))],
+            &[],
             &[],
             &[],
             &[],
@@ -496,6 +505,7 @@ mod tests {
             &[],
             &[],
             &[],
+            &[],
             SnapshotId::new([0; 16]),
         )
         .unwrap();
@@ -515,7 +525,8 @@ mod tests {
     #[test]
     fn empty_findings_still_publish_every_book_directory_row() {
         let buffer =
-            publish_onion_findings(books(), &[], &[], &[], &[], SnapshotId::new([7; 16])).unwrap();
+            publish_onion_findings(books(), &[], &[], &[], &[], &[], SnapshotId::new([7; 16]))
+                .unwrap();
         let snapshot = CorpusSnapshot::open(&buffer).unwrap();
         assert_eq!(snapshot.len(), 2);
         assert_eq!(snapshot.book(BookIndex::new(0).unwrap()).unwrap().len(), 0);
@@ -529,6 +540,7 @@ mod tests {
                     "scratch.usfm",
                     "\\c 1\n\\p\n\\v 1 keyless\n".to_string()
                 )],
+                &[],
                 &[],
                 &[],
                 &[],
@@ -548,6 +560,7 @@ mod tests {
                 &[],
                 &[],
                 &[],
+                &[],
                 SnapshotId::new([0; 16]),
             ),
             Err(PublishError::DuplicateBookId {
@@ -559,6 +572,7 @@ mod tests {
             publish_onion_findings(
                 books(),
                 &[finding(0, 0, 3, kind(None, None, false))],
+                &[],
                 &[],
                 &[],
                 &[],
@@ -576,6 +590,7 @@ mod tests {
             publish_onion_findings(
                 books(),
                 &[finding(0, projected_len + 1, 1, kind(None, None, false))],
+                &[],
                 &[],
                 &[],
                 &[],
@@ -600,6 +615,7 @@ mod tests {
                     0,
                     kind(None, None, false)
                 )],
+                &[],
                 &[],
                 &[],
                 &[],
@@ -701,6 +717,93 @@ mod split_runs {
         assert_eq!(hygiene_rows(&cold), hygiene_rows(&resident));
     }
 
+    #[test]
+    fn word_shapes_fire_in_verse_text_and_never_in_a_note_a_cross_reference_or_a_heading() {
+        const SHAPES: &str = concat!(
+            "\\id MRK\n\\c 1\n\\s 1Sam MOse 12 5\n\\p\n",
+            "\\v 1 7Kwali \\f + \\fr 1:1 \\ft 1Sam 3:4 MOse 12 5 te3le\\f* na\n",
+            "\\v 2 te3le \\x - \\xt 1Sam 3:4\\x* 12 5 MOse Y\\f + \\ft n\\f*Awe.\n",
+        );
+        let mut sous = Expediter::new(Brigade::default(), 1 << 20);
+        sous.update("mrk.usfm", Role::Target, SHAPES).unwrap();
+        let resident = sous.publish().unwrap();
+        let rows: Vec<(HygieneClass, &str)> = hygiene_rows(&resident)
+            .into_iter()
+            .map(|(class, _, _, from, to)| (class, &SHAPES[from as usize..to as usize]))
+            .collect();
+        assert_eq!(
+            rows,
+            [
+                (HygieneClass::DigitBeforeCapital, "7"),
+                (HygieneClass::DigitInWord, "3"),
+                (HygieneClass::SpaceInNumber, " "),
+                (HygieneClass::HeldShift, "MO"),
+            ]
+        );
+        let cold = cold_publication(SHAPES);
+        assert_eq!(hygiene_rows(&cold), hygiene_rows(&resident));
+    }
+
+    fn bracket_rows(buffer: &[u8], source: &str) -> Vec<(HygieneClass, String)> {
+        hygiene_rows(buffer)
+            .into_iter()
+            .filter(|row| {
+                matches!(
+                    row.0,
+                    HygieneClass::UnclosedBracket | HygieneClass::UnopenedBracket
+                )
+            })
+            .map(|(class, _, _, from, to)| (class, source[from as usize..to as usize].to_string()))
+            .collect()
+    }
+
+    #[test]
+    fn a_bracket_pairs_across_a_chapter_and_never_in_a_note_or_a_heading() {
+        const BRACKETS: &str = concat!(
+            "\\id MRK\n\\c 1\n\\s (Heading\n\\p\n",
+            "\\v 1 One \\f + \\ft (see 2:1\\f* text.\n",
+            "\\v 2 [Then they went \\x - \\xt Jn 8:1]\\x* home.\n",
+            "\\c 2\n\\p\n\\v 1 Sin no more.] And ati],\n",
+        );
+        let mut sous = Expediter::new(Brigade::default(), 1 << 20);
+        sous.update("mrk.usfm", Role::Target, BRACKETS).unwrap();
+        let resident = sous.publish().unwrap();
+        assert_eq!(
+            bracket_rows(&resident, BRACKETS),
+            [(HygieneClass::UnopenedBracket, "]".to_string())]
+        );
+        let at = BRACKETS.rfind(']').unwrap() as u32;
+        assert_eq!(hygiene_rows(&resident)[0].3, at);
+        assert_eq!(
+            hygiene_rows(&cold_publication(BRACKETS)),
+            hygiene_rows(&resident)
+        );
+    }
+
+    #[test]
+    fn editing_one_chapter_names_the_brackets_a_cold_run_names() {
+        let before = concat!(
+            "\\id MRK\n\\c 1\n\\p\n\\v 1 One (two.\n\\v 2 Three.\n",
+            "\\c 2\n\\p\n\\v 1 Four) five.\n\\v 2 Six [seven.\n",
+            "\\c 3\n\\p\n\\v 1 Eight] nine.\n",
+        );
+        let after = before.replace("Four) five", "Four five");
+        let mut sous = Expediter::new(Brigade::default(), 1 << 20);
+        sous.update("mrk.usfm", Role::Target, before).unwrap();
+        let first = sous.publish().unwrap();
+        assert!(bracket_rows(&first, before).is_empty());
+        sous.update("mrk.usfm", Role::Target, &after).unwrap();
+        let edited = sous.publish().unwrap();
+        assert_eq!(
+            bracket_rows(&edited, &after),
+            [(HygieneClass::UnclosedBracket, "(".to_string())]
+        );
+        assert_eq!(
+            hygiene_rows(&cold_publication(&after)),
+            hygiene_rows(&edited)
+        );
+    }
+
     fn cold_publication(source: &str) -> Vec<u8> {
         let book = OnionBook::parse(source).unwrap();
         let corpus = sous_core::Corpus::try_new(std::slice::from_ref(&book)).unwrap();
@@ -714,6 +817,7 @@ mod split_runs {
         publish_onion_findings(
             vec![OnionInputBook::new("mrk.usfm", source.to_string())],
             &hygiene,
+            &[],
             &[],
             &[],
             &[],
@@ -746,6 +850,7 @@ mod split_runs {
         let cold = publish_onion_findings(
             vec![OnionInputBook::new("mrk.usfm", SPLIT.to_string())],
             &[finding],
+            &[],
             &[],
             &[],
             &[],

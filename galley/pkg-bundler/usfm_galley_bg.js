@@ -631,6 +631,15 @@ export class Galley {
         return Fingerprint.__wrap(ret);
     }
     /**
+     * Whether a reference registered from now on keeps the name lane
+     * `names()` checks spellings against. One registered before keeps what
+     * it had until its text is sent again.
+     * @param {boolean} on
+     */
+    keepReferenceNames(on) {
+        wasm.galley_keepReferenceNames(this.__wbg_ptr, on);
+    }
+    /**
      * Books rescanned for sites rather than replaying cached rows.
      * @returns {number}
      */
@@ -807,6 +816,19 @@ export class Galley {
     misses() {
         const ret = wasm.galley_misses(this.__wbg_ptr);
         return ret;
+    }
+    /**
+     * Spellings of one name across the targets ([`NamesResult`]), checked
+     * against each book's reference where one kept the name lane. Never
+     * published: a reviewer asks for it.
+     * @returns {NamesResult}
+     */
+    names() {
+        const ret = wasm.galley_names(this.__wbg_ptr);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return takeFromExternrefTable0(ret[0]);
     }
     /**
      * `{ budgetBytes? }` bounds resident products; omit it for 16 MB.
@@ -1611,6 +1633,20 @@ export class SousSettings {
         return ret !== 0;
     }
     /**
+     * @returns {number}
+     */
+    get bracket_max_verses() {
+        const ret = wasm.__wbg_get_soussettings_bracket_max_verses(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * @returns {boolean}
+     */
+    get brackets() {
+        const ret = wasm.__wbg_get_soussettings_brackets(this.__wbg_ptr);
+        return ret !== 0;
+    }
+    /**
      * @returns {boolean}
      */
     get casing_ignore_upper() {
@@ -1864,6 +1900,18 @@ export class SousSettings {
      */
     set book_rate(arg0) {
         wasm.__wbg_set_soussettings_book_rate(this.__wbg_ptr, arg0);
+    }
+    /**
+     * @param {number} arg0
+     */
+    set bracket_max_verses(arg0) {
+        wasm.__wbg_set_soussettings_bracket_max_verses(this.__wbg_ptr, arg0);
+    }
+    /**
+     * @param {boolean} arg0
+     */
+    set brackets(arg0) {
+        wasm.__wbg_set_soussettings_brackets(this.__wbg_ptr, arg0);
     }
     /**
      * @param {boolean} arg0

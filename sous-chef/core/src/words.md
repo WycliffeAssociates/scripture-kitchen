@@ -18,7 +18,20 @@ the public surface. The four channels this walk feeds live beside the other judg
 
 One walk fills **three lanes**: the casing lane keyed by `(hash, Before)`, the
 doubles lane keyed by hash alone, and the letter-run lane keyed by the folded
-letter. They are described in that order below.
+letter. They are described in that order below. Beside them the row carries
+the word-shape hygiene sites (`DigitInWord`, `DigitBeforeCapital`,
+`SpaceInNumber`, `HeldShift`) in chapter coordinates, which the fold rebases
+and every judge path pushes as rows; what they claim is
+[`../../rules/hygiene.md`](../../rules/hygiene.md), "Word shapes". It also
+carries every paired bracket of verse text with its verse ordinal; the fold
+concatenates them and the judge pairs them
+([`../../rules/delimiter-pairing.md`](../../rules/delimiter-pairing.md)),
+and the count of each number shape (`9,999`, `099`) of verse text, which the
+fold merges and the judge compares by digit count
+([`../../rules/number-shapes.md`](../../rules/number-shapes.md)).
+A word that opens with a held Shift (`LEsa`) is hygiene's: the casing lane
+counts it nowhere and `DoubleCount::uncased` takes it instead, so a reviewer
+sees one finding and the doubled denominator stays whole.
 
 ## What a word is
 
@@ -200,7 +213,7 @@ whatever stood before it, so `Before` has no business here.
 | field | bytes | answers |
 | --- | --- | --- |
 | `hash: u64` | 8 | the key, the same xxh3-64 the casing lane uses |
-| `uncased: u16` | 2 | occurrences the casing lane refused |
+| `uncased: u16` | 2 | occurrences the casing lane refused: uncased, or a held Shift |
 | `bare: u16` | 2 | followed by itself, whitespace only between |
 | `separated: Box<[(FollowKey, u16)]>` | 16 | followed by itself, nonletters between, one entry per distinct separator context |
 

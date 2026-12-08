@@ -28,6 +28,11 @@ counts single and double spacing at each handoff to a letter. The judge names
 a run after a sentence's end only when the corpus's vote says doubles there
 are its minority.
 
+The four word-shape classes ride the word walk (`../words.md`): `Building`
+counts a word's digits, and `shapes.rs` reads a word's scalars again only
+when it holds a digit, or two capitals and a lowercase letter, and a gap only
+between two letterless digit runs. The `Words` row carries the sites; its judge pushes them.
+
 One detail carries the cost: **the range filter branches once per block, not
 per byte.** `is_control` is folded with `|` rather than short-circuited, so the
 block test vectorizes; only a block that reports a hit pays the per-byte walk.

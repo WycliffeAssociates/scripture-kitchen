@@ -197,7 +197,8 @@ mod tests {
 
     fn publication(space: CoordinateSpace, rows: &[PackedFinding]) -> Vec<u8> {
         let book = PublicationBook::new(BookKey::new(*b"GEN"), "gen.usfm", 100, rows);
-        encode_to_corpus_buffer(SnapshotId::new([0; 16]), space, &[book], &[], &[], &[]).unwrap()
+        encode_to_corpus_buffer(SnapshotId::new([0; 16]), space, &[book], &[], &[], &[], &[])
+            .unwrap()
     }
 
     fn deletions(group: &HygieneGroup) -> Option<Vec<(u32, u32)>> {

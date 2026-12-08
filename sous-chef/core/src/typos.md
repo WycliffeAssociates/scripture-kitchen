@@ -16,6 +16,10 @@ never judged, and has no `Channel` or `PatternKey`. `sous --typos <corpus>`
 is the whole interface — no `--publish`, `--report`, or `--source` flag
 composes with it.
 
+Its sibling for names is `sous --names` ([names.md](names.md)). That one
+compares only likely names, at one edit (two when long), and can check them
+against a source.
+
 ## What it is not
 
 `evidence.md`'s two 2026-09-07 rows measured this as a corpus-wide rule and

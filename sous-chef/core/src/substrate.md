@@ -27,10 +27,11 @@ Nothing borrows, nothing hashes, nothing carries a coordinate.
 | `spaces` | — | one `SpaceRun` per interior run of 2+ spaces, and the mark before it | 24/site | `DoubleSpace` and `DoubleSpaceAfterSentence` sites |
 | `spacing` | the handoff's glyph | single, double | 12 | the sentence-spacing vote |
 | `verses` | `VerseKey` | grapheme count + the projected span | 20/verse | the target half of the source comparison ([`proportionality.md`](proportionality.md)) |
-| `lead`, `trail` | — | one open edge each | 20 each | the seam (below) |
+| `lead`, `trail` | — | one open edge each | 24 each | the seam (below) |
+| `apostrophes` | `ʼ`, `ʻ` | each between two letters | 8 | the one hand-listed member of the mixed-quotes Single group (`rules/mixed-quotes.md`) |
 | `scalar_count`, `word_count` | — | — | 8 | denominators and the Stage 4 word seam |
 
-`size_of::<ChapterRow>()` is 192 B; the rest is what the lanes own.
+`size_of::<ChapterRow>()` is 208 B; the rest is what the lanes own.
 Measured over the committed tier (the ignored oracle in
 `tests/substrate_reference.rs` prints it): median **1,020 B**, p90 **1,348 B**,
 per-corpus medians 884 B (Spanish) to 1,720 B (Greek). The budget is 1.5 KB

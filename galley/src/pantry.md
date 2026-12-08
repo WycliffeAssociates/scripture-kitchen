@@ -233,6 +233,7 @@ And per `Reference` book, which is the whole list:
 | `Toc` | `onion::toc` | chapter/verse anchors, the book's identity |
 | verse lengths | `sous_core::source_lengths` over the transient mask | 12 B per verse; the source half of a length ratio |
 | verse words | `sous_core::SourceWords::of`, opt-in | the source half of a copy run |
+| verse names | `sous_core::names::SourceNames::of`, opt-in | the source half of `names`; 0.57 MB over en_ulb |
 | `Fingerprint` | `galley::pantry::fingerprint` | the baseline for the next update |
 | the text, `Mask`, `Utf16Table` | `Retain::Text`, opt-in | what a search reads; a target's three, at a target's price |
 
@@ -250,7 +251,7 @@ same `\id` are both present; Galley never parses an id.
 
 `Retain` says whether a target keeps its text; `SourceLanes` says which verse
 lanes a reference derives, and the default is `Lengths` — the 1.17 MB shape.
-`Expediter::update` and `update_with` pass `LengthsAndWords` only while the
+`Expediter::update` and `update_with` pass `SourceLanes::WORDS` only while the
 CURRENT judging config would judge with it (`LengthConfig::source_copy`), so a
 host that never turns the lane on never pays 2.77 MB per declared Bible.
 
@@ -265,8 +266,13 @@ SOURCE
 (`lastWordlessReferences()` across the wasm wall, `sourcecopy unavailable BOOK`
 from the CLI), so "no rows" never quietly means "no lane".
 
+The name lane follows the same rules. `Expediter::keep_reference_names(true)`
+turns it on for references registered from then on, and a reference registered
+before that is re-sent. `Expediter::names` lists the references it paired
+with that kept no lane (`NameReport::nameless`).
+
 A reference derives the mask to project its verses and then drops it — unless
-`Retain::Text` keeps it. Both lanes are built once either way, at `update`, by
+`Retain::Text` keeps it. Every lane is built once either way, at `update`, by
 the same
 `sous_core::proportionality::source_lengths` and `sous_core::SourceWords::of` an
 Onion or a vref producer uses, so the two sides of a ratio cannot disagree about

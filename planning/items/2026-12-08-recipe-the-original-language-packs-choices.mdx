@@ -1,0 +1,39 @@
+---
+id: 95e28ffe-d3bd-43b8-a2ff-e329a8f77d1e
+title: "recipe: the original-language packs (choices)"
+kind: note
+status: done
+created: 2026-12-08
+updated: 2026-12-08
+sha: "2566ab9"
+priority: 3
+tags: [choices, recipe]
+related: [7a6073fc-21b5-4f86-aa7b-c5c320b71692, 9b00756f-38b4-4a28-8113-750ac65b2aee]
+---
+
+The pass that built `recipe` and `recipe-gen` (`recipe/README.md`).
+
+- **The name is "recipe"**, the original recipe every translation is cooked from. Not
+  "source" (every crate has sources), not "macula" (one input, not the thing), not "roux".
+  Will's call.
+- **Inputs are a pinned fetch, not submodules.** `recipe/data/sources.toml` pins repo, commit,
+  path and sha256; `recipe/gen/fetch.sh` downloads into `target/recipe-src` and refuses a
+  mismatch. Tests never fetch.
+- **Packs are not in git.** They build into `target/recipe`; only the small fixture packs are
+  committed, with a test that they match a fresh build. TIPNR is never committed or shipped.
+- **Token order and lemma ids are PSRC0001's**, assigned in token order; `recipe-gen psrc`
+  checks the NT pack against the lab's `greek_nt.src` (all agree).
+- **Strong's letter dropped when matching TIPNR.** MACULA and STEPBible letter homographs
+  differently (MACULA's Laban is `3837`, TIPNR's `H3837a`); dropping it took OT matches from
+  24,558 to 26,585.
+- **A doubly claimed token gets no entity.** A token's candidates are the lettered claims for
+  its occurrence and every unlettered claim for its verse and number; more than one entity
+  means none (OT: 7 tokens).
+- **Lettered refs lose their letter across merged or split verses.** A letter counts in the
+  English verse, so it survives only `Same` and a one-to-one `Moved`.
+- **Entity ids are TIPNR record order, shared by both packs**, so Noah is one id in Genesis
+  and Luke.
+- **Lookups scan.** `occurrences_of_lemma` and `occurrences_of_entity` scan a column; no index
+  section.
+- **No wasm and no serde in recipe.** Its dependencies are mise and canon; `recipe-gen` is
+  never published.

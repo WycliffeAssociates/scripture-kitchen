@@ -173,6 +173,13 @@ settings! {
         "Two spaces: least single spaces",
         "How many times this project must put one space after the end of a sentence before the two-space check compares the two habits.",
         min 1.0;
+    brackets: bool = brackets.enabled => Switch, Rules,
+        "Unmatched brackets",
+        "Flags an opening bracket that is never closed, and a closing bracket with no opening one, like a “(” left open or a stray “]”.";
+    bracket_max_verses: u32 = brackets.max_verses => Count, Thresholds,
+        "Brackets: most verses",
+        "How many verses an opening bracket may stay open, its own verse included, before it is flagged as never closed.",
+        min 1.0;
     lengths_enabled: bool = lengths.proportionality.enabled => Switch, Reference,
         "Verse lengths",
         "Compares each verse's length with the same verse in the source text and flags verses much longer or shorter than this project usually is.";
@@ -252,7 +259,7 @@ pub struct Setting {
 
 /// The config segment each check owns. `shared` and `words` are the ladders
 /// several checks read; `channels` and `lengths` only hold checks.
-const SEGMENTS: [(&str, Option<Check>); 17] = [
+const SEGMENTS: [(&str, Option<Check>); 18] = [
     ("shared", None),
     ("words", None),
     (
@@ -276,6 +283,7 @@ const SEGMENTS: [(&str, Option<Check>); 17] = [
     ),
     ("book_rate", Some(Check::Convention(Channel::BookRate))),
     ("sentence_spacing", Some(Check::SentenceSpacing)),
+    ("brackets", Some(Check::Brackets)),
     ("presence", Some(Check::Presence)),
     ("source_copy", Some(Check::SourceCopy)),
     ("proportionality", Some(Check::LengthProportionality)),
@@ -553,7 +561,7 @@ pub fn settings_ts() -> String {
     }
     ts.push_str("};\n\n");
     ts.push_str(
-        "/** The check a finding code belongs to; `null` for hygiene, which no setting tunes,\n * but for the sentence-spacing vote. */\n",
+        "/** The check a finding code belongs to; `null` for hygiene, which no setting tunes,\n * but for the sentence-spacing vote and bracket pairing. */\n",
     );
     ts.push_str("export function checkOf(code: SousCode): SousCheck | null {\n  return CHECKS[code];\n}\n\n");
     ts.push_str(EXACT);
@@ -664,6 +672,7 @@ mod tests {
         assert_eq!(check_of("presence"), "Presence");
         assert_eq!(check_of("source_copy_min_run"), "SourceCopy");
         assert_eq!(check_of("sentence_spacing_max_bp"), "SentenceSpacing");
+        assert_eq!(check_of("bracket_max_verses"), "Brackets");
         assert_eq!(check_of("support_floor"), "general");
         assert_eq!(check_of("word_support_floor"), "general");
     }
@@ -689,7 +698,8 @@ mod tests {
             assert_eq!(
                 code.check.is_none(),
                 code.code.starts_with("hygiene.")
-                    && code.code != "hygiene.DoubleSpaceAfterSentence",
+                    && code.code != "hygiene.DoubleSpaceAfterSentence"
+                    && !code.code.ends_with("Bracket"),
                 "{}",
                 code.code
             );

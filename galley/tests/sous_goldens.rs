@@ -156,6 +156,22 @@ fn the_cold_golden_holds_a_row_of_every_wire_code_that_ships_on() {
         "no presence row: ref/RUT 2:11 found a target counterpart"
     );
     assert_eq!(copies, 0, "the source-copy lane ships off");
+    assert_eq!(
+        snapshot
+            .projects()
+            .expect("a readable project section")
+            .iter()
+            .map(|project| project.key)
+            .collect::<Vec<_>>(),
+        [
+            sous_core::ProjectKey::MixedQuotes {
+                group: sous_core::QuoteGroup::Single,
+                placement: sous_core::QuotePlacement::Inside,
+            },
+            sous_core::ProjectKey::NumberShapes { digits: 4 },
+        ],
+        "GEN's two straight apostrophes among the curly ones, or its 5000, went quiet"
+    );
 }
 
 /// The lane the defaults leave off: the settings publication turns it on, so
@@ -284,7 +300,7 @@ fn resident_bytes_is_pinned_across_the_three_publications() {
 
     assert_eq!(
         [cold, edit, settings],
-        [103_832, 111_765, 118_857],
+        [105_146, 113_200, 120_292],
         "resident bytes moved: cold, edit, settings"
     );
 }
