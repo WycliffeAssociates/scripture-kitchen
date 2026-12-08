@@ -1,0 +1,14 @@
+[package]
+name = "pairing"
+version.workspace = true
+license.workspace = true
+edition.workspace = true
+description = "Word alignment's fast loop: IBM Model 2 and an HMM over a project's verses, updated per save, deterministic across native and wasm32."
+
+[lints]
+workspace = true
+
+[dependencies]
+# words/1 for target words, and its case fold.
+mise = { path = "../mise", version = "0.1.26" }
+rustc-hash.workspace = true

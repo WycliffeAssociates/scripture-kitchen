@@ -47,6 +47,7 @@ members = [
     "onion",
     "onion-wasm",
     "galley",
+    "pairing",
     "sous-chef/core",
     "sous-chef/cli",
 ]
