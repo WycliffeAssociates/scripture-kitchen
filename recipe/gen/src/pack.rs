@@ -8,7 +8,7 @@ use recipe::layout::*;
 use recipe::{Testament, VerseId};
 
 use crate::tipnr::Tipnr;
-use crate::tsv::{Row, columns, strong_key};
+use crate::tsv::{Columns, Row, strong_key};
 
 #[derive(Default)]
 pub struct Stats {
@@ -53,28 +53,12 @@ fn index_of(table: &[&str], value: &str) -> usize {
 
 pub fn build(
     testament: Testament,
+    cols: &Columns,
     rows: &[Row],
     tipnr: &Tipnr,
     licences: &[String],
 ) -> Result<(Vec<u8>, Stats), String> {
-    let cols = columns(testament);
     let mut stats = Stats::default();
-
-    let mut ids: BTreeMap<&str, u16> = BTreeMap::new();
-    let mut lemma_rows: Vec<(&str, &str, BTreeMap<&str, u32>, u32)> =
-        vec![("", "", BTreeMap::new(), 0)];
-    let mut row_lemma = Vec::with_capacity(rows.len());
-    for row in rows {
-        let next = u16::try_from(lemma_rows.len()).map_err(|_| "over 65,535 lemmas")?;
-        let id = *ids.entry(row.strong).or_insert_with(|| {
-            lemma_rows.push((row.strong, row.lemma, BTreeMap::new(), 0));
-            next
-        });
-        let entry = &mut lemma_rows[usize::from(id)];
-        *entry.2.entry(row.gloss).or_insert(0) += 1;
-        entry.3 += 1;
-        row_lemma.push(id);
-    }
 
     let mut runs: Vec<(VerseId, Vec<usize>)> = Vec::new();
     for (at, row) in rows.iter().enumerate() {
@@ -89,6 +73,23 @@ pub fn build(
         return Err(format!("{} is split across the TSV", pair[0].0));
     }
     let order: Vec<usize> = runs.iter().flat_map(|r| r.1.iter().copied()).collect();
+
+    let mut ids: BTreeMap<&str, u16> = BTreeMap::new();
+    let mut lemma_rows: Vec<(&str, &str, BTreeMap<&str, u32>, u32)> =
+        vec![("", "", BTreeMap::new(), 0)];
+    let mut row_lemma = vec![0u16; rows.len()];
+    for &at in &order {
+        let row = &rows[at];
+        let next = u16::try_from(lemma_rows.len()).map_err(|_| "over 65,535 lemmas")?;
+        let id = *ids.entry(row.strong).or_insert_with(|| {
+            lemma_rows.push((row.strong, row.lemma, BTreeMap::new(), 0));
+            next
+        });
+        let entry = &mut lemma_rows[usize::from(id)];
+        *entry.2.entry(row.gloss).or_insert(0) += 1;
+        entry.3 += 1;
+        row_lemma[at] = id;
+    }
 
     let classes = table(rows.iter().map(|r| r.class));
     let roles = table(rows.iter().map(|r| r.role));
@@ -138,22 +139,16 @@ pub fn build(
             continue;
         }
         stats.name_tokens += 1;
-        let candidates = tipnr.refs.get(&(row.verse, key));
-        let pick = |want: Option<u8>| -> Vec<u16> {
-            let mut found: Vec<u16> = candidates
-                .into_iter()
-                .flatten()
-                .filter(|(o, _)| *o == want)
-                .map(|(_, e)| *e)
-                .collect();
-            found.sort_unstable();
-            found.dedup();
-            found
-        };
-        let mut found = pick(Some(ordinal));
-        if found.is_empty() {
-            found = pick(None);
-        }
+        let mut found: Vec<u16> = tipnr
+            .refs
+            .get(&(row.verse, key))
+            .into_iter()
+            .flatten()
+            .filter(|(o, _)| o.is_none_or(|o| o == ordinal))
+            .map(|(_, e)| *e)
+            .collect();
+        found.sort_unstable();
+        found.dedup();
         match found[..] {
             [entity] => {
                 stats.matched += 1;
@@ -209,7 +204,7 @@ pub fn build(
 
     let mut first = 0u32;
     for (verse, members) in &runs {
-        sections[Section::Verses as usize].extend_from_slice(&verse.0.to_le_bytes());
+        sections[Section::Verses as usize].extend_from_slice(&verse.get().to_le_bytes());
         sections[Section::Starts as usize].extend_from_slice(&first.to_le_bytes());
         first += members.len() as u32;
     }
@@ -279,4 +274,56 @@ pub fn build(
         out[at..at + 4].copy_from_slice(&(n as u32).to_le_bytes());
     }
     Ok((out, stats))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const GREEK: &str = include_str!("../../fixtures/macula-greek.tsv");
+
+    #[test]
+    fn verses_out_of_order_in_the_tsv_give_the_same_pack() {
+        let mut lines: Vec<&str> = GREEK.lines().collect();
+        let luke = lines
+            .iter()
+            .position(|l| l.contains("\tLUK 3:36!"))
+            .unwrap();
+        let moved: Vec<&str> = lines.drain(luke..).collect();
+        lines.splice(1..1, moved);
+        let shuffled = lines.join("\n");
+        let build_from = |text: &str| {
+            let rows = crate::tsv::read(text, &crate::tsv::GREEK).unwrap();
+            build(
+                Testament::New,
+                &crate::tsv::GREEK,
+                &rows,
+                &Tipnr::default(),
+                &[],
+            )
+            .unwrap()
+        };
+        let (bytes, stats) = build_from(&shuffled);
+        assert!(stats.reordered);
+        assert!(bytes == build_from(GREEK).0);
+    }
+
+    #[test]
+    fn morph_padding_that_is_not_zero_is_refused() {
+        let seven = Columns {
+            dims: &crate::tsv::GREEK.dims[..7],
+            ..crate::tsv::GREEK
+        };
+        let rows = crate::tsv::read(GREEK, &seven).unwrap();
+        let (mut bytes, _) = build(Testament::New, &seven, &rows, &Tipnr::default(), &[]).unwrap();
+        recipe::Recipe::open(&bytes).unwrap();
+        let at = HEADER_BYTES + 8 * Section::Morphs as usize;
+        let offset = u32::from_le_bytes(bytes[at..at + 4].try_into().unwrap()) as usize;
+        bytes[offset + STR_BYTES + 7] = 1;
+        let err = recipe::Recipe::open(&bytes).unwrap_err();
+        assert_eq!(
+            err.to_string(),
+            "recipe pack morphs: padding that is not zero"
+        );
+    }
 }

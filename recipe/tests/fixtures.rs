@@ -1,7 +1,10 @@
 //! The committed fixture packs, built by recipe-gen from fixtures/*.tsv and the
 //! synthetic fixtures/tipnr.txt.
 
-use recipe::layout::{AT_SCHEMA, HEADER_BYTES};
+use recipe::layout::{
+    AT_FILE_BYTES, AT_LEMMAS, AT_SCHEMA, BODY_START, HEADER_BYTES, SECTION_COUNT, STR_BYTES,
+    Section, align,
+};
 use recipe::{OpenError, Recipe, Testament, VerseId};
 
 const NT: &[u8] = include_bytes!("../fixtures/nt.recipe");
@@ -13,6 +16,8 @@ const NOAH: u16 = 0;
 const NOAH_DAUGHTER_OF_ZELOPHEHAD: u16 = 1;
 const LABAN: u16 = 2;
 const DAVID: u16 = 4;
+const ABRAM: u16 = 5;
+const LORD: u16 = 6;
 
 fn v(text: &str) -> VerseId {
     VerseId::parse(text).unwrap()
@@ -209,4 +214,115 @@ fn a_bad_magic_schema_or_truncation_is_refused() {
         Recipe::open(&bytes),
         Err(OpenError::Section { .. })
     ));
+}
+
+#[test]
+fn a_token_claimed_by_a_lettered_and_an_unlettered_reference_gets_no_entity() {
+    let nt = open(NT);
+    assert_eq!(nt.entity(ABRAM).unwrap().name, "Abram");
+    let abraham = nt
+        .verse(v("MAT 1:2"))
+        .unwrap()
+        .find(|t| nt.lemma(t.lemma).unwrap().strong == "11")
+        .unwrap();
+    assert!(abraham.name);
+    assert_eq!(abraham.entity, None);
+    assert!(nt.occurrences_of_entity(ABRAM).is_empty());
+}
+
+#[test]
+fn a_lettered_reference_into_a_merged_verse_loses_its_letter() {
+    let ot = open(OT);
+    let lord: Vec<Option<u16>> = ot
+        .verse(v("PSA 13:6"))
+        .unwrap()
+        .filter(|t| t.name)
+        .map(|t| t.entity)
+        .collect();
+    assert_eq!(lord, [Some(LORD)]);
+}
+
+fn section_at(bytes: &[u8], section: Section) -> (usize, usize) {
+    let at = HEADER_BYTES + 8 * section as usize;
+    let word = |at: usize| u32::from_le_bytes(bytes[at..at + 4].try_into().unwrap()) as usize;
+    (word(at), word(at + 4))
+}
+
+/// The pack with one section's bytes replaced and the sections laid out again.
+fn with_section(bytes: &[u8], section: Section, content: &[u8]) -> Vec<u8> {
+    let mut out = bytes[..BODY_START].to_vec();
+    for s in 0..SECTION_COUNT {
+        let (offset, len) = section_at(bytes, Section::ALL[s]);
+        let body = if s == section as usize {
+            content
+        } else {
+            &bytes[offset..offset + len]
+        };
+        out.resize(align(out.len()), 0);
+        let at = HEADER_BYTES + 8 * s;
+        let start = out.len() as u32;
+        out[at..at + 4].copy_from_slice(&start.to_le_bytes());
+        out[at + 4..at + 8].copy_from_slice(&(body.len() as u32).to_le_bytes());
+        out.extend_from_slice(body);
+    }
+    let total = out.len() as u32;
+    out[AT_FILE_BYTES..AT_FILE_BYTES + 4].copy_from_slice(&total.to_le_bytes());
+    out
+}
+
+fn problem(bytes: &[u8]) -> (&'static str, &'static str) {
+    match Recipe::open(bytes) {
+        Err(OpenError::Section { section, problem }) => (section, problem),
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn the_relaid_fixture_still_opens() {
+    let (offset, len) = section_at(NT, Section::Lemmas);
+    assert_eq!(
+        with_section(NT, Section::Lemmas, &NT[offset..offset + len]),
+        NT
+    );
+}
+
+#[test]
+fn a_pack_without_the_null_lemma_is_refused() {
+    let mut bytes = with_section(NT, Section::Lemmas, &[]);
+    bytes[AT_LEMMAS..AT_LEMMAS + 4].copy_from_slice(&0u32.to_le_bytes());
+    assert_eq!(problem(&bytes), ("lemmas", "no NULL lemma"));
+}
+
+#[test]
+fn a_verse_id_past_the_book_table_is_refused() {
+    let (offset, len) = section_at(NT, Section::Verses);
+    let mut verses = NT[offset..offset + len].to_vec();
+    let last = verses.len() - 4;
+    verses[last..].copy_from_slice(&(120u32 << 16 | 1 << 8 | 1).to_le_bytes());
+    let bytes = with_section(NT, Section::Verses, &verses);
+    assert_eq!(
+        problem(&bytes),
+        ("verses", "a verse id outside the book table")
+    );
+}
+
+#[test]
+fn a_section_length_past_the_end_of_memory_is_refused() {
+    let mut bytes = NT.to_vec();
+    let at = HEADER_BYTES + 8 * Section::Dstrongs as usize + 4;
+    bytes[at..at + 4].copy_from_slice(&u32::MAX.to_le_bytes());
+    assert_eq!(problem(&bytes).0, "dstrongs");
+}
+
+#[test]
+fn a_code_table_out_of_order_is_refused() {
+    let (offset, len) = section_at(NT, Section::Codes);
+    let mut codes = NT[offset..offset + len].to_vec();
+    let (first, second) = codes.split_at_mut(STR_BYTES);
+    first.swap_with_slice(&mut second[..STR_BYTES]);
+    let bytes = with_section(NT, Section::Codes, &codes);
+    assert_eq!(
+        problem(&bytes),
+        ("codes", "a code table not strictly ascending")
+    );
 }

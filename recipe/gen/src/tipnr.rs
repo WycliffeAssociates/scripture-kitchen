@@ -79,10 +79,12 @@ pub fn read(text: &str) -> Result<Tipnr, String> {
         }
         for (english, ordinal) in references(fields[4]) {
             out.references += 1;
-            let targets: Vec<Verse> = match map(eng, org, english) {
-                Mapped::Same => vec![english],
-                Mapped::Moved(v) | Mapped::Merged(v) => vec![v.whole()],
-                Mapped::Split(vs) => vs,
+            // A letter counts occurrences in the English verse, so it survives only a one-to-one move.
+            let (targets, ordinal): (Vec<Verse>, Ordinal) = match map(eng, org, english) {
+                Mapped::Same => (vec![english], ordinal),
+                Mapped::Moved(v) if v.part.is_none() => (vec![v], ordinal),
+                Mapped::Moved(v) | Mapped::Merged(v) => (vec![v.whole()], None),
+                Mapped::Split(vs) => (vs.into_iter().map(Verse::whole).collect(), None),
                 Mapped::Absent => {
                     out.unmapped.push(format!("{english}"));
                     continue;

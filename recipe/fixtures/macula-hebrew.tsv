@@ -146,3 +146,22 @@ o130010040021	1CH 1:4!2	noun	שֵׁ֖ם	šēm	 	8035	שֵׁם		σημ		Shem	Shem
 o130010040031	1CH 1:4!3	noun	חָ֥ם	ḥām	 	2526	חָם		ξαμ		Ham	Ham	含		Np	H	חָם	noun					proper	003001007			002326003001000				
 o130010040041	1CH 1:4!4	cj	וָ	wā		2050b	וְ				and	and			C	H	וְ	conjunction													
 o130010040042	1CH 1:4!4	noun	יָֽפֶת	yāp̄eṯ:	׃ס	3315	יֶפֶת		ιαφεθ		Japheth	Japheth	雅弗		Np	H	יֶפֶת	noun					proper	003001007			003032001001000				
+o190130060011	PSA 13:6!1	cj	וַ	wa		2050b	וְ		δὲ	1161	and	but	但		C	H	וְ	conjunction													
+o190130060012	PSA 13:6!1	pron	אֲנִ֤י	ʾăniy	׀	0589	אֲנִי		ἐγὼ	1473	I	I	我		Pp1cs	H	אֲנִי	pronoun	first	common	singular		personal								190130010032
+o190130060021	PSA 13:6!2	prep	בְּ	bə		0871a	בְּ				in	in	于		R	H	בְּ	preposition													
+o190130060022	PSA 13:6!2	noun	חַסְדְּ			2617	חֶסֶד	1	ἐλέει	1656	your.covenant	steadfast love	慈爱		Ncmsc	H	חֶסֶד	noun		masculine	singular	construct	common	002001002008		061	002411001001000				
+o190130060023	PSA 13:6!2	pron	ךָ֣		 	3509b	הוּא		σου	4675	loyalty	your	你		Sp2ms	H	הוּא	suffix	second	masculine	singular		pronominal	002001002008		061	002411001001000				190130020031
+o190130060031	PSA 13:6!3	verb	בָטַחְתִּי֮	ḇāṭaḥtî	 	0982	בָּטַח	1	ἤλπισα	1679	I.have.trusted	trusted	倚靠	qal	Vqp1cs	H	בָּטַח	verb	first	common	singular		qatal	002001002003		043 196	000914001002000		A0:190130060012;		
+o190130060041	PSA 13:6!4	verb	יָ֤גֵ֥ל	yāḡēl	 	1523	גִּיל	1	ἀγαλλιάσεται	21	may.it.rejoice	rejoice	快乐	qal	Vqi3ms	H	גִּיל	verb	third	masculine	singular		yiqtol	002001002022		093	001398001001000		A0:190130060051;		
+o190130060051	PSA 13:6!5	noun	לִבִּ֗			3820	לֵב	1	καρδία	2588	heart	heart	心		Ncmsc	H	לֵב	noun		masculine	singular	construct	common	002004002014		106	003495001002000				
+o190130060052	PSA 13:6!5	pron	י		 	2967a	הוּא		μου	3450	my	my	我		Sp1cs	H	הוּא	suffix	first	common	singular		pronominal	002004002014		106	003495001002000				190130010032
+o190130060061	PSA 13:6!6	prep	בִּֽ	bi		0871a	בְּ				in	in	因		R	H	בְּ	preposition													
+o190130060062	PSA 13:6!6	noun	ישׁוּעָ֫תֶ֥			3444	יְשׁוּעָה	1			deliverance	salvation	救恩		Ncfsc	H	יְשׁוּעָה	noun		feminine	singular	construct	common	002003003018		152 196	003152001001000				
+o190130060063	PSA 13:6!6	pron	ךָ			3509b	הוּא		σου	4675	your	your	你		Sp2ms	H	הוּא	suffix	second	masculine	singular		pronominal	002003003018		152 196	003152001001000				190130020031
+o190130060071	PSA 13:6!7	verb	אָשִׁ֥ירָה	ʾāšiyrâ	 	7891	שִׁיר	1	ᾄσω	103	I.will.sing	sing	歌唱	qal	Vqh1cs	H	שִׁיר	verb	first	common	singular		cohortative	002004001009006		041 111	007331001001000		A0:190130010032;	190130010032	
+o190130060081	PSA 13:6!8	prep	לַ	la		3807a	לְ		τῷ	3588	to	to	向		R	H	לְ	preposition													
+o190130060082	PSA 13:6!8	noun	יהוָ֑ה	yhwāh	 	3068	יהוה		κυρίῳ	2962	Yahweh	LORD	耶和华		Np	H	יהוה	noun					proper	003001004			002823001001000				
+o190130060091	PSA 13:6!9	cj	כִּ֖י	kiy	 	3588	כִּי				(dm)	because	因		C	H	כִּי	conjunction													
+o190130060101	PSA 13:6!10	verb	גָמַ֣ל	ḡāmal	 	1580	גָּמַל	1			he.has.dealt.bountifully	dealt bountifully	恩宠	qal	Vqp3ms	H	גָּמַל	verb	third	masculine	singular		qatal	002002003003		140	001448002001000		A0:190130060082;	190130060082	
+o190130060111	PSA 13:6!11	prep	עָלָֽ			5921	עַל				towards	with	在~上		R	H	עַל	preposition													
+o190130060112	PSA 13:6!11	pron	י		׃	2967a	הוּא		με	3165	me	me	我		Sp1cs	H	הוּא	suffix	first	common	singular		pronominal								190130010032

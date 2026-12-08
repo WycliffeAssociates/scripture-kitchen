@@ -24,7 +24,9 @@ nt.verse_ids() / nt.token(i) / nt.verse_of(i) / nt.dimensions()
 ```
 
 - `VerseId` is PSRC0001's `u32`: `canonical_rank(book) << 16 | chapter << 8 | verse`, with
-  `TryFrom<canon::Verse>` and `From<VerseId> for canon::Verse`. recipe never maps
+  `TryFrom<canon::Verse>`, `From<VerseId> for canon::Verse`, `from_u32` and `get`. Only a
+  book in mise's table, chapter 1–255 and verse 1–255 make one: MACULA has no chapter or
+  verse 0 (a Psalm title is verse 1 in `org`). recipe never maps
   versification at read time; callers map to `org` with canon first.
 - Lemma 0 is the NULL an aligner links to. Lemma ids are given in order of first occurrence
   by Strong's number, exactly as the lab's PSRC0001 builder gives them, and token order is
@@ -98,9 +100,12 @@ columns are the truth and the tag is kept beside them.
 ### Opening
 
 `Recipe::open` refuses a pack whose magic or schema differ (naming both schemas), whose
-length is not the header's, whose reserved bytes or flag bits are set, whose sections do not
-tile the file, or whose counts, strings (bounds and UTF-8), codes, lemma and morph ids,
-verse order, starts or names are inconsistent. After that no read can go out of bounds.
+length is not the header's, whose reserved bytes, flag bits or morph padding are not zero,
+whose sections do not tile the file, that has no NULL lemma, whose class, role or dimension
+value table is not strictly ascending, whose verse ids are not ascending or name no verse,
+or whose counts, strings (bounds and UTF-8), codes, lemma and morph ids, starts or names are
+inconsistent. Every offset sum and length product is checked, so a crafted pack is an
+`OpenError`, never a panic or an out-of-bounds read.
 
 ## Numbers
 
@@ -109,13 +114,14 @@ verse order, starts or names are inconsistent. After that no read can go out of 
 | pack | bytes | gzip -9 | tokens | verses | lemmas | morphs | entities | name tokens | with an entity |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | nt.recipe | 1,441,736 | 609,156 | 137,741 | 7,939 | 5,441 | 1,372 | 4,248 | 4,626 | 4,584 |
-| ot.recipe | 3,915,252 | 1,461,469 | 475,911 | 23,213 | 9,371 | 892 | 4,248 | 33,966 | 26,585 |
+| ot.recipe | 3,915,220 | 1,469,255 | 475,911 | 23,213 | 9,371 | 892 | 4,248 | 33,966 | 26,581 |
 
 The token columns are 6 bytes a token, 70–80 % of each pack. Of the OT's 7,378 name tokens
 without an entity, 6,825 are the divine name (H3068, H3069), which TIPNR does not list.
 
 `recipe-gen psrc target/recipe/nt.recipe greek_nt.src` checks the NT pack against the lab's
-PSRC0001 file: every lemma string, verse id, start, token lemma and content flag agrees.
+PSRC0001 file: every lemma string, verse id, verse start (the last being the token count),
+token lemma and content flag agrees.
 
 ## Building
 
@@ -127,21 +133,25 @@ cargo run -p recipe-gen                              # rebuilds fixtures/{nt,ot}
 ```
 
 Tests never fetch. They read `fixtures/`: MACULA excerpts (MAT 1:1–6, LUK 3:36; GEN 5:28–32,
-GEN 32:1, NUM 26:33, 1CH 1:4) and `tipnr.txt`, synthetic records in TIPNR's format written
+GEN 32:1, NUM 26:33, 1CH 1:4, PSA 13:6) and `tipnr.txt`, synthetic records in TIPNR's format written
 for the tests, never STEPBible text. A test fails when the committed fixture packs differ
 from a fresh build.
 
 How recipe-gen builds a pack:
 
 - Rows whose `ref` is no verse are skipped; a field past a short row's end is `""`.
-- Lemma ids, glosses and token order follow PSRC0001: the gloss is the most common `english`,
-  ties to the lexicographically smallest; verses keep their row order within, and are sorted
-  by id (MACULA is already in order).
+- Lemma ids, glosses and token order follow PSRC0001: verses keep their row order within and
+  are sorted by id (MACULA is already in order), then lemma ids go by first occurrence in
+  that token order. The gloss is the most common `english`, ties to the lexicographically
+  smallest.
 - Names: a token is matched by (verse, Strong's number without its letter, ordinal in the
   verse) against TIPNR's references mapped from English versification to `org` through
   canon. The letter goes because MACULA and STEPBible split homographs differently (MACULA's
   Laban is `3837`, TIPNR's `H3837a`). A reference with a letter (`Gen.5.32b`) names one
-  occurrence; without, any. A token two entities both claim gets none.
+  occurrence; without, any. A letter survives only a verse that maps one-to-one; across a
+  merged or split verse the reference names any occurrence. A token's candidates are the
+  lettered claims for its occurrence and every unlettered claim for its verse and number;
+  more than one entity among them means none (OT: 7 tokens).
 
 ## Sources and licences
 
@@ -162,10 +172,7 @@ See `NOTICE`.
 "recipe" is the original recipe every translation is cooked from. Not "source" (every
 crate has sources) and not "macula" (one of its inputs, not the thing). Will's call.
 
-## Planned
+## Next
 
-- galley's `loadPack` door, so Sefer and sous read a pack.
-- The full layer: the rest of MACULA (Sefer's macula blob) as optional sections.
-- A Byzantine "disputed" flag per token.
-- npm data packages and CI publishing of the packs.
-- Any wasm surface.
+Follow-ups (galley door, full layer, npm packages, wasm, disputed flag) are in
+`planning/items/2026-12-08-recipe-next-slices.mdx`.

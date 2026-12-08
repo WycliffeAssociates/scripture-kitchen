@@ -68,7 +68,8 @@ fn build(inputs: &Inputs, out: &Path, report: bool) -> Result<(), String> {
         let licences = [macula.clone(), tipnr_licence.clone()];
         let text = read(path)?;
         let rows = tsv::read(&text, tsv::columns(testament))?;
-        let (bytes, stats) = pack::build(testament, &rows, &tipnr, &licences)?;
+        let (bytes, stats) =
+            pack::build(testament, tsv::columns(testament), &rows, &tipnr, &licences)?;
         let pack = Recipe::open(&bytes).map_err(|e| format!("{name} does not open: {e}"))?;
         write(&out.join(name), &bytes)?;
         if report {

@@ -179,17 +179,15 @@ impl<'a> Recipe<'a> {
             let offset = u32_at(bytes, HEADER_BYTES + 8 * at);
             let len = u32_at(bytes, HEADER_BYTES + 8 * at + 4);
             let start = align(cursor);
-            if offset != start
-                || offset + len > bytes.len()
-                || bytes[cursor..start].iter().any(|b| *b != 0)
-            {
+            let end = offset.checked_add(len).filter(|end| *end <= bytes.len());
+            if offset != start || end.is_none() || bytes[cursor..start].iter().any(|b| *b != 0) {
                 return Err(OpenError::Section {
                     section: section.name(),
                     problem: "does not follow the section before it",
                 });
             }
             sections[at] = (offset, len);
-            cursor = offset + len;
+            cursor = end.unwrap_or(offset);
         }
         if cursor != bytes.len() {
             return Err(header("the sections do not end at the end of the file"));
@@ -239,34 +237,38 @@ impl<'a> Recipe<'a> {
             return Err(bad(Section::Tables, "a code table of the wrong size"));
         }
         let lengths = [
-            (Section::Licences, STR_BYTES * self.licences),
-            (Section::Codes, STR_BYTES * codes),
-            (Section::Lemmas, LEMMA_BYTES * self.lemmas),
-            (Section::Morphs, morph_bytes(self.dims) * self.morphs),
-            (Section::Verses, 4 * self.verses),
-            (Section::Starts, 4 * (self.verses + 1)),
-            (Section::LemmaColumn, 2 * self.tokens),
-            (Section::MorphColumn, 2 * self.tokens),
-            (Section::ClassRole, self.tokens),
-            (Section::Flags, self.tokens),
-            (Section::Names, NAME_BYTES * self.names),
-            (Section::Entities, ENTITY_BYTES * self.entities),
+            (Section::Licences, STR_BYTES, self.licences),
+            (Section::Codes, STR_BYTES, codes),
+            (Section::Lemmas, LEMMA_BYTES, self.lemmas),
+            (Section::Morphs, morph_bytes(self.dims), self.morphs),
+            (Section::Verses, 4, self.verses),
+            (Section::Starts, 4, self.verses.saturating_add(1)),
+            (Section::LemmaColumn, 2, self.tokens),
+            (Section::MorphColumn, 2, self.tokens),
+            (Section::ClassRole, 1, self.tokens),
+            (Section::Flags, 1, self.tokens),
+            (Section::Names, NAME_BYTES, self.names),
+            (Section::Entities, ENTITY_BYTES, self.entities),
         ];
-        for (section, len) in lengths {
-            if self.section(section).len() != len {
+        for (section, stride, count) in lengths {
+            if stride.checked_mul(count) != Some(self.section(section).len()) {
                 return Err(bad(section, "a length its counts do not give"));
             }
         }
+        if self.lemmas == 0 {
+            return Err(bad(Section::Lemmas, "no NULL lemma"));
+        }
         let dstrongs = self.section(Section::Dstrongs);
-        if !dstrongs.len().is_multiple_of(STR_BYTES) || self.lemmas == 0 {
+        if !dstrongs.len().is_multiple_of(STR_BYTES) {
             return Err(bad(Section::Dstrongs, "a partial string"));
         }
 
         let strings = self.section(Section::Strings);
         let str_ok = |b: &[u8], at: usize| {
             let (offset, len) = (u32_at(b, at), u32_at(b, at + 4));
-            strings
-                .get(offset..offset + len)
+            offset
+                .checked_add(len)
+                .and_then(|end| strings.get(offset..end))
                 .is_some_and(|s| core::str::from_utf8(s).is_ok())
         };
         let all_ok = |section: Section, stride: usize, fields: &[usize]| {
@@ -286,7 +288,25 @@ impl<'a> Recipe<'a> {
             }
         }
 
+        let sorted = [TABLE_CLASS, TABLE_ROLE]
+            .into_iter()
+            .chain((0..self.dims).map(|d| TABLE_FIRST_DIM + d));
+        for t in sorted {
+            let ascending = (1..self.table_len(t)).all(|c| self.code(t, c - 1) < self.code(t, c));
+            if !ascending {
+                return Err(bad(Section::Codes, "a code table not strictly ascending"));
+            }
+        }
+
         let morphs = self.section(Section::Morphs);
+        let stride = morph_bytes(self.dims);
+        if (0..self.morphs).any(|m| {
+            morphs[m * stride + STR_BYTES + self.dims..(m + 1) * stride]
+                .iter()
+                .any(|b| *b != 0)
+        }) {
+            return Err(bad(Section::Morphs, "padding that is not zero"));
+        }
         for m in 0..self.morphs {
             for d in 0..self.dims {
                 let code = usize::from(morphs[m * morph_bytes(self.dims) + STR_BYTES + d]);
@@ -300,7 +320,10 @@ impl<'a> Recipe<'a> {
         for e in 0..self.entities {
             let first = u32_at(entities, e * ENTITY_BYTES + 16);
             let count = u32_at(entities, e * ENTITY_BYTES + 20);
-            if first + count > dstrongs.len() / STR_BYTES {
+            if first
+                .checked_add(count)
+                .is_none_or(|end| end > dstrongs.len() / STR_BYTES)
+            {
                 return Err(bad(Section::Entities, "dStrongs outside their section"));
             }
         }
@@ -308,6 +331,9 @@ impl<'a> Recipe<'a> {
         let ids = self.section(Section::Verses);
         if !(1..self.verses).all(|i| u32_at(ids, 4 * (i - 1)) < u32_at(ids, 4 * i)) {
             return Err(bad(Section::Verses, "verse ids not ascending"));
+        }
+        if !(0..self.verses).all(|i| VerseId::from_u32(u32_at(ids, 4 * i) as u32).is_some()) {
+            return Err(bad(Section::Verses, "a verse id outside the book table"));
         }
         let firsts = self.section(Section::Starts);
         if u32_at(firsts, 0) != 0

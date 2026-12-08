@@ -13,7 +13,13 @@ Laban@Gen.24.29-=H3837A	Fixture man, brother of Rebekah	Bethuel@Gen.22.22- +
 – Named	Laban@Gen.24.29-	H3837A«H3837a=לָבָן	Laban	Gen.31.55a; Gen.31.55b
 $========== PERSON(s)
 Abraham@Gen.11.26-Rev=H0085	Fixture patriarch	Terah@Gen.11.24-Luk + 
-– Greek	Abraham@Gen.11.26-Rev	G0011«G0011=Ἀβραάμ	Abraham	Mat.1.1; Mat.1.2
+– Greek	Abraham@Gen.11.26-Rev	G0011«G0011=Ἀβραάμ	Abraham	Mat.1.1; Mat.1.2a
 $========== PERSON(s)
 David@Rut.4.17-Rev=H1732	Fixture king	Jesse@Rut.4.17-Rom + 
 – Greek	David@Rut.4.17-Rev	G1138«G1138=Δαυίδ	David	Mat.1.1; Mat.1.6a; Mat.1.6b
+$========== PERSON(s)
+Abram@Mat.1.2=G0011	Fixture rival claim on Abraham's word in MAT 1:2	
+– Greek	Abram@Mat.1.2	G0011«G0011=Ἀβραάμ	Abram	Mat.1.2
+$========== OTHER
+LORD@Psa.13.6=H3068	Fixture claim across a merged verse	
+– Named	LORD@Psa.13.6	H3068«H3068=יהוה	LORD	Psa.13.6b

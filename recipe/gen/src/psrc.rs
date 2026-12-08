@@ -1,5 +1,5 @@
 //! ```text
-//! nt.recipe + greek_nt.src (PSRC0001)  →  "PSRC parity: 5,441 lemmas, 7,939 verses, 137,741 tokens agree"
+//! nt.recipe + greek_nt.src (PSRC0001)  →  "PSRC parity: 5441 lemma strings, 7939 verse ids, 7940 verse starts … agree"
 //! ```
 //!
 //! PSRC0001: magic, u32 lemmas, verses, words, string bytes; u32 × (lemmas + 1)
@@ -64,11 +64,24 @@ pub fn compare(pack: &Path, src: &Path) -> Result<(), String> {
         }
     }
     for (at, id) in pack.verse_ids().enumerate().take(verses) {
-        if id.0 as usize != u32_at(&p, ids + 4 * at) {
+        if id.get() as usize != u32_at(&p, ids + 4 * at) {
             problems.push(format!(
                 "verse {at}: pack {id}; PSRC id {}",
                 u32_at(&p, ids + 4 * at)
             ));
+        }
+    }
+    let mut first = Vec::with_capacity(verses + 1);
+    first.extend(pack.verse_ids().take(verses).map(|id| {
+        pack.verse(id)
+            .and_then(|mut t| t.next())
+            .map_or(m.tokens, |t| t.index as usize)
+    }));
+    first.push(m.tokens);
+    for (at, ours) in first.iter().enumerate().take(verses + 1) {
+        let theirs = u32_at(&p, starts + 4 * at);
+        if *ours != theirs {
+            problems.push(format!("start {at}: pack {ours}; PSRC {theirs}"));
         }
     }
     for w in 0..words.min(m.tokens) {
@@ -83,7 +96,11 @@ pub fn compare(pack: &Path, src: &Path) -> Result<(), String> {
         }
     }
     if problems.is_empty() {
-        println!("PSRC parity: {lemmas} lemmas, {verses} verses, {words} tokens agree");
+        println!(
+            "PSRC parity: {lemmas} lemma strings, {verses} verse ids, {} verse starts \
+             (the last the token count), {words} token lemmas and content flags agree",
+            verses + 1
+        );
         return Ok(());
     }
     for problem in problems.iter().take(20) {
