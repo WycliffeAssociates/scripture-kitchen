@@ -2,7 +2,7 @@
   "format": "sous",
   "magic": "SOUS",
   "magic_hex": "0x53554f53",
-  "version": 5,
+  "version": 4,
   "declared_in": "sous-chef/core/src/corpus/layout.rs",
   "reader": "galley/sous-reader.ts",
   "generated": false,

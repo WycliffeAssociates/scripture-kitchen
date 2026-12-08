@@ -7,7 +7,7 @@
  */
 
 export const MAGIC = 0x53554f53;
-export const FORMAT_VERSION = 5;
+export const FORMAT_VERSION = 4;
 export const FLAG_UTF16 = 1;
 export const HEADER_BYTES = 72;
 export const DIRECTORY_ENTRY_BYTES = 20;

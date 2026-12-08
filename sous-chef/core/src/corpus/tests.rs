@@ -351,8 +351,8 @@ fn writer_matches_shared_golden_buffer_and_reader_view() {
     .unwrap();
     assert_hex(
         &encoded,
-        include_str!("../../../testdata/corpus_v5.hex"),
-        "corpus_v5.hex",
+        include_str!("../../../testdata/corpus_v4.hex"),
+        "corpus_v4.hex",
     );
 
     let snapshot = CorpusSnapshot::open(&encoded).unwrap();
@@ -485,8 +485,8 @@ fn mixed_kind_golden_buffer_decodes_in_both_readers() {
     .unwrap();
     assert_hex(
         &encoded,
-        include_str!("../../../testdata/corpus_v5_hygiene.hex"),
-        "corpus_v5_hygiene.hex",
+        include_str!("../../../testdata/corpus_v4_hygiene.hex"),
+        "corpus_v4_hygiene.hex",
     );
 
     let snapshot = CorpusSnapshot::open(&encoded).unwrap();

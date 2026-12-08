@@ -442,10 +442,9 @@ reorder, or hide bytes. The length prefix means an id needs no forbidden byte
 and no scan. The 4-byte padding after the section keeps every record section
 aligned for a typed-array view.
 
-Version 5 added the `NumberShapes` kind. A version 4 reader would refuse the
-whole section at kind 1, so the version is what it checks.
-
-Version 4 grew the header from 64 bytes to 72 for the project section.
+Version 4 grew the header from 64 bytes to 72 for the project section, with
+kinds `MixedQuotes` and `NumberShapes`. A version 3 reader has no project
+offset to read, so the version is what it checks.
 
 Version 3 put the hygiene site in lane A's high byte. The row layout did not
 move, but a version 2 reader would read the whole lane as the class and
