@@ -30,13 +30,15 @@ pub enum Aligner {
 pub struct TrainOpts {
     pub aligner: Aligner,
     pub iters: usize,
+    /// Drop counts below this after every pass (0 keeps all until the end).
+    pub prune_each: f32,
     /// Drop counts below this when training ends.
     pub prune_final: f32,
 }
 
 impl Default for TrainOpts {
     fn default() -> Self {
-        Self { aligner: Aligner::Model2, iters: 5, prune_final: 0.01 }
+        Self { aligner: Aligner::Model2, iters: 5, prune_each: 0.0, prune_final: 0.01 }
     }
 }
 
@@ -232,6 +234,9 @@ pub fn train(pairs: &[(&[u32], &[u32])], n_src: usize, n_trg: usize, o: TrainOpt
                 }
             }
         }
+        if o.prune_each > 0.0 {
+            c.retain(|_, v| *v >= o.prune_each);
+        }
         counts = c;
         model.totals = tot;
         if o.aligner == Aligner::Model2 {
@@ -240,6 +245,23 @@ pub fn train(pairs: &[(&[u32], &[u32])], n_src: usize, n_trg: usize, o: TrainOpt
     }
     model.counts = counts.into_iter().filter(|(_, v)| *v >= o.prune_final).collect();
     model
+}
+
+/// For each source position, the target position its forward posterior
+/// favours most, with that posterior: stem finding's one-way link.
+pub fn best_forward(fwd: &Model, src: &[u32], trg: &[u32], out: &mut Vec<(u32, f32)>) {
+    out.clear();
+    let z: Vec<f64> = trg.iter().map(|&f| fwd.t(NULL, f) + src.iter().map(|&e| fwd.t(e, f)).sum::<f64>()).collect();
+    for &e in src {
+        let mut best = (0u32, -1.0f64);
+        for (j, &f) in trg.iter().enumerate() {
+            let c = fwd.t(e, f) / z[j].max(1e-300);
+            if c > best.1 {
+                best = (j as u32, c);
+            }
+        }
+        out.push((best.0, best.1 as f32));
+    }
 }
 
 #[cfg(test)]
