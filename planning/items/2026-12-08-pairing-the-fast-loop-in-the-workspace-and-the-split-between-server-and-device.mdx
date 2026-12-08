@@ -32,7 +32,7 @@ are morphemes, so a source index is a token index, never a words/1 index. The
 alignment pack's source index depends on that order and changes only with a new
 pack version.
 
-**The check keys on the lemma, and Unigram LM groups inflected forms.** Sense keys
+**The check keys on the lemma, and Unigram LM plus alignment-learned affixes group inflected forms.** Sense keys
 moved findings rather than removing them (lab finding 54); senses group the terms
 view and feed notes. For the check's "does this verse carry the lemma", Unigram LM
 (Rust, under a second to train) gets 69 of Morfessor's 71 planted deletions on
@@ -45,5 +45,7 @@ histories, verses the zero-shot aligner linked nothing in were rewritten 2.5–3
 more often than others, at about 1 in 8 precision.
 
 <Followup id="unigram-drafts" done>Confirm Unigram against Morfessor on the draft histories (finding 56's scoring). Result: on Bemba, Ɓille, Juba Arabic and Faqir Parsi, over three aligners, segmentation finds 10–25% more missing renderings the teams later filled, at about the same precision; Unigram adds 307 of them where Morfessor adds 336. Morfessor leads on Faqir Parsi and Ɓille. Unigram stays: no Python, and the gap is small.</Followup>
+
+<Followup id="segmenter-sweep" done>Close the gap to Morfessor without Python. Unigram's vocabulary size does not (×0.5: 256 extra finds, ×2: 300, ×1: 307). Unigram's pieces united with affixes learned from the project's own whole-text links do: 571 extra later-filled missing renderings against Morfessor's 336, at the same marginal precision (43%). The affixes alone win Faqir Parsi (+186) and do nothing on Juba Arabic; the union never loses to either. The check's segmenter is Unigram ∪ alignment-learned affixes, both Rust-sized; Morfessor is not ported.</Followup>
 
 <Followup id="coverage-adapter">Re-measure the coverage list once a language has a 32-verse adapter.</Followup>
