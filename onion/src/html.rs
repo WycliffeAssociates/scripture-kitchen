@@ -1459,6 +1459,14 @@ mod tests {
     }
 
     #[test]
+    fn a_title_page_keeps_its_main_title_inside_the_periph() {
+        assert_eq!(
+            brief("\\id FRT\n\\periph Title Page|id=\"title\"\n\\mt1 The Book\n\\p text"),
+            r#"<span class="usfm-id" data-marker="id" data-code="FRT"></span><section class="usfm-periph" data-marker="periph" data-alt="Title Page" data-id="title"><span class="periph-title usfm-lifted">Title Page</span><h1 class="usfm-mt1" data-marker="mt1" data-level="1">The Book</h1><div class="usfm-p" data-marker="p">text</div></section>"#
+        );
+    }
+
+    #[test]
     fn chapter_and_verse_are_markers_with_every_number_splatted() {
         assert_eq!(
             brief("\\id GEN\n\\c 1\n\\ca 2\\ca*\n\\cp M\n\\p \\v 1 \\va 3\\va* \\vp 1b\\vp* text"),

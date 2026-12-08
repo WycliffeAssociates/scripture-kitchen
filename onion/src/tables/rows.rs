@@ -1823,6 +1823,11 @@ pub static ROWS: &[MarkerRow] = &[
         allowed_contexts: &[
             SpecContext::BookTitles,
             SpecContext::BookIntroductionEndTitles,
+            // curation: +PeripheralContent — usx.rng's `PeripheralDivision`
+            // admits `BookTitles` (all `mt`) ahead of its `PeripheralContent`,
+            // and the open `\periph` frame stamps PeripheralContent, so a
+            // title page's `\mt1` stays inside its division.
+            SpecContext::PeripheralContent,
         ],
         opens_scope: Some(ScopeKind::Para),
         closes_scope: None,
@@ -1973,8 +1978,9 @@ pub static ROWS: &[MarkerRow] = &[
             // contains `PeripheralContent`, so a paragraph inside a peripheral
             // division nests instead of displacing it (testData
             // advanced/periph). The grammar grants the whole
-            // Para/Section/List/Table class this; only `p` is demonstrated, so
-            // only `p` takes it.
+            // Para/Section/List/Table class this, and the division's
+            // `BookHeaders`/`BookTitles`/`BookIntroduction` too; only `p` and
+            // `mt` (a title page) are demonstrated, so only they take it.
             SpecContext::PeripheralContent,
         ],
         opens_scope: Some(ScopeKind::Para),
@@ -3733,6 +3739,7 @@ pub static ROWS: &[MarkerRow] = &[
         allowed_contexts: &[
             SpecContext::BookTitles,
             SpecContext::BookIntroductionEndTitles,
+            SpecContext::PeripheralContent,
         ],
         opens_scope: Some(ScopeKind::Para),
         closes_scope: None,
