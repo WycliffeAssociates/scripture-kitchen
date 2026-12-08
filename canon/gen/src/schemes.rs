@@ -72,6 +72,109 @@ const ERRATA: [(&str, &str, &str, &str); 4] = [
 /// if one is no longer there to drop.
 const DROPPED: [(&str, &str); 2] = [("vul", "JON 1:17"), ("vul", "JON 2:1-10")];
 
+/// Rows the files lost, by scheme and source verse, each with every target
+/// Paratext's `.vrs` lists, in order. A `.vrs` maps one verse to several with
+/// several `X = A` lines, but `mappedVerses` is a JSON object whose keys
+/// can't repeat, so each file kept only the last; `gen-canon` checks it is
+/// still that last target and adds the rest.
+const RESTORED: [(&str, &str, &[&str]); 79] = [
+    ("eng", "PSA 51:0", &["PSA 51:1", "PSA 51:2"]),
+    ("eng", "PSA 52:0", &["PSA 52:1", "PSA 52:2"]),
+    ("eng", "PSA 54:0", &["PSA 54:1", "PSA 54:2"]),
+    ("eng", "PSA 60:0", &["PSA 60:1", "PSA 60:2"]),
+    ("ulb", "PSA 51:0", &["PSA 51:1", "PSA 51:2"]),
+    ("ulb", "PSA 52:0", &["PSA 52:1", "PSA 52:2"]),
+    ("ulb", "PSA 54:0", &["PSA 54:1", "PSA 54:2"]),
+    ("ulb", "PSA 60:0", &["PSA 60:1", "PSA 60:2"]),
+    ("rsc", "1CH 12:4", &["1CH 12:4", "1CH 12:5"]),
+    ("rsc", "1KI 22:43", &["1KI 22:43", "1KI 22:44"]),
+    ("rsc", "2CO 11:32", &["2CO 11:32", "2CO 11:33"]),
+    ("rsc", "ISA 3:19", &["ISA 3:19", "ISA 3:20"]),
+    ("rsc", "LEV 14:55", &["LEV 14:55", "LEV 14:56"]),
+    ("rsc", "NUM 26:1", &["NUM 25:19", "NUM 26:1"]),
+    ("rsc", "REV 13:1", &["REV 12:18", "REV 13:1"]),
+    ("rso", "1CH 12:4", &["1CH 12:4", "1CH 12:5"]),
+    ("rso", "1KI 22:43", &["1KI 22:43", "1KI 22:44"]),
+    ("rso", "2CO 11:32", &["2CO 11:32", "2CO 11:33"]),
+    ("rso", "ISA 3:19", &["ISA 3:19", "ISA 3:20"]),
+    ("rso", "LEV 14:55", &["LEV 14:55", "LEV 14:56"]),
+    ("rso", "NUM 26:1", &["NUM 25:19", "NUM 26:1"]),
+    ("rso", "REV 13:1", &["REV 12:18", "REV 13:1"]),
+    (
+        "rso",
+        "2CH 37:2",
+        &["MAN 1:2", "MAN 1:3", "MAN 1:4", "MAN 1:5"],
+    ),
+    ("rso", "2CH 37:6", &["MAN 1:7", "MAN 1:8"]),
+    ("rso", "2CH 37:7", &["MAN 1:8", "MAN 1:9"]),
+    ("rso", "2CH 37:8", &["MAN 1:9", "MAN 1:10"]),
+    ("rso", "2CH 37:10", &["MAN 1:10", "MAN 1:11"]),
+    (
+        "rso",
+        "2CH 37:11",
+        &["MAN 1:12", "MAN 1:13", "MAN 1:14", "MAN 1:15"],
+    ),
+    ("vul", "1CH 11:46", &["1CH 11:46", "1CH 11:47"]),
+    ("vul", "1CH 12:4", &["1CH 12:4", "1CH 12:5"]),
+    ("vul", "1CH 20:7", &["1CH 20:7", "1CH 20:8"]),
+    ("vul", "1ES 1:4", &["1ES 1:3", "1ES 1:4"]),
+    ("vul", "1ES 1:5", &["1ES 1:4", "1ES 1:5"]),
+    ("vul", "1ES 1:10", &["1ES 1:10", "1ES 1:11"]),
+    ("vul", "1ES 1:13", &["1ES 1:13", "1ES 1:14"]),
+    ("vul", "1ES 2:13", &["1ES 2:9", "1ES 2:10"]),
+    ("vul", "1ES 2:26", &["1ES 2:20", "1ES 2:21"]),
+    ("vul", "1ES 2:27", &["1ES 2:21", "1ES 2:22"]),
+    ("vul", "1ES 2:30", &["1ES 2:25", "1ES 2:26"]),
+    ("vul", "1ES 3:17", &["1ES 3:16", "1ES 3:17"]),
+    ("vul", "1ES 4:10", &["1ES 4:10", "1ES 4:11"]),
+    ("vul", "1ES 4:33", &["1ES 4:33", "1ES 4:34"]),
+    ("vul", "1ES 4:40", &["1ES 4:39", "1ES 4:40"]),
+    ("vul", "1ES 5:58", &["1ES 5:56", "1ES 5:57"]),
+    ("vul", "1ES 5:73", &["1ES 5:70", "1ES 5:71"]),
+    ("vul", "1ES 8:6", &["1ES 8:5", "1ES 8:6"]),
+    ("vul", "1ES 8:14", &["1ES 8:13", "1ES 8:14"]),
+    ("vul", "1ES 8:20", &["1ES 8:19", "1ES 8:20"]),
+    ("vul", "1ES 8:50", &["1ES 8:49", "1ES 8:50"]),
+    ("vul", "1ES 8:86", &["1ES 8:83", "1ES 8:84"]),
+    ("vul", "1MA 1:36", &["1MA 1:34", "1MA 1:35"]),
+    ("vul", "ACT 7:55", &["ACT 7:55", "ACT 7:56"]),
+    ("vul", "ACT 14:6", &["ACT 14:6", "ACT 14:7"]),
+    ("vul", "EXO 40:13", &["EXO 40:13", "EXO 40:14", "EXO 40:15"]),
+    ("vul", "EZK 2:9", &["EZK 2:9", "EZK 2:10"]),
+    ("vul", "GEN 49:31", &["GEN 49:31", "GEN 49:32"]),
+    ("vul", "GEN 50:22", &["GEN 50:22", "GEN 50:23"]),
+    ("vul", "ISA 8:22", &["ISA 8:22", "ISA 8:23"]),
+    ("vul", "ISA 9:20", &["ISA 9:19", "ISA 9:20"]),
+    ("vul", "JDG 21:24", &["JDG 21:24", "JDG 21:25"]),
+    ("vul", "JER 37:4", &["JER 37:4", "JER 37:5"]),
+    ("vul", "JOB 42:16", &["JOB 42:16", "JOB 42:17"]),
+    ("vul", "JOS 21:36", &["JOS 21:36", "JOS 21:37"]),
+    ("vul", "JOS 21:37", &["JOS 21:38", "JOS 21:39"]),
+    ("vul", "LEV 26:45", &["LEV 26:45", "LEV 26:46"]),
+    ("vul", "MIC 5:11", &["MIC 5:10", "MIC 5:11"]),
+    ("vul", "MRK 4:40", &["MRK 4:40", "MRK 4:41"]),
+    ("vul", "NEH 3:30", &["NEH 3:30", "NEH 3:31"]),
+    ("vul", "NEH 12:33", &["NEH 12:33", "NEH 12:34"]),
+    ("vul", "NUM 11:34", &["NUM 11:34", "NUM 11:35"]),
+    ("vul", "NUM 26:1", &["NUM 25:19", "NUM 26:1"]),
+    ("vul", "PSA 14:3", &["PSA 15:2", "PSA 15:3"]),
+    ("vul", "PSA 15:10", &["PSA 16:10", "PSA 16:11"]),
+    ("vul", "PSA 43:22", &["PSA 44:22", "PSA 44:23"]),
+    ("vul", "PSA 55:11", &["PSA 56:11", "PSA 56:12"]),
+    ("vul", "PSA 145:2", &["PSA 146:1", "PSA 146:2"]),
+    ("vul", "SNG 7:1", &["SNG 7:1", "SNG 7:2"]),
+    ("vul", "WIS 19:12", &["WIS 19:12", "WIS 19:13"]),
+    ("vul", "WIS 19:20", &["WIS 19:21", "WIS 19:22"]),
+];
+
+/// Rows no file has. `eng` numbers 2 Corinthians 13 as the KJV does (14
+/// verses); NA, which `org` follows, joins eng 13:12-13 as its 13:12.
+/// `gen-canon` fails if the key is already mapped.
+const ADDED: [(&str, &str, &str); 2] = [
+    ("eng", "2CO 13:12-13", "2CO 13:12"),
+    ("eng", "2CO 13:14", "2CO 13:13"),
+];
+
 /// Paratext's codes for alternate Greek texts (Theodotion's Bel, Daniel and
 /// Susanna; Judges B; Joshua A; Sinaiticus Tobit). `org`, `eng` and `lxx`
 /// count them, but they are not USFM book identifiers, no `\id` can name
@@ -222,6 +325,29 @@ fn read_one(name: &'static str, text: &str, book_order: &[String]) -> Result<Sch
             return Err(format!(
                 "{listed} errata listed but {used} found; one has been fixed upstream?"
             ));
+        }
+        for (_, from, targets) in RESTORED.iter().filter(|(scheme, ..)| *scheme == name) {
+            let (last, rest) = targets.split_last().expect("a restored row has targets");
+            if mapped.get(*from).and_then(Value::as_str) != Some(*last) {
+                return Err(format!(
+                    "mappedVerses {from:?} is no longer {last:?}; RESTORED is stale"
+                ));
+            }
+            for to in rest {
+                rows.push(
+                    mapped_row(from, to, book_order)
+                        .map_err(|e| format!("RESTORED {from:?}: {to:?}: {e}"))?,
+                );
+            }
+        }
+        for (_, from, to) in ADDED.iter().filter(|(scheme, ..)| *scheme == name) {
+            if mapped.contains_key(*from) {
+                return Err(format!("mappedVerses has {from:?}; ADDED is stale"));
+            }
+            rows.push(
+                mapped_row(from, to, book_order)
+                    .map_err(|e| format!("ADDED {from:?}: {to:?}: {e}"))?,
+            );
         }
     }
     rows.sort();

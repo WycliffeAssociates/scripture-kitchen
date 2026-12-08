@@ -39,6 +39,23 @@ Jonah as the Vulgate and `org` do (chapter 1 has 16 verses, chapter 2 has
 vul's JON 1:17 does not exist and every verse of its Jonah 2 maps one off.
 Without them vul's Jonah is `org`'s, verse for verse.
 
+Rows that send one verse to several are restored (`gen-canon`'s `RESTORED`).
+A `.vrs` writes those as several `X = A` lines, but `mappedVerses` is a JSON
+object whose keys can't repeat, so each file kept only the last target.
+`gen-canon` checks the file still holds that last target and adds the others.
+
+| scheme | rows | example |
+|---|---|---|
+| `eng`, `ulb` | 4 Psalm titles | `PSA 51:0` → 51:1, 51:2 (the file has 51:2 only) |
+| `rsc` | 7 | `REV 13:1` → `REV 12:18`, `REV 13:1` |
+| `rso` | `rsc`'s 7 and 6 of 2CH 37 | `2CH 37:2` → `MAN 1:2-5` |
+| `vul` | 51 | `MRK 4:40` → 4:40, 4:41 |
+
+Two rows no file has are added (`gen-canon`'s `ADDED`). `eng` numbers
+2 Corinthians 13 as the KJV does (14 verses), and NA, which `org` follows,
+joins KJV's 13:12-13 as its 13:12: so `eng` `2CO 13:12-13` → `2CO 13:12`
+and `2CO 13:14` → `2CO 13:13`. `ulb` numbers that chapter as `org` does.
+
 Separately, a few rows start past their own scheme's counts (`rso`'s
 `2ES 7:106-140`, `eng`'s `ESG 8:37-41`, `lxx`'s `EZR 13:1-38`). They are kept,
 and `map` never answers with a verse its scheme doesn't have.
@@ -65,7 +82,8 @@ books, copied, because en_ulb numbers like `eng` everywhere except:
 | 2CO 13 | 13 | 14 | 13 | "Some translations number this sentence as verse 14." |
 
 `eng.json` maps neither chapter, so `ulb` needs no mapping rows of its own
-there: in both, `ulb` and `org` already agree.
+there: in both, `ulb` and `org` already agree. `gen-canon` adds `eng`'s
+2CO 13 rows (above) to `eng` alone.
 
 The two disagreements the plan expected (3 John 1 and Revelation 12) are not
 disagreements: en_ulb has 15 and 18 verses, as `eng` and `org` do.
