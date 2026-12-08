@@ -12,3 +12,7 @@ workspace = true
 # words/1 for target words, and its case fold.
 mise = { path = "../mise", version = "0.1.26" }
 rustc-hash.workspace = true
+
+[dev-dependencies]
+# The parity example's source words.
+recipe = { path = "../recipe" }
