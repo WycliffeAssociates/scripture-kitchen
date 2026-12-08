@@ -1459,10 +1459,12 @@ mod tests {
     }
 
     #[test]
-    fn a_title_page_keeps_its_main_title_inside_the_periph() {
+    fn a_title_page_keeps_its_title_and_peripheral_paragraphs_inside_the_periph() {
         assert_eq!(
-            brief("\\id FRT\n\\periph Title Page|id=\"title\"\n\\mt1 The Book\n\\p text"),
-            r#"<span class="usfm-id" data-marker="id" data-code="FRT"></span><section class="usfm-periph" data-marker="periph" data-alt="Title Page" data-id="title"><span class="periph-title usfm-lifted">Title Page</span><h1 class="usfm-mt1" data-marker="mt1" data-level="1">The Book</h1><div class="usfm-p" data-marker="p">text</div></section>"#
+            brief(
+                "\\id FRT\n\\periph Title Page|id=\"title\"\n\\mt1 The Book\n\\p1 Some peripheral paragraph\n\\p text"
+            ),
+            r#"<span class="usfm-id" data-marker="id" data-code="FRT"></span><section class="usfm-periph" data-marker="periph" data-alt="Title Page" data-id="title"><span class="periph-title usfm-lifted">Title Page</span><h1 class="usfm-mt1" data-marker="mt1" data-level="1">The Book</h1><div class="usfm-p1" data-marker="p1">Some peripheral paragraph</div><div class="usfm-p" data-marker="p">text</div></section>"#
         );
     }
 

@@ -1992,6 +1992,46 @@ pub static ROWS: &[MarkerRow] = &[
         html_element: Some(HtmlElement::Para),
         priority: Some(2),
     },
+    // curation: usx.rng `PeriphPara.para.style.enum` (lines 1062-1069) names
+    // `p1`/`p2`, and `PeripheralContent` is the only group holding
+    // `PeriphPara`; 3.2's para index omits them ("not used in scripture
+    // files"). Whole names, not levels of `p`, which stays ParaBody.
+    MarkerRow {
+        marker: "p1",
+        shape: SpellingShape::Any,
+        kind: MarkerKind::Paragraph,
+        category: Category::ParaPeripheral,
+        ws_after_name: Ws::TagEndDelimiter, // ws: curated
+        payload: Payload::None,
+        numbered_max: Numbering::Unnumbered,
+        allowed_contexts: &[SpecContext::PeripheralContent],
+        opens_scope: Some(ScopeKind::Para),
+        closes_scope: None,
+        defined_attributes: &[],
+        default_attribute: None,
+        closing: ClosingBehavior::None,
+        deprecated: false,
+        html_element: Some(HtmlElement::Para),
+        priority: None,
+    },
+    MarkerRow {
+        marker: "p2",
+        shape: SpellingShape::Any,
+        kind: MarkerKind::Paragraph,
+        category: Category::ParaPeripheral,
+        ws_after_name: Ws::TagEndDelimiter, // ws: curated
+        payload: Payload::None,
+        numbered_max: Numbering::Unnumbered,
+        allowed_contexts: &[SpecContext::PeripheralContent],
+        opens_scope: Some(ScopeKind::Para),
+        closes_scope: None,
+        defined_attributes: &[],
+        default_attribute: None,
+        closing: ClosingBehavior::None,
+        deprecated: false,
+        html_element: Some(HtmlElement::Para),
+        priority: None,
+    },
     // Character/CharBreaks, which is why it opens no scope.
     MarkerRow {
         marker: "pb",
@@ -4187,11 +4227,6 @@ pub static CATEGORY_JUDGEMENT_CALLS: &[(&str, &str)] = &[
         "lit",
         "CONFIRMED [13] ParaBody — 3.2 para/index.html lists `lit` under \"Body Paragraphs\".",
     ),
-    (
-        "p1",
-        "CONFIRMED [10] ParaPeripheral. Corroborated by 3.2: `p1`/`p2` are ABSENT from para/index.html entirely, matching the 3.1.1 move to PeriphPara (\"not used in scripture files\"). Bare `p` stays ParaBody. Name kept per [round 4 / 7].",
-    ),
-    ("p2", "CONFIRMED [10] as `p1`."),
     (
         "restore",
         "CONFIRMED [round 9 / 1] — ERRATA, no row. tcdocs/usx.rng declares `restore` (line 894) in SectionPara.para.style.enum; 3.2's posted para index does not document it, and onion referenced it in `is_non_inline_paragraph_marker_name` without ever giving it a row. Listed in `V_FORBIDDEN_IN_PARAGRAPHS` as rail membership only.",

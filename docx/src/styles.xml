@@ -123,6 +123,8 @@
 <w:style w:type="character" w:customStyle="1" w:styleId="USFMno"><w:name w:val="USFM no"/></w:style>
 <w:style w:type="character" w:customStyle="1" w:styleId="USFMord"><w:name w:val="USFM ord"/></w:style>
 <w:style w:type="paragraph" w:customStyle="1" w:styleId="USFMp"><w:name w:val="USFM p"/><w:basedOn w:val="Normal"/><w:next w:val="USFMp"/><w:qFormat/><w:pPr><w:ind w:firstLine="360"/></w:pPr></w:style>
+<w:style w:type="paragraph" w:customStyle="1" w:styleId="USFMp1"><w:name w:val="USFM p1"/><w:basedOn w:val="Normal"/><w:next w:val="USFMp1"/></w:style>
+<w:style w:type="paragraph" w:customStyle="1" w:styleId="USFMp2"><w:name w:val="USFM p2"/><w:basedOn w:val="Normal"/><w:next w:val="USFMp2"/></w:style>
 <w:style w:type="character" w:customStyle="1" w:styleId="USFMpb"><w:name w:val="USFM pb"/></w:style>
 <w:style w:type="paragraph" w:customStyle="1" w:styleId="USFMpc"><w:name w:val="USFM pc"/><w:basedOn w:val="Normal"/><w:next w:val="USFMpc"/></w:style>
 <w:style w:type="paragraph" w:customStyle="1" w:styleId="USFMph"><w:name w:val="USFM ph"/><w:basedOn w:val="Normal"/><w:next w:val="USFMph"/></w:style>

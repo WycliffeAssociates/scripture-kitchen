@@ -120,10 +120,10 @@ pub const fn context_bit(ctx: SpecContext) -> u32 {
 /// names free to disambiguate.
 ///
 /// The strip order is fixed by ruling [G]: `-s`/`-e` FIRST, then the digits.
-/// One compare per lookup: every canonical name is pure lowercase ASCII, so
-/// the alpha stem IS the name and the trailing run is only ever a level or a
-/// column span (`tables::emit` asserts this, so a digit-bearing canonical
-/// name panics the generator rather than silently resolving to its stem).
+/// A spelling with a trailing digit run first tries its WHOLE name, so a
+/// canonical name that ends in digits (`p1`) is itself and never its stem
+/// (`p`) at level 1; a miss falls back to the stem, where the run is a level
+/// or a column span. A bare spelling is one compare.
 ///
 /// Anything that does not resolve — an unknown name, `\s5` — returns
 /// [`UNRESOLVED`], which is a real inert row and not an error path.
@@ -150,6 +150,14 @@ pub fn marker_idx(lexeme: &[u8], shape: SpellingShape) -> MarkerIdx {
         .position(|b| !b.is_ascii_lowercase())
         .unwrap_or(stripped.len());
     let (stem, rest) = stripped.split_at(stem_len);
+    if !rest.is_empty()
+        && let Some(key) = name_key(stripped)
+    {
+        let idx = by_name(key, shape);
+        if idx != UNRESOLVED {
+            return idx;
+        }
+    }
     let Some(key) = name_key(stem) else {
         return UNRESOLVED;
     };

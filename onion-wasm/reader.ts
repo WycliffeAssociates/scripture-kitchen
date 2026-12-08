@@ -747,7 +747,7 @@ export class MemberRow {
 
 
 /**
- * The marker table — 170 rows, generated from `tables::rows::ROWS`.
+ * The marker table — 172 rows, generated from `tables::rows::ROWS`.
  *
  * Indexed by a token's `marker` field. Row 0 is UNRESOLVED: an unknown
  * name, an unregistered `\z` extension, an illegal spelling. It has no
@@ -857,6 +857,8 @@ export const MARKERS: readonly {
   { name: "no", kind: 2, category: 10, closing: 1, shape: 0, numbering: 0, ws: 6 },
   { name: "ord", kind: 2, category: 9, closing: 1, shape: 0, numbering: 0, ws: 6 },
   { name: "p", kind: 1, category: 4, closing: 0, shape: 0, numbering: 0, ws: 6 },
+  { name: "p1", kind: 1, category: 8, closing: 0, shape: 0, numbering: 0, ws: 6 },
+  { name: "p2", kind: 1, category: 8, closing: 0, shape: 0, numbering: 0, ws: 6 },
   { name: "pb", kind: 2, category: 11, closing: 0, shape: 0, numbering: 0, ws: 6 },
   { name: "pc", kind: 1, category: 4, closing: 0, shape: 0, numbering: 0, ws: 6 },
   { name: "periph", kind: 9, category: 28, closing: 0, shape: 0, numbering: 0, ws: 0 },
@@ -963,20 +965,20 @@ export const MARKER_ATTRIBUTES: Readonly<Record<number, {
   24: { defined: [{ name: "src", status: 0 }, { name: "size", status: 0 }, { name: "ref", status: 0 }, { name: "alt", status: 1 }, { name: "loc", status: 1 }, { name: "copy", status: 1 }], default: null },
   59: { defined: [{ name: "href", status: 1 }, { name: "title", status: 1 }, { name: "id", status: 1 }, { name: "link-href", status: 2 }, { name: "link-title", status: 2 }, { name: "link-id", status: 2 }], default: "href" },
   66: { defined: [{ name: "sid", status: 1 }, { name: "eid", status: 1 }], default: null },
-  83: { defined: [{ name: "id", status: 1 }], default: null },
-  103: { defined: [{ name: "who", status: 1 }, { name: "sid", status: 1 }, { name: "eid", status: 1 }], default: "who" },
-  106: { defined: [{ name: "gloss", status: 1 }], default: "gloss" },
-  107: { defined: [{ name: "loc", status: 1 }], default: "loc" },
-  119: { defined: [{ name: "a-*", status: 1 }], default: null },
-  120: { defined: [{ name: "sid", status: 1 }, { name: "eid", status: 1 }], default: null },
-  127: { defined: [{ name: "lang", status: 1 }], default: "lang" },
-  131: { defined: [{ name: "sid", status: 1 }, { name: "eid", status: 1 }], default: null },
-  135: { defined: [{ name: "ref", status: 0 }, { name: "h", status: 1 }], default: "ref" },
-  137: { defined: [{ name: "lemma", status: 1 }, { name: "strong", status: 1 }, { name: "srcloc", status: 1 }], default: "lemma" },
-  142: { defined: [{ name: "lang", status: 1 }], default: "lang" },
-  151: { defined: [{ name: "link-href", status: 2 }], default: null },
-  166: { defined: [{ name: "link-href", status: 2 }], default: null },
-  167: { defined: [{ name: "who", status: 1 }, { name: "sid", status: 1 }, { name: "eid", status: 1 }], default: "who" },
+  85: { defined: [{ name: "id", status: 1 }], default: null },
+  105: { defined: [{ name: "who", status: 1 }, { name: "sid", status: 1 }, { name: "eid", status: 1 }], default: "who" },
+  108: { defined: [{ name: "gloss", status: 1 }], default: "gloss" },
+  109: { defined: [{ name: "loc", status: 1 }], default: "loc" },
+  121: { defined: [{ name: "a-*", status: 1 }], default: null },
+  122: { defined: [{ name: "sid", status: 1 }, { name: "eid", status: 1 }], default: null },
+  129: { defined: [{ name: "lang", status: 1 }], default: "lang" },
+  133: { defined: [{ name: "sid", status: 1 }, { name: "eid", status: 1 }], default: null },
+  137: { defined: [{ name: "ref", status: 0 }, { name: "h", status: 1 }], default: "ref" },
+  139: { defined: [{ name: "lemma", status: 1 }, { name: "strong", status: 1 }, { name: "srcloc", status: 1 }], default: "lemma" },
+  144: { defined: [{ name: "lang", status: 1 }], default: "lang" },
+  153: { defined: [{ name: "link-href", status: 2 }], default: null },
+  168: { defined: [{ name: "link-href", status: 2 }], default: null },
+  169: { defined: [{ name: "who", status: 1 }, { name: "sid", status: 1 }, { name: "eid", status: 1 }], default: "who" },
 };
 
 /**
@@ -984,7 +986,7 @@ export const MARKER_ATTRIBUTES: Readonly<Record<number, {
  * 3.2 defines, every index at or above it a template a registered `\z`
  * marker resolves to.
  */
-export const FIRST_EXTENSION_ROW = 153;
+export const FIRST_EXTENSION_ROW = 155;
 
 /**
  * Is this row a template — and so a row whose `name` is NOT the marker's?
