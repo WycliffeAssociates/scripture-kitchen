@@ -39,6 +39,25 @@ view and feed notes. For the check's "does this verse carry the lemma", Unigram 
 Telugu, 99 of 100 on Arabic, 29 of 30 on Tamil, and never hurts Spanish, English,
 Hindi or Vietnamese; Morfessor needs Python and FlatCat adds nothing.
 
+**The check is ported, and equals the lab's.** `pairing::check` is findings v2 at
+the recommended setting (confidence 1, stem guard, frequency and affix gates,
+names, gateway and multiparallel priors, stem + pieces at specificity 0.4). On
+the Bemba, Faqir Parsi and Juba Arabic drafts, with each of eflomal, the ULB
+composition and the zero-shot head, its findings equal `findings_v2.py`'s row
+for row (9 of 9 runs; `pairing/examples/parity_v2.rs`). The priors come from other
+texts, so they are caller inputs: a set of (lemma, verse) the gateway lacks, and
+per (lemma, verse) how many other translations lack it of how many check it.
+Stems are the v1 crate's Model 1 windows, ported; they equal the lab's on every
+lemma. The segmenter is our own Unigram, not HF `tokenizers`: that crate builds
+for wasm32 with `unstable_wasm`, but trains over a randomly seeded hash map on
+rayon and calls the platform's `ln`, so its pieces are not the same bits on every
+target. Ours is the same algorithm (HF 0.23's, quirks kept), sequential, on
+`num`'s `exp`/`ln`; with the lab's vocabulary sizes its pieces, the affixes and
+their union equal the lab's files on every word of all three drafts, and native
+and wasm32 give one digest. Lemmas are keyed by whatever ids the host gives;
+names come from recipe's `name` flag (MACULA `type = proper`), which lacks the
+lab's Louw–Nida 93 lemmas (35–38 per text) and drops 0–5 name findings a text.
+
 **sous owns verse length; pairing owns content.** pairing's per-verse link
 coverage stays, as a ranked review list rather than an alert: on 17 draft
 histories, verses the zero-shot aligner linked nothing in were rewritten 2.5–30×
@@ -47,5 +66,9 @@ more often than others, at about 1 in 8 precision.
 <Followup id="unigram-drafts" done>Confirm Unigram against Morfessor on the draft histories (finding 56's scoring). Result: on Bemba, Ɓille, Juba Arabic and Faqir Parsi, over three aligners, segmentation finds 10–25% more missing renderings the teams later filled, at about the same precision; Unigram adds 307 of them where Morfessor adds 336. Morfessor leads on Faqir Parsi and Ɓille. Unigram stays: no Python, and the gap is small.</Followup>
 
 <Followup id="segmenter-sweep" done>Close the gap to Morfessor without Python. Unigram's vocabulary size does not (×0.5: 256 extra finds, ×2: 300, ×1: 307). Unigram's pieces united with affixes learned from the project's own whole-text links do: 571 extra later-filled missing renderings against Morfessor's 336, at the same marginal precision (43%). The affixes alone win Faqir Parsi (+186) and do nothing on Juba Arabic; the union never loses to either. The check's segmenter is Unigram ∪ alignment-learned affixes, both Rust-sized; Morfessor is not ported. The finals are not finished texts and still hold errors, so a flag the team never filled is not proof of a false alarm: the precision figures are lower bounds, and the comparison between segmenters is what this measures.</Followup>
+
+<Followup id="recipe-keys">The lab keys lemmas by accent-stripped strings; recipe keys them by Strong's number, and 79–80 strings split across 2+ ids while 109–119 ids take 2+ strings. Keyed on recipe ids with everything else ours, findings move by 1–7% (e.g. Juba Arabic eflomal 1,494 → 1,540; 949 of 979 kinds-and-verses shared on Bemba). Score the recipe-keyed check on the draft histories before galley ships it.</Followup>
+
+<Followup id="unigram-size">The lab sized Unigram to Morfessor's distinct morphs (0.08–0.33 of the word types on the drafts); without Morfessor the crate defaults to one piece per 8 types. Sweep the ratio on the draft histories.</Followup>
 
 <Followup id="coverage-adapter">Re-measure the coverage list once a language has a 32-verse adapter.</Followup>

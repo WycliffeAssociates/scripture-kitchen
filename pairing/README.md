@@ -9,6 +9,11 @@ fl.pin(key, &server_links);                               the trained aligner's 
 let saved = fl.update(&verse);                            one save: 2–8 ms on a New Testament
 fl.unit(key)  → Unit { words, spans, links: [Link { source, target, conf, origin }] }
 fl.edits_since_build()                                    the host rebuilds in the background when this grows
+
+stems::find(&forms, &verses, n_lemmas, StemOpts::default())     lemma → letter stem
+Unigram::train(&types, UnigramOpts::for_types(n)), Affixes::learn(linked_forms(…), …)   word → pieces
+check(&verses, &Inputs { forms, stems, pieces, names, gateway_lacks, others }, &CheckOpts::default())
+  → [NearMiss { θεός, ACT 21:20, "lsa" ~ "lesa", 1092 of 1121 }, Missing { … }, Name { Ἰησοῦς, "yesy" ~ "yesu" }]
 ```
 
 ## Where it sits
@@ -42,10 +47,17 @@ minute has links now, and the next server pass upgrades them.
 | Drift | `edits_since_build`; the host rebuilds | After 200 saves 95% of links equal a cold rebuild (88.6% on edited verses) |
 | Determinism | Own `exp`, `ln`, `digamma`; no sum in hash-map order | Native and wasm32 give the same links (digest `bfc1e9fa6c462341`); equality is on links, never floats |
 | Boundary | Plain Rust; depends on `mise` and `rustc-hash` only | galley's wasm wraps it, as it wraps onion; no wasm-bindgen here |
-| Not here | The trained aligner, training, packs, the check | Server code, `alignpack`, and the check's own port |
+| Check | Findings v2 at the lab's recommended setting, typed `CheckOpts` | Equals `findings_v2.py` row for row on three draft histories × three aligners (`examples/parity_v2.rs`) |
+| Priors | Gateway lacks and other translations' lacks are inputs | They come from other texts; the host computes them once per gateway and set |
+| Names | Lemmas the host marks: recipe's `name` (MACULA `type = proper`) | recipe has no Louw–Nida; the lab's LN 93 adds 35–38 lemmas and 0–5 findings a text |
+| Stems | The v1 crate's Model 1 letter windows | Equal to the lab's stems on every lemma |
+| Pieces | Own Unigram ∪ alignment-learned affixes, in letters with their marks | HF `tokenizers` builds for wasm32 but trains in hash-map order on libm's `ln`; ours runs its algorithm in order and equals the lab's pieces on every word |
+| Not here | The trained aligner, training, packs | Server code and `alignpack` |
 
 Measured against the lab's aligner on the Reina-Valera 1909 (7,938 verses):
-Model 2 and HMM links identical on every verse (AER 27.89 and 25.25 both).
+Model 2 and HMM links identical on every verse (AER 27.89 and 25.25 both). The
+check takes 0.1–0.2 s on a New Testament; training Unigram 0.5–3.7 s. The
+check, stems and pieces have their own native = wasm digest (`cc1868c34b6919c7`).
 
 ## Licences
 
