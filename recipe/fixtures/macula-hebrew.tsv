@@ -1,0 +1,148 @@
+xml:id	ref	class	text	transliteration	after	strongnumberx	stronglemma	sensenumber	greek	greekstrong	gloss	english	mandarin	stem	morph	lang	lemma	pos	person	gender	number	state	type	lexdomain	contextualdomain	coredomain	sdbh	extends	frame	subjref	participantref
+o010050280011	GEN 5:28!1	cj	וַֽ	wa		2050b	וְ		καὶ	2532	and	and	而		C	H	וְ	conjunction													
+o010050280012	GEN 5:28!1	verb	יְחִי	yəḥî-	־	2421	חָיָה	1	ἔζησεν	2198	he.lived	lived	活	qal	Vqw3ms	H	חָיָה	verb	third	masculine	singular		wayyiqtol	002001001003		099	002232001001000		A0:010050280021;		
+o010050280021	GEN 5:28!2	noun	לֶ֕מֶךְ	lemeḵ	 	3929	לֶמֶךְ		λαμεξ		Lamech	Lamech	拉麦		Np	H	לֶמֶךְ	noun					proper	003001007			003596001002000				
+o010050280031	GEN 5:28!3	num	שְׁתַּ֧יִם	šətayim	 	8147	שְׁנַיִם				two	two	二		Acfda	H	שְׁנַיִם	adjective		feminine	dual	absolute	cardinal number	002001001042 002001003009		138	007529001001000				
+o010050280041	GEN 5:28!4	cj	וּ	û		2050b	וְ				and	and	又		C	H	וְ	conjunction													
+o010050280042	GEN 5:28!4	num	שְׁמֹנִ֛ים	šəmōniym	 	8084	שְׁמֹנֶה				eighty	eighty	八十		Acbpa	H	שְׁמֹנֶה	adjective		both	plural	absolute	cardinal number	002001001042 002001003009			007474001002000				
+o010050280051	GEN 5:28!5	noun	שָׁנָ֖ה	šānāh	 	8141	שָׁנָה	1			year[s]	years	岁		Ncfsa	H	שָׁנָה	noun		feminine	singular	absolute	common								
+o010050280061	GEN 5:28!6	cj	וּ	û		2050b	וְ				and	and	又		C	H	וְ	conjunction													
+o010050280062	GEN 5:28!6	num	מְאַ֣ת	məʾaṯ	 	3967	מֵאָה		ἑκατὸν	1540	one.hundred	one hundred	一百		Acbsc	H	מֵאָה	adjective		both	singular	construct	cardinal number	002001001042 002001003009		138	003633001001000				
+o010050280071	GEN 5:28!7	noun	שָׁנָ֑ה	šānāh	 	8141	שָׁנָה	1	ἔτη	2094	year[s]	years	岁		Ncfsa	H	שָׁנָה	noun		feminine	singular	absolute	common								
+o010050280081	GEN 5:28!8	cj	וַ	wa		2050b	וְ		καὶ	2532	and	and			C	H	וְ	conjunction													
+o010050280082	GEN 5:28!8	verb	יּ֖וֹלֶד	yyôleḏ	 	3205	יָלַד	1	ἐγέννησεν	1080	he.fathered	fathered	生	hiphil	Vhw3ms	H	יָלַד	verb	third	masculine	singular		wayyiqtol	002002002003		121	002931001002000		AA:010050280021; A0:010050280091;	010050280021	
+o010050280091	GEN 5:28!9	noun	בֵּֽן	bēn:	׃	1121	בֵּן	1	υἱὸν	5207	a.son	son	儿子		Ncmsa	H	בֵּן	noun		masculine	singular	absolute	common	001001002003012		062 121 129	001040001001000				
+o010050290011	GEN 5:29!1	cj	וַ	wa		2050b	וְ		καὶ	2532	and	and	并		C	H	וְ	conjunction													
+o010050290012	GEN 5:29!1	verb	יִּקְרָ֧א	yyiqrāʾ	 	7121	קָרָא	1	ἐπωνόμασεν	2028	he.called	called	称	qal	Vqw3ms	H	קָרָא	verb	third	masculine	singular		wayyiqtol	002004002010		113	006556001009000		A0:010050280021; A1:010050290031;	010050280021	
+o010050290021	GEN 5:29!2	om	אֶת	ʾeṯ-	־	0853	אֵת				(et)				To	H	אֵת	particle					direct object marker	001004001017		027 007	000792003001000				
+o010050290031	GEN 5:29!3	noun	שְׁמ֛			8034	שֵׁם	1	ὄνομα	3686	name	name	~名		Ncmsc	H	שֵׁם	noun		masculine	singular	construct	common	002004002010			007437001001000				
+o010050290032	GEN 5:29!3	pron	וֹ		 	2050c	הוּא		αὐτοῦ	846	his	him	他		Sp3ms	H	הוּא	suffix	third	masculine	singular		pronominal	002004002010			007437001001000				010050280091
+o010050290041	GEN 5:29!4	noun	נֹ֖חַ	nōᵃḥ	 	5146	נֹחַ		νωε	3575	Noah	Noah	挪亚		Np	H	נֹחַ	noun					proper	003001007			004717001001000				
+o010050290051	GEN 5:29!5	prep	לֵ	lē		3807a	לְ				(cmp)	to			R	H	לְ	preposition													
+o010050290052	GEN 5:29!5	verb	אמֹ֑ר	ʾmōr	 	0559	אָמַר	1	λέγων	3004		saying	说	qal	Vqc	H	אָמַר	verb					infinitive construct	002004001009008		041	000512001001000		A0:010050280021;	010050280021	
+o010050290061	GEN 5:29!6	adj	זֶ֞֠ה	zeh	 	2088	זֶה		οὗτος	3778	this.[one]	this	这个		Pdxms	H	זֶה	pronoun	unknown: x	masculine	singular		demonstrative								010050280091
+o010050290071	GEN 5:29!7	verb	יְנַחֲמֵ֤			5162	נָחַם	1	διαναπαύσει		he	bring ~ relief	安慰	piel	Vpi3ms	H	נָחַם	verb	third	masculine	singular		yiqtol	002001002023		093	004733001001000		A0:010050290061; A1:010050290072;		
+o010050290072	GEN 5:29!7	pron	נוּ		 	5105a	הוּא		ἡμᾶς	2248	will.comfort.us	us	我们		Sp1cp	H	הוּא	suffix	first	common	plural		pronominal	002001002023		093	004733001001000				010050280021
+o010050290081	GEN 5:29!8	prep	מִֽ	mi		4480	מִן		ἀπὸ	575	from	from	从		R	H	מִן	preposition													
+o010050290082	GEN 5:29!8	noun	מַּעֲשֵׂ֨			4639	מַעֲשֶׂה	1	ἔργων	2041	work	work	操作		Ncmsc	H	מַעֲשֶׂה	noun		masculine	singular	construct	common	002003002024			004247001003000				
+o010050290083	GEN 5:29!8	pron	נוּ֙		 	5105a	הוּא		ἡμῶν	2257	our	our	我们		Sp1cp	H	הוּא	suffix	first	common	plural		pronominal	002003002024			004247001003000				010050280021
+o010050290091	GEN 5:29!9	cj	וּ	û		2050b	וְ		καὶ	2532	and	and	和		C	H	וְ	conjunction													
+o010050290092	GEN 5:29!9	prep	מֵ	mē		4480	מִן		ἀπὸ	575	from	from	在~中		R	H	מִן	preposition													
+o010050290093	GEN 5:29!9	noun	עִצְּב֣וֹן	ʿiṣṣəḇôn	 	6093	עִצָּבוֹן	1			the.pain	painful toil	劳苦		Ncmsc	H	עִצָּבוֹן	noun		masculine	singular	construct	common	002001001056		019	005594001001000				
+o010050290101	GEN 5:29!10	noun	יָדֵ֔י			3027	יָד	1	ξειρῶν	5495	our.hands	hands	手		Ncbdc	H	יָד	noun		both	dual	construct	common	002002003003			002787001016000				
+o010050290102	GEN 5:29!10	pron	נוּ		 	5105a	הוּא		ἡμῶν	2257	our	our	我们		Sp1cp	H	הוּא	suffix	first	common	plural		pronominal	002002003003			002787001016000				010050280021
+o010050290111	GEN 5:29!11	prep	מִן	min-	־	4480	מִן		ἀπὸ	575	from	caused by	在~上		R	H	מִן	preposition													
+o010050290121	GEN 5:29!12	art	הָ֣	hā		1886a	הַ		τῆς	3588	the	the	这		Td	H	הַ	particle					definite article								
+o010050290122	GEN 5:29!12	noun	אֲדָמָ֔ה	ʾăḏāmāh	 	0127	אֲדָמָה	1	γῆς	1093	ground	ground	土地		Ncfsa	H	אֲדָמָה	noun		feminine	singular	absolute	common	001005002002001		097	000128001001000				
+o010050290131	GEN 5:29!13	rel	אֲשֶׁ֥ר	ʾăšer	 	0834	אֲשֶׁר		ἧς	3739	which	which	因为		Tr	H	אֲשֶׁר	particle					relative								
+o010050290141	GEN 5:29!14	verb	אֵֽרְרָ֖			0779	אָרַר	1			he	cursed	诅咒	piel	Vpp3ms	H	אָרַר	verb	third	masculine	singular		qatal	002003002009		041 018 017 140	000718001001000		A1:010050290142; A0:010050290151;		
+o010050290142	GEN 5:29!14	pron	הּ		 	1886d	הוּא		κατηράσατο		has.cursed.it	her			Sp3fs	H	הוּא	suffix	third	feminine	singular		pronominal	002003002009		041 018 017 140	000718001001000				010050290122
+o010050290151	GEN 5:29!15	noun	יְהוָֽה	yəhwāh:	׃	3068	יהוה		κύριος	2962	Yahweh	LORD	耶和华		Np	H	יהוה	noun					proper	003001004			002823001001000				
+o010050300011	GEN 5:30!1	cj	וַֽ	wa		2050b	וְ		καὶ	2532	and	and	又		C	H	וְ	conjunction													
+o010050300012	GEN 5:30!1	verb	יְחִי	yəḥî-	־	2421	חָיָה	1	ἔζησεν	2198	he.lived	lived	活	qal	Vqw3ms	H	חָיָה	verb	third	masculine	singular		wayyiqtol	002001001003		099	002232001001000		A0:010050300021;		
+o010050300021	GEN 5:30!2	noun	לֶ֗מֶךְ	lemeḵ	 	3929	לֶמֶךְ		λαμεξ		Lamech	Lamech	拉麦		Np	H	לֶמֶךְ	noun					proper	003001007			003596001002000				
+o010050300031	GEN 5:30!3	prep	אַֽחֲרֵי֙	ʾaḥărê	 	0310	אַחַר		μετὰ	3326	after	after	之后		R	H	אַחַר	preposition						002002002010		180	000295002003000				
+o010050300041	GEN 5:30!4	verb	הוֹלִיד֣			3205	יָלַד	1			fathered	fathered	生	hiphil	Vhc	H	יָלַד	verb					infinitive construct	002002002003		121	002931001002000		AA:010050300042; A0:010050300061;		
+o010050300042	GEN 5:30!4	pron	וֹ		 	2050c	הוּא				he	he	他		Sp3ms	H	הוּא	suffix	third	masculine	singular		pronominal	002002002003		121	002931001002000				010050300021
+o010050300051	GEN 5:30!5	om	אֶת	ʾeṯ-	־	0853	אֵת				(et)				To	H	אֵת	particle					direct object marker	001004001017		027 007	000792003001000				
+o010050300061	GEN 5:30!6	noun	נֹ֔חַ	nōᵃḥ	 	5146	נֹחַ		νωε	3575	Noah	Noah	挪亚		Np	H	נֹחַ	noun					proper	003001007			004717001001000				
+o010050300071	GEN 5:30!7	num	חָמֵ֤שׁ	ḥāmēš	 	2568	חָמֵשׁ				five	five	五		Acfsa	H	חָמֵשׁ	adjective		feminine	singular	absolute	cardinal number	002001001042 002001003009		138	002370001001000				
+o010050300081	GEN 5:30!8	cj	וְ	wə		2050b	וְ				and	and	又		C	H	וְ	conjunction													
+o010050300082	GEN 5:30!8	num	תִשְׁעִים֙	ṯišʿîm	 	8673	תֵּשַׁע				ninety	ninety	九十		Acbpa	H	תֵּשַׁע	adjective		both	plural	absolute	cardinal number	002001001042 002001003009		138	007964001002000				
+o010050300091	GEN 5:30!9	noun	שָׁנָ֔ה	šānāh	 	8141	שָׁנָה	1			year[s]	years	年		Ncfsa	H	שָׁנָה	noun		feminine	singular	absolute	common								
+o010050300101	GEN 5:30!10	cj	וַ	wa		2050b	וְ		καὶ	2532	and	and	又		C	H	וְ	conjunction													
+o010050300102	GEN 5:30!10	num	חֲמֵ֥שׁ	ḥămēš	 	2568	חָמֵשׁ		πέντε	4002	five	five	五		Acfsa	H	חָמֵשׁ	adjective		feminine	singular	absolute	cardinal number	002001001042 002001003009		138	002370001001000				
+o010050300111	GEN 5:30!11	num	מֵאֹ֖ת	mēʾōṯ	 	3967	מֵאָה				hundred(s)	hundred	百		Acbpa	H	מֵאָה	adjective		both	plural	absolute	cardinal number	002001001042 002001003009		138	003633001001000				
+o010050300121	GEN 5:30!12	noun	שָׁנָ֑ה	šānāh	 	8141	שָׁנָה	1	ἔτη	2094	year[s]	years	年		Ncfsa	H	שָׁנָה	noun		feminine	singular	absolute	common								
+o010050300131	GEN 5:30!13	cj	וַ	wa		2050b	וְ		καὶ	2532	and	and			C	H	וְ	conjunction													
+o010050300132	GEN 5:30!13	verb	יּ֥וֹלֶד	yyôleḏ	 	3205	יָלַד	1	ἐγέννησεν	1080	he.fathered	had	生	hiphil	Vhw3ms	H	יָלַד	verb	third	masculine	singular		wayyiqtol	002002002003		121	002931001002000		AA:010050300021; A0:010050300141;010050300152;	010050300021	
+o010050300141	GEN 5:30!14	noun	בָּנִ֖ים	bāniym	 	1121	בֵּן	1	υἱοὺς	5207	sons	sons	儿子们		Ncmpa	H	בֵּן	noun		masculine	plural	absolute	common	001001002003012		062 121 129	001040001001000				
+o010050300151	GEN 5:30!15	cj	וּ	û		2050b	וְ		καὶ	2532	and	and	及		C	H	וְ	conjunction													
+o010050300152	GEN 5:30!15	noun	בָנֽוֹת	ḇānôṯ:	׃	1323	בַּת	1	θυγατέρας	2364	daughters	daughters	女儿们		Ncfpa	H	בַּת	noun		feminine	plural	absolute	common	001001002003012		062 121 129	001220001001000				
+o010050310011	GEN 5:31!1	cj	וַֽ	wa		2050b	וְ		καὶ	2532	and	and	因此		C	H	וְ	conjunction													
+o010050310012	GEN 5:31!1	verb	יְהִי֙	yəhî	 	1961	הָיָה		ἐγένοντο	1096	it.was	were	活	qal	Vqw3ms	H	הָיָה	verb	third	masculine	singular		wayyiqtol						A0:010050310031;		
+o010050310021	GEN 5:31!2	noun	כָּל	kol-	־	3605	כֹּל		πᾶσαι	3956	all	all	共		Ncmsc	H	כֹּל	noun		masculine	singular	construct	common								
+o010050310031	GEN 5:31!3	noun	יְמֵי	yəmê-	־	3117	יוֹם	1	ἡμέραι	2250	the.days	days	日子		Ncmpc	H	יוֹם	noun		masculine	plural	construct	common	002002002010		180	002854001003000				
+o010050310041	GEN 5:31!4	noun	לֶ֔מֶךְ	lemeḵ	 	3929	לֶמֶךְ		λαμεξ		of.Lamech	Lamech	拉麦		Np	H	לֶמֶךְ	noun					proper	003001007			003596001002000				
+o010050310051	GEN 5:31!5	num	שֶׁ֤בַע	šeḇaʿ	 	7651	שֶׁבַע				seven	seven	七		Acfsa	H	שֶׁבַע	adjective		feminine	singular	absolute	cardinal number	002001001042 002001003009		138	007180001001000				
+o010050310061	GEN 5:31!6	cj	וְ	wə		2050b	וְ				and	and	又		C	H	וְ	conjunction													
+o010050310062	GEN 5:31!6	num	שִׁבְעִים֙	šiḇʿîm	 	7657	שֶׁבַע				seventy	seventy	七十		Acbpa	H	שֶׁבַע	adjective		both	plural	absolute	cardinal number	002001001042 002001003009		138	007180001002000				
+o010050310071	GEN 5:31!7	noun	שָׁנָ֔ה	šānāh	 	8141	שָׁנָה	1			year[s]	years	岁		Ncfsa	H	שָׁנָה	noun		feminine	singular	absolute	common								
+o010050310081	GEN 5:31!8	cj	וּ	û		2050b	וְ		καὶ	2532	and	and	又		C	H	וְ	conjunction													
+o010050310082	GEN 5:31!8	num	שְׁבַ֥ע	šəḇaʿ	 	7651	שֶׁבַע				seven	seven	七		Acfsa	H	שֶׁבַע	adjective		feminine	singular	absolute	cardinal number	002001001042 002001003009		138	007180001001000				
+o010050310091	GEN 5:31!9	num	מֵא֖וֹת	mēʾôṯ	 	3967	מֵאָה				hundred(s)	hundred	百		Acbpa	H	מֵאָה	adjective		both	plural	absolute	cardinal number	002001001042 002001003009		138	003633001001000				
+o010050310101	GEN 5:31!10	noun	שָׁנָ֑ה	šānāh	 	8141	שָׁנָה	1	ἔτη	2094	year[s]	years	年		Ncfsa	H	שָׁנָה	noun		feminine	singular	absolute	common								
+o010050310111	GEN 5:31!11	cj	וַ	wa		2050b	וְ		καὶ	2532	and	then	就		C	H	וְ	conjunction													
+o010050310112	GEN 5:31!11	verb	יָּמֹֽת	yyāmōṯ:	׃ס	4191	מוּת	1	ἀπέθανεν	599	he.died	died	死	qal	Vqw3ms	H	מוּת	verb	third	masculine	singular		wayyiqtol	002001001019			003823001001000		A0:010050310041;	010050310041	
+o010050320011	GEN 5:32!1	cj	וַֽ	wa		2050b	וְ		καὶ	2532	and	and			C	H	וְ	conjunction													
+o010050320012	GEN 5:32!1	verb	יְהִי	yəhî-	־	1961	הָיָה		ἦν	2258	he.was	was	是	qal	Vqw3ms	H	הָיָה	verb	third	masculine	singular		wayyiqtol						A0:010050320021;		
+o010050320021	GEN 5:32!2	noun	נֹ֕חַ	nōᵃḥ	 	5146	נֹחַ		νωε	3575	Noah	Noah	挪亚		Np	H	נֹחַ	noun					proper	003001007			004717001001000				
+o010050320031	GEN 5:32!3	noun	בֶּן	ben-	־	1121	בֵּן	4			a.son	years old	之子		Ncmsc	H	בֵּן	noun		masculine	singular	construct	common	002001001057		005	001040001006000				
+o010050320041	GEN 5:32!4	num	חֲמֵ֥שׁ	ḥămēš	 	2568	חָמֵשׁ				of.five	five	五		Acfsa	H	חָמֵשׁ	adjective		feminine	singular	absolute	cardinal number	002001001042 002001003009		138	002370001001000				
+o010050320051	GEN 5:32!5	num	מֵא֖וֹת	mēʾôṯ	 	3967	מֵאָה				hundred(s)	hundred	百		Acbpa	H	מֵאָה	adjective		both	plural	absolute	cardinal number	002001001042 002001003009		138	003633001001000				
+o010050320061	GEN 5:32!6	noun	שָׁנָ֑ה	šānāh	 	8141	שָׁנָה	2	ἐτῶν	2094	year[s]	year	岁		Ncfsa	H	שָׁנָה	noun		feminine	singular	absolute	common								
+o010050320071	GEN 5:32!7	cj	וַ	wa		2050b	וְ		καὶ	2532	and	and	就		C	H	וְ	conjunction													
+o010050320072	GEN 5:32!7	verb	יּ֣וֹלֶד	yyôleḏ	 	3205	יָלַד	1	ἐγέννησεν	1080	he.fathered	fathered	生	hiphil	Vhw3ms	H	יָלַד	verb	third	masculine	singular		wayyiqtol	002002002003		121	002931001002000		AA:010050320081; A0:010050320101;010050320121;010050320141;		
+o010050320081	GEN 5:32!8	noun	נֹ֔חַ	nōᵃḥ	 	5146	נֹחַ		νωε	3575	Noah	Noah	挪亚		Np	H	נֹחַ	noun					proper	003001007			004717001001000				
+o010050320091	GEN 5:32!9	om	אֶת	ʾeṯ-	־	0853	אֵת				(et)				To	H	אֵת	particle					direct object marker	001004001017		027 007	000792003001000				
+o010050320101	GEN 5:32!10	noun	שֵׁ֖ם	šēm	 	8035	שֵׁם		σημ		Shem	Shem	闪		Np	H	שֵׁם	noun					proper	003001007			007437002001000				
+o010050320111	GEN 5:32!11	om	אֶת	ʾeṯ-	־	0853	אֵת				(et)				To	H	אֵת	particle					direct object marker	001004001017		027 007	000792003001000				
+o010050320121	GEN 5:32!12	noun	חָ֥ם	ḥām	 	2526	חָם		ξαμ		Ham	Ham	含		Np	H	חָם	noun					proper	003001007			002326003001000				
+o010050320131	GEN 5:32!13	cj	וְ	wə		2050b	וְ		τὸν	3588	and	and	及		C	H	וְ	conjunction													
+o010050320132	GEN 5:32!13	om	אֶת	ʾeṯ-	־	0853	אֵת				(et)				To	H	אֵת	particle					direct object marker	001004001017		027 007	000792003001000				
+o010050320141	GEN 5:32!14	noun	יָֽפֶת	yāp̄eṯ:	׃	3315	יֶפֶת		ιαφεθ		Japheth	Japheth	雅弗		Np	H	יֶפֶת	noun					proper	003001007			003032001001000				
+o010320010011	GEN 32:1!1	cj	וַ	wa		2050b	וְ		δὲ	1161	and	and	而		C	H	וְ	conjunction													
+o010320010012	GEN 32:1!1	verb	יַּשְׁכֵּ֨ם	yyaškēm	 	7925	שָׁכַם	1	ἀναστὰς	450	he.rose.early	early ~ arose	起来	hiphil	Vhw3ms	H	שָׁכַם	verb	third	masculine	singular		wayyiqtol						A0:010320010021;		
+o010320010021	GEN 32:1!2	noun	לָבָ֜ן	lāḇān	 	3837	לָבָן		λαβαν		Laban	Laban	拉班		Np	H	לָבָן	noun					proper	003001007			003509002001000				
+o010320010031	GEN 32:1!3	prep	בַּ	ba		0871a	בְּ		τὸ	3588	in	in			Rd	H	בְּ	preposition													
+o010320010031ה	GEN 32:1!3	art		–		1886a	הַ				the	the			Td	H	הַ	particle					definite article								
+o010320010032	GEN 32:1!3	noun	בֹּ֗קֶר	bōqer	 	1242	בֹּקֶר	1	πρωὶ	5459	morning	morning	清早		Ncmsa	H	בֹּקֶר	noun		masculine	singular	absolute	common	002002002010		180 100	001149001001000				
+o010320010041	GEN 32:1!4	cj	וַ	wa		2050b	וְ				and	and			C	H	וְ	conjunction													
+o010320010042	GEN 32:1!4	verb	יְנַשֵּׁ֧ק	yənaššēq	 	5401	נָשַׁק	1	κατεφίλησεν	2705	he.kissed	kissed	亲嘴	piel	Vpw3ms	H	נָשַׁק	verb	third	masculine	singular		wayyiqtol	002003001011			004944001001000		A0:010320010021;	010320010021	
+o010320010051	GEN 32:1!5	prep	לְ	lə		3807a	לְ		τοὺς	3588	(to)	on	和		R	H	לְ	preposition													
+o010320010052	GEN 32:1!5	noun	בָנָ֛י			1121	בֵּן	11	υἱοὺς	5207	sons	grandchildren	外孙		Ncmpc	H	בֵּן	noun		masculine	plural	construct	common	001001002003012		062 121 129	001040001001000				
+o010320010053	GEN 32:1!5	pron	ו		 	2050c	הוּא		αὐτοῦ	846	his	his	他		Sp3ms	H	הוּא	suffix	third	masculine	singular		pronominal	001001002003012		062 121 129	001040001001000				010320010021
+o010320010061	GEN 32:1!6	cj	וְ	wə		2050b	וְ		καὶ	2532	and	and			C	H	וְ	conjunction													
+o010320010062	GEN 32:1!6	prep	לִ	li		3807a	לְ		τὰς	3588	(to)	on	和		R	H	לְ	preposition													
+o010320010063	GEN 32:1!6	noun	בְנוֹתָ֖י			1323	בַּת	1	θυγατέρας	2364	daughters	daughters	女儿		Ncfpc	H	בַּת	noun		feminine	plural	construct	common	001001002003012		062 121 129	001220001001000				
+o010320010064	GEN 32:1!6	pron	ו		 	2050c	הוּא		αὐτοῦ	846	his	his	他		Sp3ms	H	הוּא	suffix	third	masculine	singular		pronominal	001001002003012		062 121 129	001220001001000				010320010021
+o010320010071	GEN 32:1!7	cj	וַ	wa		2050b	וְ		καὶ	2532	and	and	并		C	H	וְ	conjunction													
+o010320010072	GEN 32:1!7	verb	יְבָ֣רֶךְ	yəḇāreḵ	 	1288	בָּרַךְ	1	εὐλόγησεν	2127	he.blessed	blessed	祝福	piel	Vpw3ms	H	בָּרַךְ	verb	third	masculine	singular		wayyiqtol	002003002004		196	001187002002000		A0:010320010021; A1:010320010082;	010320010021	
+o010320010081	GEN 32:1!8	om	אֶתְ			0853	אֵת								To	H	אֵת	particle					direct object marker	001004001017		027 007	000792003001000				
+o010320010082	GEN 32:1!8	pron	הֶ֑ם		 	3963a	הוּא		αὐτούς	848	them	them	他们		Sp3mp	H	הוּא	suffix	third	masculine	plural		pronominal								010320010052 010320010063
+o010320010091	GEN 32:1!9	cj	וַ	wa		2050b	וְ		καὶ	2532	and	then	就		C	H	וְ	conjunction													
+o010320010092	GEN 32:1!9	verb	יֵּ֛לֶךְ	yyēleḵ	 	1980	הלך	5	ἀποστραφεὶς	654	he.went	departed	离开	qal	Vqw3ms	H	הלך	verb	third	masculine	singular		wayyiqtol	002002001011		110 092	001824001002000		A0:010320010021;	010320010021	
+o010320010101	GEN 32:1!10	cj	וַ	wa		2050b	וְ				and	and			C	H	וְ	conjunction													
+o010320010102	GEN 32:1!10	verb	יָּ֥שָׁב	yyāšāḇ	 	7725	שׁוּב	1	ἀπῆλθεν	565	he.returned	returned	回	qal	Vqw3ms	H	שׁוּב	verb	third	masculine	singular		wayyiqtol	002002001011			007226001028000		A0:010320010111;		
+o010320010111	GEN 32:1!11	noun	לָבָ֖ן	lāḇān	 	3837	לָבָן		λαβαν		Laban	Laban	拉班		Np	H	לָבָן	noun					proper	003001007			003509002001000				
+o010320010121	GEN 32:1!12	prep	לִ	li		3807a	לְ		εἰς	1519	to	to	往		R	H	לְ	preposition													
+o010320010122	GEN 32:1!12	noun	מְקֹמֽ			4725	מָקוֹם	1	τόπον	5117	his.own	home	地方		Ncmsc	H	מָקוֹם	noun		masculine	singular	construct	common	002002001016		166	004324001001000				
+o010320010123	GEN 32:1!12	pron	וֹ		׃	2050c	הוּא		αὐτοῦ	846	place	his	自己		Sp3ms	H	הוּא	suffix	third	masculine	singular		pronominal	002002001016		166	004324001001000				010320010111
+o040260330011	NUM 26:33!1	cj	וּ	û		2050b	וְ		καὶ	2532	and	now			C	H	וְ	conjunction													
+o040260330012	NUM 26:33!1	noun	צְלָפְחָ֣ד	ṣəlāp̄ḥāḏ	 	6765	צְלׇפְחָד		σαλπααδ		Zelophehad	Zelophehad	西罗非哈		Np	H	צְלׇפְחָד	noun					proper	003001007			006219001001000				
+o040260330021	NUM 26:33!2	noun	בֶּן	ben-	־	1121	בֵּן	1	υἱῷ	5207	the.son	son	儿子		Ncmsc	H	בֵּן	noun		masculine	singular	construct	common	001001002003012		062 121 129	001040001001000				
+o040260330031	NUM 26:33!3	noun	חֵ֗פֶר	ḥēp̄er	 	2660	חֵפֶר		οφερ		of.Hepher	Hepher	希弗		Np	H	חֵפֶר	noun					proper	003001007			002450001001000				
+o040260330041	NUM 26:33!4	adv	לֹא	lōʾ-	־	3808	לֹא		οὐκ	3756	not	no	没		Tn	H	לֹא	particle					negative								
+o040260330051	NUM 26:33!5	verb	הָ֥יוּ	hāyû	 	1961	הָיָה		ἐγένοντο	1096	they.belonged	they were	有	qal	Vqp3cp	H	הָיָה	verb	third	common	plural		qatal						A0:040260330071;		
+o040260330061	NUM 26:33!6	prep	ל֛			3807a	לְ				to	to	给		R	H	לְ	preposition													
+o040260330062	NUM 26:33!6	pron	וֹ		 	2050c	הוּא		αὐτῷ	846	him	him	他		Sp3ms	H	הוּא	suffix	third	masculine	singular		pronominal								040260330012
+o040260330071	NUM 26:33!7	noun	בָּנִ֖ים	bāniym	 	1121	בֵּן	1	υἱοί	5207	sons	sons	儿子		Ncmpa	H	בֵּן	noun		masculine	plural	absolute	common	001001002003012		062 121 129	001040001001000				
+o040260330081	NUM 26:33!8	cj	כִּ֣י	kiy	 	3588	כִּי		ἀλλ’	235	(dm)	but	只		C	H	כִּי	conjunction													
+o040260330091	NUM 26:33!9	cj	אִם	ʾim-	־	0518	אִם		ἢ	2228	(if)	only	有		C	H	אִם	conjunction													
+o040260330101	NUM 26:33!10	noun	בָּנ֑וֹת	bānôṯ	 	1323	בַּת	1	θυγατέρες	2364	daughters	daughters	女儿		Ncfpa	H	בַּת	noun		feminine	plural	absolute	common	001001002003012		062 121 129	001220001001000				
+o040260330111	NUM 26:33!11	cj	וְ	wə		2050b	וְ		τὰ	3588	and	and			C	H	וְ	conjunction													
+o040260330112	NUM 26:33!11	noun	שֵׁם֙	šēm	 	8034	שֵׁם	1	ὀνόματα	3686	the.name	names	名字		Ncmsc	H	שֵׁם	noun		masculine	singular	construct	common	002004002010			007437001001000				
+o040260330121	NUM 26:33!12	noun	בְּנ֣וֹת	bənôṯ	 	1323	בַּת	1	θυγατέρων	2364	of.the.daughters	daughters	女儿		Ncfpc	H	בַּת	noun		feminine	plural	construct	common	001001002003012		062 121 129	001220001001000				
+o040260330131	NUM 26:33!13	noun	צְלָפְחָ֔ד	ṣəlāp̄ḥāḏ	 	6765	צְלׇפְחָד		σαλπααδ		of.Zelophehad	Zelophehad	西罗非哈		Np	H	צְלׇפְחָד	noun					proper	003001007			006219001001000				
+o040260330141	NUM 26:33!14	noun	מַחְלָ֣ה	maḥlāh	 	4244	מַחְלָה		μαλα		[was].Mahlah	Mahlah	玛拉		Np	H	מַחְלָה	noun					proper	003001007			003876001001000				
+o040260330151	NUM 26:33!15	cj	וְ	wə		2050b	וְ		καὶ	2532	and	and	和		C	H	וְ	conjunction													
+o040260330152	NUM 26:33!15	noun	נֹעָ֔ה	nōʿāh	 	5270	נֹעָה		νουα		Noah	Noah	挪阿		Np	H	נֹעָה	noun					proper	003001007			004831001001000				
+o040260330161	NUM 26:33!16	noun	חָגְלָ֥ה	ḥāḡəlāh	 	2295	חׇגְלָה		εγλα		Hoglah	Hoglah	曷拉		Np	H	חׇגְלָה	noun					proper	003001007			002124001001000				
+o040260330171	NUM 26:33!17	noun	מִלְכָּ֖ה	milkāh	 	4435	מִלְכָּה		μελξα		Milcah	Milcah	密迦		Np	H	מִלְכָּה	noun					proper	003001007			004051001002000				
+o040260330181	NUM 26:33!18	cj	וְ	wə		2050b	וְ		καὶ	2532	and	and	和		C	H	וְ	conjunction													
+o040260330182	NUM 26:33!18	noun	תִרְצָֽה	ṯirṣāh:	׃	8656a	תִּרְצָה		θερσα		Tirzah	Tirzah	得撒		Np	H	תִּרְצָה	noun					proper	003001007			007949001001000				
+o130010040011	1CH 1:4!1	noun	נֹ֥חַ	nōᵃḥ	 	5146	נֹחַ		νωε	3575	Noah	Noah	挪亚		Np	H	נֹחַ	noun					proper	003001007			004717001001000				
+o130010040021	1CH 1:4!2	noun	שֵׁ֖ם	šēm	 	8035	שֵׁם		σημ		Shem	Shem	闪		Np	H	שֵׁם	noun					proper	003001007			007437002001000				
+o130010040031	1CH 1:4!3	noun	חָ֥ם	ḥām	 	2526	חָם		ξαμ		Ham	Ham	含		Np	H	חָם	noun					proper	003001007			002326003001000				
+o130010040041	1CH 1:4!4	cj	וָ	wā		2050b	וְ				and	and			C	H	וְ	conjunction													
+o130010040042	1CH 1:4!4	noun	יָֽפֶת	yāp̄eṯ:	׃ס	3315	יֶפֶת		ιαφεθ		Japheth	Japheth	雅弗		Np	H	יֶפֶת	noun					proper	003001007			003032001001000				

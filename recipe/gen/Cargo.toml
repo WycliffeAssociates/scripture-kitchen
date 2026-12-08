@@ -1,0 +1,18 @@
+[package]
+name = "recipe-gen"
+version.workspace = true
+license.workspace = true
+edition.workspace = true
+description = "Builds recipe packs from MACULA and TIPNR. Never published."
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+recipe = { path = ".." }
+canon = { path = "../../canon" }
+
+[[bin]]
+name = "recipe-gen"
+path = "src/main.rs"

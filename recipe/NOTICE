@@ -1,0 +1,17 @@
+recipe packs and fixtures contain data from these sources.
+
+MACULA Greek and MACULA Hebrew
+  Contains data from MACULA Greek and MACULA Hebrew, © Biblica, Inc., CC BY 4.0.
+  https://github.com/Clear-Bible/macula-greek
+  https://github.com/Clear-Bible/macula-hebrew
+  fixtures/macula-greek.tsv and fixtures/macula-hebrew.tsv are unchanged excerpts
+  (whole rows for MAT 1:1-6, LUK 3:36; GEN 5:28-32, GEN 32:1, NUM 26:33, 1CH 1:4).
+  License: https://creativecommons.org/licenses/by/4.0/
+
+TIPNR (Translators Individualised Proper Names with all References)
+  Tyndale House, Cambridge, STEPBible.org, CC BY 4.0.
+  https://github.com/STEPBible/STEPBible-Data
+  Changes: reformatted to entity ids, uStrong, dStrongs and English unified name
+  only. The TIPNR file itself is not included. fixtures/tipnr.txt is synthetic,
+  written in TIPNR's format for tests, and contains no STEPBible text.
+  License: https://creativecommons.org/licenses/by/4.0/

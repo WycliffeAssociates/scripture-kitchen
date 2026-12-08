@@ -1,0 +1,171 @@
+# recipe
+
+The Greek and Hebrew texts every translation is cooked from, as two packs read in place:
+MACULA's tokens (lemma, morphology, class, role) in verse order, and TIPNR's people and
+places on the name tokens. One pack per testament, `org` versification.
+
+## API
+
+```rust
+let nt = Recipe::open(&bytes)?;          // checks every bound and code once; copies nothing
+nt.meta()      → Meta { testament: New, schema: 1, versification: "org", licences: [..],
+                        tokens: 137741, verses: 7939, lemmas: 5441, morphs: 1372, entities: 4248 }
+
+nt.verse(VerseId::parse("LUK 3:36")?)    // None if the pack has no such verse
+  → … Token { index: 32216, lemma: 1546, morph: 3, class: "noun", role: "",
+              content: true, name: true, entity: Some(2195) } …
+nt.lemma(1546)  → Lemma { strong: "3575", gloss: "Noah", lemma: "Νῶε", count: 8 }
+nt.morph(3)     → Morph { tag: "N-PRI", dims: [("number", "singular"), ("gender", "masculine"), ("case", "genitive")] }
+nt.entity(2195) → Entity { ustrong: "H5146", name: "Noah", dstrongs: ["H5146", "G3575"] }
+
+nt.occurrences_of_lemma(1546)  → [MAT 24:37, MAT 24:38, LUK 3:36, …, 2PE 2:5]  verse ids, ascending; scans the lemma column
+nt.occurrences_of_entity(2195) → the same eight; scans the names
+nt.verse_ids() / nt.token(i) / nt.verse_of(i) / nt.dimensions()
+```
+
+- `VerseId` is PSRC0001's `u32`: `canonical_rank(book) << 16 | chapter << 8 | verse`, with
+  `TryFrom<canon::Verse>` and `From<VerseId> for canon::Verse`. recipe never maps
+  versification at read time; callers map to `org` with canon first.
+- Lemma 0 is the NULL an aligner links to. Lemma ids are given in order of first occurrence
+  by Strong's number, exactly as the lab's PSRC0001 builder gives them, and token order is
+  the same, so an aligner trained on PSRC0001 reads the NT pack unchanged.
+- `content` is class noun, verb, adj, adv or num. `name` is MACULA's `type = proper`;
+  `entity` is the TIPNR entity that verse and Strong's number resolve to, when exactly one does.
+- Entity ids are TIPNR record order and are the same in both packs, so Noah in Genesis and
+  Noah in Luke are one id.
+- `OpenError`: `Magic`, `Schema { found, supported }`, `Length { stated, actual }`,
+  `Section { section, problem }`.
+
+## Layout (schema 1)
+
+All integers little-endian. Every section starts at a multiple of 4; the bytes between
+sections are zero; the sections tile the file in this order.
+
+```text
+0      header           64 B
+64     section table    15 × (offset u32, length u32)
+184    strings          UTF-8, every string in the pack, interned
+       licences         Str × licences
+       tables           u32 × (3 + dims + 1): where each code table starts in `codes`
+       codes            Str × …: classes, roles, dimension names, then each dimension's values
+       lemmas           (strong Str, gloss Str, lemma Str, count u32) × lemmas
+       morphs           (tag Str, u8 code × dims, zero pad to 4) × morphs
+       verses           u32 verse id × verses, ascending
+       starts           u32 × (verses + 1): first token of each verse, then the token count
+       lemma column     u16 × tokens
+       morph column     u16 × tokens
+       class/role       u8 × tokens: class code in bits 0–3, role code in bits 4–7
+       flags            u8 × tokens: bit 0 content, bit 1 name; the rest zero
+       names            (token u32, entity u16, pad u16) × names, ascending by token
+       entities         (uStrong Str, name Str, first dStrong u32, dStrong count u32) × entities
+       dstrongs         Str × …
+```
+
+A `Str` is `(offset u32, length u32)` into `strings`.
+
+### Header
+
+| offset | size | field |
+|---:|---:|---|
+| 0 | 8 | magic `RECIPE\0\0` |
+| 8 | 2 | schema (u16) = 1 |
+| 10 | 1 | testament: 0 Old, 1 New |
+| 11 | 1 | morph dimensions |
+| 12 | 4 | versification, NUL-padded ASCII: `org` |
+| 16 | 4 | tokens |
+| 20 | 4 | verses |
+| 24 | 4 | lemmas, NULL included |
+| 28 | 4 | morphs |
+| 32 | 4 | entities |
+| 36 | 4 | names |
+| 40 | 4 | licences |
+| 44 | 4 | file bytes |
+| 48 | 16 | reserved, zero |
+
+### Codes
+
+Each table is sorted, so `""` (no value) is code 0 wherever a column can be empty.
+
+| table | NT (MACULA Greek) | OT (MACULA Hebrew) |
+|---|---|---|
+| class (≤ 16) | 11 values | 14 values |
+| role (≤ 16) | 10, `""` included | `""` only (no role column) |
+| dimensions | person number gender case tense voice mood degree | lang stem pos person gender number state type |
+
+A morph id is a distinct (tag, dimension values) pair in order of first occurrence; the TSV
+columns are the truth and the tag is kept beside them.
+
+### Opening
+
+`Recipe::open` refuses a pack whose magic or schema differ (naming both schemas), whose
+length is not the header's, whose reserved bytes or flag bits are set, whose sections do not
+tile the file, or whose counts, strings (bounds and UTF-8), codes, lemma and morph ids,
+verse order, starts or names are inconsistent. After that no read can go out of bounds.
+
+## Numbers
+
+`recipe-gen packs target/recipe-src target/recipe` (release, 1.2 s):
+
+| pack | bytes | gzip -9 | tokens | verses | lemmas | morphs | entities | name tokens | with an entity |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| nt.recipe | 1,441,736 | 609,156 | 137,741 | 7,939 | 5,441 | 1,372 | 4,248 | 4,626 | 4,584 |
+| ot.recipe | 3,915,252 | 1,461,469 | 475,911 | 23,213 | 9,371 | 892 | 4,248 | 33,966 | 26,585 |
+
+The token columns are 6 bytes a token, 70–80 % of each pack. Of the OT's 7,378 name tokens
+without an entity, 6,825 are the divine name (H3068, H3069), which TIPNR does not list.
+
+`recipe-gen psrc target/recipe/nt.recipe greek_nt.src` checks the NT pack against the lab's
+PSRC0001 file: every lemma string, verse id, start, token lemma and content flag agrees.
+
+## Building
+
+```sh
+recipe/gen/fetch.sh                                  # downloads data/sources.toml's inputs, checks sha256
+cargo run --release -p recipe-gen -- packs target/recipe-src target/recipe
+cargo run --release -p recipe-gen -- psrc target/recipe/nt.recipe path/to/greek_nt.src
+cargo run -p recipe-gen                              # rebuilds fixtures/{nt,ot}.recipe
+```
+
+Tests never fetch. They read `fixtures/`: MACULA excerpts (MAT 1:1–6, LUK 3:36; GEN 5:28–32,
+GEN 32:1, NUM 26:33, 1CH 1:4) and `tipnr.txt`, synthetic records in TIPNR's format written
+for the tests, never STEPBible text. A test fails when the committed fixture packs differ
+from a fresh build.
+
+How recipe-gen builds a pack:
+
+- Rows whose `ref` is no verse are skipped; a field past a short row's end is `""`.
+- Lemma ids, glosses and token order follow PSRC0001: the gloss is the most common `english`,
+  ties to the lexicographically smallest; verses keep their row order within, and are sorted
+  by id (MACULA is already in order).
+- Names: a token is matched by (verse, Strong's number without its letter, ordinal in the
+  verse) against TIPNR's references mapped from English versification to `org` through
+  canon. The letter goes because MACULA and STEPBible split homographs differently (MACULA's
+  Laban is `3837`, TIPNR's `H3837a`). A reference with a letter (`Gen.5.32b`) names one
+  occurrence; without, any. A token two entities both claim gets none.
+
+## Sources and licences
+
+Pinned in `data/sources.toml` (repo, commit, path, sha256). Each pack carries its sources'
+licence lines in its `licences` section.
+
+- MACULA Greek (SBLGNT) and MACULA Hebrew (WLC): © Biblica, Inc., CC BY 4.0. "Contains data
+  from MACULA Greek and MACULA Hebrew, © Biblica, Inc., CC BY 4.0."
+- TIPNR, Translators Individualised Proper Names with all References: Tyndale House,
+  Cambridge, STEPBible.org, CC BY 4.0. The packs carry entity ids, uStrong, dStrongs and
+  the English unified name only, never TIPNR's text, and the licence line says so. TIPNR
+  itself is never committed or shipped.
+
+See `NOTICE`.
+
+## The name
+
+"recipe" is the original recipe every translation is cooked from. Not "source" (every
+crate has sources) and not "macula" (one of its inputs, not the thing). Will's call.
+
+## Planned
+
+- galley's `loadPack` door, so Sefer and sous read a pack.
+- The full layer: the rest of MACULA (Sefer's macula blob) as optional sections.
+- A Byzantine "disputed" flag per token.
+- npm data packages and CI publishing of the packs.
+- Any wasm surface.

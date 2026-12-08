@@ -1,0 +1,33 @@
+# Inputs to recipe-gen, pinned. fetch.sh downloads each `url` into
+# target/recipe-src/<file> and checks `sha256`.
+
+[macula-greek]
+repo = "Clear-Bible/macula-greek"
+commit = "8423afe47b9e8f24b7772e808af45c7159a6fe7e"
+path = "SBLGNT/tsv/macula-greek-SBLGNT.tsv"
+url = "https://raw.githubusercontent.com/Clear-Bible/macula-greek/8423afe47b9e8f24b7772e808af45c7159a6fe7e/SBLGNT/tsv/macula-greek-SBLGNT.tsv"
+file = "macula-greek-SBLGNT.tsv"
+sha256 = "7f71504fdee8659bdd9f85342e4103d645864c2851b8205915bb298f0c004cc5"
+licence = "CC BY 4.0"
+attribution = "Contains data from MACULA Greek, © Biblica, Inc., CC BY 4.0."
+
+[macula-hebrew]
+repo = "Clear-Bible/macula-hebrew"
+commit = "47db250bd55d0d8577f2a94fba114ef16c35b23c"
+path = "WLC/tsv/macula-hebrew.tsv"
+url = "https://media.githubusercontent.com/media/Clear-Bible/macula-hebrew/47db250bd55d0d8577f2a94fba114ef16c35b23c/WLC/tsv/macula-hebrew.tsv"
+file = "macula-hebrew.tsv"
+sha256 = "965cb0599beed2fe31283b615bcc369178141c0e718a66d97518d94309cfc124"
+licence = "CC BY 4.0"
+attribution = "Contains data from MACULA Hebrew, © Biblica, Inc., CC BY 4.0."
+
+[tipnr]
+repo = "STEPBible/STEPBible-Data"
+commit = "5de0a47f35f0fc13dfe1430d104e5db8a4285f9c"
+path = "Proper Nouns/TIPNR - Translators Individualised Proper Names with all References - STEPBible.org CC BY.txt"
+url = "https://raw.githubusercontent.com/STEPBible/STEPBible-Data/5de0a47f35f0fc13dfe1430d104e5db8a4285f9c/Proper%20Nouns/TIPNR%20-%20Translators%20Individualised%20Proper%20Names%20with%20all%20References%20-%20STEPBible.org%20CC%20BY.txt"
+file = "tipnr.txt"
+sha256 = "d595b9163d32a400bb0ef96b27a6de58335a63da840b82531fe9f5e1d16a318c"
+licence = "CC BY 4.0"
+attribution = "Contains data from TIPNR (Translators Individualised Proper Names with all References) by Tyndale House, Cambridge, STEPBible.org, CC BY 4.0."
+change = "reformatted: entity ids, uStrong, dStrongs and English unified name only"

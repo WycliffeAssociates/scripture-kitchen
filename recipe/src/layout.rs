@@ -1,0 +1,117 @@
+//! ```text
+//! 0     header         64 B: magic, schema, testament, dims, versification, counts
+//! 64    section table  15 × (offset u32, length u32)
+//! 184   sections       in `Section` order, each at a multiple of 4, zero-padded between
+//! ```
+
+pub const MAGIC: [u8; 8] = *b"RECIPE\0\0";
+pub const SCHEMA: u16 = 1;
+pub const HEADER_BYTES: usize = 64;
+pub const SECTION_COUNT: usize = Section::ALL.len();
+pub const BODY_START: usize = HEADER_BYTES + 8 * SECTION_COUNT;
+
+pub const AT_SCHEMA: usize = 8;
+pub const AT_TESTAMENT: usize = 10;
+pub const AT_DIMS: usize = 11;
+pub const AT_VERSIFICATION: usize = 12;
+pub const AT_TOKENS: usize = 16;
+pub const AT_VERSES: usize = 20;
+pub const AT_LEMMAS: usize = 24;
+pub const AT_MORPHS: usize = 28;
+pub const AT_ENTITIES: usize = 32;
+pub const AT_NAMES: usize = 36;
+pub const AT_LICENCES: usize = 40;
+pub const AT_FILE_BYTES: usize = 44;
+
+/// A string as `(offset u32, length u32)` into the strings section.
+pub const STR_BYTES: usize = 8;
+/// Strong's, gloss, lemma, then the occurrence count.
+pub const LEMMA_BYTES: usize = 3 * STR_BYTES + 4;
+/// uStrong, name, then the first dStrong and how many.
+pub const ENTITY_BYTES: usize = 2 * STR_BYTES + 8;
+/// Token index u32, entity u16, pad u16.
+pub const NAME_BYTES: usize = 8;
+
+/// The tag, then one code per dimension, padded to 4.
+pub const fn morph_bytes(dims: usize) -> usize {
+    STR_BYTES + align(dims)
+}
+
+pub const fn align(n: usize) -> usize {
+    n.div_ceil(4) * 4
+}
+
+pub const FLAG_CONTENT: u8 = 1;
+pub const FLAG_NAME: u8 = 2;
+
+/// Code tables, in the tables section's order: class, role, dimension names,
+/// then each dimension's values.
+pub const TABLE_CLASS: usize = 0;
+pub const TABLE_ROLE: usize = 1;
+pub const TABLE_DIMS: usize = 2;
+pub const TABLE_FIRST_DIM: usize = 3;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Section {
+    Strings,
+    Licences,
+    Tables,
+    Codes,
+    Lemmas,
+    Morphs,
+    Verses,
+    Starts,
+    LemmaColumn,
+    MorphColumn,
+    ClassRole,
+    Flags,
+    Names,
+    Entities,
+    Dstrongs,
+}
+
+impl Section {
+    pub const ALL: [Section; 15] = [
+        Section::Strings,
+        Section::Licences,
+        Section::Tables,
+        Section::Codes,
+        Section::Lemmas,
+        Section::Morphs,
+        Section::Verses,
+        Section::Starts,
+        Section::LemmaColumn,
+        Section::MorphColumn,
+        Section::ClassRole,
+        Section::Flags,
+        Section::Names,
+        Section::Entities,
+        Section::Dstrongs,
+    ];
+
+    pub const fn name(self) -> &'static str {
+        match self {
+            Section::Strings => "strings",
+            Section::Licences => "licences",
+            Section::Tables => "tables",
+            Section::Codes => "codes",
+            Section::Lemmas => "lemmas",
+            Section::Morphs => "morphs",
+            Section::Verses => "verses",
+            Section::Starts => "starts",
+            Section::LemmaColumn => "lemma column",
+            Section::MorphColumn => "morph column",
+            Section::ClassRole => "class/role column",
+            Section::Flags => "flags column",
+            Section::Names => "names",
+            Section::Entities => "entities",
+            Section::Dstrongs => "dstrongs",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Testament {
+    Old = 0,
+    New = 1,
+}

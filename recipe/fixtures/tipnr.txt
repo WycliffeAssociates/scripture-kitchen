@@ -1,0 +1,19 @@
+TIPNR-format fixture: synthetic records written for recipe's tests. Not STEPBible text.
+$========== PERSON(s)
+Noah@Gen.5.29-2Pe=H5146	Fixture man who built a boat	Lamech@Gen.5.25-Luk + 
+– Named	Noah@Gen.5.29-2Pe	H5146«H5146=נֹחַ	Noah	Gen.5.29; Gen.5.30; Gen.5.32a; Gen.5.32b; 1Ch.1.4
+– Greek	Noah@Gen.5.29-2Pe	G3575«G3575=Νῶε	Noah	Luk.3.36; LXX.Gen.5.29
+– Total	Noah	Noah	H5146, G3575	Gen.5.29; 5.30,32; 1Ch.1.4; Luk.3.36
+@Brief= Fixture record, not TIPNR text
+$========== PERSON(s)
+Noah@Num.26.33-Jos=H5270	Fixture woman, a daughter of Zelophehad	Zelophehad@Num.26.33-1Ch + 
+– Named	Noah@Num.26.33-Jos	H5270«H5270=נֹעָה	Noah	Num.26.33
+$========== PERSON(s)
+Laban@Gen.24.29-=H3837A	Fixture man, brother of Rebekah	Bethuel@Gen.22.22- + 
+– Named	Laban@Gen.24.29-	H3837A«H3837a=לָבָן	Laban	Gen.31.55a; Gen.31.55b
+$========== PERSON(s)
+Abraham@Gen.11.26-Rev=H0085	Fixture patriarch	Terah@Gen.11.24-Luk + 
+– Greek	Abraham@Gen.11.26-Rev	G0011«G0011=Ἀβραάμ	Abraham	Mat.1.1; Mat.1.2
+$========== PERSON(s)
+David@Rut.4.17-Rev=H1732	Fixture king	Jesse@Rut.4.17-Rom + 
+– Greek	David@Rut.4.17-Rev	G1138«G1138=Δαυίδ	David	Mat.1.1; Mat.1.6a; Mat.1.6b

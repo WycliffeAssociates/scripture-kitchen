@@ -1,0 +1,110 @@
+xml:id	ref	role	class	type	english	mandarin	gloss	text	after	lemma	normalized	strong	morph	person	number	gender	case	tense	voice	mood	degree	domain	ln	frame	subjref	referent
+n40001001001	MAT 1:1!1		noun	common	book	谱	[The] book	Βίβλος	 	βίβλος	Βίβλος	976	N-NSF		singular	feminine	nominative					033005	33.38			
+n40001001002	MAT 1:1!2		noun	common	genealogy	族	of [the] genealogy	γενέσεως	 	γένεσις	γενέσεως	1078	N-GSF		singular	feminine	genitive					010002 033003	10.24 33.19			
+n40001001003	MAT 1:1!3		noun	proper	Jesus	耶稣	of Jesus	Ἰησοῦ	 	Ἰησοῦς	Ἰησοῦ	2424	N-GSM		singular	masculine	genitive					093001	93.169a			
+n40001001004	MAT 1:1!4		noun	proper	Christ	基督	Christ	χριστοῦ	 	Χριστός	χριστοῦ	5547	N-GSM		singular	masculine	genitive					093001	93.387			
+n40001001005	MAT 1:1!5		noun	common	son	子孙	son	υἱοῦ	 	υἱός	υἱοῦ	5207	N-GSM		singular	masculine	genitive					010002	10.30			
+n40001001006	MAT 1:1!6		noun	proper	David	大卫	of David	Δαυὶδ	 	Δαυίδ	Δαυὶδ	1138	N-PRI		singular	masculine	genitive					093001	93.91			
+n40001001007	MAT 1:1!7		noun	common	son	后裔	son	υἱοῦ	 	υἱός	υἱοῦ	5207	N-GSM		singular	masculine	genitive					010002	10.30			
+n40001001008	MAT 1:1!8		noun	proper	Abraham	亚伯拉罕	of Abraham	Ἀβραάμ	.	Ἀβραάμ	Ἀβραάμ	11	N-PRI		singular	masculine	genitive					093001	93.7			
+n40001002001	MAT 1:2!1	s	noun	proper	Abraham	亚伯拉罕	Abraham	Ἀβραὰμ	 	Ἀβραάμ	Ἀβραὰμ	11	N-PRI		singular	masculine	nominative					093001	93.7			
+n40001002002	MAT 1:2!2	v	verb		fathered	生	begat	ἐγέννησεν	 	γεννάω	ἐγέννησεν	1080	V-AAI-3S	third	singular			aorist	active	indicative		023003	23.58	A0:n40001002001 A1:n40001002004		
+n40001002003	MAT 1:2!3		det				-	τὸν	 	ὁ	τὸν	3588	T-ASM		singular	masculine	accusative					092004	92.24			
+n40001002004	MAT 1:2!4		noun	proper	Isaac	以撒	Isaac	Ἰσαάκ	,	Ἰσαάκ	Ἰσαάκ	2464	N-PRI		singular	masculine	accusative					093001	93.180			
+n40001002005	MAT 1:2!5	s	noun	proper	Isaac	以撒	Isaac	Ἰσαὰκ	 	Ἰσαάκ	Ἰσαὰκ	2464	N-PRI		singular	masculine	nominative					093001	93.180			
+n40001002006	MAT 1:2!6		conj		and	又	then	δὲ	 	δέ	δὲ	1161	CONJ									089015	89.87			
+n40001002007	MAT 1:2!7	v	verb		fathered	生	begat	ἐγέννησεν	 	γεννάω	ἐγέννησεν	1080	V-AAI-3S	third	singular			aorist	active	indicative		023003	23.58	A0:n40001002005 A1:n40001002009		
+n40001002008	MAT 1:2!8		det				-	τὸν	 	ὁ	τὸν	3588	T-ASM		singular	masculine	accusative					092004	92.24			
+n40001002009	MAT 1:2!9		noun	proper	Jacob	雅各	Jacob	Ἰακώβ	,	Ἰακώβ	Ἰακώβ	2384	N-PRI		singular	masculine	accusative					093001	93.157a			
+n40001002010	MAT 1:2!10	s	noun	proper	Jacob	雅各	Jacob	Ἰακὼβ	 	Ἰακώβ	Ἰακὼβ	2384	N-PRI		singular	masculine	nominative					093001	93.157a			
+n40001002011	MAT 1:2!11		conj		and	又	then	δὲ	 	δέ	δὲ	1161	CONJ									089015	89.87			
+n40001002012	MAT 1:2!12	v	verb		fathered	生	begat	ἐγέννησεν	 	γεννάω	ἐγέννησεν	1080	V-AAI-3S	third	singular			aorist	active	indicative		023003	23.58	A0:n40001002010 A1:n40001002014;n40001002017		
+n40001002013	MAT 1:2!13		det				-	τὸν	 	ὁ	τὸν	3588	T-ASM		singular	masculine	accusative					092004	92.24			
+n40001002014	MAT 1:2!14		noun	proper	Judah	犹大	Judah	Ἰούδαν	 	Ἰούδας	Ἰούδαν	2455	N-ASM		singular	masculine	accusative					093001	93.173h			
+n40001002015	MAT 1:2!15		conj		and	和	and	καὶ	 	καί	καὶ	2532	CONJ									089017	89.92			
+n40001002016	MAT 1:2!16		det		the		the	τοὺς	 	ὁ	τοὺς	3588	T-APM		plural	masculine	accusative					092004	92.24			
+n40001002017	MAT 1:2!17		noun	common	brothers	兄弟	brothers	ἀδελφοὺς	 	ἀδελφός	ἀδελφοὺς	80	N-APM		plural	masculine	accusative					010003	10.49			
+n40001002018	MAT 1:2!18		pron	personal	his	他	of him	αὐτοῦ	,	αὐτός	αὐτοῦ	846	P-GSM		singular	masculine	genitive					092004	92.11			n40001002014
+n40001003001	MAT 1:3!1	s	noun	proper	Judah	犹大	Judah	Ἰούδας	 	Ἰούδας	Ἰούδας	2455	N-NSM		singular	masculine	nominative					093001	93.173h			
+n40001003002	MAT 1:3!2		conj		and	又	then	δὲ	 	δέ	δὲ	1161	CONJ									089015	89.87			
+n40001003003	MAT 1:3!3	v	verb		fathered	生	begat	ἐγέννησεν	 	γεννάω	ἐγέννησεν	1080	V-AAI-3S	third	singular			aorist	active	indicative		023003	23.58	A0:n40001003001 A1:n40001003005;n40001003008		
+n40001003004	MAT 1:3!4		det				-	τὸν	 	ὁ	τὸν	3588	T-ASM		singular	masculine	accusative					092004	92.24			
+n40001003005	MAT 1:3!5		noun	proper	Perez	法勒斯	Perez	Φαρὲς	 	Φαρές	Φαρὲς	5329	N-PRI		singular	masculine	accusative					093001	93.374			
+n40001003006	MAT 1:3!6		conj		and	和	and	καὶ	 	καί	καὶ	2532	CONJ									089017	89.92			
+n40001003007	MAT 1:3!7		det				-	τὸν	 	ὁ	τὸν	3588	T-ASM		singular	masculine	accusative					092004	92.24			
+n40001003008	MAT 1:3!8		noun	proper	Zerah	谢拉	Zerah	Ζάρα	 	Ζάρα	Ζάρα	2196	N-PRI		singular	masculine	accusative					093001	93.135			
+n40001003009	MAT 1:3!9		prep		by	从	out of	ἐκ	 	ἐκ	ἐκ	1537	PREP									089003	89.3			
+n40001003010	MAT 1:3!10		det				-	τῆς	 	ὁ	τῆς	3588	T-GSF		singular	feminine	genitive					092004	92.24			
+n40001003011	MAT 1:3!11		noun	proper	Tamar	她玛	Tamar	Θαμάρ	,	Θαμάρ	Θαμάρ	2283	N-PRI		singular	feminine	genitive					093001	93.151			
+n40001003012	MAT 1:3!12	s	noun	proper	Perez	法勒斯	Perez	Φαρὲς	 	Φαρές	Φαρὲς	5329	N-PRI		singular	masculine	nominative					093001	93.374			
+n40001003013	MAT 1:3!13		conj		and	又	then	δὲ	 	δέ	δὲ	1161	CONJ									089015	89.87			
+n40001003014	MAT 1:3!14	v	verb		fathered	生	begat	ἐγέννησεν	 	γεννάω	ἐγέννησεν	1080	V-AAI-3S	third	singular			aorist	active	indicative		023003	23.58	A0:n40001003012 A1:n40001003016		
+n40001003015	MAT 1:3!15		det				-	τὸν	 	ὁ	τὸν	3588	T-ASM		singular	masculine	accusative					092004	92.24			
+n40001003016	MAT 1:3!16		noun	proper	Hezron	希斯仑	Hezron	Ἑσρώμ	,	Ἑσρώμ	Ἑσρώμ	2074	N-PRI		singular	masculine	accusative					093001	93.127			
+n40001003017	MAT 1:3!17	s	noun	proper	Hezron	希斯仑	Hezron	Ἑσρὼμ	 	Ἑσρώμ	Ἑσρὼμ	2074	N-PRI		singular	masculine	nominative					093001	93.127			
+n40001003018	MAT 1:3!18		conj		and	又	then	δὲ	 	δέ	δὲ	1161	CONJ									089015	89.87			
+n40001003019	MAT 1:3!19	v	verb		fathered	生	begat	ἐγέννησεν	 	γεννάω	ἐγέννησεν	1080	V-AAI-3S	third	singular			aorist	active	indicative		023003	23.58	A0:n40001003017 A1:n40001003021		
+n40001003020	MAT 1:3!20		det				-	τὸν	 	ὁ	τὸν	3588	T-ASM		singular	masculine	accusative					092004	92.24			
+n40001003021	MAT 1:3!21		noun	proper	Ram	亚兰	Ram	Ἀράμ	,	Ἀράμ	Ἀράμ	689	N-PRI		singular	masculine	accusative					093001	93.35			
+n40001004001	MAT 1:4!1	s	noun	proper	Ram	亚兰	Ram	Ἀρὰμ	 	Ἀράμ	Ἀρὰμ	689	N-PRI		singular	masculine	nominative					093001	93.35			
+n40001004002	MAT 1:4!2		conj		and	又	then	δὲ	 	δέ	δὲ	1161	CONJ									089015	89.87			
+n40001004003	MAT 1:4!3	v	verb		fathered	生	begat	ἐγέννησεν	 	γεννάω	ἐγέννησεν	1080	V-AAI-3S	third	singular			aorist	active	indicative		023003	23.58	A0:n40001004001 A1:n40001004005		
+n40001004004	MAT 1:4!4		det				-	τὸν	 	ὁ	τὸν	3588	T-ASM		singular	masculine	accusative					092004	92.24			
+n40001004005	MAT 1:4!5		noun	proper	Amminadab	亚米拿达	Amminadab	Ἀμιναδάβ	,	Ἀμιναδάβ	Ἀμιναδάβ	284	N-PRI		singular	masculine	accusative					093001	93.20			
+n40001004006	MAT 1:4!6	s	noun	proper	Amminadab	亚米拿达	Amminadab	Ἀμιναδὰβ	 	Ἀμιναδάβ	Ἀμιναδὰβ	284	N-PRI		singular	masculine	nominative					093001	93.20			
+n40001004007	MAT 1:4!7		conj		and	又	then	δὲ	 	δέ	δὲ	1161	CONJ									089015	89.87			
+n40001004008	MAT 1:4!8	v	verb		fathered	生	begat	ἐγέννησεν	 	γεννάω	ἐγέννησεν	1080	V-AAI-3S	third	singular			aorist	active	indicative		023003	23.58	A0:n40001004006 A1:n40001004010		
+n40001004009	MAT 1:4!9		det				-	τὸν	 	ὁ	τὸν	3588	T-ASM		singular	masculine	accusative					092004	92.24			
+n40001004010	MAT 1:4!10		noun	proper	Nahshon	拿顺	Nahshon	Ναασσών	,	Ναασσών	Ναασσών	3476	N-PRI		singular	masculine	accusative					093001	93.267			
+n40001004011	MAT 1:4!11	s	noun	proper	Nahshon	拿顺	Nahshon	Ναασσὼν	 	Ναασσών	Ναασσὼν	3476	N-PRI		singular	masculine	nominative					093001	93.267			
+n40001004012	MAT 1:4!12		conj		and	又	then	δὲ	 	δέ	δὲ	1161	CONJ									089015	89.87			
+n40001004013	MAT 1:4!13	v	verb		fathered	生	begat	ἐγέννησεν	 	γεννάω	ἐγέννησεν	1080	V-AAI-3S	third	singular			aorist	active	indicative		023003	23.58	A0:n40001004011 A1:n40001004015		
+n40001004014	MAT 1:4!14		det				-	τὸν	 	ὁ	τὸν	3588	T-ASM		singular	masculine	accusative					092004	92.24			
+n40001004015	MAT 1:4!15		noun	proper	Salmon	撒门	Salmon	Σαλμών	,	Σαλμών	Σαλμών	4533	N-PRI		singular	masculine	accusative					093001	93.323			
+n40001005001	MAT 1:5!1	s	noun	proper	Salmon	撒门	Salmon	Σαλμὼν	 	Σαλμών	Σαλμὼν	4533	N-PRI		singular	masculine	nominative					093001	93.323			
+n40001005002	MAT 1:5!2		conj		and	又	then	δὲ	 	δέ	δὲ	1161	CONJ									089015	89.87			
+n40001005003	MAT 1:5!3	v	verb		fathered	生	begat	ἐγέννησεν	 	γεννάω	ἐγέννησεν	1080	V-AAI-3S	third	singular			aorist	active	indicative		023003	23.58	A0:n40001005001 A1:n40001005005		
+n40001005004	MAT 1:5!4		det				-	τὸν	 	ὁ	τὸν	3588	T-ASM		singular	masculine	accusative					092004	92.24			
+n40001005005	MAT 1:5!5		noun	proper	Boaz	波阿斯	Boaz	Βόες	 	Βόες	Βόες	1003	N-PRI		singular	masculine	accusative					093001	93.78			
+n40001005006	MAT 1:5!6		prep		by	从	out of	ἐκ	 	ἐκ	ἐκ	1537	PREP									089003	89.3			
+n40001005007	MAT 1:5!7		det				-	τῆς	 	ὁ	τῆς	3588	T-GSF		singular	feminine	genitive					092004	92.24			
+n40001005008	MAT 1:5!8		noun	proper	Rahab	喇合	Rahab	Ῥαχάβ	,	Ῥαχάβ	Ῥαχάβ	4477	N-PRI		singular	feminine	genitive					093001	93.309			
+n40001005009	MAT 1:5!9	s	noun	proper	Boaz	波阿斯	Boaz	Βόες	 	Βόες	Βόες	1003	N-PRI		singular	masculine	nominative					093001	93.78			
+n40001005010	MAT 1:5!10		conj		and	又	then	δὲ	 	δέ	δὲ	1161	CONJ									089015	89.87			
+n40001005011	MAT 1:5!11	v	verb		fathered	生	begat	ἐγέννησεν	 	γεννάω	ἐγέννησεν	1080	V-AAI-3S	third	singular			aorist	active	indicative		023003	23.58	A0:n40001005009 A1:n40001005013		
+n40001005012	MAT 1:5!12		det				-	τὸν	 	ὁ	τὸν	3588	T-ASM		singular	masculine	accusative					092004	92.24			
+n40001005013	MAT 1:5!13		noun	proper	Obed	俄备得	Obed	Ἰωβὴδ	 	Ἰωβήδ	Ἰωβὴδ	5601	N-PRI		singular	masculine	accusative					093001	93.192			
+n40001005014	MAT 1:5!14		prep		by	从	out of	ἐκ	 	ἐκ	ἐκ	1537	PREP									089003	89.3			
+n40001005015	MAT 1:5!15		det				-	τῆς	 	ὁ	τῆς	3588	T-GSF		singular	feminine	genitive					092004	92.24			
+n40001005016	MAT 1:5!16		noun	proper	Ruth	路得	Ruth	Ῥούθ	,	Ῥούθ	Ῥούθ	4503	N-PRI		singular	feminine	genitive					093001	93.316			
+n40001005017	MAT 1:5!17	s	noun	proper	Obed	俄备得	Obed	Ἰωβὴδ	 	Ἰωβήδ	Ἰωβὴδ	5601	N-PRI		singular	masculine	nominative					093001	93.192			
+n40001005018	MAT 1:5!18		conj		and	又	then	δὲ	 	δέ	δὲ	1161	CONJ									089015	89.87			
+n40001005019	MAT 1:5!19	v	verb		fathered	生	begat	ἐγέννησεν	 	γεννάω	ἐγέννησεν	1080	V-AAI-3S	third	singular			aorist	active	indicative		023003	23.58	A0:n40001005017 A1:n40001005021		
+n40001005020	MAT 1:5!20		det				-	τὸν	 	ὁ	τὸν	3588	T-ASM		singular	masculine	accusative					092004	92.24			
+n40001005021	MAT 1:5!21		noun	proper	Jesse	耶西	Jesse	Ἰεσσαί	,	Ἰεσσαί	Ἰεσσαί	2421	N-PRI		singular	masculine	accusative					093001	93.166			
+n40001006001	MAT 1:6!1	s	noun	proper	Jesse	耶西	Jesse	Ἰεσσαὶ	 	Ἰεσσαί	Ἰεσσαὶ	2421	N-PRI		singular	masculine	nominative					093001	93.166			
+n40001006002	MAT 1:6!2		conj		and	又	then	δὲ	 	δέ	δὲ	1161	CONJ									089015	89.87			
+n40001006003	MAT 1:6!3	v	verb		fathered	生	begat	ἐγέννησεν	 	γεννάω	ἐγέννησεν	1080	V-AAI-3S	third	singular			aorist	active	indicative		023003	23.58	A0:n40001006001 A1:n40001006005		
+n40001006004	MAT 1:6!4		det				-	τὸν	 	ὁ	τὸν	3588	T-ASM		singular	masculine	accusative					092004	92.24			
+n40001006005	MAT 1:6!5		noun	proper	David	大卫	David	Δαυὶδ	 	Δαυίδ	Δαυὶδ	1138	N-PRI		singular	masculine	accusative					093001	93.91			
+n40001006006	MAT 1:6!6		det		the		the	τὸν	 	ὁ	τὸν	3588	T-ASM		singular	masculine	accusative					092004	92.24			
+n40001006007	MAT 1:6!7		noun	common	king	王	king	βασιλέα	.	βασιλεύς	βασιλέα	935	N-ASM		singular	masculine	accusative					037004	37.67			
+n40001006008	MAT 1:6!8	s	noun	proper	David	大卫	David	Δαυὶδ	 	Δαυίδ	Δαυὶδ	1138	N-PRI		singular	masculine	nominative					093001	93.91			
+n40001006009	MAT 1:6!9		conj		and	又	then	δὲ	 	δέ	δὲ	1161	CONJ									089015	89.87			
+n40001006010	MAT 1:6!10	v	verb		fathered	生	begat	ἐγέννησεν	 	γεννάω	ἐγέννησεν	1080	V-AAI-3S	third	singular			aorist	active	indicative		023003	23.58	A0:n40001006008 A1:n40001006012		
+n40001006011	MAT 1:6!11		det				-	τὸν	 	ὁ	τὸν	3588	T-ASM		singular	masculine	accusative					092004	92.24			
+n40001006012	MAT 1:6!12		noun	proper	Solomon	所罗门	Solomon	Σολομῶνα	 	Σολομών	Σολομῶνα	4672	N-ASM		singular	masculine	accusative					093001	93.344			
+n40001006013	MAT 1:6!13		prep		by	从	out of	ἐκ	 	ἐκ	ἐκ	1537	PREP									089003	89.3			
+n40001006014	MAT 1:6!14		det		the	[妻]	the [wife]	τῆς	 	ὁ	τῆς	3588	T-GSF		singular	feminine	genitive					092004	92.24			
+n40001006015	MAT 1:6!15		det		the		-	τοῦ	 	ὁ	τοῦ	3588	T-GSM		singular	masculine	genitive					092004	92.24			
+n40001006016	MAT 1:6!16		noun	proper	Uriah	乌利亚	of Uriah	Οὐρίου	,	Οὐρίας	Οὐρίου	3774	N-GSM		singular	masculine	genitive					093001	93.291			
+n42003036001	LUK 3:36!1		det		the		-	τοῦ	 	ὁ	τοῦ	3588	T-GSM		singular	masculine	genitive					092004	92.24			
+n42003036002	LUK 3:36!2		noun	proper	Cainan	该南	of Cainan	Καϊνὰμ	 	Καϊνάμ	Καϊνὰμ	2536	N-PRI		singular	masculine	genitive					093001	93.207a			
+n42003036003	LUK 3:36!3		det		the		-	τοῦ	 	ὁ	τοῦ	3588	T-GSM		singular	masculine	genitive					092004	92.24			
+n42003036004	LUK 3:36!4		noun	proper	Arphaxad	亚法撒	of Arphaxad	Ἀρφαξὰδ	 	Ἀρφαξάδ	Ἀρφαξὰδ	742	N-PRI		singular	masculine	genitive					093001	93.44			
+n42003036005	LUK 3:36!5		det		the		-	τοῦ	 	ὁ	τοῦ	3588	T-GSM		singular	masculine	genitive					092004	92.24			
+n42003036006	LUK 3:36!6		noun	proper	Shem	闪	of Shem	Σὴμ	 	Σήμ	Σὴμ	4590	N-PRI		singular	masculine	genitive					093001	93.338			
+n42003036007	LUK 3:36!7		det		the		-	τοῦ	 	ὁ	τοῦ	3588	T-GSM		singular	masculine	genitive					092004	92.24			
+n42003036008	LUK 3:36!8		noun	proper	Noah	挪亚	of Noah	Νῶε	 	Νῶε	Νῶε	3575	N-PRI		singular	masculine	genitive					093001	93.285			
+n42003036009	LUK 3:36!9		det		the		-	τοῦ	 	ὁ	τοῦ	3588	T-GSM		singular	masculine	genitive					092004	92.24			
+n42003036010	LUK 3:36!10		noun	proper	Lamech	拉麦	of Lamech	Λάμεχ	 	Λάμεχ	Λάμεχ	2984	N-PRI		singular	masculine	genitive					093001	93.226			

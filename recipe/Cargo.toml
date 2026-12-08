@@ -1,0 +1,14 @@
+[package]
+name = "recipe"
+version.workspace = true
+license.workspace = true
+edition.workspace = true
+description = "The original-language texts every translation is cooked from: MACULA Greek and Hebrew tokens, lemmas and morphology, with TIPNR name entities, read in place from a slim pack."
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+mise = { path = "../mise", version = "0.1.28" }
+canon = { path = "../canon", version = "0.1.28" }

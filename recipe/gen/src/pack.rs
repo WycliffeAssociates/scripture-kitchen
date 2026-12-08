@@ -1,0 +1,282 @@
+//! ```text
+//! MACULA rows + TIPNR entities + licence lines  →  one slim pack (layout: README.md)
+//! ```
+
+use std::collections::BTreeMap;
+
+use recipe::layout::*;
+use recipe::{Testament, VerseId};
+
+use crate::tipnr::Tipnr;
+use crate::tsv::{Row, columns, strong_key};
+
+#[derive(Default)]
+pub struct Stats {
+    pub name_tokens: usize,
+    pub matched: usize,
+    pub ambiguous: usize,
+    /// Per lemma id, the name tokens no entity claimed.
+    pub unmatched: BTreeMap<u16, usize>,
+    pub reordered: bool,
+}
+
+#[derive(Default)]
+struct Strings {
+    blob: Vec<u8>,
+    seen: BTreeMap<String, (u32, u32)>,
+}
+
+impl Strings {
+    fn put(&mut self, text: &str, out: &mut Vec<u8>) {
+        let (offset, len) = *self.seen.entry(text.to_owned()).or_insert_with(|| {
+            let at = (self.blob.len() as u32, text.len() as u32);
+            self.blob.extend_from_slice(text.as_bytes());
+            at
+        });
+        out.extend_from_slice(&offset.to_le_bytes());
+        out.extend_from_slice(&len.to_le_bytes());
+    }
+}
+
+fn table<'a>(values: impl Iterator<Item = &'a str>) -> Vec<&'a str> {
+    let mut all: Vec<&str> = values.collect();
+    all.sort_unstable();
+    all.dedup();
+    all
+}
+
+fn index_of(table: &[&str], value: &str) -> usize {
+    table
+        .binary_search(&value)
+        .expect("the table holds every value")
+}
+
+pub fn build(
+    testament: Testament,
+    rows: &[Row],
+    tipnr: &Tipnr,
+    licences: &[String],
+) -> Result<(Vec<u8>, Stats), String> {
+    let cols = columns(testament);
+    let mut stats = Stats::default();
+
+    let mut ids: BTreeMap<&str, u16> = BTreeMap::new();
+    let mut lemma_rows: Vec<(&str, &str, BTreeMap<&str, u32>, u32)> =
+        vec![("", "", BTreeMap::new(), 0)];
+    let mut row_lemma = Vec::with_capacity(rows.len());
+    for row in rows {
+        let next = u16::try_from(lemma_rows.len()).map_err(|_| "over 65,535 lemmas")?;
+        let id = *ids.entry(row.strong).or_insert_with(|| {
+            lemma_rows.push((row.strong, row.lemma, BTreeMap::new(), 0));
+            next
+        });
+        let entry = &mut lemma_rows[usize::from(id)];
+        *entry.2.entry(row.gloss).or_insert(0) += 1;
+        entry.3 += 1;
+        row_lemma.push(id);
+    }
+
+    let mut runs: Vec<(VerseId, Vec<usize>)> = Vec::new();
+    for (at, row) in rows.iter().enumerate() {
+        match runs.last_mut() {
+            Some((verse, members)) if *verse == row.verse => members.push(at),
+            _ => runs.push((row.verse, vec![at])),
+        }
+    }
+    stats.reordered = !runs.is_sorted_by_key(|r| r.0);
+    runs.sort_by_key(|r| r.0);
+    if let Some(pair) = runs.windows(2).find(|p| p[0].0 == p[1].0) {
+        return Err(format!("{} is split across the TSV", pair[0].0));
+    }
+    let order: Vec<usize> = runs.iter().flat_map(|r| r.1.iter().copied()).collect();
+
+    let classes = table(rows.iter().map(|r| r.class));
+    let roles = table(rows.iter().map(|r| r.role));
+    if classes.len() > 16 || roles.len() > 16 {
+        return Err("over 16 classes or roles".to_owned());
+    }
+    let dim_values: Vec<Vec<&str>> = (0..cols.dims.len())
+        .map(|d| table(rows.iter().map(|r| r.dims[d])))
+        .collect();
+    if dim_values.iter().any(|v| v.len() > 256) {
+        return Err("a dimension with over 256 values".to_owned());
+    }
+
+    let mut morph_ids: BTreeMap<(&str, &[&str]), u16> = BTreeMap::new();
+    let mut morph_rows: Vec<&Row> = Vec::new();
+    let mut token_morph = Vec::with_capacity(rows.len());
+    for &at in &order {
+        let row = &rows[at];
+        let next = u16::try_from(morph_rows.len()).map_err(|_| "over 65,535 morphs")?;
+        let id = *morph_ids.entry((row.tag, &row.dims)).or_insert_with(|| {
+            morph_rows.push(row);
+            next
+        });
+        token_morph.push(id);
+    }
+
+    let prefix = match testament {
+        Testament::New => 'G',
+        Testament::Old => 'H',
+    };
+    let mut names: Vec<(u32, u16)> = Vec::new();
+    let mut seen_in_verse: BTreeMap<String, u8> = BTreeMap::new();
+    let mut verse_now = None;
+    for (token, &at) in order.iter().enumerate() {
+        let row = &rows[at];
+        if verse_now != Some(row.verse) {
+            verse_now = Some(row.verse);
+            seen_in_verse.clear();
+        }
+        let key = strong_key(prefix, row.strong);
+        let ordinal = {
+            let n = seen_in_verse.entry(key.clone()).or_insert(0);
+            *n = n.saturating_add(1);
+            *n
+        };
+        if row.kind != "proper" {
+            continue;
+        }
+        stats.name_tokens += 1;
+        let candidates = tipnr.refs.get(&(row.verse, key));
+        let pick = |want: Option<u8>| -> Vec<u16> {
+            let mut found: Vec<u16> = candidates
+                .into_iter()
+                .flatten()
+                .filter(|(o, _)| *o == want)
+                .map(|(_, e)| *e)
+                .collect();
+            found.sort_unstable();
+            found.dedup();
+            found
+        };
+        let mut found = pick(Some(ordinal));
+        if found.is_empty() {
+            found = pick(None);
+        }
+        match found[..] {
+            [entity] => {
+                stats.matched += 1;
+                names.push((token as u32, entity));
+            }
+            [] => *stats.unmatched.entry(row_lemma[at]).or_insert(0) += 1,
+            _ => stats.ambiguous += 1,
+        }
+    }
+
+    let mut s = Strings::default();
+    let mut sections: Vec<Vec<u8>> = vec![Vec::new(); SECTION_COUNT];
+    let put = |s: &mut Strings, section: &mut Vec<u8>, text: &str| s.put(text, section);
+
+    for licence in licences {
+        put(&mut s, &mut sections[Section::Licences as usize], licence);
+    }
+    let mut tables: Vec<Vec<&str>> = vec![classes.clone(), roles.clone(), cols.dims.to_vec()];
+    tables.extend(dim_values.iter().cloned());
+    let mut start = 0u32;
+    for t in &tables {
+        sections[Section::Tables as usize].extend_from_slice(&start.to_le_bytes());
+        start += t.len() as u32;
+        for code in t {
+            put(&mut s, &mut sections[Section::Codes as usize], code);
+        }
+    }
+    sections[Section::Tables as usize].extend_from_slice(&start.to_le_bytes());
+
+    for (strong, lemma, glosses, count) in &lemma_rows {
+        let gloss = glosses
+            .iter()
+            .max_by_key(|(g, n)| (**n, std::cmp::Reverse(**g)))
+            .map_or("", |(g, _)| *g);
+        let out = &mut sections[Section::Lemmas as usize];
+        let mut rec = Vec::new();
+        put(&mut s, &mut rec, strong);
+        put(&mut s, &mut rec, gloss);
+        put(&mut s, &mut rec, lemma);
+        rec.extend_from_slice(&count.to_le_bytes());
+        out.extend_from_slice(&rec);
+    }
+
+    for row in &morph_rows {
+        let mut rec = Vec::new();
+        put(&mut s, &mut rec, row.tag);
+        for (d, value) in row.dims.iter().enumerate() {
+            rec.push(index_of(&dim_values[d], value) as u8);
+        }
+        rec.resize(morph_bytes(cols.dims.len()), 0);
+        sections[Section::Morphs as usize].extend_from_slice(&rec);
+    }
+
+    let mut first = 0u32;
+    for (verse, members) in &runs {
+        sections[Section::Verses as usize].extend_from_slice(&verse.0.to_le_bytes());
+        sections[Section::Starts as usize].extend_from_slice(&first.to_le_bytes());
+        first += members.len() as u32;
+    }
+    sections[Section::Starts as usize].extend_from_slice(&first.to_le_bytes());
+
+    for (token, &at) in order.iter().enumerate() {
+        let row = &rows[at];
+        sections[Section::LemmaColumn as usize].extend_from_slice(&row_lemma[at].to_le_bytes());
+        sections[Section::MorphColumn as usize]
+            .extend_from_slice(&token_morph[token].to_le_bytes());
+        let code = index_of(&classes, row.class) | index_of(&roles, row.role) << 4;
+        sections[Section::ClassRole as usize].push(code as u8);
+        let content = matches!(row.class, "noun" | "verb" | "adj" | "adv" | "num");
+        let flags = if content { FLAG_CONTENT } else { 0 }
+            | if row.kind == "proper" { FLAG_NAME } else { 0 };
+        sections[Section::Flags as usize].push(flags);
+    }
+
+    for (token, entity) in &names {
+        let out = &mut sections[Section::Names as usize];
+        out.extend_from_slice(&token.to_le_bytes());
+        out.extend_from_slice(&entity.to_le_bytes());
+        out.extend_from_slice(&[0, 0]);
+    }
+
+    let mut dstrong_at = 0u32;
+    for entity in &tipnr.entities {
+        let mut rec = Vec::new();
+        put(&mut s, &mut rec, &entity.ustrong);
+        put(&mut s, &mut rec, &entity.name);
+        rec.extend_from_slice(&dstrong_at.to_le_bytes());
+        rec.extend_from_slice(&(entity.dstrongs.len() as u32).to_le_bytes());
+        sections[Section::Entities as usize].extend_from_slice(&rec);
+        for d in &entity.dstrongs {
+            put(&mut s, &mut sections[Section::Dstrongs as usize], d);
+        }
+        dstrong_at += entity.dstrongs.len() as u32;
+    }
+    sections[Section::Strings as usize] = s.blob;
+
+    let mut out = vec![0u8; BODY_START];
+    for (at, section) in sections.iter().enumerate() {
+        out.resize(align(out.len()), 0);
+        let offset = out.len() as u32;
+        out[HEADER_BYTES + 8 * at..HEADER_BYTES + 8 * at + 4]
+            .copy_from_slice(&offset.to_le_bytes());
+        out[HEADER_BYTES + 8 * at + 4..HEADER_BYTES + 8 * at + 8]
+            .copy_from_slice(&(section.len() as u32).to_le_bytes());
+        out.extend_from_slice(section);
+    }
+    let total = out.len() as u32;
+    out[..8].copy_from_slice(&MAGIC);
+    out[AT_SCHEMA..AT_SCHEMA + 2].copy_from_slice(&SCHEMA.to_le_bytes());
+    out[AT_TESTAMENT] = testament as u8;
+    out[AT_DIMS] = cols.dims.len() as u8;
+    out[AT_VERSIFICATION..AT_VERSIFICATION + 3].copy_from_slice(b"org");
+    for (at, n) in [
+        (AT_TOKENS, order.len()),
+        (AT_VERSES, runs.len()),
+        (AT_LEMMAS, lemma_rows.len()),
+        (AT_MORPHS, morph_rows.len()),
+        (AT_ENTITIES, tipnr.entities.len()),
+        (AT_NAMES, names.len()),
+        (AT_LICENCES, licences.len()),
+        (AT_FILE_BYTES, total as usize),
+    ] {
+        out[at..at + 4].copy_from_slice(&(n as u32).to_le_bytes());
+    }
+    Ok((out, stats))
+}

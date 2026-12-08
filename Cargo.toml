@@ -28,6 +28,11 @@
 #
 #   mise ◄── canon ◄── canon-gen
 #
+# `recipe` reads the original-language packs (MACULA tokens, TIPNR entities) in
+# place; `recipe-gen` (recipe/gen/, never published) builds them.
+#
+#   mise, canon ◄── recipe ◄── recipe-gen
+#
 # `ticket` is the second leaf: the wire vocabulary and the per-record emitters
 # that onion's dish, galley's census and galley's find buffer all declare
 # against, so no two formats can disagree about how a field reaches the buffer.
@@ -38,6 +43,8 @@ members = [
     "mise",
     "canon",
     "canon/gen",
+    "recipe",
+    "recipe/gen",
     "reference",
     "srs",
     "bento",
