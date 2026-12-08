@@ -122,7 +122,9 @@ impl Default for CheckOpts {
 pub struct Inputs<'a> {
     /// Word id → its form, one id per distinct form.
     pub forms: &'a [&'a str],
-    /// Lemma → letter stem ([`crate::stems`]).
+    /// Lemma → letter stem ([`crate::stems`]), for lemmas with a confident
+    /// link only ([`linked_forms`]'s keys): a stem for a lemma the aligner
+    /// never links surely makes it checkable on the weakest evidence.
     pub stems: &'a FxHashMap<u32, String>,
     /// Word id → its pieces ([`crate::segment`]); a word with none, or past
     /// the end, is one piece.

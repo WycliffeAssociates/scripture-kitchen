@@ -11,6 +11,7 @@ fl.unit(key)  → Unit { words, spans, links: [Link { source, target, conf, orig
 fl.edits_since_build()                                    the host rebuilds in the background when this grows
 
 stems::find(&forms, &verses, n_lemmas, StemOpts::default())     lemma → letter stem
+  kept for the lemmas linked_forms(&verses, …) has: a confident link
 Unigram::train(&types, UnigramOpts::for_types(n)), Affixes::learn(linked_forms(…), …)   word → pieces
 check(&verses, &Inputs { forms, stems, pieces, names, gateway_lacks, others }, &CheckOpts::default())
   → [NearMiss { θεός, ACT 21:20, "lsa" ~ "lesa", 1092 of 1121 }, Missing { … }, Name { Ἰησοῦς, "yesy" ~ "yesu" }]
