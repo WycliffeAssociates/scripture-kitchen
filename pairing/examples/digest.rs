@@ -1,6 +1,7 @@
 //! Builds the fast loop on the planted test text, applies 40 saves, and
-//! prints one 64-bit digest of every link and confidence bit. Run natively
-//! and under wasm32 (WASI); the two lines must match.
+//! prints a 64-bit digest of every link and confidence bit, then one of the
+//! check's findings, stems and pieces on those links. Run natively and under
+//! wasm32 (WASI); the outputs must match.
 //!
 //! ```text
 //! cargo run --release -p pairing --example digest
@@ -13,4 +14,5 @@ mod synth;
 
 fn main() {
     println!("{:016x}", synth::digest());
+    println!("{:016x}", synth::check_digest());
 }

@@ -74,9 +74,8 @@ pub fn edit(v: &str, n: usize, lemmas: u64, r: &mut Rng) -> String {
     words.join(" ")
 }
 
-/// Every link and confidence bit after a fixed build and 40 saves, as one
-/// FNV-1a digest: the same on every target.
-pub fn digest() -> u64 {
+/// The planted text's fast loop after a fixed build and 40 saves.
+pub fn edited() -> (Vec<Verse>, pairing::FastLoop) {
     let text = corpus(400, 300, 7);
     let inputs: Vec<pairing::UnitInput> =
         text.iter().map(|v| pairing::UnitInput { key: v.key, source: &v.source, target: &v.target, pinned: &[] }).collect();
@@ -87,21 +86,123 @@ pub fn digest() -> u64 {
         let t = edit(&v.target, 2, 300, &mut r);
         fl.update(&pairing::UnitInput { key: v.key, source: &v.source, target: &t, pinned: &[] });
     }
-    // FNV-1a over (key, source, target, conf bits) in key order.
-    let mut h = 0xcbf2_9ce4_8422_2325u64;
-    let mut eat = |x: u64| {
+    (text, fl)
+}
+
+/// FNV-1a over 64-bit words.
+pub struct Fnv(pub u64);
+
+impl Fnv {
+    pub fn new() -> Self {
+        Self(0xcbf2_9ce4_8422_2325)
+    }
+    pub fn eat(&mut self, x: u64) {
         for b in x.to_le_bytes() {
-            h ^= b as u64;
-            h = h.wrapping_mul(0x0100_0000_01b3);
+            self.0 ^= b as u64;
+            self.0 = self.0.wrapping_mul(0x0100_0000_01b3);
         }
-    };
+    }
+}
+
+/// Every link and confidence bit after a fixed build and 40 saves, as one
+/// FNV-1a digest: the same on every target.
+pub fn digest() -> u64 {
+    let (_, fl) = edited();
+    // (key, source, target, conf bits) in key order
+    let mut h = Fnv::new();
     let mut units: Vec<&pairing::Unit> = fl.units().collect();
     units.sort_by_key(|u| u.key);
     for u in units {
         for l in &u.links {
-            eat(((u.key as u64) << 32) | ((l.source as u64) << 16) | l.target as u64);
-            eat(l.conf.to_bits() as u64);
+            h.eat(((u.key as u64) << 32) | ((l.source as u64) << 16) | l.target as u64);
+            h.eat(l.conf.to_bits() as u64);
         }
     }
-    h
+    h.0
+}
+
+/// The check on the same loop's links, with this crate's stems and pieces
+/// (Unigram united with affixes): every finding and every piece, digested.
+pub fn check_digest() -> u64 {
+    use pairing::check::{self, CheckOpts, Inputs, Verse as CheckVerse};
+    use pairing::segment::{self, AffixOpts, Affixes, Unigram, UnigramOpts};
+    use rustc_hash::{FxHashMap, FxHashSet};
+    let (text, mut fl) = edited();
+    // a typo in every 25th verse: the third letter of a 4-letter form becomes another
+    for v in text.iter().step_by(25) {
+        let typo = (b'a' + (v.key % 26) as u8) as char;
+        let words: Vec<String> = v
+            .target
+            .split(' ')
+            .enumerate()
+            .map(|(i, w)| if i == 1 && w.len() >= 4 { format!("{}{typo}{}", &w[..2], &w[3..]) } else { w.to_owned() })
+            .collect();
+        fl.update(&pairing::UnitInput { key: v.key, source: &v.source, target: &words.join(" "), pinned: &[] });
+    }
+    let forms: Vec<&str> = (0..fl.vocab.len() as u32).map(|w| fl.vocab.word(w)).collect();
+    let mut units: Vec<&pairing::Unit> = fl.units().collect();
+    units.sort_by_key(|u| u.key);
+    let verses: Vec<CheckVerse> =
+        units.iter().map(|u| CheckVerse { key: u.key, source: &u.source, words: &u.words, links: &u.links }).collect();
+    let src: Vec<Vec<u32>> = units.iter().map(|u| u.source.iter().map(|w| w.lemma).collect()).collect();
+    let content: Vec<Vec<bool>> = units.iter().map(|u| u.source.iter().map(|w| w.content).collect()).collect();
+    let sv: Vec<pairing::stems::StemVerse> =
+        units.iter().enumerate().map(|(i, u)| (src[i].as_slice(), u.words.as_slice(), content[i].as_slice())).collect();
+    let stems = pairing::stems::find(&forms, &sv, 301, pairing::stems::StemOpts::default());
+    let o = CheckOpts::default();
+    let types: Vec<&str> = forms[1..].to_vec();
+    let uni = Unigram::train(&types, UnigramOpts { vocab: 120, ..UnigramOpts::default() });
+    let linked = check::linked_forms(&verses, forms.len(), &o);
+    let mut lemmas: Vec<&u32> = linked.keys().collect();
+    lemmas.sort_unstable();
+    let aff = Affixes::learn(
+        lemmas.iter().map(|l| {
+            let mut f: Vec<&str> = linked[*l].iter().map(|&w| forms[w as usize]).collect();
+            f.sort_unstable();
+            f
+        }),
+        AffixOpts { min_lemmas: 2, stem: 2, ..AffixOpts::default() },
+    );
+    let pieces: Vec<Vec<String>> = forms.iter().map(|w| segment::union(&uni.segment(w), &aff.segment(w))).collect();
+    let names: FxHashSet<u32> = (1..=300).filter(|l| l % 7 == 0).collect();
+    let gw: FxHashSet<(u32, u32)> = units
+        .iter()
+        .flat_map(|u| u.source.iter().map(move |w| (w.lemma, u.key)))
+        .filter(|(l, k)| (l + k) % 5 == 0)
+        .collect();
+    let others: FxHashMap<(u32, u32), (u32, u32)> = units
+        .iter()
+        .flat_map(|u| u.source.iter().map(move |w| ((w.lemma, u.key), ((w.lemma + u.key) % 4, 4))))
+        .collect();
+    let inp = Inputs { forms: &forms, stems: &stems, pieces: &pieces, names: &names, gateway_lacks: &gw, others: &others };
+    let findings = check::check(&verses, &inp, &o);
+    let mut h = Fnv::new();
+    for p in pieces.iter().flatten() {
+        for b in p.bytes() {
+            h.eat(b as u64);
+        }
+        h.eat(u64::MAX);
+    }
+    for (l, s) in {
+        let mut v: Vec<_> = stems.iter().collect();
+        v.sort_unstable();
+        v
+    } {
+        h.eat(*l as u64);
+        for b in s.bytes() {
+            h.eat(b as u64);
+        }
+    }
+    for f in &findings {
+        let (kind, a, b, c, d, e, g) = match *f {
+            pairing::Finding::NearMiss { lemma, unit, word, usual, carried, of } => (0, lemma, unit, word, usual, carried, of),
+            pairing::Finding::Missing { lemma, unit, carried, of } => (1, lemma, unit, 0, 0, carried, of),
+            pairing::Finding::Name { lemma, unit, word, usual, count, of } => (2, lemma, unit, word, usual, count, of),
+        };
+        for x in [kind, a, b, c, d, e, g] {
+            h.eat(x as u64);
+        }
+    }
+    h.eat(findings.len() as u64);
+    h.0
 }
