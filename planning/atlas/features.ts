@@ -32,7 +32,8 @@ export interface FeatureGroup {
 
 /** Notes for the Sous message families, keyed by catalog id prefix (galley/sous-messages.en.json). */
 export const SOUS_NOTES: Readonly<Record<string, { name: string; note: string; concept?: string }>> = {
-  hygiene: { name: "Hygiene", note: "invisible, stray or lost characters", concept: "sous-core" },
+  hygiene: { name: "Hygiene", note: "invisible, stray or lost characters; digits in words, held Shift, unmatched brackets", concept: "sous-core" },
+  project: { name: "Project", note: "one finding per project: lookalike quote marks mixed, numbers written two ways", concept: "sous-chef" },
   presence: { name: "Presence", note: "verse missing, extra or empty against the source", concept: "source" },
   length: { name: "Length", note: "verse long or short for its source, banded per project", concept: "source" },
   sourceCopy: { name: "Source copy", note: "runs of source words left untranslated; off by default", concept: "source" },
