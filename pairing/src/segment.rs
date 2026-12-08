@@ -64,8 +64,9 @@ impl Default for UnigramOpts {
 }
 
 impl UnigramOpts {
-    /// One piece per 8 word types. The lab sized the vocabulary to
-    /// Morfessor's distinct morphs, 0.08–0.33 of the types on its drafts.
+    /// One piece per 8 word types: on four draft histories, with the
+    /// affixes, it found the most later-filled missing renderings of
+    /// 0.06–0.33 pieces per type, and more than sizing to Morfessor's morphs.
     pub fn for_types(types: usize) -> Self {
         Self { vocab: (types / 8).max(64), ..Self::default() }
     }

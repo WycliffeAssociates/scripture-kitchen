@@ -15,6 +15,8 @@ stems::find(&forms, &verses, n_lemmas, StemOpts::default())     lemma → letter
 Unigram::train(&types, UnigramOpts::for_types(n)), Affixes::learn(linked_forms(…), …)   word → pieces
 check(&verses, &Inputs { forms, stems, pieces, names, gateway_lacks, others }, &CheckOpts::default())
   → [NearMiss { θεός, ACT 21:20, "lsa" ~ "lesa", 1092 of 1121 }, Missing { … }, Name { Ἰησοῦς, "yesy" ~ "yesu" }]
+coverage(&verses, &CoverageOpts::default())                    the review list: no link first, then by share linked
+  → [Covered { MAT 5:34, linked: 0, any_link: false, … }, …, Covered { MRK 9:40, linked: 0, any_link: true, … }, …]
 ```
 
 ## Where it sits
@@ -48,11 +50,13 @@ minute has links now, and the next server pass upgrades them.
 | Drift | `edits_since_build`; the host rebuilds | After 200 saves 95% of links equal a cold rebuild (88.6% on edited verses) |
 | Determinism | Own `exp`, `ln`, `digamma`; no sum in hash-map order | Native and wasm32 give the same links (digest `bfc1e9fa6c462341`); equality is on links, never floats |
 | Boundary | Plain Rust; depends on `mise` and `rustc-hash` only | galley's wasm wraps it, as it wraps onion; no wasm-bindgen here |
-| Check | Findings v2 at the lab's recommended setting, typed `CheckOpts` | Equals `findings_v2.py` row for row on three draft histories × three aligners (`examples/parity_v2.rs`) |
+| Check | Findings v2 at the lab's recommended setting, typed `CheckOpts` | Equals `findings_v2.py` row for row on three NT draft histories and two OT ones (stems only: the lab has no OT segmentation) × three aligners (`examples/parity_v2.rs`) |
+| Lemma keys | The host's: Greek recipe ids with one `Lemma::lemma` share a key; Hebrew ids stay apart | Old Strong's numbers split Greek inflected forms (εἰμί 17 ways); a pointed Hebrew lemma is several homonyms (הוּא is the his/my/your/their suffixes). Keyed so, 97–98% of NT and 91–98% of OT (kind, verse) findings are shared with the lab's keying |
+| Coverage | Per verse, content words linked at p ≥ 0.5; verses with no link first, then ascending | Verses the zero-shot aligner linked nothing in were rewritten 2.5–30× more often; the cut is the caller's. Equals `verse_alert.py` on all 15 runs |
 | Priors | Gateway lacks and other translations' lacks are inputs | They come from other texts; the host computes them once per gateway and set |
 | Names | Lemmas the host marks: recipe's `name` (MACULA `type = proper`) | recipe has no Louw–Nida; the lab's LN 93 adds 35–38 lemmas and 0–5 findings a text |
 | Stems | The v1 crate's Model 1 letter windows | Equal to the lab's stems on every lemma |
-| Pieces | Own Unigram ∪ alignment-learned affixes, in letters with their marks | HF `tokenizers` builds for wasm32 but trains in hash-map order on libm's `ln`; ours runs its algorithm in order and equals the lab's pieces on every word |
+| Pieces | Own Unigram ∪ alignment-learned affixes, in letters with their marks | HF `tokenizers` builds for wasm32 but trains in hash-map order on libm's `ln`; ours runs its algorithm in order and equals the lab's pieces on every word. One Unigram piece per 8 word types: of 0.06–0.33 it finds the most later-filled missing renderings on four drafts (`examples/segment_sweep.rs`) |
 | Not here | The trained aligner, training, packs | Server code and `alignpack` |
 
 Measured against the lab's aligner on the Reina-Valera 1909 (7,938 verses):
