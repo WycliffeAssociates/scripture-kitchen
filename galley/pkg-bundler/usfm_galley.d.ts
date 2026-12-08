@@ -77,6 +77,32 @@ export interface VersificationMapping {
     partialVerses?: unknown;
 }
 
+/** One spelling: as first written in Title case, how often, and its first verses. */
+export interface NameSpelling {
+    text: string;
+    count: number;
+    refs: string[];
+}
+
+/** A spelling one edit from its group's commonest, or two when both are long. */
+export interface NameVariant extends NameSpelling {
+    distance: 1 | 2;
+    /**
+     * `"confirmed"`: its verses and the commonest's name the same source name most.
+     * `"dropped"`: they name different ones (two people). `"unconfirmed"`: no source
+     * kept names for these verses, or the source is uncased.
+     */
+    verdict: "confirmed" | "dropped" | "unconfirmed";
+}
+
+/** `galley.names()`. */
+export interface NamesResult {
+    /** Commonest spelling first; variants by count, then text. */
+    groups: { head: NameSpelling; variants: NameVariant[] }[];
+    /** References a target pairs with that kept no name lane: send their text again after `keepReferenceNames(true)`. */
+    namelessReferences: string[];
+}
+
 /** `galley.sniff()`. */
 export interface SniffResult {
     /** The winner; `null` when undetermined (use the project's default). */
@@ -620,6 +646,12 @@ export class Galley {
      */
     fingerprint(text: string): Fingerprint;
     /**
+     * Whether a reference registered from now on keeps the name lane
+     * `names()` checks spellings against. One registered before keeps what
+     * it had until its text is sent again.
+     */
+    keepReferenceNames(on: boolean): void;
+    /**
      * Books rescanned for sites rather than replaying cached rows.
      */
     lastLocated(): number;
@@ -707,6 +739,12 @@ export class Galley {
      * Chunk units computed rather than reused, cumulative.
      */
     misses(): number;
+    /**
+     * Spellings of one name across the targets ([`NamesResult`]), checked
+     * against each book's reference where one kept the name lane. Never
+     * published: a reviewer asks for it.
+     */
+    names(): NamesResult;
     /**
      * `{ budgetBytes? }` bounds resident products; omit it for 16 MB.
      */
@@ -1023,6 +1061,8 @@ export class SousSettings {
     book_rate_min_uses: number;
     book_rate_ratio: number;
     book_rate: boolean;
+    bracket_max_verses: number;
+    brackets: boolean;
     casing_ignore_upper: boolean;
     casing_slip_max: number;
     casing_slip_usual_min: number;
