@@ -1,0 +1,49 @@
+---
+id: 76627d2b-67aa-4c2e-b6cc-fa5bf9fe35a9
+title: "pairing: the fast loop in the workspace, and the split between server and device"
+kind: note
+status: done
+created: 2026-12-08
+updated: 2026-12-08
+sha: b7f7925
+tags: [choices, pairing]
+related: [7a6073fc-21b5-4f86-aa7b-c5c320b71692, dbe7dbed-9eed-4a79-8d80-28085fcb30f3]
+source: pairing-lab (trainer a0ca815, verse_alert 8fec627, morph_alt efa3561); thread thr_nczjyzxk4f
+---
+
+**Train in PyTorch, infer in candle, update on the device in plain Rust.** On the
+same 907-update fine-tune PyTorch takes 96–117 s against candle's 178 s on the
+A6000, and about 22× less time on a CPU. Its clean-room trainer
+(`pairing-lab/trainer/`, written from the method spec, not BinaryAlign's NC-ND
+code) writes candle's model and adapter formats exactly: same AER on Telugu (15.2)
+for a full fine-tune, 18.7 against 19.5 for a LoRA adapter. burn was tried and
+dropped: 6× slower than candle on a CPU, and its fused CUDA backend corrupts
+training.
+
+**The fast loop is its own crate, `pairing`, plain Rust.** galley's wasm wraps it
+as it wraps onion; nothing here knows about JS. Links are identical to the lab's
+on every verse of the Reina-Valera 1909, and native and wasm32 give the same links
+because the crate owns `exp`, `ln` and `digamma` and never sums in hash-map order.
+Pinned links (the server pass, vetted links) never move; a save relinks only the
+words it introduced.
+
+**The source side is MACULA tokens in the `recipe` pack's order.** Hebrew tokens
+are morphemes, so a source index is a token index, never a words/1 index. The
+alignment pack's source index depends on that order and changes only with a new
+pack version.
+
+**The check keys on the lemma, and Unigram LM groups inflected forms.** Sense keys
+moved findings rather than removing them (lab finding 54); senses group the terms
+view and feed notes. For the check's "does this verse carry the lemma", Unigram LM
+(Rust, under a second to train) gets 69 of Morfessor's 71 planted deletions on
+Telugu, 99 of 100 on Arabic, 29 of 30 on Tamil, and never hurts Spanish, English,
+Hindi or Vietnamese; Morfessor needs Python and FlatCat adds nothing.
+
+**sous owns verse length; pairing owns content.** pairing's per-verse link
+coverage stays, as a ranked review list rather than an alert: on 17 draft
+histories, verses the zero-shot aligner linked nothing in were rewritten 2.5–30×
+more often than others, at about 1 in 8 precision.
+
+<Followup id="unigram-drafts" done>Confirm Unigram against Morfessor on the draft histories (finding 56's scoring). Result: on Bemba, Ɓille, Juba Arabic and Faqir Parsi, over three aligners, segmentation finds 10–25% more missing renderings the teams later filled, at about the same precision; Unigram adds 307 of them where Morfessor adds 336. Morfessor leads on Faqir Parsi and Ɓille. Unigram stays: no Python, and the gap is small.</Followup>
+
+<Followup id="coverage-adapter">Re-measure the coverage list once a language has a 32-verse adapter.</Followup>

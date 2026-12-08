@@ -1,0 +1,54 @@
+# pairing
+
+Word alignment on the device: which word of a translation goes with which
+Greek or Hebrew word, kept current on every save, with no GPU and no network.
+
+```text
+let mut fl = FastLoop::build(&verses, Opts::default());   whole project: Model 2 start, HMM both ways
+fl.pin(key, &server_links);                               the trained aligner's links, or the team's vetted ones
+let saved = fl.update(&verse);                            one save: 2–8 ms on a New Testament
+fl.unit(key)  → Unit { words, spans, links: [Link { source, target, conf, origin }] }
+fl.edits_since_build()                                    the host rebuilds in the background when this grows
+```
+
+## Where it sits
+
+```text
+ server (GPU, a queued job)                    device (galley's wasm, in Sefer)
+ ─────────────────────────                     ────────────────────────────────
+ trainer: PyTorch, LoRA adapter per language   pairing::FastLoop   ◄── this crate
+ aligner: candle, mDeBERTa + adapter                │  fills words an edit changed
+        │                                           │  keeps pinned links verbatim
+        └─► alignment pack (.alpk) ──► pin() ───────┤
+                       team vets (.alov) ─► pin() ──┘
+                                                    ▼
+                                          the check (renderings, names)
+```
+
+The trained aligner is far stronger than anything that runs here (11.4 AER on
+the English ULB against Model 2's 30.8), so this crate never replaces its links.
+It keeps a project usable between server passes: a verse typed or edited this
+minute has links now, and the next server pass upgrades them.
+
+## Choices
+
+| | Choice | Why |
+|---|---|---|
+| Target words | `words/1` from `mise`, case-folded | One versioned splitter for the editor, sous and alignment; verse hashes depend on it |
+| Source words | Opaque lemma ids + a content flag | The source pack (`recipe`) owns what a token is; MACULA tokens, Hebrew split into morphemes |
+| Start | Pinned links, else the server pass, else Model 2 | The HMM is only as good as its start; re-deriving a strong pass loses 4–11 AER |
+| Fill | HMM both ways, links at posterior ≥ 0.1 | Beats Model 2 from the same start; fills edited words within 1.3–3.1 AER of the server pass |
+| Per save | Subtract the verse's counts, add the new ones, relink only new words | 1.65 ms mean, 5.48 ms max; untouched and pinned links never move |
+| Drift | `edits_since_build`; the host rebuilds | After 200 saves 95% of links equal a cold rebuild (88.6% on edited verses) |
+| Determinism | Own `exp`, `ln`, `digamma`; no sum in hash-map order | Native and wasm32 give the same links (digest `bfc1e9fa6c462341`); equality is on links, never floats |
+| Boundary | Plain Rust; depends on `mise` and `rustc-hash` only | galley's wasm wraps it, as it wraps onion; no wasm-bindgen here |
+| Not here | The trained aligner, training, packs, the check | Server code, `alignpack`, and the check's own port |
+
+Measured against the lab's aligner on the Reina-Valera 1909 (7,938 verses):
+Model 2 and HMM links identical on every verse (AER 27.89 and 25.25 both).
+
+## Licences
+
+Code MIT. The source pack and gloss data it may later read are separate assets
+with their own licences (MACULA CC BY 4.0, TIPNR CC BY 4.0); nothing here bundles
+them.
