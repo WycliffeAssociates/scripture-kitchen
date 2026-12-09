@@ -22,7 +22,9 @@ pub use edit::{
     replace_chapter,
 };
 pub use hash::{hex, unhex, verse_hash};
-pub use pack::{Lineage, Link, Meta, Row, Status, dequantise, quantise, write};
+pub use pack::{
+    Lineage, Link, Meta, Row, SOURCE_SCHEME, SourceId, Status, dequantise, quantise, write,
+};
 pub use read::{Answer, FileSource, FnSource, Index, MemSource, Reader, Source};
 pub use tokenize::{Tokens, WORDS_VERSION, tokenize};
 pub use validate::{Report, Texts, validate};

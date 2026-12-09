@@ -16,6 +16,8 @@ WORKDIR /src
 COPY Cargo.toml Cargo.lock ./
 COPY rust-toolchain.toml clippy.toml ./
 COPY mise mise
+COPY canon canon
+COPY recipe recipe
 COPY pairing-pack pairing-pack
 RUN cargo build --release -p pairing-pack-gen --bin pairing-pack-build
 
@@ -30,7 +32,9 @@ RUN pip3 install --no-cache-dir torch==2.5.1 --index-url https://download.pytorc
  && pip3 install --no-cache-dir -r /job-src/requirements.txt
 COPY --from=build /src/target/release/pairing-pack-build /usr/local/bin/
 COPY word_aligner/align_train.py word_aligner/align_apply.py word_aligner/run_job.py word_aligner/JOB.md /job-src/
+# The recipe packs a pack's MACULA source ids are read from and checked against.
+COPY recipe-packs /job-src/recipe
 ARG GIT_SHA=unknown
 ENV TRAINER_GIT_SHA=${GIT_SHA} PAIRING_PACK_GIT_SHA=${GIT_SHA} \
-    BASE_DIR=/model PYTHONUNBUFFERED=1 HOME=/tmp
+    BASE_DIR=/model RECIPE_DIR=/job-src/recipe PYTHONUNBUFFERED=1 HOME=/tmp
 ENTRYPOINT ["python3", "-I", "/job-src/run_job.py"]

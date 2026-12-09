@@ -19,8 +19,8 @@ use sha2::{Digest, Sha256};
 
 use crate::address::{Address, VerseRef};
 use crate::pack::{
-    ChapterBytes, HEADER_LEN, Lineage, Row, Status, assemble, decode_row, encode_chapters,
-    encode_row,
+    ChapterBytes, HEADER_LEN, Lineage, Row, SourceId, Status, assemble, decode_row,
+    encode_chapters, encode_row,
 };
 use crate::read::{Index, Reader, Source};
 use crate::{Error, Result, varint};
@@ -33,11 +33,12 @@ pub fn pack_id(pack: &[u8]) -> Result<[u8; 16]> {
 }
 
 pub const OVERLAY_MAGIC: &[u8; 4] = b"ALOV";
-pub const OVERLAY_SCHEMA: u16 = 0;
+/// 1: entries name sources by MACULA id, as pack schema 1 does.
+pub const OVERLAY_SCHEMA: u16 = 1;
 const HAS_BASE: u16 = 1;
 
 /// What an overlay says about itself: the pack it was made over (a hint; the
-/// verse hashes are what decide), and the `pairing-align/0` header fields.
+/// verse hashes are what decide), and the `pairing-align/1` header fields.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct OverlayMeta {
     pub base: Option<[u8; 16]>,
@@ -266,7 +267,7 @@ impl Overlay {
 /// the edit's entries (a cleared word, none); the rest keep the pack's.
 /// The row keeps the pack row's hashes.
 pub fn merge(row: &Row, edit: &Row) -> Row {
-    let named: BTreeSet<u16> = edit.links.iter().map(|l| l.src).collect();
+    let named: BTreeSet<SourceId> = edit.links.iter().map(|l| l.src).collect();
     let mut links: Vec<_> = row
         .links
         .iter()

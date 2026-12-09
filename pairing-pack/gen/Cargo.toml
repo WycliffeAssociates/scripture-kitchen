@@ -11,6 +11,7 @@ workspace = true
 
 [dependencies]
 pairing-pack = { path = "..", default-features = false }
+recipe = { path = "../../recipe", version = "0.1.28" }
 
 [[bin]]
 name = "pairing-pack-build"

@@ -25,7 +25,7 @@ fn v(r: &str) -> VerseRef {
 
 fn p(src: u16, tgt: u16, q: u8) -> Link {
     Link {
-        src,
+        src: SourceId::word(src + 1),
         tgt: Some(tgt),
         status: Status::Proposed,
         conf: Some(q),
@@ -33,7 +33,7 @@ fn p(src: u16, tgt: u16, q: u8) -> Link {
 }
 fn vet(src: u16, tgt: u16) -> Link {
     Link {
-        src,
+        src: SourceId::word(src + 1),
         tgt: Some(tgt),
         status: Status::Vetted,
         conf: None,
@@ -41,7 +41,7 @@ fn vet(src: u16, tgt: u16) -> Link {
 }
 fn none(src: u16, status: Status) -> Link {
     Link {
-        src,
+        src: SourceId::word(src + 1),
         tgt: None,
         status,
         conf: None,
@@ -185,9 +185,9 @@ fn overlay_round_trips_pairing_align() {
     let (s2, g2) = h("MAT 2:1");
     let c = serde_json_number(237.0 / 255.0);
     let text = format!(
-        "{{\"format\":\"pairing-align/0\",\"corpus\":\"test\",\"source\":\"SBLGNT\",\"target\":\"TEST\",\"exported\":\"2026-10-20T00:00:00.000Z\"}}\n\
-         {{\"ref\":\"MAT 1:1\",\"src\":\"{s1}\",\"trg\":\"{g1}\",\"links\":[[0,0,\"v\"],[0,1,\"v\"],[2,6,\"p\"]]}}\n\
-         {{\"ref\":\"MAT 2:1\",\"src\":\"{s2}\",\"trg\":\"{g2}\",\"links\":[[2,1,\"p\",{c}]],\"none\":[0]}}\n"
+        "{{\"format\":\"pairing-align/1\",\"corpus\":\"test\",\"source\":\"SBLGNT\",\"target\":\"TEST\",\"exported\":\"2026-10-20T00:00:00.000Z\"}}\n\
+         {{\"ref\":\"MAT 1:1\",\"src\":\"{s1}\",\"trg\":\"{g1}\",\"links\":[[\"1\",0,\"v\"],[\"1\",1,\"v\"],[\"3\",6,\"p\"]]}}\n\
+         {{\"ref\":\"MAT 2:1\",\"src\":\"{s2}\",\"trg\":\"{g2}\",\"links\":[[\"3\",1,\"p\",{c}]],\"none\":[\"1\"]}}\n"
     );
     let o = Overlay::from_pairing_align(&text).unwrap();
     assert_eq!(o.meta.corpus, "test");
@@ -303,7 +303,7 @@ fn compact_equals_a_fresh_write_of_the_merged_links() {
         }
     );
     assert_eq!(b.lineage, Lineage::default());
-    let ok = validate(&c.pack, Some(&t));
+    let ok = validate(&c.pack, Some(&t), &[]);
     assert!(ok.ok(), "{:?}", ok.errors);
     let mut r = Reader::open(MemSource(c.pack.clone())).unwrap();
     assert_eq!(r.read("MAT").unwrap().rows, merged[..4]);
@@ -355,7 +355,7 @@ fn replace_chapter_leaves_every_other_chapter_byte_identical() {
         edit(&t, "MAT 2:1", vec![vet(0, 0), vet(1, 1), vet(2, 1)]),
     ];
     let out = replace_chapter(&pack, "MAT 2", new.clone()).unwrap();
-    let ok = validate(&out, Some(&t));
+    let ok = validate(&out, Some(&t), &[]);
     assert!(ok.ok(), "{:?}", ok.errors);
     let after = chapter_bytes(&out);
     assert_eq!(after.len(), before.len());
@@ -408,10 +408,10 @@ fn replace_chapter_leaves_every_other_chapter_byte_identical() {
     .unwrap();
     let keys: Vec<String> = chapter_bytes(&ins).into_iter().map(|(k, _)| k).collect();
     assert_eq!(keys, ["MAT 1", "MAT 2", "MAT 3", "MRK 1"]);
-    assert!(validate(&ins, None).ok());
+    assert!(validate(&ins, None, &[]).ok());
     let del = replace_chapter(&ins, "MRK 1", vec![]).unwrap();
     assert_eq!(chapter_bytes(&del).len(), 3);
-    assert!(validate(&del, None).ok());
+    assert!(validate(&del, None, &[]).ok());
     assert_eq!(Index::parse(&del).unwrap().lineage.generation, 3);
     assert!(replace_chapter(&pack, "MAT 1", vec![edit(&t, "MAT 2:1", vec![])]).is_err());
     assert!(replace_chapter(&pack, "MAT 1:1", vec![]).is_err());

@@ -32,7 +32,8 @@ retrain re-runs stale and unvetted verses, never vetted ones.
 | `versification` | the scheme the keys are in (canon name) |
 
 `verses.keys`, `verses.src`, `verses.tgt`, `verses.talp`: one verse per line, the
-lab's format. `src` is the source tokens in recipe-pack order, `tgt` the target
+lab's format. `src` is the source tokens in recipe-pack order (the pack names each by its
+MACULA id from the recipe pack, so a verse's count must match recipe's), `tgt` the target
 words under words/1 joined by spaces, `talp` the vetted links (`i-j`, `ixj` for a
 vetted "no link"; empty for unvetted verses).
 
@@ -71,7 +72,7 @@ By hand, the three steps are:
 python -I word_aligner/align_train.py BASE --data job/verses --out job/adapter \
     --lora-rank 16 --lora-targets attention-ffn --lr 5e-4
 python -I word_aligner/align_apply.py BASE job/align --adapter job/adapter --device cuda --dtype f16 --out job/links.align
-pairing-pack-build job/align job/links.align job/out.alpk
+pairing-pack-build job/align job/links.align job/out.alpk target/recipe/nt.recipe target/recipe/ot.recipe
 ```
 
 A container needs: CUDA 12 runtime, Python with torch, transformers, tokenizers,

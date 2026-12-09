@@ -1,4 +1,4 @@
-//! The verse hash of `pairing-align/0`: SHA-256 over the
+//! The verse hash of `pairing-align/1` (the rule `/0` had): SHA-256 over the
 //! verse's words joined by U+001F, first 8 bytes (16 hex).
 
 use sha2::{Digest, Sha256};

@@ -1,8 +1,10 @@
-//! `pairing-align/0` (the editor's export) in and out of
-//! an [`Overlay`]. A record's `links` are `v` and `p` entries, `none` its `x`
+//! `pairing-align/1` (the editor's export) in and out of
+//! an [`Overlay`]. A source word is its MACULA id in the verse as a string
+//! (`"3"`, Hebrew `"3.1"`, an implied article `"3.1h"`; [`SourceId`]), a
+//! target word its 0-based index; `/0` named sources by the lab's position. A record's `links` are `v` and `p` entries, `none` its `x`
 //! entries. Two things do not carry over: a `p` confidence is stored as the
 //! pack's byte, so 0.93 comes back as 237/255 = 0.9294…, and a cleared word
-//! (`-`) has no spelling in `pairing-align/0`, so export leaves it out (as the
+//! (`-`) has no spelling in `pairing-align/1`, so export leaves it out (as the
 //! editor does).
 
 use serde_json::{Value, json};
@@ -10,13 +12,20 @@ use serde_json::{Value, json};
 use crate::address::VerseRef;
 use crate::edit::{Overlay, OverlayMeta};
 use crate::hash::{hex, unhex};
-use crate::pack::{Link, Row, Status, quantise};
+use crate::pack::{Link, Row, SourceId, Status, quantise};
 use crate::{Error, Result};
 
-pub const FORMAT: &str = "pairing-align/0";
+pub const FORMAT: &str = "pairing-align/1";
 
 fn bad(line: usize, what: &str) -> Error {
     Error::Format(format!("{FORMAT} line {line}: {what}"))
+}
+
+fn source(v: &Value, line: usize) -> Result<SourceId> {
+    v.as_str()
+        .ok_or_else(|| bad(line, "a source word is not a string"))?
+        .parse()
+        .map_err(|e: Error| bad(line, &e.to_string()))
 }
 
 fn index(v: &Value, line: usize) -> Result<u16> {
@@ -36,7 +45,7 @@ impl Overlay {
         let (_, head) = lines.next().ok_or_else(|| bad(1, "empty"))?;
         let head: Value = serde_json::from_str(head).map_err(|e| bad(1, &e.to_string()))?;
         if head["format"] != FORMAT {
-            return Err(bad(1, "the header's format is not pairing-align/0"));
+            return Err(bad(1, "the header's format is not pairing-align/1"));
         }
         let s = |k: &str| head[k].as_str().unwrap_or_default().to_string();
         let mut o = Overlay::new(OverlayMeta {
@@ -60,7 +69,7 @@ impl Overlay {
                     .as_array()
                     .ok_or_else(|| bad(line, "a link is not an array"))?;
                 let at = |k: usize| a.get(k).unwrap_or(&Value::Null);
-                let (src, tgt) = (index(at(0), line)?, index(at(1), line)?);
+                let (src, tgt) = (source(at(0), line)?, index(at(1), line)?);
                 let (status, conf) = match (a.get(2).and_then(Value::as_str), a.get(3)) {
                     (Some("v"), None) => (Status::Vetted, None),
                     (Some("p"), None) => (Status::Proposed, None),
@@ -86,7 +95,7 @@ impl Overlay {
             }
             for s in r["none"].as_array().into_iter().flatten() {
                 links.push(Link {
-                    src: index(s, line)?,
+                    src: source(s, line)?,
                     tgt: None,
                     status: Status::VettedNone,
                     conf: None,
@@ -119,12 +128,14 @@ impl Overlay {
             let mut none = Vec::new();
             for l in &e.links {
                 match (l.status, l.tgt, l.conf) {
-                    (Status::Vetted, Some(t), _) => links.push(json!([l.src, t, "v"])),
-                    (Status::Proposed, Some(t), None) => links.push(json!([l.src, t, "p"])),
-                    (Status::Proposed, Some(t), Some(q)) => {
-                        links.push(json!([l.src, t, "p", f64::from(q) / 255.0]))
+                    (Status::Vetted, Some(t), _) => links.push(json!([l.src.to_string(), t, "v"])),
+                    (Status::Proposed, Some(t), None) => {
+                        links.push(json!([l.src.to_string(), t, "p"]))
                     }
-                    (Status::VettedNone, ..) => none.push(l.src),
+                    (Status::Proposed, Some(t), Some(q)) => {
+                        links.push(json!([l.src.to_string(), t, "p", f64::from(q) / 255.0]))
+                    }
+                    (Status::VettedNone, ..) => none.push(l.src.to_string()),
                     _ => {}
                 }
             }

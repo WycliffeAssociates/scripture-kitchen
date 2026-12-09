@@ -8,7 +8,7 @@
              canon ◄── galley (galley::versification: onion's facts, canon's sniff)
     mise, canon ◄── bento ◄── bttwriter (mise, canon too)
     mise, canon ◄── reference ◄── srs ◄── galley (srs locate, the reference doors)
-    mise ◄── pairing-pack ◄── pairing-pack-gen (never published; the server job's pack writer)
+    mise, recipe ◄── pairing-pack ◄── pairing-pack-gen (never published; the server job's pack writer)
 
 - `onion` / `onion-wasm` / `galley` are the engine. `sous-core` / `sous-cli`
   (under `sous-chef/`) are the other product. `GLOSSARY.md` is onion's only;
@@ -79,8 +79,9 @@
   `planning/items/2026-11-05-sefer-adopts-bento-and-bttwriter-what-moves-what-s.mdx`.
 - `pairing-pack/` is the alignment pack (`.alpk`): word links between two
   texts in BCV order behind a small index, read lazily by address, and the
-  overlay a host vets into. It sits on `mise` alone (words/1 for the target's
-  words and verse hashes). The server's aligner job (`word_aligner/`, Python,
+  overlay a host vets into. It sits on `mise` (words/1 for the target's
+  words and verse hashes) and `recipe` (a link's source is a MACULA id, and
+  `validate` checks it with `Recipe::find`). The server's aligner job (`word_aligner/`, Python,
   not a crate) writes packs with `pairing-pack-build`; the device reads them.
 - `ticket/` is the second zero-dependency leaf: the WIRE vocabulary (`Width`,
   `Space`, `Field`, `Record`, `Repeat`) and the emitters that write one

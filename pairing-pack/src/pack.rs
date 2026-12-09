@@ -8,7 +8,11 @@ use crate::address::VerseRef;
 use crate::{Error, Result, varint};
 
 pub const MAGIC: &[u8; 4] = b"ALPK";
-pub const SCHEMA: u16 = 0;
+/// 1: a link's source is MACULA's word (and Hebrew morpheme) in the verse;
+/// 0 was the lab's PSRC0001 position.
+pub const SCHEMA: u16 = 1;
+/// The `words_source` of a schema-1 pack: sources keyed by MACULA `xml:id`.
+pub const SOURCE_SCHEME: &str = "macula/1";
 /// Fixed header in front of the index.
 pub const HEADER_LEN: usize = 64;
 
@@ -57,10 +61,134 @@ impl Status {
     }
 }
 
+/// A source word: its MACULA `xml:id` within the verse. `n40001001003` is
+/// word 3; `o010010050031` is word 3, morpheme 1, and `o010010050031ה`
+/// the article that morpheme implies. Greek words have morpheme 0. Orders as
+/// MACULA does, so links sort in text order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct SourceId {
+    /// From 1.
+    pub word: u16,
+    /// Hebrew: from 1. Greek: 0.
+    pub morpheme: u8,
+    pub implied: bool,
+}
+
+impl SourceId {
+    /// A Greek word.
+    pub const fn word(word: u16) -> Self {
+        Self {
+            word,
+            morpheme: 0,
+            implied: false,
+        }
+    }
+    /// A Hebrew morpheme.
+    pub const fn morpheme(word: u16, morpheme: u8) -> Self {
+        Self {
+            word,
+            morpheme,
+            implied: false,
+        }
+    }
+    /// Reads the verse-local part of a MACULA `xml:id` (`n40001001003`,
+    /// `o010010050031`, `o010010050031ה`).
+    pub fn from_xml_id(id: &str) -> Option<Self> {
+        let (core, implied) = match id.strip_suffix('ה') {
+            Some(c) => (c, true),
+            None => (id, false),
+        };
+        let digits = |r: core::ops::Range<usize>| core.get(r)?.parse::<u16>().ok();
+        match core.as_bytes().first()? {
+            b'n' if core.len() == 12 && !implied => Some(Self::word(digits(9..12)?)),
+            b'o' if core.len() == 13 => Some(Self {
+                word: digits(9..12)?,
+                morpheme: u8::try_from(digits(12..13)?).ok()?,
+                implied,
+            }),
+            _ => None,
+        }
+        .filter(|s| s.word > 0)
+    }
+}
+
+impl core::fmt::Display for SourceId {
+    /// `3` (Greek), `3.1` (Hebrew), `3.1h` (an implied article).
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        write!(f, "{}", self.word)?;
+        if self.morpheme > 0 || self.implied {
+            write!(f, ".{}", self.morpheme)?;
+        }
+        if self.implied {
+            f.write_str("h")?;
+        }
+        Ok(())
+    }
+}
+
+impl core::str::FromStr for SourceId {
+    type Err = Error;
+    fn from_str(s: &str) -> Result<Self> {
+        let bad = || Error::Format(format!("{s:?} is not a source word (3, 3.1 or 3.1h)"));
+        let (rest, implied) = match s.strip_suffix('h') {
+            Some(r) => (r, true),
+            None => (s, false),
+        };
+        let (w, m) = match rest.split_once('.') {
+            Some((w, m)) => (w, Some(m)),
+            None => (rest, None),
+        };
+        let word: u16 = w.parse().map_err(|_| bad())?;
+        let morpheme: u8 = match m {
+            Some(m) => m.parse().map_err(|_| bad())?,
+            None if implied => return Err(bad()),
+            None => 0,
+        };
+        if word == 0 {
+            return Err(bad());
+        }
+        Ok(Self {
+            word,
+            morpheme,
+            implied,
+        })
+    }
+}
+
+/// MACULA Hebrew covers the books before Matthew in the spec's order: their
+/// sources have morphemes ([`source_key`]); every other book's are words.
+pub(crate) fn has_morphemes(book: BookKey) -> bool {
+    mise::books::canonical_rank(book) < mise::books::canonical_rank(BookKey::new(*b"MAT"))
+}
+
+/// The number a row delta-codes a source by: the word in a Greek book; in a
+/// Hebrew book `word << 4 | morpheme << 1 | implied`, so the morphemes of one
+/// word sit 2 apart and the next word's first about 16 on, and most deltas
+/// fit the tag.
+fn source_key(s: SourceId, hebrew: bool) -> u16 {
+    if hebrew {
+        s.word << 4 | u16::from(s.morpheme) << 1 | u16::from(s.implied)
+    } else {
+        s.word
+    }
+}
+
+fn source_of(key: u16, hebrew: bool) -> SourceId {
+    if hebrew {
+        SourceId {
+            word: key >> 4,
+            morpheme: ((key >> 1) & 0b111) as u8,
+            implied: key & 1 != 0,
+        }
+    } else {
+        SourceId::word(key)
+    }
+}
+
 /// One entry of a verse row. `tgt` is `None` exactly when `status` is `x`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Link {
-    pub src: u16,
+    pub src: SourceId,
     pub tgt: Option<u16>,
     pub status: Status,
     /// Quantised confidence ([`quantise`]); `None` when the aligner gave none.
@@ -105,8 +233,9 @@ pub fn dequantise(q: u8) -> f32 {
 }
 
 // The tag byte in front of each link: bits 0–1 status, bit 2 confidence
-// present, bits 3–7 the source index minus the previous link's (31 = escape,
-// a varint of the remainder follows).
+// present, bits 3–7 the source word number minus the previous link's (31 =
+// escape, a varint of the remainder follows). In a Hebrew book the number
+// delta-coded is `word << 4 | morpheme << 1 | implied` ([`source_key`]).
 const CONF_BIT: u8 = 0b100;
 const DELTA_ESCAPE: u16 = 31;
 
@@ -139,8 +268,22 @@ pub(crate) fn encode_row(out: &mut Vec<u8>, row: &Row, cleared: bool) -> Result<
                 row.verse
             )));
         }
-        let delta = l.src - prev;
-        prev = l.src;
+        let hebrew = has_morphemes(row.verse.book);
+        if l.src.word == 0
+            || l.src.word > 4095
+            || l.src.morpheme > 7
+            || (!hebrew && (l.src.morpheme != 0 || l.src.implied))
+        {
+            return Err(Error::Format(format!(
+                "{}: source {} is not a {} MACULA word",
+                row.verse,
+                l.src,
+                if hebrew { "Hebrew" } else { "Greek" }
+            )));
+        }
+        let key = source_key(l.src, hebrew);
+        let delta = key - prev;
+        prev = key;
         let mut tag = l.status as u8;
         if l.conf.is_some() {
             tag |= CONF_BIT;
@@ -179,7 +322,8 @@ pub(crate) fn decode_row(
     *pos += 16;
     let n = varint::get(buf, pos, "link count")? as usize;
     let mut links = Vec::with_capacity(n.min(4096));
-    let mut src = 0u16;
+    let hebrew = has_morphemes(book);
+    let mut key = 0u16;
     for _ in 0..n {
         let tag = *buf.get(*pos).ok_or(Error::Truncated("link tag"))?;
         *pos += 1;
@@ -191,9 +335,13 @@ pub(crate) fn decode_row(
         if delta == DELTA_ESCAPE {
             delta += small(varint::get(buf, pos, "source delta")?, "source delta")?;
         }
-        src = src
+        key = key
             .checked_add(delta)
-            .ok_or_else(|| Error::Format("source index overflow".into()))?;
+            .ok_or_else(|| Error::Format("source word overflow".into()))?;
+        let src = source_of(key, hebrew);
+        if src.word == 0 || (!hebrew && key > 4095) {
+            return Err(Error::Format("source word out of range".into()));
+        }
         let tgt = match status {
             Status::VettedNone | Status::Cleared => None,
             Status::Proposed | Status::Vetted => Some(small(
@@ -378,31 +526,31 @@ mod tests {
         let verse = VerseRef::parse("MAT 1:3").unwrap();
         let links = vec![
             Link {
-                src: 0,
+                src: SourceId::word(1),
                 tgt: Some(0),
                 status: Status::Proposed,
                 conf: Some(254),
             },
             Link {
-                src: 0,
+                src: SourceId::word(1),
                 tgt: Some(200),
                 status: Status::Vetted,
                 conf: None,
             },
             Link {
-                src: 2,
+                src: SourceId::word(3),
                 tgt: None,
                 status: Status::VettedNone,
                 conf: None,
             },
             Link {
-                src: 40,
+                src: SourceId::word(41),
                 tgt: Some(3),
                 status: Status::Proposed,
                 conf: Some(0),
             },
             Link {
-                src: 900,
+                src: SourceId::word(901),
                 tgt: Some(1),
                 status: Status::Proposed,
                 conf: Some(128),
@@ -423,6 +571,59 @@ mod tests {
     }
 
     #[test]
+    fn hebrew_rows_carry_morphemes_and_greek_rows_refuse_them() {
+        let genesis = VerseRef::parse("GEN 1:5").unwrap();
+        let link = |src| Link {
+            src,
+            tgt: Some(0),
+            status: Status::Proposed,
+            conf: None,
+        };
+        let implied = SourceId {
+            word: 3,
+            morpheme: 1,
+            implied: true,
+        };
+        let row = Row {
+            verse: genesis,
+            src_hash: [0; 8],
+            tgt_hash: [0; 8],
+            links: vec![
+                link(SourceId::morpheme(3, 1)),
+                link(implied),
+                link(SourceId::morpheme(3, 2)),
+                link(SourceId::morpheme(40, 1)),
+            ],
+        };
+        let mut b = Vec::new();
+        encode_row(&mut b, &row, false).unwrap();
+        let mut p = 0;
+        assert_eq!(decode_row(&b, &mut p, genesis.book, 1, false).unwrap(), row);
+        let mat = Row {
+            verse: VerseRef::parse("MAT 1:1").unwrap(),
+            links: vec![link(SourceId::morpheme(3, 1))],
+            ..row
+        };
+        assert!(encode_row(&mut Vec::new(), &mat, false).is_err());
+    }
+
+    #[test]
+    fn source_ids_read_macula_and_print_short() {
+        assert_eq!(
+            SourceId::from_xml_id("n40001001003"),
+            Some(SourceId::word(3))
+        );
+        let art = SourceId::from_xml_id("o010010050031ה").unwrap();
+        assert_eq!((art.word, art.morpheme, art.implied), (3, 1, true));
+        for s in ["3", "3.1", "3.1h"] {
+            assert_eq!(s.parse::<SourceId>().unwrap().to_string(), s);
+        }
+        assert!("0".parse::<SourceId>().is_err());
+        assert!("3h".parse::<SourceId>().is_err());
+        assert_eq!(SourceId::from_xml_id("n40001001000"), None);
+    }
+
+    #[test]
     fn rejects_x_with_a_target() {
         let verse = VerseRef::parse("MAT 1:3").unwrap();
         let row = Row {
@@ -430,7 +631,7 @@ mod tests {
             src_hash: [0; 8],
             tgt_hash: [0; 8],
             links: vec![Link {
-                src: 0,
+                src: SourceId::word(1),
                 tgt: Some(1),
                 status: Status::VettedNone,
                 conf: None,

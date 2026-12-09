@@ -21,7 +21,7 @@ fn texts() -> Texts {
 
 fn link(src: u16, tgt: u16, conf: f32) -> Link {
     Link {
-        src,
+        src: SourceId::word(src + 1),
         tgt: Some(tgt),
         status: Status::Proposed,
         conf: Some(quantise(conf)),
@@ -35,7 +35,7 @@ fn pack() -> Vec<u8> {
         "MAT 1:2" => vec![
             link(0, 0, 1.0),
             Link {
-                src: 1,
+                src: SourceId::word(2),
                 tgt: Some(1),
                 status: Status::Vetted,
                 conf: None,
@@ -43,7 +43,7 @@ fn pack() -> Vec<u8> {
         ],
         "MAT 2:1" => vec![
             Link {
-                src: 0,
+                src: SourceId::word(1),
                 tgt: None,
                 status: Status::VettedNone,
                 conf: None,
@@ -123,14 +123,14 @@ fn reads_by_address() {
 fn validates_good_and_catches_bad() {
     let p = pack();
     let t = texts();
-    let ok = validate(&p, Some(&t));
+    let ok = validate(&p, Some(&t), &[]);
     assert!(ok.ok(), "{:?}", ok.errors);
     assert_eq!((ok.verses, ok.links), (4, 8));
 
     let mut flipped = p.clone();
     *flipped.last_mut().unwrap() ^= 1;
     assert!(
-        validate(&flipped, None)
+        validate(&flipped, None, &[])
             .errors
             .iter()
             .any(|e| e.contains("body checksum"))
@@ -138,18 +138,18 @@ fn validates_good_and_catches_bad() {
 
     let mut magic = p.clone();
     magic[0] = b'X';
-    assert!(!validate(&magic, None).ok());
+    assert!(!validate(&magic, None, &[]).ok());
 
     let mut index = p.clone();
     index[70] ^= 1;
     assert!(
-        validate(&index, None)
+        validate(&index, None, &[])
             .errors
             .iter()
             .any(|e| e.contains("index checksum"))
     );
 
-    assert!(!validate(&p[..p.len() - 1], None).ok());
+    assert!(!validate(&p[..p.len() - 1], None, &[]).ok());
 
     let mut short = t.clone();
     short
@@ -157,7 +157,64 @@ fn validates_good_and_catches_bad() {
         .unwrap()
         .1
         .pop();
-    let r = validate(&p, Some(&short));
+    let r = validate(&p, Some(&short), &[]);
     assert!(r.errors.iter().any(|e| e.contains("target hash")));
     assert!(r.errors.iter().any(|e| e.contains("outside")));
+}
+
+/// Sources are checked against recipe's fixture packs: a MACULA word or
+/// morpheme the verse has passes, one it lacks is named.
+#[test]
+fn sources_are_checked_against_the_recipe_packs() {
+    let nt = recipe::Recipe::open(include_bytes!("../../recipe/fixtures/nt.recipe")).unwrap();
+    let ot = recipe::Recipe::open(include_bytes!("../../recipe/fixtures/ot.recipe")).unwrap();
+    let row = |r: &str, srcs: &[SourceId]| Row {
+        verse: VerseRef::parse(r).unwrap(),
+        src_hash: [0; 8],
+        tgt_hash: [0; 8],
+        links: srcs
+            .iter()
+            .map(|&src| Link {
+                src,
+                tgt: Some(0),
+                status: Status::Proposed,
+                conf: None,
+            })
+            .collect(),
+    };
+    let meta = Meta {
+        words_source: SOURCE_SCHEME.into(),
+        words_target: WORDS_VERSION.into(),
+        model: "test".into(),
+        versification: "org".into(),
+    };
+    let good = write(
+        &meta,
+        vec![
+            row(
+                "GEN 5:28",
+                &[SourceId::morpheme(1, 1), SourceId::morpheme(4, 2)],
+            ),
+            row("MAT 1:1", &[SourceId::word(1), SourceId::word(4)]),
+        ],
+    )
+    .unwrap();
+    let r = validate(&good, None, &[nt, ot]);
+    assert!(r.ok(), "{:?}", r.errors);
+    let bad = write(
+        &meta,
+        vec![
+            row("GEN 5:28", &[SourceId::morpheme(2, 2)]),
+            row("MAT 1:1", &[SourceId::word(999)]),
+        ],
+    )
+    .unwrap();
+    let r = validate(&bad, None, &[nt, ot]);
+    assert_eq!(
+        r.errors,
+        [
+            "GEN 5:28: source word 2.2 is not in the verse",
+            "MAT 1:1: source word 999 is not in the verse"
+        ]
+    );
 }

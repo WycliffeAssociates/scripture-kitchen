@@ -993,6 +993,7 @@ name = "pairing-pack"
 version = "0.1.29"
 dependencies = [
  "mise",
+ "recipe",
  "rustc-hash 2.1.3",
  "serde_json",
  "sha2",
@@ -1003,6 +1004,7 @@ name = "pairing-pack-gen"
 version = "0.1.29"
 dependencies = [
  "pairing-pack",
+ "recipe",
 ]
 
 [[package]]

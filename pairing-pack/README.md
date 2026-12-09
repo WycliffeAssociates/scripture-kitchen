@@ -22,12 +22,13 @@ the lab's ULB alignment and corpus; the numbers below were measured there.
 
 ```rust
 tokenize(text) -> Tokens { spans: Vec<u16>, words: Vec<String> }   // one verse
-verse_hash(&words) -> [u8; 8]                                      // pairing-align/0
+verse_hash(&words) -> [u8; 8]                                      // pairing-align/1
 write(&Meta, rows) -> Vec<u8>                                      // sorts rows into BCV order
 Reader::open(source) -> Reader         // reads header + index only
 reader.read("MAT 1:3 w4") -> Answer { rows, bytes_read }
 Index::parse(head) / index.range(&addr) / index.decode(&addr, bytes)   // the same, for async sources
-validate(&pack, Option<&Texts>) -> Report { errors, verses, links }
+validate(&pack, Option<&Texts>, &[Recipe]) -> Report { errors, verses, links }
+SourceId { word, morpheme, implied }   // a link's source: MACULA's xml:id in the verse; "3", "3.1", "3.1h"
 
 // the write path (below)
 pack_id(&pack) -> [u8; 16]                      // SHA-256 of the 64-byte header, first 16
@@ -41,9 +42,10 @@ compact(&pack, &overlay) -> Compacted { pack, merged, stale, orphans }
 replace_chapter(&pack, "MAT 5", rows) -> Vec<u8>
 ```
 
-`pairing-pack-build <corpus prefix> <file.align> <out.alpk>` packs an `.align` file against its corpus
-(`.keys`, `.trg`, `.srctext` else `.src`, split on single spaces), every link `p`, validated against the
-texts before it is written.
+`pairing-pack-build <corpus prefix> <file.align> <out.alpk> <recipe pack>...` packs an `.align` file
+against its corpus (`.keys`, `.trg`, `.srctext` else `.src`, split on single spaces), every link `p`,
+each source token named by its MACULA id (from `<corpus>.srcids` when present, else the recipe pack's
+tokens of the verse by position), validated against the texts and the recipe packs before it is written.
 
 - **`tokenize`** is `mise`'s `words/1` (`mise::words::for_each_word`, each scalar folded with
   `mise::words::fold`), the rule every kitchen crate splits by. It replaced the lab's UAX #29 rule
@@ -57,10 +59,11 @@ texts before it is written.
   `Index::range`, fetch, `Index::decode`. No network code is in Rust.
 - **`validate`** checks magic, schema, the index checksum, that the index ranges are ordered and tile
   the body exactly, the body checksum, every row's encoding (statuses, verse order, rows filling their
-  chapter, no duplicate links), and, when given the texts, both verse hashes and every link index
-  against the verse's word counts.
+  chapter, no duplicate links); when given the texts, both verse hashes and every target index
+  against the verse's word count; when given the recipe packs, that every source word is a token of
+  its verse (`Recipe::find`).
 
-## Format (schema 0)
+## Format (schema 1)
 
 All integers little-endian; "varint" is unsigned LEB128.
 
@@ -69,7 +72,7 @@ All integers little-endian; "varint" is unsigned LEB128.
 | offset | size | field |
 |---:|---:|---|
 | 0 | 4 | magic `ALPK` |
-| 4 | 2 | schema version (u16) = 0 |
+| 4 | 2 | schema version (u16) = 1; 0 keyed sources by the lab's PSRC0001 position |
 | 6 | 2 | generation (u16): 0 for a fresh write, one more per `compact` / `replace_chapter` (was reserved 0, so older packs read as generation 0) |
 | 8 | 4 | index length in bytes (u32) |
 | 12 | 4 | body length in bytes (u32) |
@@ -83,7 +86,7 @@ after the index.
 
 | field | encoding |
 |---|---|
-| source words version | u8 length + UTF-8 (e.g. `lab-srctext/0`) |
+| source words version | u8 length + UTF-8: `macula/1` (sources are MACULA `xml:id`s) |
 | target words version | u8 length + UTF-8 (`words/1`) |
 | model version | u8 length + UTF-8 |
 | versification | u8 length + UTF-8 |
@@ -104,19 +107,39 @@ cumulative from the body's start, so the index is about 5 bytes a chapter.
 | entry count | varint |
 | per entry | tag byte, then [target index varint unless `x`], then [confidence byte if flagged] |
 
-Entries are sorted by (source index, target index). The tag byte:
+A source word is its MACULA `xml:id` within the verse: `n40001001003` is word 3; `o010010050031` is
+word 3, morpheme 1, and `o010010050031ה` the article that morpheme implies. Greek words have no
+morpheme. These ids are MACULA's own and stable across its releases and recipe's, where a token's
+position is not. In rows the source is delta-coded as one number, the **source key**: the word in a
+Greek book (Matthew on in the spec's order); in a Hebrew book (Genesis–Malachi)
+`word << 4 | morpheme << 1 | implied`, so a word's morphemes sit 2 apart, the next word about 16 on,
+and most deltas fit the tag. (A separate morpheme byte per link made the WLC→BSB pack 2.28 MB; the key
+makes it 1.67 MB, 0.7% over schema 0.)
+
+Entries are sorted by (source key, target index). The tag byte:
 
 | bits | meaning |
 |---|---|
 | 0–1 | status: 0 `p` proposed, 1 `v` vetted, 2 `x` source word vetted as linking to nothing, 3 `-` cleared (overlays only; a pack refuses it) |
 | 2 | confidence present |
-| 3–7 | source index minus the previous entry's (0–30; 31 = escape, a varint of the remainder follows) |
+| 3–7 | source key minus the previous entry's, from 0 (0–30; 31 = escape, a varint of the remainder follows) |
 
 Confidence is `round(p × 255)`, read back as `q / 255` (error at most 1/510 = 0.00196). Absent is the
 flag bit, not a reserved value, so all 256 codes are probabilities. An `x` entry has no target and no
 confidence.
 
 ## Numbers: the ULB round trip (measured in the lab)
+
+Schema 1, `pairing-pack-build` with the recipe packs, every link read back equal (source id, target,
+confidence) in every verse:
+
+| pack | verses | links | schema 0 | schema 1 |
+|---|---:|---:|---:|---:|
+| ULB, head (NT) | 7,938 | 193,349 | 724,234 B | 724,199 B |
+| WLC → BSB, multi-train head (OT, no confidences) | 23,205 | 619,340 | 1,660,456 B | 1,671,785 B |
+| Telugu job, 100 verses | 100 | 1,269 | 5,745 B | 5,744 B |
+
+The schema 0 sizes below are from the lab.
 
 The lab's ULB head alignment (`ulb-acc.binaryalign-clean-bsb-acc.align`, probabilities on every link;
 7,938 verses, 193,349 links), its `ulb` example, CPU only:
@@ -199,15 +222,15 @@ Removing one link of a word is an edit listing the word's other links; removing 
 Words the edit does not name keep the pack's links. A word with `x` or `-` has no other entry, and no
 link appears twice (`push` and `parse` refuse both).
 
-### The overlay file (`ALOV`, schema 0)
+### The overlay file (`ALOV`, schema 1)
 
 | field | encoding |
 |---|---|
 | magic | `ALOV` |
-| schema | u16 = 0 |
+| schema | u16 = 1 (rows as pack schema 1) |
 | flags | u16; bit 0: a base pack id follows |
 | base | 16 bytes when flagged: the `pack_id` the edits were made over (a hint; the hashes decide) |
-| corpus, source, target | u8 length + UTF-8 each (the `pairing-align/0` header fields) |
+| corpus, source, target | u8 length + UTF-8 each (the `pairing-align/1` header fields) |
 | records | to the end: varint length, then book code (3 bytes), varint chapter, then one pack row (verse varint, both hashes, entries) |
 
 **Append-only, last write wins per verse.** A device appends one record per save (`record_bytes`, ~25–35
@@ -216,13 +239,14 @@ record with no entries withdraws the verse's edit. `folded()` drops the supersed
 reads only the edits in force. A whole-verse record rather than per-link deltas keeps the fold trivial and
 matches what the editor saves (one localStorage entry per verse).
 
-### `pairing-align/0`
+### `pairing-align/1`
 
 `Overlay::from_pairing_align` / `to_pairing_align` (and `pairing-align.ts`) map the editor's export to an
 overlay and back: `links` are the `v` and `p` entries, `none` the `x` entries, the header's corpus, source and
-target go into the overlay's header. Export, overlay bytes, export again gives the same text (tested). Two
+target go into the overlay's header. A source word is its `SourceId` as a string (`"3"`, `"3.1"`,
+`"3.1h"`), a target word its 0-based index; `/0` gave the lab's source position as a number. Export, overlay bytes, export again gives the same text (tested). Two
 things do not carry over: a `p` confidence becomes its byte (0.93 → 237/255 = 0.9294…), and `-` has no
-spelling in `pairing-align/0`, so an export leaves cleared words out, as the editor's export does.
+spelling in `pairing-align/1`, so an export leaves cleared words out, as the editor's export does.
 
 ### Reading through an overlay
 

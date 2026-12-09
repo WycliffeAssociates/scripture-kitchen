@@ -12,7 +12,8 @@ Steps, each a subprocess so a failure names its step:
            there are none or the request has no `train`)
   2 align  align_apply.py on the `align` verses, with the new adapter, else
            adapter_in, else the base alone
-  3 pack   pairing-pack-build; the links file is named <model_version>.align and
+  3 pack   pairing-pack-build, with the recipe packs (sources become MACULA
+           ids); the links file is named <model_version>.align and
            the corpus prefix <versification>, which the pack records
 """
 import argparse
@@ -72,6 +73,8 @@ def main():
     ap.add_argument("job")
     ap.add_argument("--base", default=os.environ.get("BASE_DIR", "/model"))
     ap.add_argument("--out")
+    ap.add_argument("--recipe", default=os.environ.get("RECIPE_DIR", "/job-src/recipe"),
+                    help="directory holding nt.recipe and ot.recipe")
     ap.add_argument("--device", default="cuda")
     a = ap.parse_args()
     job = a.job
@@ -149,7 +152,8 @@ def main():
 
     # 3 pack
     pack = os.path.join(out, f"{vers}.alpk")
-    run("pack", ["pairing-pack-build", stem, links, pack], timings)
+    recipes = [os.path.join(a.recipe, f"{t}.recipe") for t in ("nt", "ot")]
+    run("pack", ["pairing-pack-build", stem, links, pack, *recipes], timings)
 
     n_links = sum(len(l.split()) for l in lines(links))
     result = {

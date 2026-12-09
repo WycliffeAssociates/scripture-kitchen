@@ -5,6 +5,8 @@ use rustc_hash::FxHashMap;
 use mise::books::canonical_rank;
 use sha2::{Digest, Sha256};
 
+use recipe::{MaculaId, Recipe, VerseId};
+
 use crate::address::{Address, VerseRef};
 use crate::hash::verse_hash;
 use crate::read::Index;
@@ -28,9 +30,11 @@ impl Report {
 }
 
 /// Checks magic and schema, the index checksum, index ranges (in bounds,
-/// ordered, tiling the body), the body checksum, every row's encoding, and,
-/// when `texts` is given, hashes and link indices against the texts.
-pub fn validate(pack: &[u8], texts: Option<&Texts>) -> Report {
+/// ordered, tiling the body), the body checksum, every row's encoding; when
+/// `texts` is given, hashes and target indices against the texts; and when
+/// `sources` are given (the recipe packs, in `org` verses), that every link's
+/// source word is a token of its verse ([`Recipe::find`]).
+pub fn validate(pack: &[u8], texts: Option<&Texts>, sources: &[Recipe]) -> Report {
     let mut r = Report::default();
     let index = match Index::parse(pack) {
         Ok(i) => i,
@@ -119,6 +123,9 @@ pub fn validate(pack: &[u8], texts: Option<&Texts>) -> Report {
                     r.errors
                         .push(format!("{}: a link appears twice", row.verse));
                 }
+                if !sources.is_empty() {
+                    check_sources(&mut r, row, sources);
+                }
                 let Some(texts) = texts else { continue };
                 let Some((src, tgt)) = texts.get(&row.verse) else {
                     r.errors
@@ -138,15 +145,12 @@ pub fn validate(pack: &[u8], texts: Option<&Texts>) -> Report {
                     ));
                 }
                 for l in &row.links {
-                    if usize::from(l.src) >= src.len()
-                        || l.tgt.is_some_and(|t| usize::from(t) >= tgt.len())
-                    {
+                    if l.tgt.is_some_and(|t| usize::from(t) >= tgt.len()) {
                         r.errors.push(format!(
-                            "{}: link {}-{:?} outside {}×{} words",
+                            "{}: link {}-{:?} outside the target's {} words",
                             row.verse,
                             l.src,
                             l.tgt,
-                            src.len(),
                             tgt.len()
                         ));
                     }
@@ -155,4 +159,33 @@ pub fn validate(pack: &[u8], texts: Option<&Texts>) -> Report {
         }
     }
     r
+}
+
+/// Every link's source word must be a token of its verse in one of `sources`.
+fn check_sources(r: &mut Report, row: &crate::pack::Row, sources: &[Recipe]) {
+    let Some(verse) = VerseId::parse(&row.verse.to_string()) else {
+        r.errors.push(format!(
+            "{}: not a verse the source packs address",
+            row.verse
+        ));
+        return;
+    };
+    let Some(recipe) = sources.iter().find(|s| s.verse(verse).is_some()) else {
+        r.errors
+            .push(format!("{}: no source pack has this verse", row.verse));
+        return;
+    };
+    for l in &row.links {
+        let id = MaculaId {
+            word: l.src.word,
+            morpheme: l.src.morpheme,
+            implied: l.src.implied,
+        };
+        if recipe.find(verse, id).is_none() {
+            r.errors.push(format!(
+                "{}: source word {} is not in the verse",
+                row.verse, l.src
+            ));
+        }
+    }
 }

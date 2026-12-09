@@ -12,6 +12,8 @@ workspace = true
 [dependencies]
 # words/1 for target words, book keys and canonical order, UTF-8 to UTF-16 offsets.
 mise = { path = "../mise", version = "0.1.28" }
+# The source words a link names: MACULA ids, checked against the recipe packs.
+recipe = { path = "../recipe", version = "0.1.28" }
 # Verse hashes and the pack id.
 sha2 = "0.10"
 rustc-hash.workspace = true
