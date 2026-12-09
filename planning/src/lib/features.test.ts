@@ -10,9 +10,9 @@ test("the lint rows are every catalog code, once", () => {
   assert.deepEqual(lintCategories().flatMap((c) => c.codes.map((x) => x.name)).sort(), codes.map((c) => c.name).sort());
 });
 
-test("the sous rows are every message id, once", () => {
+test("the sous rows are every message id but the group names, once", () => {
   const ids = Object.keys(JSON.parse(readFileSync(join(root, "galley/sous-messages.en.json"), "utf8")) as object);
-  assert.deepEqual(sousFamilies().flatMap((f) => f.messages).sort(), [...ids].sort());
+  assert.deepEqual(sousFamilies().flatMap((f) => f.messages).sort(), ids.filter((id) => !id.startsWith("group.")).sort());
 });
 
 test("a concept or plan the rows name must exist", () => {

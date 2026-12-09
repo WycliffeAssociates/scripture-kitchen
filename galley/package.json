@@ -1,6 +1,6 @@
 {
   "name": "usfm-galley",
-  "version": "0.1.28",
+  "version": "0.1.29",
   "type": "module",
   "description": "The JS doorway over the USFM engine and the Sous analysis — the resident handle, and every onion door on one module.",
   "private": true,
@@ -12,6 +12,7 @@
     "sous-unicode.ts",
     "sous-unicode-names.ts",
     "sous-identity.ts",
+    "sous-groups.ts",
     "sous-messages.en.json",
     "sous-messages.md",
     "sous-settings.ts",
@@ -40,6 +41,7 @@
     "./sous-unicode": "./sous-unicode.ts",
     "./sous-unicode-names": "./sous-unicode-names.ts",
     "./sous-identity": "./sous-identity.ts",
+    "./sous-groups": "./sous-groups.ts",
     "./sous-messages.en.json": "./sous-messages.en.json",
     "./sous-settings": "./sous-settings.ts",
     "./toc-reader": "./toc-reader.ts",

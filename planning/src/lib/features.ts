@@ -48,7 +48,8 @@ export interface SousFamily {
 
 export const sousFamilies = (): SousFamily[] => {
   const by = new Map<string, string[]>();
-  for (const id of Object.keys(json<Record<string, unknown>>(SOUS_CATALOG))) by.set(familyOf(id), [...(by.get(familyOf(id)) ?? []), id]);
+  const ids = Object.keys(json<Record<string, unknown>>(SOUS_CATALOG)).filter((id) => !id.startsWith("group."));
+  for (const id of ids) by.set(familyOf(id), [...(by.get(familyOf(id)) ?? []), id]);
   return [...by].map(([key, messages]) => ({ key, messages }));
 };
 

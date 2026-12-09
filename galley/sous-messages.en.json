@@ -202,5 +202,37 @@
   "project.numberShapes": {
     "headline": "{digits, plural, other {This project writes numbers of # digits in more than one way.}}",
     "details": "{rest, plural, =0 {{namedBooks, select, 1 {Numbers like <g>{usual}</g> appear {usualCount, number} times and numbers like <g>{other}</g> {otherCount, number} times. <g>{other}</g> is all in {book1}.} 2 {Numbers like <g>{usual}</g> appear {usualCount, number} times and numbers like <g>{other}</g> {otherCount, number} times. <g>{other}</g> is in {book1} and {book2}.} other {Numbers like <g>{usual}</g> appear {usualCount, number} times and numbers like <g>{other}</g> {otherCount, number} times. <g>{other}</g> is in {otherBooks, number} of {bookTotal, number} books.}}} other {{namedBooks, select, 1 {Numbers like <g>{usual}</g> appear {usualCount, number} times and numbers like <g>{other}</g> {otherCount, number} times, and {rest, number} more ways of writing them appear too. <g>{other}</g> is all in {book1}.} 2 {Numbers like <g>{usual}</g> appear {usualCount, number} times and numbers like <g>{other}</g> {otherCount, number} times, and {rest, number} more ways of writing them appear too. <g>{other}</g> is in {book1} and {book2}.} other {Numbers like <g>{usual}</g> appear {usualCount, number} times and numbers like <g>{other}</g> {otherCount, number} times, and {rest, number} more ways of writing them appear too. <g>{other}</g> is in {otherBooks, number} of {bookTotal, number} books.}}}}"
+  },
+  "group.verses": {
+    "headline": "Verses and chapters",
+    "details": "Verses and chapters that are missing, repeated, out of order, or not numbered as expected."
+  },
+  "group.usfm": {
+    "headline": "USFM markers",
+    "details": "Backslash markers that are unknown, left open, or in a place they do not belong."
+  },
+  "group.completeness": {
+    "headline": "Completeness",
+    "details": "Verses much longer or shorter than the same verses in the source text, and words copied from it."
+  },
+  "group.characters": {
+    "headline": "Characters",
+    "details": "Characters that are rare in this project, invisible, or damaged, which may not belong in the text."
+  },
+  "group.punctuation": {
+    "headline": "Punctuation",
+    "details": "Punctuation marks and spaces used in a way this project rarely uses them, and brackets left open or never opened."
+  },
+  "group.words": {
+    "headline": "Words",
+    "details": "Words with unusual capital letters, words written twice in a row, very long words, and letters repeated too many times."
+  },
+  "group.numbers": {
+    "headline": "Numbers",
+    "details": "Digits and numbers written in a way this project rarely writes them."
+  },
+  "group.titles": {
+    "headline": "Titles",
+    "details": "Book names and chapter titles."
   }
 }

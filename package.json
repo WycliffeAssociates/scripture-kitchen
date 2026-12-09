@@ -1,6 +1,6 @@
 {
   "name": "@wycliffeassociates/scripture-kitchen",
-  "version": "0.1.28",
+  "version": "0.1.29",
   "description": "The JS doorway over the USFM engine and the Sous analysis — the resident handle, and every onion door on one module.",
   "type": "module",
   "license": "MIT",
@@ -15,6 +15,7 @@
     "galley/sous-unicode.ts",
     "galley/sous-unicode-names.ts",
     "galley/sous-identity.ts",
+    "galley/sous-groups.ts",
     "galley/sous-messages.en.json",
     "galley/sous-messages.md",
     "galley/sous-settings.ts",
@@ -68,6 +69,7 @@
     "./sous-unicode": "./galley/sous-unicode.ts",
     "./sous-unicode-names": "./galley/sous-unicode-names.ts",
     "./sous-identity": "./galley/sous-identity.ts",
+    "./sous-groups": "./galley/sous-groups.ts",
     "./sous-messages.en.json": "./galley/sous-messages.en.json",
     "./sous-settings": "./galley/sous-settings.ts",
     "./toc-reader": "./galley/toc-reader.ts",

@@ -1,0 +1,145 @@
+---
+id: f3a41b9a-2be1-4826-9e4d-77a0077b3509
+title: "Every finding has a group and a check, and a squiggle opens its settings"
+kind: plan
+status: done
+created: 2026-12-09
+updated: 2026-12-09
+sha: 2728d1c
+tags: [sous, onion, galley, sefer]
+related: [f9e18399-7a79-4b39-928a-25eb0e633afc, 8e3e0aca-165c-4477-8a55-6781d7d3f3fa]
+source: https://github.com/Bible-Translation-Tools/Sefer/pull/21
+---
+
+## Built, 2026-12-09
+
+- `galley/sous-groups.ts` (`./sous-groups`): `classify(message)` gives `{ group, scope }` from the message `describe`/`describeProject` return, and `classifyDiagnostic(name)` from an onion diagnostic. Both are exhaustive records (`MessageId`, `DiagnosticName`), so an unmapped id fails to type-check. Params decide where the id cannot: `digit` on `placement.inside` and `bookRate.*`, `class` on `hygiene.unidentified`. Sefer no longer needs to read message ids as text.
+- Scope is `project | book | chapter | verse | span`. `book` is BookRate and onion's `missing-id` and `duplicate-id`. Onion's `bridge-empty-verses` and `dedupe-verse-number` repairs are `verses`. An unmapped id throws.
+- Group names are `group.<id>` catalog entries (headline a short name, details one sentence); `groupMessageId(group)`.
+- `settingsOf(code)` in the generated `sous-settings.ts`: the check's own settings, then the general ones its judge reads (`general_reads` in `settings.rs`). `tests/settings_reads.rs` moves each general setting over en_ulb and fails if any code's findings move when its `settingsOf` does not open that setting. WordLength reads only the word ladder's bands, not `word_support_floor`.
+- Not built: the per-check split PR 21 sketched (`digit_place`, hygiene `conflict`/`backslash`/…) as new `SousCheck`s. Group and scope come from the message instead, so no code or check changed. Onion diagnostics have no check and open no settings.
+- Decided after building (Will, 2026-12-09): no on/off setting per hygiene class. "Off" for any finding is one consumer-side "show this kind" toggle keyed by its code, the same for hygiene, convention, onion and project findings; hiding recomputes nothing. Check switches stay settings because they change what is measured. Recorded in `galley/sous-messages.md`, "Groups, scope and settings".
+- Left out of `settingsOf`, on purpose: settings of another check that move a finding through shared state. Doubled's separated lane and the sentence-spacing vote read the terminal table that Casing's `terminal_*` shares build; Placement and RunShape read what ExactNeighbor explains. `hygiene.DoubleSpace` is the one exception: it has no check but opens the sentence-spacing settings (`TUNED_BY` in `settings.rs`), since the vote decides which double spaces it keeps.
+
+Will, 2026-12-09:
+
+> My goal for sefer would be able to have a squiggle, and then click, "adjust rule" and have
+> any pertinent settings. So double word -> bool on enable, but also could just toggle for
+> "check for separated by punctuation", "include casing changes", "known doublings" or
+> whatever.... (holy holy) perhaps.
+
+Settings already know their check ("Sous settings grouped by the check they tune", done
+2026-10-22): `SOUS_SETTINGS[key].check` and `checkOf(code)`. Two things are missing:
+
+- **Groups.** Nothing in kitchen says which family a check belongs to. Sefer PR 21 sorts
+  every check into eight groups by hand in `src/core/findings/proofreading.ts`. To do that,
+  it reads English message ids in two places: whether a placement is about a digit, and
+  which hygiene kind a finding is.
+- **Onion.** Onion's diagnostics have no check, so they have no settings link and no group.
+
+## The shape
+
+```mermaid
+flowchart LR
+  G[group] --> C[check]
+  C --> K[codes]
+  K --> S[settingsOf: every setting that can change this finding]
+  K --> E[scope: project / chapter / verse / span]
+```
+
+- **group**: the eight in PR 21: `verses`, `usfm`, `completeness`, `characters`,
+  `punctuation`, `words`, `numbers`, `titles`. `titles` holds Sefer's own `chapterLabel.*`
+  and `bookName.*` checks; kitchen only reserves it. The id is a machine code, localised the
+  way finding messages are: an entry per group (`group.verses` …) in
+  `sous-messages.en.json`, which the consumer translates.
+- **check**: today's `SousCheck`, widened to cover onion. It splits the two things PR 21
+  sniffs from message ids: digit placement becomes its own check in `numbers`, and hygiene
+  becomes `conflict`, `backslash`, `lost_character` and `hidden_character`.
+- **settingsOf(code)**: every setting that can change this finding, its check's own and
+  the shared ones it reads (`support_floor`, the word ladder). "Adjust rule" opens exactly
+  these. Will: "Just ability to open all relevant settings for a finding."
+- **scope**: how much text a finding is about: `project` (quote marks mixed, numbers
+  written two ways), `chapter`, `verse` or `span`. Consumers hide and filter by it, mostly so
+  a project-wide finding isn't drawn at every place it touches. Will is lukewarm ("slightly
+  more meh") but sees it for normalisation-type findings that would be too noisy everywhere. No links between findings: a verse
+  flagged too long next to a missing one is obvious and clears once the verse is added
+  (Will, 2026-12-09).
+
+Generated by the same `settings!` table in `galley/src/sous/settings.rs`. Every map is a
+record keyed by every code, as `checkOf` is today, so a new unmapped code fails to build.
+No wire change, and no setting key changes.
+
+## Who owns what
+
+| Kitchen | Consumer (Sefer) |
+|---|---|
+| group, check, scope, settingsOf for every onion and sous code | colours, the popup's words, translations |
+| group names as catalog entries, like message ids | translating them |
+| identities: site (`here`) and pattern (`everywhere`), already shipped | saving and applying suppressions, already built |
+| the measured facts behind a finding, as message params (the count, the project's habit, the threshold) | how a probabilistic check is explained to a translator |
+| settings and their defaults | hiding and filtering by scope and group |
+
+Will, on the copy: "this is ui/ux hard … explain probabilistic checks or MAD … we'd want
+ppl to be able to adjust settings intuitively if needed and understand why they got a
+squiggle, but that exact messaging might change consumer to consumer." So kitchen sends
+the numbers a "why" needs, not sentences.
+
+## The mapping, from PR 21
+
+| group | check | codes |
+|---|---|---|
+| verses | verse_missing | onion `verse-gap`, `missing-verse-one`, `chapter-ends-early` |
+| verses | verse_repeated, chapter_repeated | onion `verse-duplicate`, `chapter-duplicate` |
+| verses | verse_order, chapter_order | onion `verse-out-of-order`, `chapter-out-of-order` |
+| verses | chapter_missing | onion `chapter-gap`, `missing-chapter` |
+| verses | verse_extra | onion `verse-beyond-scheme` |
+| verses | verse_number | onion `designator-malformed`, `verse-before-first-chapter` |
+| verses | verse_missing_source, verse_extra_source, verse_empty | `sous.presence.Missing`, `.Extra`, `.Empty` |
+| usfm | usfm | every other onion diagnostic |
+| completeness | verse_length, source_copy | `sous.length-proportionality`, `sous.source-copy` |
+| characters | rare_character | `convention.Rarity` |
+| characters | conflict, backslash, lost_character, hidden_character | `sous.hygiene.*`, split by kind |
+| punctuation | mark_neighbour | `ExactNeighbor`, `PooledNeighbor` |
+| punctuation | mark_group | `RunShape` |
+| punctuation | mark_place | `Placement`, `PlacementAfter`, `PlacementBefore`, `BookRate` |
+| numbers | digit_place | the placement findings about a digit |
+| words | casing, sentence_start, long_word, doubled, letter_run | `Casing`, `SentenceStart`, `WordLength`, `Doubled*`, `LetterRun` |
+| titles | title | Sefer's `chapterLabel.*`, `bookName.*` |
+
+PR 21's own names are used here as placeholders. Kitchen's check names stay as they are
+(`Doubled`, `Casing`…) where a check already exists.
+
+## Doubled words, as Will described them
+
+| Will's toggle | Today |
+|---|---|
+| on/off | `doubled` |
+| separated by punctuation | `doubled_separated`; also `doubled_bare` for a plain space |
+| include casing changes | already: words are compared case-folded, so "Holy holy" is caught. A switch to skip case-changed pairs would be new. |
+| known doublings ("holy holy") | already: Sefer's "everywhere" suppression saves `patternIdentity`, which for Doubled is the folded word's hash and bare/separated (`src/core/findings/finding.ts`, `.sefer/sous-chef-suppressions.json`). Nothing to build. |
+
+Suppression stays in Sefer and never feeds back into sous's statistics. Will: "even a full
+nt or ot is perhaps not a large enough corpora to really move any number that meaningful
+once complete, and thus simple suppression is probably fine". A reviewer's "this is fine"
+is a judgment, not evidence about the project's habits; feeding it back would make findings
+depend on review history.
+
+<Question id="breadth-owner" answer="Neither as PR 21 has it. Kitchen reports scope (project, chapter, verse, span), a fact about each finding; hiding is Sefer's policy. The engine already abstains on misnumbered verses. Will was not sold on breadth and pointed out project-level findings (2026-12-09).">Does breadth belong in kitchen, or is it Sefer's display policy?</Question>
+
+<Question id="group-names" answer="Yes, as written (Will, 2026-12-09). The product owner names them for translators.">Do the eight group ids stand as PR 21 has them?</Question>
+
+<Question id="known-doublings" answer="Already built: Sefer's everywhere suppression on the pattern identity. Sous never sees suppressions (Will, 2026-12-09).">Is "known doublings" a subject suppression or a setting?</Question>
+
+<Question id="case-switch" answer="Leave it: case-folded, no switch (Will, 2026-12-09).">Is a "skip case-changed pairs" switch for Doubled wanted?</Question>
+
+<Files id="touches">
+```
+~ galley/src/sous/settings.rs -- settings! table also generates group, scope, settingsOf; onion codes join
+~ galley/sous-settings.ts -- generated: Check, Group, groupOf, checkOf, settingsOf, scopeOf
+~ galley/sous-messages.en.json -- group.* entries
+~ galley/sous-messages.md -- the measured facts each message carries
+~ sous-chef/core/src/corpus/codes.rs -- digit placement and hygiene kinds as their own codes, if a code split is needed
+```
+</Files>
+
+<Followup id="setting-labels">`SOUS_SETTINGS` labels and descriptions are English literals, unlike finding messages. Give them catalog entries too, so a settings page localises the same way.</Followup>
