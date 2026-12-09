@@ -4,7 +4,7 @@ title: "pairing: the fast loop in the workspace, and the split between server an
 kind: note
 status: done
 created: 2026-12-08
-updated: 2026-12-08
+updated: 2026-12-09
 sha: b7f7925
 tags: [choices, pairing]
 related: [7a6073fc-21b5-4f86-aa7b-c5c320b71692, dbe7dbed-9eed-4a79-8d80-28085fcb30f3]
@@ -74,5 +74,7 @@ more often than others, at about 1 in 8 precision.
 <Followup id="coverage" done>Port the coverage list. `pairing::coverage`: per verse, content source words linked at p ≥ 0.5; verses with no link at all first (verse_alert.py leaves them out; they were its strongest signal), then ascending, ties in verse order; under three content words or no text, left out. Equals verse_alert.py's per-verse coverage and order on the Bemba, Faqir Parsi and Juba Arabic NT drafts and the Itzá and Piaroa OT drafts, three aligners each (15 of 15).</Followup>
 
 <Followup id="ot-parity" done>Check the Hebrew side. The lab has no segmentation of the OT drafts, so the comparison is at "v2 recommended" (stems, no pieces), Spanish ULB gateway, Clear's four Hebrew OTs as other translations: on Itzá and Piaroa, three aligners each, the Rust check equals findings_v2.py row for row (6 of 6). Lab tokens are WLCM's, whose order is not always MACULA's and which leave out the article MACULA implies in a prefixed preposition; they reach recipe through their MACULA ids. Hebrew recipe ids must not be merged by lemma as Greek ones are: a pointed lemma is several homonyms (1,269 of 8,457; הוּא carries the his/my/your/their suffixes, אֵת is the object marker and "with"). Merged, 81–92% of (kind, verse) findings are shared with the lab's keying; kept apart, 97–98% on Itzá and 91–95% on Piaroa (the rest: lab lemma strings for tokens WLCM gives no Strong's number, and own stems on every lemma). recipe's content flags (MACULA class) count 10k more tokens as content than the lab's (part of speech: negation adverbs, demonstratives) and move 0–6 findings.</Followup>
+
+<Followup id="recipe-schema-2" done>recipe schema 2 answers the RFC (4222b7a7): the host keys on `Lemma.group` and reads names as `name || gentilic`, so `parity_v2` no longer merges ids itself. The lab-keyed check equals findings_v2 on all 15 runs; recipe-keyed findings share 97–99% with the lab's on the three NT drafts, 95–97% on Itzá and 91–94% on Piaroa. The NT's content now leaves out negation (Louw–Nida 69), which the lab counted: on Juba Arabic that drops 40–48 `missing` findings for οὐ.</Followup>
 
 <Followup id="coverage-adapter">Re-measure the coverage list once a language has a 32-verse adapter.</Followup>

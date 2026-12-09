@@ -2,9 +2,9 @@
 id: 4222b7a7-47a2-410e-a207-6308c2646b2e
 title: "recipe: what pairing's check needs from it (RFC)"
 kind: plan
-status: discussing
+status: done
 created: 2026-12-08
-updated: 2026-12-08
+updated: 2026-12-09
 sha: "4799f92"
 tags: [recipe, pairing]
 related: [9b00756f-38b4-4a28-8113-750ac65b2aee, 76627d2b-67aa-4c2e-b6cc-fa5bf9fe35a9]
@@ -45,7 +45,7 @@ Asked: `Lemma::key` (or `Recipe::check_key(id) -> u16`), the lowest id of the le
 group: Greek ids grouped by NFC lemma, Hebrew ids alone. Computed in recipe-gen, a u16 per
 lemma (11 KB for the NT's 5,441 lemmas, 19 KB for the OT's 9,371, before gzip).
 
-<Question id="key-home">Should the key live in recipe (the pack knows its language and
+<Question id="key-home" answer="recipe (Will, 2026-12-09): schema 2's `Lemma.group`, the lowest id among Greek ids sharing an NFC lemma; each Hebrew id its own. Known merges by string: ῥέω speak/flow, Ἀμώς Amon/Amos.">Should the key live in recipe (the pack knows its language and
 MACULA's quirks), or should every host apply the Greek/Hebrew rule itself, as
 `parity_v2` does now? pairing's view: recipe, so galley, Sefer and the lab can't disagree.</Question>
 
@@ -71,7 +71,7 @@ set only where exactly one entity resolves.
 
 Asked: `name` = proper ∪ LN 93.
 
-<Question id="name-shape">Widen `name`, or add a second flag (`ln93`) so a host can still
+<Question id="name-shape" answer="A second flag (Will, 2026-12-09): `Token.gentilic`, NT Louw–Nida 93 when not proper (304 tokens) and OT type=gentilic (1,785). A host reads `name || gentilic`.">Widen `name`, or add a second flag (`ln93`) so a host can still
 tell MACULA's proper nouns apart? pairing only needs the union.</Question>
 
 ## 4. Hebrew content words
@@ -82,7 +82,7 @@ two differ by about 10,000 tokens (2.3%): mostly negation (לֹא, אַל: class
 particle) and demonstratives, which recipe counts as content. The difference moves 0–6
 findings per run.
 
-<Question id="hebrew-content">Derive Hebrew `content` from `pos`, as measured, or keep
+<Question id="hebrew-content" answer="One rule per testament (Will, 2026-12-09): OT content from pos (noun, verb, adjective, adverb); NT class less Louw–Nida 69, which drops 1,916 negation tokens (οὐ, μή, οὐδέ…) the lab counted as content.">Derive Hebrew `content` from `pos`, as measured, or keep
 `class` for both testaments and accept the small drift? pairing's view: `pos` for Hebrew,
 because a "missing rendering" of a negation is mostly noise.</Question>
 
@@ -95,6 +95,12 @@ because a "missing rendering" of a negation is mostly noise.</Question>
   out the article a prefixed preposition implies (לַ). recipe keeps MACULA's tokens, which is
   right: aligners read recipe's order. The lab maps its tokens through their MACULA ids.
 
-<Followup id="raise">Will raises items 1–4 with the recipe thread (2026-12-09).</Followup>
-<Followup id="rerun">When recipe ships any of these, re-run `parity_v2` (NT and `PARITY_SET=ot`)
-and update the shared-findings figures here and in the pairing ledger note.</Followup>
+<Followup id="raise" done>Will raises items 1–4 with the recipe thread (2026-12-09).</Followup>
+<Followup id="rerun" done>When recipe ships any of these, re-run `parity_v2` (NT and `PARITY_SET=ot`)
+and update the shared-findings figures here and in the pairing ledger note. Result, recipe
+schema 2 (376f4e7), keyed on `group`, names `name || gentilic`, recipe's content: the lab-keyed
+check still equals findings_v2 row for row on all 15 runs. Of the recipe-keyed run's (kind,
+verse) findings, the share also found lab-keyed is 97–99% on Bemba, Western Panjabi and Juba
+Arabic (Juba Arabic loses 40–48 of the lab's pairs, the `missing` οὐ the NT no longer counts as
+content), 95–97% on Itzá and 91–94% on Piaroa (gentilics add 221–224 name lemmas there). NT
+names now equal the lab's LN 93 names exactly (575, 583, 550 lemmas).</Followup>

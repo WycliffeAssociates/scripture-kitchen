@@ -15,13 +15,14 @@
 //! ```
 //!
 //! Source words come from the recipe packs (`target/recipe/{nt,ot}.recipe`,
-//! or `RECIPE_NT`, `RECIPE_OT`): content flags per token (Hebrew: the lab's,
-//! from MACULA's part of speech), and name flags for the second names run.
+//! or `RECIPE_NT`, `RECIPE_OT`): content flags per token for the recipe-keyed
+//! run (the lab-keyed run takes findings_v2's, so it stays row for row), and
+//! name flags for the second names run.
 //! Lemmas are keyed by the lab's lemma strings, whose mapping to recipe lemma
 //! ids is checked one to one. Links, the lab's seg file and its stems
 //! (`rend.tsv`) are read as the lab read them; the priors are the Python
-//! side's dump. The recipe-keyed run is the host's keying: Greek ids merged
-//! by lemma, Hebrew ids as they are.
+//! side's dump. The recipe-keyed run is the host's keying: recipe's
+//! `Lemma::group`, names from `name || gentilic`.
 
 use pairing::check::{self, Carry, CheckOpts, Finding, Inputs, Verse};
 use pairing::coverage::{CoverageOpts, coverage};
@@ -117,7 +118,7 @@ fn macula_ids(lab: &Path, ot: &Recipe) -> FxHashMap<String, u32> {
 }
 
 /// `content`: findings_v2's content flags, one 0/1 string per verse, used
-/// in place of recipe's on the lab-keyed source (Hebrew).
+/// in place of recipe's on the lab-keyed source.
 fn load(lab: &Path, c: &str, nt: &Recipe, content: Option<&[String]>) -> Corpus {
     let d = lab.join("data/derived");
     let keys = lines(&d.join(format!("{c}.keys")));
@@ -135,18 +136,11 @@ fn load(lab: &Path, c: &str, nt: &Recipe, content: Option<&[String]>) -> Corpus 
     let mut source = Vec::new();
     let mut by_recipe = Vec::new();
     let mut recipe_name_ids = FxHashSet::default();
-    // The check keys on the lemma. Greek recipe ids are Strong's numbers, and
-    // old Strong's numbers some inflected forms apart (εἰμί has 17), so ids
-    // with the same MACULA lemma share one key: the first such id. Hebrew
-    // keeps recipe's ids: there one pointed lemma is several homonyms
-    // (MERGE_HEBREW=1 merges them too, to measure that).
-    let merge = heb_ids.is_none() || std::env::var_os("MERGE_HEBREW").is_some();
-    let mut first_of: FxHashMap<&str, u32> = FxHashMap::default();
-    let key_of: Vec<u32> = (0..=u16::MAX)
-        .map_while(|id| {
-            nt.lemma(id).map(|l| if merge { *first_of.entry(l.lemma).or_insert(id as u32) } else { id as u32 })
-        })
-        .collect();
+    // The check keys on the lemma: recipe's `Lemma::group` (Greek ids sharing
+    // an NFC lemma share the lowest id, since old Strong's numbers split
+    // inflected forms, εἰμί 17 ways; each Hebrew id is its own group, since a
+    // pointed lemma is several homonyms).
+    let key_of: Vec<u32> = (0..=u16::MAX).map_while(|id| nt.lemma(id).map(|l| u32::from(l.group))).collect();
     for (n, (k, s)) in keys.iter().zip(&src).enumerate() {
         let toks: Vec<&str> = s.split_whitespace().collect();
         // lab token → recipe token. Greek: the same index when the counts agree.
@@ -183,7 +177,7 @@ fn load(lab: &Path, c: &str, nt: &Recipe, content: Option<&[String]>) -> Corpus 
                     if let (true, Some(r)) = (ok, &rt[i]) {
                         to_recipe.entry(lemma).or_default().insert(r.lemma);
                         from_recipe.entry(r.lemma).or_default().insert(lemma);
-                        if r.name {
+                        if r.name || r.gentilic {
                             recipe_names.insert(lemma);
                         }
                     }
@@ -201,7 +195,7 @@ fn load(lab: &Path, c: &str, nt: &Recipe, content: Option<&[String]>) -> Corpus 
                 .map(|(t, r)| match r {
                     Some(r) => {
                         let lemma = key_of[r.lemma as usize];
-                        if r.name {
+                        if r.name || r.gentilic {
                             recipe_name_ids.insert(lemma);
                         }
                         SourceWord { lemma, content: r.content }
@@ -471,7 +465,7 @@ fn main() {
             false => CheckOpts::default(),
         };
         let py_content = lines(&dump.join(c).join("content.txt"));
-        let corpus = load(&lab, c, if hebrew { &ot } else { &nt }, hebrew.then_some(py_content.as_slice()));
+        let corpus = load(&lab, c, if hebrew { &ot } else { &nt }, Some(py_content.as_slice()));
         let key_of: FxHashMap<&str, u32> =
             corpus.keys.iter().enumerate().map(|(i, k)| (k.as_str(), i as u32)).collect();
         let pair = |l: &str, v: &str| Some((*corpus.lemmas.ids.get(l)?, *key_of.get(v)?));
