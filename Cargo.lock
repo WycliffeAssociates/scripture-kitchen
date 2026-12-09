@@ -1054,6 +1054,7 @@ version = "0.1.28"
 dependencies = [
  "canon",
  "recipe",
+ "unicode-normalization",
 ]
 
 [[package]]

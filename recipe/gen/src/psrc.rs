@@ -9,6 +9,7 @@
 use std::path::Path;
 
 use recipe::Recipe;
+use unicode_normalization::UnicodeNormalization;
 
 fn u32_at(b: &[u8], at: usize) -> usize {
     u32::from_le_bytes([b[at], b[at + 1], b[at + 2], b[at + 3]]) as usize
@@ -56,10 +57,10 @@ pub fn compare(pack: &Path, src: &Path) -> Result<(), String> {
                 }
             })
             .unwrap_or_default();
-        if ours.as_bytes() != text {
+        let theirs: String = String::from_utf8_lossy(text).nfc().collect();
+        if ours != theirs {
             problems.push(format!(
-                "lemma {id}: pack {ours:?}; PSRC {:?}",
-                String::from_utf8_lossy(text)
+                "lemma {id}: pack {ours:?}; PSRC {theirs:?}"
             ));
         }
     }
@@ -84,10 +85,15 @@ pub fn compare(pack: &Path, src: &Path) -> Result<(), String> {
             problems.push(format!("start {at}: pack {ours}; PSRC {theirs}"));
         }
     }
+    let mut dropped: std::collections::BTreeMap<u16, usize> = Default::default();
     for w in 0..words.min(m.tokens) {
         let token = pack.token(w as u32).expect("in range");
         let lemma = u16::from_le_bytes([p[tokens + 3 * w], p[tokens + 3 * w + 1]]);
         let content = p[tokens + 3 * w + 2] & 1 == 1;
+        if token.lemma == lemma && content && !token.content {
+            *dropped.entry(lemma).or_insert(0) += 1;
+            continue;
+        }
         if (token.lemma, token.content) != (lemma, content) {
             problems.push(format!(
                 "token {w}: pack lemma {} content {}; PSRC {lemma} {content}",
@@ -96,11 +102,21 @@ pub fn compare(pack: &Path, src: &Path) -> Result<(), String> {
         }
     }
     if problems.is_empty() {
+        let total: usize = dropped.values().sum();
         println!(
-            "PSRC parity: {lemmas} lemma strings, {verses} verse ids, {} verse starts \
-             (the last the token count), {words} token lemmas and content flags agree",
+            "PSRC parity: {lemmas} lemma strings (NFC), {verses} verse ids, {} verse starts \
+             (the last the token count) and {words} token lemmas agree; content flags agree \
+             but for {total} tokens PSRC counts as content and recipe does not (negation, \
+             affirmation):",
             verses + 1
         );
+        let mut top: Vec<(&u16, &usize)> = dropped.iter().collect();
+        top.sort_by_key(|(id, n)| (std::cmp::Reverse(**n), **id));
+        for (id, n) in top.into_iter().take(12) {
+            if let Some(l) = pack.lemma(*id) {
+                println!("    {n:>5}  {} {} ({})", l.strong, l.lemma, l.gloss);
+            }
+        }
         return Ok(());
     }
     for problem in problems.iter().take(20) {

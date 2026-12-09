@@ -11,12 +11,16 @@ use recipe::{Testament, VerseId};
 pub struct Columns {
     pub strong: &'static str,
     pub role: Option<&'static str>,
+    pub ln: Option<&'static str>,
+    pub pos: Option<&'static str>,
     pub dims: &'static [&'static str],
 }
 
 pub const GREEK: Columns = Columns {
     strong: "strong",
     role: Some("role"),
+    ln: Some("ln"),
+    pos: None,
     dims: &[
         "person", "number", "gender", "case", "tense", "voice", "mood", "degree",
     ],
@@ -25,6 +29,8 @@ pub const GREEK: Columns = Columns {
 pub const HEBREW: Columns = Columns {
     strong: "strongnumberx",
     role: None,
+    ln: None,
+    pos: Some("pos"),
     dims: &[
         "lang", "stem", "pos", "person", "gender", "number", "state", "type",
     ],
@@ -45,6 +51,8 @@ pub struct Row<'a> {
     pub class: &'a str,
     pub role: &'a str,
     pub kind: &'a str,
+    pub ln: &'a str,
+    pub pos: &'a str,
     pub tag: &'a str,
     pub dims: Vec<&'a str>,
 }
@@ -67,6 +75,8 @@ pub fn read<'a>(text: &'a str, columns: &Columns) -> Result<Vec<Row<'a>>, String
         col("morph")?,
     );
     let role = columns.role.map(col).transpose()?;
+    let ln = columns.ln.map(col).transpose()?;
+    let pos = columns.pos.map(col).transpose()?;
     let dims = columns
         .dims
         .iter()
@@ -85,6 +95,8 @@ pub fn read<'a>(text: &'a str, columns: &Columns) -> Result<Vec<Row<'a>>, String
                 class: field(c),
                 role: role.map_or("", field),
                 kind: field(k),
+                ln: ln.map_or("", field),
+                pos: pos.map_or("", field),
                 tag: field(m),
                 dims: dims.iter().map(|d| field(*d)).collect(),
             })

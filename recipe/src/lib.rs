@@ -2,7 +2,7 @@
 //! let nt = Recipe::open(&bytes)?;
 //! nt.verse(VerseId::parse("LUK 3:36")?)
 //!   → … Token { index: 32216, lemma: 1546, class: "noun", name: true, entity: Some(2195) } …
-//! nt.lemma(1546)  → Lemma { strong: "3575", gloss: "Noah", lemma: "Νῶε", count: 8 }
+//! nt.lemma(1546)  → Lemma { strong: "3575", gloss: "Noah", lemma: "Νῶε", count: 8, group: 1546 }
 //! nt.entity(2195) → Entity { ustrong: "H5146", name: "Noah", dstrongs: ["H5146", "G3575"] }
 //! ```
 //!
@@ -57,6 +57,7 @@ pub struct Token<'a> {
     pub role: &'a str,
     pub content: bool,
     pub name: bool,
+    pub gentilic: bool,
     pub entity: Option<u16>,
 }
 
@@ -66,6 +67,9 @@ pub struct Lemma<'a> {
     pub gloss: &'a str,
     pub lemma: &'a str,
     pub count: u32,
+    /// The lowest id counted as the same word: Greek ids sharing this NFC
+    /// lemma; a Hebrew id is its own group.
+    pub group: u16,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -258,6 +262,18 @@ impl<'a> Recipe<'a> {
         if self.lemmas == 0 {
             return Err(bad(Section::Lemmas, "no NULL lemma"));
         }
+        let lemmas = self.section(Section::Lemmas);
+        let group_of = |id: usize| usize::from(u16_at(lemmas, id * LEMMA_BYTES + 28));
+        for id in 0..self.lemmas {
+            let group = group_of(id);
+            if group > id
+                || group_of(group) != group
+                || (id != 0 && group == 0)
+                || u16_at(lemmas, id * LEMMA_BYTES + 30) != 0
+            {
+                return Err(bad(Section::Lemmas, "a group that is not a lemma's own"));
+            }
+        }
         let dstrongs = self.section(Section::Dstrongs);
         if !dstrongs.len().is_multiple_of(STR_BYTES) {
             return Err(bad(Section::Dstrongs, "a partial string"));
@@ -366,7 +382,7 @@ impl<'a> Recipe<'a> {
             {
                 return Err(bad(Section::ClassRole, "a code outside its table"));
             }
-            if flags[t] & !(FLAG_CONTENT | FLAG_NAME) != 0 {
+            if flags[t] & !(FLAG_CONTENT | FLAG_NAME | FLAG_GENTILIC) != 0 {
                 return Err(bad(Section::Flags, "a reserved bit set"));
             }
         }
@@ -482,6 +498,7 @@ impl<'a> Recipe<'a> {
             role: self.code(TABLE_ROLE, usize::from(class_role >> 4)),
             content: flags & FLAG_CONTENT != 0,
             name: flags & FLAG_NAME != 0,
+            gentilic: flags & FLAG_GENTILIC != 0,
             entity: if flags & FLAG_NAME == 0 {
                 None
             } else {
@@ -512,6 +529,7 @@ impl<'a> Recipe<'a> {
             gloss: self.str_in(Section::Lemmas, at + 8),
             lemma: self.str_in(Section::Lemmas, at + 16),
             count: u32_at(self.section(Section::Lemmas), at + 24) as u32,
+            group: u16_at(self.section(Section::Lemmas), at + 28),
         })
     }
 
@@ -561,6 +579,17 @@ impl<'a> Recipe<'a> {
     pub fn occurrences_of_lemma(&self, id: u16) -> Vec<VerseId> {
         let lemma = self.section(Section::LemmaColumn);
         let tokens = (0..self.tokens).filter(|t| u16_at(lemma, 2 * t) == id);
+        self.verses_of(tokens)
+    }
+
+    /// The verses any lemma of group `group` occurs in, ascending; a scan.
+    pub fn occurrences_of_group(&self, group: u16) -> Vec<VerseId> {
+        let column = self.section(Section::LemmaColumn);
+        let lemmas = self.section(Section::Lemmas);
+        let tokens = (0..self.tokens).filter(|t| {
+            let id = usize::from(u16_at(column, 2 * t));
+            u16_at(lemmas, id * LEMMA_BYTES + 28) == group
+        });
         self.verses_of(tokens)
     }
 

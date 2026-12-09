@@ -106,6 +106,10 @@ fn print_stats(name: &str, size: usize, pack: &Recipe, stats: &pack::Stats) {
             ""
         }
     );
+    println!(
+        "  gentilic tokens {}; lemmas grouped under another id {}",
+        stats.gentilic_tokens, stats.grouped_lemmas
+    );
     let mut top: Vec<(&u16, &usize)> = stats.unmatched.iter().collect();
     top.sort_by_key(|(id, n)| (std::cmp::Reverse(**n), **id));
     for (id, n) in top.into_iter().take(15) {
