@@ -83,4 +83,8 @@ more often than others, at about 1 in 8 precision.
 
 <Followup id="pack-port" done>Port the alignment pack and the server job (Will, 2026-12-09: crate `pairing-pack`, job `word_aligner/`). `pairing-pack` is the lab's alignpack on mise alone (write, lazy reads by BCV address, validate, the overlay write path, words/1 `tokenize`); `pairing-pack-gen` holds `pairing-pack-build`; `word_aligner/` is the PyTorch job, its image built from a staged copy of mise and pairing-pack at their workspace paths. On the 32-verse Telugu job the moved image writes the same adapter, links and pack bytes. Left in the lab: alignpack's wasm doorway (galley's doors replace it), the viewer, and the ULB examples that read lab data. Next for the format: source words keyed by MACULA word number (to-do #5).</Followup>
 
+<Question id="wasm-shape">How pairing and pairing-pack reach JS. Will, 2026-12-09, leaning: each crate carries its own optional `wasm` feature with its doors beside the code, as bento and docx do; galley re-exports them behind a feature where hosts use them together, as it does onion, so one module loads. Not decided; circle back with the findings-home question.</Question>
+
+<Followup id="source-key">#5: a link's source end is MACULA's word (and, in Hebrew, morpheme) number within the verse, `words_source` `macula/1`, one format bump. Greek derives (word = position + 1 in all 7,939 verses); Hebrew does not (1,251 word-number gaps, 6,435 implied articles sharing their preposition's number), so recipe was asked for the MACULA id per token (2026-12-09). Waits on recipe.</Followup>
+
 <Followup id="coverage-adapter">Re-measure the coverage list once a language has a 32-verse adapter.</Followup>
