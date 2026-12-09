@@ -138,17 +138,11 @@ In the NT, 103 lemma ids fall into 58 groups of two or more: εἰμί's 16 ids,
 "flow" (one verse), and Ἀμώς, which is both Amon and Amos. For names, the entity still tells
 such people apart.
 
-`recipe-gen psrc target/recipe/nt.recipe greek_nt.src` checks the NT pack against the lab's
-PSRC0001 file: every lemma string (both NFC), verse id, verse start (the last being the
-token count) and token lemma agrees, and recipe's content words are PSRC's less the
-negation and affirmation tokens it lists.
-
 ## Building
 
 ```sh
 recipe/gen/fetch.sh                                  # downloads data/sources.toml's inputs, checks sha256
 cargo run --release -p recipe-gen -- packs target/recipe-src target/recipe
-cargo run --release -p recipe-gen -- psrc target/recipe/nt.recipe path/to/greek_nt.src
 cargo run -p recipe-gen                              # rebuilds fixtures/{nt,ot}.recipe
 ```
 
