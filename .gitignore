@@ -36,3 +36,4 @@ USER-OPEN.md
 # never carried. The committed corpora/*.txt are the test tier.
 /corpora/calibration-corpora/
 sous-chef/planning/
+__pycache__/
