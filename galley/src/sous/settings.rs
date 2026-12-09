@@ -9,6 +9,7 @@
 //!       export type SousCheck = "ExactNeighbor" | … | "LengthProportionality";
 //!       export const SOUS_SETTINGS = { doubled: {…}, doubled_bare: { check: "Doubled", kind: "switch", … }, … };
 //!       export function checkOf(code: SousCode): SousCheck | null;
+//!       export function settingsOf(code: SousCode): readonly SettingKey[];
 //! ```
 //!
 //! A setting's check is where its path lives in [`JudgingConfig`]: the first
@@ -331,6 +332,62 @@ impl Setting {
     }
 }
 
+/// The general settings a check's judge reads, in table order. Pinned by
+/// `tests/settings_reads.rs`, which moves each one and watches which checks'
+/// findings move.
+///
+/// ```text
+/// support_floor       the glyph ladder's floor (`judge::scalars`), Doubled's
+///                     habit count, the terminal table (`TerminalTable::learn`)
+///                     Casing and the sentence-spacing vote read
+/// word_support_floor  `words.entitled` in Casing, `words.floor` in LetterRun
+/// ```
+pub const fn general_reads(check: Check) -> &'static [&'static str] {
+    match check {
+        Check::Convention(channel) => match channel {
+            Channel::ExactNeighbor
+            | Channel::PooledNeighbor
+            | Channel::RunShape
+            | Channel::Placement
+            | Channel::SentenceStart
+            | Channel::BookRate
+            | Channel::Doubled => &["support_floor"],
+            Channel::Casing => &["support_floor", "word_support_floor"],
+            Channel::LetterRun => &["word_support_floor"],
+            Channel::Rarity | Channel::WordLength => &[],
+        },
+        Check::SentenceSpacing => &["support_floor"],
+        Check::Brackets | Check::Presence | Check::SourceCopy | Check::LengthProportionality => &[],
+    }
+}
+
+/// Every setting that can change a finding of this check: its own in table
+/// order, then the general ones it reads. No check, no settings.
+///
+/// # Panics
+///
+/// When [`general_reads`] names a key that is not a general setting.
+pub fn settings_of(check: Option<Check>) -> Vec<&'static str> {
+    let Some(check) = check else {
+        return Vec::new();
+    };
+    let reads = general_reads(check);
+    for key in reads {
+        assert!(
+            SETTINGS
+                .iter()
+                .any(|setting| setting.key == *key && setting.check().is_none()),
+            "{} reads `{key}`, which is no general setting",
+            check.name()
+        );
+    }
+    SETTINGS
+        .iter()
+        .filter(|setting| setting.check() == Some(check) || reads.contains(&setting.key))
+        .map(|setting| setting.key)
+        .collect()
+}
+
 /// `SousCheck`'s spelling of a setting's check.
 fn check_name(check: Option<Check>) -> &'static str {
     check.map_or("general", Check::name)
@@ -564,6 +621,19 @@ pub fn settings_ts() -> String {
         "/** The check a finding code belongs to; `null` for hygiene, which no setting tunes,\n * but for the sentence-spacing vote and bracket pairing. */\n",
     );
     ts.push_str("export function checkOf(code: SousCode): SousCheck | null {\n  return CHECKS[code];\n}\n\n");
+    ts.push_str("const SETTINGS_OF: { readonly [C in SousCode]: readonly SettingKey[] } = {\n");
+    for code in finding_codes() {
+        let keys: Vec<String> = settings_of(code.check)
+            .iter()
+            .map(|key| quote(key))
+            .collect();
+        let _ = writeln!(ts, "  {}: [{}],", quote(&code.code), keys.join(", "));
+    }
+    ts.push_str("};\n\n");
+    ts.push_str(
+        "/** Every setting that can change a finding of this code: its check's own, then the\n * general ones its check reads; none for a code no setting tunes. */\n",
+    );
+    ts.push_str("export function settingsOf(code: SousCode): readonly SettingKey[] {\n  return SETTINGS_OF[code];\n}\n\n");
     ts.push_str(EXACT);
     ts.push_str("/** A copy of the settings the next publication judges with. */\n");
     ts.push_str("export function fromSettings(galley: SettingsHost): SousSettingsValues {\n");
@@ -596,6 +666,9 @@ const HEADER: &str = r#"/**
  * SOUS_SETTINGS.support_floor.description   // "How many times something must occur…"
  * SOUS_SETTINGS.doubled_bare.check          // "Doubled"
  * checkOf("convention.Doubled")             // "Doubled": a finding links to its settings
+ * settingsOf("convention.Doubled")          // ["doubled", "doubled_bare", "doubled_separated",
+ *                                           //  "doubles_productive_bp", "support_floor"]
+ * settingsOf("hygiene.C0Control")           // []
  * ```
  *
  * `SOUS_SETTINGS` iterates check by check: each check's own switch, then its
@@ -719,6 +792,68 @@ mod tests {
                 "no finding code is {}'s",
                 check.name()
             );
+        }
+    }
+
+    fn settings_of_code(code: &str) -> Vec<&'static str> {
+        let code = finding_codes()
+            .into_iter()
+            .find(|c| c.code == code)
+            .unwrap();
+        settings_of(code.check)
+    }
+
+    #[test]
+    fn a_finding_opens_its_checks_settings_then_the_general_ones_it_reads() {
+        assert_eq!(
+            settings_of_code("convention.Doubled"),
+            [
+                "doubled",
+                "doubled_bare",
+                "doubled_separated",
+                "doubles_productive_bp",
+                "support_floor"
+            ]
+        );
+        assert_eq!(
+            settings_of_code("convention.Casing"),
+            [
+                "casing",
+                "casing_ignore_upper",
+                "terminal_upper_share_bp",
+                "terminal_lower_share_bp",
+                "casing_slip_max",
+                "casing_slip_usual_min",
+                "support_floor",
+                "word_support_floor"
+            ]
+        );
+        assert_eq!(
+            settings_of_code("convention.LetterRun"),
+            ["letter_runs", "word_support_floor"]
+        );
+        assert_eq!(
+            settings_of_code("convention.WordLength"),
+            ["word_length", "word_length_sigma", "word_length_max_uses"]
+        );
+        assert_eq!(
+            settings_of_code("hygiene.DoubleSpaceAfterSentence"),
+            [
+                "sentence_spacing",
+                "sentence_spacing_max_bp",
+                "sentence_spacing_singles_min",
+                "support_floor"
+            ]
+        );
+        assert_eq!(settings_of_code("presence.Missing"), ["presence"]);
+        assert!(settings_of_code("hygiene.C0Control").is_empty());
+        assert!(settings_of_code("hygiene.HeldShift").is_empty());
+    }
+
+    #[test]
+    fn every_general_read_is_a_general_setting() {
+        for check in Check::ALL {
+            settings_of(Some(check));
         }
     }
 

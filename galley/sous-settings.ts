@@ -8,6 +8,9 @@
  * SOUS_SETTINGS.support_floor.description   // "How many times something must occur…"
  * SOUS_SETTINGS.doubled_bare.check          // "Doubled"
  * checkOf("convention.Doubled")             // "Doubled": a finding links to its settings
+ * settingsOf("convention.Doubled")          // ["doubled", "doubled_bare", "doubled_separated",
+ *                                           //  "doubles_productive_bp", "support_floor"]
+ * settingsOf("hygiene.C0Control")           // []
  * ```
  *
  * `SOUS_SETTINGS` iterates check by check: each check's own switch, then its
@@ -658,6 +661,50 @@ const CHECKS: { readonly [C in SousCode]: SousCheck | null } = {
  * but for the sentence-spacing vote and bracket pairing. */
 export function checkOf(code: SousCode): SousCheck | null {
   return CHECKS[code];
+}
+
+const SETTINGS_OF: { readonly [C in SousCode]: readonly SettingKey[] } = {
+  "hygiene.C0Control": [],
+  "hygiene.Delete": [],
+  "hygiene.C1Control": [],
+  "hygiene.ReplacementChar": [],
+  "hygiene.StrayCarriageReturn": [],
+  "hygiene.StrandedBackslash": [],
+  "hygiene.ConflictMarker": [],
+  "hygiene.FreeCombiningMark": [],
+  "hygiene.MisplacedFormat": [],
+  "hygiene.NoBreakSpace": [],
+  "hygiene.Noncharacter": [],
+  "hygiene.DoubleSpace": [],
+  "hygiene.DoubleSpaceAfterSentence": ["sentence_spacing", "sentence_spacing_max_bp", "sentence_spacing_singles_min", "support_floor"],
+  "hygiene.DigitInWord": [],
+  "hygiene.DigitBeforeCapital": [],
+  "hygiene.SpaceInNumber": [],
+  "hygiene.HeldShift": [],
+  "hygiene.UnclosedBracket": ["brackets", "bracket_max_verses"],
+  "hygiene.UnopenedBracket": ["brackets", "bracket_max_verses"],
+  "presence.Missing": ["presence"],
+  "presence.Extra": ["presence"],
+  "presence.Empty": ["presence"],
+  "convention.ExactNeighbor": ["exact_neighbor", "support_floor"],
+  "convention.PooledNeighbor": ["pooled_neighbor", "support_floor"],
+  "convention.RunShape": ["run_shape", "support_floor"],
+  "convention.Placement": ["placement", "support_floor"],
+  "convention.Rarity": ["rarity"],
+  "convention.Casing": ["casing", "casing_ignore_upper", "terminal_upper_share_bp", "terminal_lower_share_bp", "casing_slip_max", "casing_slip_usual_min", "support_floor", "word_support_floor"],
+  "convention.WordLength": ["word_length", "word_length_sigma", "word_length_max_uses"],
+  "convention.Doubled": ["doubled", "doubled_bare", "doubled_separated", "doubles_productive_bp", "support_floor"],
+  "convention.LetterRun": ["letter_runs", "word_support_floor"],
+  "convention.SentenceStart": ["sentence_start", "sentence_start_upper_bp", "support_floor"],
+  "convention.BookRate": ["book_rate", "book_rate_ratio", "book_rate_min_bp", "book_rate_min_uses", "support_floor"],
+  "sourceCopy": ["source_copy", "source_copy_min_run"],
+  "lengthProportionality": ["lengths_enabled", "z_long", "z_short", "min_verses"],
+};
+
+/** Every setting that can change a finding of this code: its check's own, then the
+ * general ones its check reads; none for a code no setting tunes. */
+export function settingsOf(code: SousCode): readonly SettingKey[] {
+  return SETTINGS_OF[code];
 }
 
 type DataKey<T> = { [K in keyof T]: T[K] extends (...args: never[]) => unknown ? never : K }[keyof T];
