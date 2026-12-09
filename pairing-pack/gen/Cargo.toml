@@ -1,0 +1,17 @@
+[package]
+name = "pairing-pack-gen"
+version.workspace = true
+license.workspace = true
+edition.workspace = true
+description = "pairing-pack-build: an .align file and its corpus into a pairing pack. The server's aligner job runs it. Never published."
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+pairing-pack = { path = "..", default-features = false }
+
+[[bin]]
+name = "pairing-pack-build"
+path = "src/main.rs"

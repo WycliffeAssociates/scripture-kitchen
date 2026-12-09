@@ -999,6 +999,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "pairing-pack-gen"
+version = "0.1.29"
+dependencies = [
+ "pairing-pack",
+]
+
+[[package]]
 name = "parking_lot"
 version = "0.12.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
