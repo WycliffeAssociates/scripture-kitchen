@@ -593,6 +593,13 @@ settingsOf(codeOf(finding, patterns))           // ["doubled", "doubled_bare", â
   but opens the sentence-spacing vote's settings, which decide whether a
   double space after a sentence's end publishes as it. Every other hygiene
   code with no check, and every onion diagnostic, opens none.
+- **Turning a kind of finding off** is the consumer's, keyed by its code
+  (`hygiene.DoubleSpace`, `convention.Doubled`, onion's `verse-gap`): one "show
+  this kind" toggle at the top of every "adjust rule" panel, above whatever
+  `settingsOf` opens. Hiding recomputes nothing. A check's own switch in
+  `SOUS_SETTINGS` is different: it stops the measuring, which can move other
+  checks (Placement and RunShape count what ExactNeighbor explains). So hygiene
+  classes have no switches: hiding covers them.
 
 ## The mark before a word
 
