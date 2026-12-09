@@ -33,23 +33,25 @@ Settings already know their check ("Sous settings grouped by the check they tune
 flowchart LR
   G[group] --> C[check]
   C --> K[codes]
-  C --> S[settings: SOUS_SETTINGS rows]
-  K --> W[switch: the one setting that turns this code off]
+  K --> S[settingsOf: every setting that can change this finding]
   K --> E[scope: project / chapter / verse / span]
 ```
 
 - **group**: the eight in PR 21: `verses`, `usfm`, `completeness`, `characters`,
   `punctuation`, `words`, `numbers`, `titles`. `titles` holds Sefer's own `chapterLabel.*`
-  and `bookName.*` checks; kitchen only reserves it.
+  and `bookName.*` checks; kitchen only reserves it. The id is a machine code, localised the
+  way finding messages are: an entry per group (`group.verses` …) in
+  `sous-messages.en.json`, which the consumer translates.
 - **check**: today's `SousCheck`, widened to cover onion. It splits the two things PR 21
   sniffs from message ids: digit placement becomes its own check in `numbers`, and hygiene
   becomes `conflict`, `backslash`, `lost_character` and `hidden_character`.
-- **switch**: new, `switchOf(code)`. It names the setting that silences exactly this
-  finding: `convention.DoubledSeparated` → `doubled_separated`, `convention.Doubled` →
-  `doubled`. "Adjust rule" opens the check's settings with that one highlighted.
+- **settingsOf(code)**: every setting that can change this finding, its check's own and
+  the shared ones it reads (`support_floor`, the word ladder). "Adjust rule" opens exactly
+  these. Will: "Just ability to open all relevant settings for a finding."
 - **scope**: how much text a finding is about: `project` (quote marks mixed, numbers
-  written two ways), `chapter`, `verse` or `span`. Consumers hide and filter by it (Will:
-  "breadth or type for hiding/filtering sounds right"). No links between findings: a verse
+  written two ways), `chapter`, `verse` or `span`. Consumers hide and filter by it, mostly so
+  a project-wide finding isn't drawn at every place it touches. Will is lukewarm ("slightly
+  more meh") but sees it for normalisation-type findings that would be too noisy everywhere. No links between findings: a verse
   flagged too long next to a missing one is obvious and clears once the verse is added
   (Will, 2026-12-09).
 
@@ -61,8 +63,9 @@ No wire change, and no setting key changes.
 
 | Kitchen | Consumer (Sefer) |
 |---|---|
-| group, check, scope, switch for every onion and sous code; | colours, the popup's words, translations |
-| suppressions: a stable subject identity per finding that has one | saving and applying "always allow" |
+| group, check, scope, settingsOf for every onion and sous code | colours, the popup's words, translations |
+| group names as catalog entries, like message ids | translating them |
+| identities: site (`here`) and pattern (`everywhere`), already shipped | saving and applying suppressions, already built |
 | the measured facts behind a finding, as message params (the count, the project's habit, the threshold) | how a probabilistic check is explained to a translator |
 | settings and their defaults | hiding and filtering by scope and group |
 
@@ -103,7 +106,7 @@ PR 21's own names are used here as placeholders. Kitchen's check names stay as t
 | on/off | `doubled` |
 | separated by punctuation | `doubled_separated`; also `doubled_bare` for a plain space |
 | include casing changes | already: words are compared case-folded, so "Holy holy" is caught. A switch to skip case-changed pairs would be new. |
-| known doublings ("holy holy") | missing. Onion diagnostics and hygiene findings have a subject identity Sefer can always allow; convention findings don't. A Doubled subject (the folded word) makes "always allow *holy holy*" one click. |
+| known doublings ("holy holy") | already: Sefer's "everywhere" suppression saves `patternIdentity`, which for Doubled is the folded word's hash and bare/separated (`src/core/findings/finding.ts`, `.sefer/sous-chef-suppressions.json`). Nothing to build. |
 
 Suppression stays in Sefer and never feeds back into sous's statistics. Will: "even a full
 nt or ot is perhaps not a large enough corpora to really move any number that meaningful
@@ -115,16 +118,18 @@ depend on review history.
 
 <Question id="group-names" answer="Yes, as written (Will, 2026-12-09). The product owner names them for translators.">Do the eight group ids stand as PR 21 has them?</Question>
 
-<Question id="known-doublings" answer="Subject suppression, saved by Sefer; sous handles no suppression and its numbers never see it (Will, 2026-12-09).">Is "known doublings" a subject suppression or a setting?</Question>
+<Question id="known-doublings" answer="Already built: Sefer's everywhere suppression on the pattern identity. Sous never sees suppressions (Will, 2026-12-09).">Is "known doublings" a subject suppression or a setting?</Question>
 
 <Question id="case-switch" answer="Leave it: case-folded, no switch (Will, 2026-12-09).">Is a "skip case-changed pairs" switch for Doubled wanted?</Question>
 
 <Files id="touches">
 ```
-~ galley/src/sous/settings.rs -- settings! table also generates group, switch, scope; onion codes join
-~ galley/sous-settings.ts -- generated: Check, Group, groupOf, checkOf, switchOf, scopeOf
-~ galley/sous-identity.ts -- a subject identity for Doubled
+~ galley/src/sous/settings.rs -- settings! table also generates group, scope, settingsOf; onion codes join
+~ galley/sous-settings.ts -- generated: Check, Group, groupOf, checkOf, settingsOf, scopeOf
+~ galley/sous-messages.en.json -- group.* entries
 ~ galley/sous-messages.md -- the measured facts each message carries
 ~ sous-chef/core/src/corpus/codes.rs -- digit placement and hygiene kinds as their own codes, if a code split is needed
 ```
 </Files>
+
+<Followup id="setting-labels">`SOUS_SETTINGS` labels and descriptions are English literals, unlike finding messages. Give them catalog entries too, so a settings page localises the same way.</Followup>
