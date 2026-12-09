@@ -1,0 +1,100 @@
+---
+id: 4222b7a7-47a2-410e-a207-6308c2646b2e
+title: "recipe: what pairing's check needs from it (RFC)"
+kind: plan
+status: discussing
+created: 2026-12-08
+updated: 2026-12-08
+sha: "4799f92"
+tags: [recipe, pairing]
+related: [9b00756f-38b4-4a28-8113-750ac65b2aee, 76627d2b-67aa-4c2e-b6cc-fa5bf9fe35a9]
+---
+
+pairing's consistency check now runs in Rust on the recipe packs and equals the lab's Python
+row for row when it is given the lab's inputs (NT: Bemba, Faqir Parsi, Juba Arabic; OT: Itzá,
+Piaroa; three aligners each). Given recipe's own inputs, 91–98% of findings are shared with the
+lab's. This RFC is what would close most of the rest and keep every host from re-deriving
+MACULA rules. It is pairing's request; recipe's owner decides. Measurements are from
+`pairing/examples/parity_v2.rs` on branch `pairing-fastloop`.
+
+```mermaid
+flowchart LR
+  T[recipe token] -->|lemma id = Strong's| K{check key}
+  K -->|Greek: ids with one NFC lemma| G[one key per lemma]
+  K -->|Hebrew: the id itself| H[one key per Strong's]
+  T -->|name flag| N[names lane]
+  T -->|content flag| C[which words are checked]
+  T -->|entity| E[how a name is reported]
+```
+
+## 1. A check key per lemma
+
+The check keys on the lemma, not on Strong's number. recipe's lemma id is the Strong's number
+(as PSRC0001 gives it, so aligners read the pack unchanged), and the two languages need
+opposite rules to get from one to the other:
+
+- **Greek: merge.** Old Strong's numbers some inflected forms apart: εἰμί has 17 numbers
+  (ἦν 2258, ὤν 5607, ἐστί 2076…), ἐγώ 10, σύ 8. Keyed on raw ids, Juba Arabic's eflomal run
+  goes from 1,494 findings to 1,540; merged by `Lemma::lemma`, to 1,504.
+- **Hebrew: don't.** One pointed lemma covers real homonyms: 1,269 of MACULA Hebrew's 8,457
+  lemma strings carry two or more Strong's numbers (אֵת is the object marker and "with"; הוּא
+  the lemma of several pronoun suffixes). Merged, 81–92% of OT findings are shared with the
+  lab's keying; kept apart, 91–98%.
+
+Asked: `Lemma::key` (or `Recipe::check_key(id) -> u16`), the lowest id of the lemma's
+group: Greek ids grouped by NFC lemma, Hebrew ids alone. Computed in recipe-gen, a u16 per
+lemma (11 KB for the NT's 5,441 lemmas, 19 KB for the OT's 9,371, before gzip).
+
+<Question id="key-home">Should the key live in recipe (the pack knows its language and
+MACULA's quirks), or should every host apply the Greek/Hebrew rule itself, as
+`parity_v2` does now? pairing's view: recipe, so galley, Sefer and the lab can't disagree.</Question>
+
+## 2. Lemma strings in NFC
+
+51 Greek lemma strings in MACULA are not NFC: they use the Greek Extended accents (oxia,
+U+1F7x) where the rest use tonos. δέ and καί each appear in both byte forms. Grouping by
+lemma string, as item 1 does, splits such a lemma unless the strings are normalised.
+
+Asked: recipe-gen stores every lemma (and gloss) string NFC, and says so in the README. The
+lemma strings PSRC0001 parity compares would be normalised the same way on both sides.
+
+## 3. Names: MACULA's proper nouns plus Louw–Nida 93
+
+`name` is MACULA's `type = proper`. The lab's names lane also counted lemmas in Louw–Nida
+domain 93 (names of persons and places): 35–38 more lemmas per text, mostly peoples and
+place adjectives (Israelite, Samaritan, Nazarene), which translators spell inconsistently.
+Without them 0–5 name findings per text drop out.
+
+The TIPNR `entity` stays as it is, and is the right thing for *reporting* a name (it tells
+the Josephs apart and joins Genesis to Luke). It can't decide *which words are names*: it is
+set only where exactly one entity resolves.
+
+Asked: `name` = proper ∪ LN 93.
+
+<Question id="name-shape">Widen `name`, or add a second flag (`ln93`) so a host can still
+tell MACULA's proper nouns apart? pairing only needs the union.</Question>
+
+## 4. Hebrew content words
+
+recipe's `content` comes from MACULA's `class` (noun, verb, adj, adv, num). The lab's Hebrew
+corpora took it from `pos`, and that is what the draft-history scores measured. On the OT the
+two differ by about 10,000 tokens (2.3%): mostly negation (לֹא, אַל: class adverb, pos
+particle) and demonstratives, which recipe counts as content. The difference moves 0–6
+findings per run.
+
+<Question id="hebrew-content">Derive Hebrew `content` from `pos`, as measured, or keep
+`class` for both testaments and accept the small drift? pairing's view: `pos` for Hebrew,
+because a "missing rendering" of a negation is mostly noise.</Question>
+
+## Not asked
+
+- **Senses.** The check keys on the lemma: finding 54 showed senses move findings between
+  keys rather than remove false ones. A terms view may want senses to group renderings later;
+  that belongs with the full layer (recipe: next slices), not the slim pack.
+- **Hebrew token order.** The lab's WLCM tokens sometimes differ from MACULA's order and leave
+  out the article a prefixed preposition implies (לַ). recipe keeps MACULA's tokens, which is
+  right: aligners read recipe's order. The lab maps its tokens through their MACULA ids.
+
+<Followup id="raise">Will raises items 1–4 with the recipe thread (2026-12-09).</Followup>
+<Followup id="rerun">When recipe ships any of these, re-run `parity_v2` (NT and `PARITY_SET=ot`)
+and update the shared-findings figures here and in the pairing ledger note.</Followup>
