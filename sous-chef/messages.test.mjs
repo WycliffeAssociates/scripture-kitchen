@@ -545,7 +545,7 @@ test("a finding's group and scope come from its message id, and from its params 
   assert.deepEqual(of("hygiene.unidentified", { class: "format" }), { group: "characters", scope: "span" });
 });
 
-test("onion's numbering diagnostics are verses, by chapter or verse, and every other one is usfm", () => {
+test("onion's numbering diagnostics and repairs are verses, by chapter or verse, and every other one is usfm", () => {
   const verses = {
     "designator-malformed": "verse",
     "chapter-duplicate": "chapter",
@@ -561,12 +561,19 @@ test("onion's numbering diagnostics are verses, by chapter or verse, and every o
     "verse-without-designator": "verse",
     "chapter-ends-early": "chapter",
     "verse-beyond-scheme": "verse",
+    "bridge-empty-verses": "verse",
+    "dedupe-verse-number": "verse",
   };
   for (const { name } of CODES) {
-    const scope = verses[name] ?? (name === "missing-id" ? "book" : "span");
+    const scope = verses[name] ?? (name === "missing-id" || name === "duplicate-id" ? "book" : "span");
     assert.deepEqual(classifyDiagnostic(name), { group: name in verses ? "verses" : "usfm", scope }, name);
   }
   assert.deepEqual(classifyDiagnostic("unknown-marker"), { group: "usfm", scope: "span" });
+});
+
+test("an id no record holds throws, naming it", () => {
+  assert.throws(() => classify({ id: "convention.unheardOf", params: {}, queries: [] }), /convention\.unheardOf/);
+  assert.throws(() => classifyDiagnostic("unheard-of"), /unheard-of/);
 });
 
 test("every group's name is a catalog entry", () => {

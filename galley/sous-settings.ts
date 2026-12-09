@@ -657,8 +657,8 @@ const CHECKS: { readonly [C in SousCode]: SousCheck | null } = {
   "lengthProportionality": "LengthProportionality",
 };
 
-/** The check a finding code belongs to; `null` for hygiene, which no setting tunes,
- * but for the sentence-spacing vote and bracket pairing. */
+/** The check a finding code belongs to; `null` for hygiene, but for the sentence-spacing
+ * vote and bracket pairing. `settingsOf` says which settings still move a `null` code. */
 export function checkOf(code: SousCode): SousCheck | null {
   return CHECKS[code];
 }
@@ -675,7 +675,7 @@ const SETTINGS_OF: { readonly [C in SousCode]: readonly SettingKey[] } = {
   "hygiene.MisplacedFormat": [],
   "hygiene.NoBreakSpace": [],
   "hygiene.Noncharacter": [],
-  "hygiene.DoubleSpace": [],
+  "hygiene.DoubleSpace": ["sentence_spacing", "sentence_spacing_max_bp", "sentence_spacing_singles_min", "support_floor"],
   "hygiene.DoubleSpaceAfterSentence": ["sentence_spacing", "sentence_spacing_max_bp", "sentence_spacing_singles_min", "support_floor"],
   "hygiene.DigitInWord": [],
   "hygiene.DigitBeforeCapital": [],
@@ -702,7 +702,8 @@ const SETTINGS_OF: { readonly [C in SousCode]: readonly SettingKey[] } = {
 };
 
 /** Every setting that can change a finding of this code: its check's own, then the
- * general ones its check reads; none for a code no setting tunes. */
+ * general ones its check reads. `hygiene.DoubleSpace` opens the sentence-spacing vote's,
+ * which decides it; every other hygiene code with no check opens none. */
 export function settingsOf(code: SousCode): readonly SettingKey[] {
   return SETTINGS_OF[code];
 }

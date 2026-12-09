@@ -1,10 +1,10 @@
-//! A general setting moves only the findings of the checks `general_reads`
-//! lists for it, so `settingsOf` cannot silently leave one out.
+//! A general setting moves only the findings of codes whose `settingsOf`
+//! lists it, so it cannot silently leave one out.
 //!
 //! ```text
-//! every channel on, en_ulb + two refs   → findings by check
-//! support_floor 1, 2, 40                → only ExactNeighbor … SentenceSpacing may move
-//! word_support_floor 1, 2, 400          → only Casing and LetterRun may move
+//! every channel on, en_ulb + two refs   → findings and patterns by code
+//! support_floor 1, 2, 40                → only codes opening support_floor may move
+//! word_support_floor 1, 2, 400          → only convention.Casing and .LetterRun may move
 //! ```
 //!
 //! Instrument: VOLUME, `testData/exampleCorpora/en_ulb`, republished under
@@ -14,7 +14,7 @@ use std::collections::BTreeMap;
 
 use sous_core::{Brigade, CorpusSnapshot, FindingKind, JudgingConfig, finding_codes};
 use usfm_galley::sous::Expediter;
-use usfm_galley::sous::settings::{SousSettings, general_reads};
+use usfm_galley::sous::settings::{SousSettings, settings_of_code};
 use usfm_galley::{Retain, Role};
 
 const REFERENCES: [(&str, &str); 2] = [
@@ -61,25 +61,16 @@ fn resident() -> Expediter<Brigade> {
     sous
 }
 
-/// Each check's findings, by its name; codes with no check are left out.
-fn by_check(
-    sous: &mut Expediter<Brigade>,
-    config: JudgingConfig,
-) -> BTreeMap<&'static str, Vec<String>> {
+/// Every finding and pattern, by its code. A convention row is its place and
+/// its pattern, not the pattern's index, which moves when another row does.
+fn by_code(sous: &mut Expediter<Brigade>, config: JudgingConfig) -> BTreeMap<String, Vec<String>> {
     sous.set_config(((), config, config));
     let bytes = sous.publish().expect("a publication");
     let snapshot = CorpusSnapshot::open(&bytes).expect("a corpus buffer");
-    let codes = finding_codes();
-    let check_of = |code: String| {
-        codes
-            .iter()
-            .find(|c| c.code == code)
-            .and_then(|c| c.check)
-            .map(|check| check.name())
-    };
-    let mut out: BTreeMap<&'static str, Vec<String>> = BTreeMap::new();
-    for pattern in snapshot.patterns().expect("a pattern table") {
-        out.entry(pattern.channel.name())
+    let patterns = snapshot.patterns().expect("a pattern table");
+    let mut out: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for pattern in &patterns {
+        out.entry(format!("convention.{}", pattern.channel.name()))
             .or_default()
             .push(format!("{pattern:?}"));
     }
@@ -89,19 +80,34 @@ fn by_check(
             .expect("a listed book");
         for row in 0..book.len() {
             let finding = book.at(row).expect("a readable row");
-            let check = match finding.kind() {
-                FindingKind::Hygiene(hygiene) => {
-                    check_of(format!("hygiene.{}", hygiene.class().name()))
+            let place = (index, finding.from(), finding.to());
+            let (code, row) = match finding.kind() {
+                FindingKind::Hygiene(hygiene) => (
+                    format!("hygiene.{}", hygiene.class().name()),
+                    format!("{finding:?}"),
+                ),
+                FindingKind::Presence(presence) => (
+                    format!("presence.{}", presence.kind().name()),
+                    format!("{finding:?}"),
+                ),
+                FindingKind::SourceCopy(_) => ("sourceCopy".to_owned(), format!("{finding:?}")),
+                FindingKind::LengthProportionality(_) => {
+                    ("lengthProportionality".to_owned(), format!("{finding:?}"))
                 }
-                FindingKind::Presence(_) => Some("Presence"),
-                FindingKind::SourceCopy(_) => Some("SourceCopy"),
-                FindingKind::LengthProportionality(_) => Some("LengthProportionality"),
-                FindingKind::Convention(_) => None,
+                FindingKind::Convention(convention) => {
+                    let pattern = &patterns[usize::from(convention.pattern().get())];
+                    (
+                        format!("convention.{}", pattern.channel.name()),
+                        format!("{place:?} {pattern:?}"),
+                    )
+                }
             };
-            if let Some(check) = check {
-                out.entry(check).or_default().push(format!("{finding:?}"));
-            }
+            out.entry(code).or_default().push(row);
         }
+    }
+    let codes: Vec<String> = finding_codes().into_iter().map(|code| code.code).collect();
+    for code in out.keys() {
+        assert!(codes.contains(code), "{code} is no finding code");
     }
     out
 }
@@ -118,21 +124,21 @@ fn moved(key: &str, value: u32) -> JudgingConfig {
     config
 }
 
-fn readers(key: &str) -> Vec<&'static str> {
-    sous_core::Check::ALL
+fn readers(key: &str) -> Vec<String> {
+    finding_codes()
         .into_iter()
-        .filter(|check| general_reads(*check).contains(&key))
-        .map(sous_core::Check::name)
+        .filter(|code| settings_of_code(code).contains(&key))
+        .map(|code| code.code)
         .collect()
 }
 
 #[test]
-fn a_general_setting_moves_only_the_checks_that_read_it() {
+fn a_general_setting_moves_only_the_codes_that_open_it() {
     let mut sous = resident();
-    let base = by_check(&mut sous, every_check_on());
+    let base = by_code(&mut sous, every_check_on());
     assert!(
-        base.len() > 8,
-        "the fixtures hold findings of most checks: {:?}",
+        base.len() > 12,
+        "the corpus holds findings of most codes: {:?}",
         base.iter().map(|(k, v)| (k, v.len())).collect::<Vec<_>>()
     );
     for (key, values) in [
@@ -142,13 +148,13 @@ fn a_general_setting_moves_only_the_checks_that_read_it() {
         let readers = readers(key);
         let mut any = false;
         for value in values {
-            let after = by_check(&mut sous, moved(key, value));
-            for check in base.keys().chain(after.keys()) {
-                let same = base.get(check) == after.get(check);
+            let after = by_code(&mut sous, moved(key, value));
+            for code in base.keys().chain(after.keys()) {
+                let same = base.get(code) == after.get(code);
                 any |= !same;
                 assert!(
-                    same || readers.contains(check),
-                    "{key} = {value} moves {check}'s findings; add it to general_reads"
+                    same || readers.contains(code),
+                    "{key} = {value} moves {code}'s findings; settingsOf({code}) must open it"
                 );
             }
         }

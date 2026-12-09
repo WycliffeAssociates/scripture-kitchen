@@ -126,7 +126,8 @@ const RULES: { readonly [K in MessageId]: Rule<K> } = {
 };
 
 export function classify(message: Message): Classified {
-  const rule = RULES[message.id] as Classified | ((params: Message["params"]) => Classified);
+  const rule = RULES[message.id] as Classified | ((params: Message["params"]) => Classified) | undefined;
+  if (rule === undefined) throw new Error(`no group for message id "${message.id}"`);
   return typeof rule === "function" ? rule(message.params) : rule;
 }
 
@@ -178,15 +179,15 @@ const DIAGNOSTICS: Record<DiagnosticName, Classified> = {
   "deprecated-marker": usfm,
   "deprecated-attribute": usfm,
   "marker-out-of-band": usfm,
-  "duplicate-id": usfm,
+  "duplicate-id": at("usfm", "book"),
   "paragraph-before-first-chapter": usfm,
   "delimiter-surplus": usfm,
   "duplicate-usfm": usfm,
   "chapter-ends-early": verses("chapter"),
   "verse-beyond-scheme": verses("verse"),
   "remove-marker": usfm,
-  "bridge-empty-verses": usfm,
-  "dedupe-verse-number": usfm,
+  "bridge-empty-verses": verses("verse"),
+  "dedupe-verse-number": verses("verse"),
   "block-marker-own-line": usfm,
   "char-marker-line-join": usfm,
   "collapse-blank-lines": usfm,
@@ -198,5 +199,7 @@ const DIAGNOSTICS: Record<DiagnosticName, Classified> = {
 };
 
 export function classifyDiagnostic(name: DiagnosticName): Classified {
-  return DIAGNOSTICS[name];
+  const classified = DIAGNOSTICS[name] as Classified | undefined;
+  if (classified === undefined) throw new Error(`no group for onion diagnostic "${name}"`);
+  return classified;
 }

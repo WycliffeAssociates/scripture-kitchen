@@ -577,9 +577,11 @@ settingsOf(codeOf(finding, patterns))           // ["doubled", "doubled_bare", â
   chapter labels); kitchen puts nothing there. Decided from the message id,
   and from its params where the id alone cannot say: `digit` on a placement
   inside a word or a book rate, `class` on `hygiene.unidentified`. Onion's
-  numbering diagnostics are `verses`, every other one `usfm`.
+  numbering diagnostics, and the repairs that bridge empty verses or drop a
+  repeated verse number, are `verses`; every other one is `usfm`. An id
+  neither record holds throws, naming it.
 - **Scope**: `project` (`project.*`), `book` (one book differs, a book with no
-  `\id`), `chapter` (a chapter missing, repeated or out of order), `verse`
+  `\id` or a second one), `chapter` (a chapter missing, repeated or out of order), `verse`
   (missing, extra, empty, too long or short, copied, a verse misnumbered) or
   `span` (one mark, word or character). The consumer hides and filters by
   it; kitchen links no finding to another.
@@ -587,8 +589,10 @@ settingsOf(codeOf(finding, patterns))           // ["doubled", "doubled_bare", â
   name, the details one sentence of what it holds. Translate them as messages.
 - **`settingsOf(code)`**: the finding's check's own settings in
   `SOUS_SETTINGS` order, then the general ones that check reads
-  (`support_floor`, `word_support_floor`). A code no setting tunes, most
-  hygiene and every onion diagnostic, opens none.
+  (`support_floor`, `word_support_floor`). `hygiene.DoubleSpace` has no check
+  but opens the sentence-spacing vote's settings, which decide whether a
+  double space after a sentence's end publishes as it. Every other hygiene
+  code with no check, and every onion diagnostic, opens none.
 
 ## The mark before a word
 

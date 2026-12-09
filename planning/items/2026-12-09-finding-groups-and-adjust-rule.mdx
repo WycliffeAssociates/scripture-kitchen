@@ -14,11 +14,11 @@ source: https://github.com/Bible-Translation-Tools/Sefer/pull/21
 ## Built, 2026-12-09
 
 - `galley/sous-groups.ts` (`./sous-groups`): `classify(message)` gives `{ group, scope }` from the message `describe`/`describeProject` return, and `classifyDiagnostic(name)` from an onion diagnostic. Both are exhaustive records (`MessageId`, `DiagnosticName`), so an unmapped id fails to type-check. Params decide where the id cannot: `digit` on `placement.inside` and `bookRate.*`, `class` on `hygiene.unidentified`. Sefer no longer needs to read message ids as text.
-- Scope is `project | book | chapter | verse | span`. `book` is BookRate and onion's `missing-id`.
+- Scope is `project | book | chapter | verse | span`. `book` is BookRate and onion's `missing-id` and `duplicate-id`. Onion's `bridge-empty-verses` and `dedupe-verse-number` repairs are `verses`. An unmapped id throws.
 - Group names are `group.<id>` catalog entries (headline a short name, details one sentence); `groupMessageId(group)`.
-- `settingsOf(code)` in the generated `sous-settings.ts`: the check's own settings, then the general ones its judge reads (`general_reads` in `settings.rs`). `tests/settings_reads.rs` moves each general setting over en_ulb and fails if a check not listed moves. WordLength reads only the word ladder's bands, not `word_support_floor`.
+- `settingsOf(code)` in the generated `sous-settings.ts`: the check's own settings, then the general ones its judge reads (`general_reads` in `settings.rs`). `tests/settings_reads.rs` moves each general setting over en_ulb and fails if any code's findings move when its `settingsOf` does not open that setting. WordLength reads only the word ladder's bands, not `word_support_floor`.
 - Not built: the per-check split PR 21 sketched (`digit_place`, hygiene `conflict`/`backslash`/…) as new `SousCheck`s. Group and scope come from the message instead, so no code or check changed. Onion diagnostics have no check and open no settings.
-- Left out of `settingsOf`, on purpose: settings of another check that move a finding through shared state. Doubled's separated lane and the sentence-spacing vote read the terminal table that Casing's `terminal_*` shares build; Placement and RunShape read what ExactNeighbor explains. `hygiene.DoubleSpace` opens none, though the sentence-spacing vote decides which double spaces it keeps.
+- Left out of `settingsOf`, on purpose: settings of another check that move a finding through shared state. Doubled's separated lane and the sentence-spacing vote read the terminal table that Casing's `terminal_*` shares build; Placement and RunShape read what ExactNeighbor explains. `hygiene.DoubleSpace` is the one exception: it has no check but opens the sentence-spacing settings (`TUNED_BY` in `settings.rs`), since the vote decides which double spaces it keeps.
 
 Will, 2026-12-09:
 

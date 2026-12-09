@@ -24,7 +24,7 @@
 use core::fmt::Write as _;
 
 use sous_core::judge::{Channel, JudgingConfig};
-use sous_core::{Check, finding_codes};
+use sous_core::{Check, FindingCode, finding_codes};
 
 /// One row per setting: its key, its type, its path in [`JudgingConfig`],
 /// then its page entry. Defines [`SousSettings`], its conversions, and
@@ -388,6 +388,21 @@ pub fn settings_of(check: Option<Check>) -> Vec<&'static str> {
         .collect()
 }
 
+/// Codes no check owns whose findings a check's settings still decide:
+/// the sentence-spacing vote says which double spaces publish as
+/// `DoubleSpace` and which as `DoubleSpaceAfterSentence`.
+pub const TUNED_BY: [(&str, Check); 1] = [("hygiene.DoubleSpace", Check::SentenceSpacing)];
+
+/// Every setting that can change a finding of this code: its check's, or for
+/// a code in [`TUNED_BY`], the check that decides it.
+pub fn settings_of_code(code: &FindingCode) -> Vec<&'static str> {
+    let tuner = TUNED_BY
+        .iter()
+        .find(|(tuned, _)| *tuned == code.code)
+        .map(|(_, check)| *check);
+    settings_of(code.check.or(tuner))
+}
+
 /// `SousCheck`'s spelling of a setting's check.
 fn check_name(check: Option<Check>) -> &'static str {
     check.map_or("general", Check::name)
@@ -618,12 +633,12 @@ pub fn settings_ts() -> String {
     }
     ts.push_str("};\n\n");
     ts.push_str(
-        "/** The check a finding code belongs to; `null` for hygiene, which no setting tunes,\n * but for the sentence-spacing vote and bracket pairing. */\n",
+        "/** The check a finding code belongs to; `null` for hygiene, but for the sentence-spacing\n * vote and bracket pairing. `settingsOf` says which settings still move a `null` code. */\n",
     );
     ts.push_str("export function checkOf(code: SousCode): SousCheck | null {\n  return CHECKS[code];\n}\n\n");
     ts.push_str("const SETTINGS_OF: { readonly [C in SousCode]: readonly SettingKey[] } = {\n");
     for code in finding_codes() {
-        let keys: Vec<String> = settings_of(code.check)
+        let keys: Vec<String> = settings_of_code(&code)
             .iter()
             .map(|key| quote(key))
             .collect();
@@ -631,7 +646,7 @@ pub fn settings_ts() -> String {
     }
     ts.push_str("};\n\n");
     ts.push_str(
-        "/** Every setting that can change a finding of this code: its check's own, then the\n * general ones its check reads; none for a code no setting tunes. */\n",
+        "/** Every setting that can change a finding of this code: its check's own, then the\n * general ones its check reads. `hygiene.DoubleSpace` opens the sentence-spacing vote's,\n * which decides it; every other hygiene code with no check opens none. */\n",
     );
     ts.push_str("export function settingsOf(code: SousCode): readonly SettingKey[] {\n  return SETTINGS_OF[code];\n}\n\n");
     ts.push_str(EXACT);
@@ -800,7 +815,7 @@ mod tests {
             .into_iter()
             .find(|c| c.code == code)
             .unwrap();
-        settings_of(code.check)
+        super::settings_of_code(&code)
     }
 
     #[test]
@@ -845,9 +860,24 @@ mod tests {
                 "support_floor"
             ]
         );
+        assert_eq!(
+            settings_of_code("hygiene.DoubleSpace"),
+            settings_of_code("hygiene.DoubleSpaceAfterSentence")
+        );
         assert_eq!(settings_of_code("presence.Missing"), ["presence"]);
         assert!(settings_of_code("hygiene.C0Control").is_empty());
         assert!(settings_of_code("hygiene.HeldShift").is_empty());
+    }
+
+    #[test]
+    fn every_tuned_code_is_one_no_check_owns() {
+        for (tuned, _) in TUNED_BY {
+            let code = finding_codes().into_iter().find(|c| c.code == tuned);
+            assert!(
+                code.is_some_and(|c| c.check.is_none()),
+                "{tuned} is no check-less code"
+            );
+        }
     }
 
     #[test]

@@ -611,11 +611,8 @@ fn every_group_entry_is_a_name_and_one_plain_sentence() {
         );
         for text in [name, details] {
             let lower = text.to_lowercase();
-            for word in lower.split(|c: char| !c.is_alphabetic()) {
-                assert!(
-                    !FORBIDDEN.contains(&word.strip_suffix('s').unwrap_or(word)),
-                    "{id} says “{word}”"
-                );
+            for word in FORBIDDEN {
+                assert!(!lower.contains(word), "{id} says “{word}”");
             }
         }
     }
