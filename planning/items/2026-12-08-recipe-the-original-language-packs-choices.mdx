@@ -4,7 +4,7 @@ title: "recipe: the original-language packs (choices)"
 kind: note
 status: done
 created: 2026-12-08
-updated: 2026-12-08
+updated: 2026-12-09
 sha: "2566ab9"
 priority: 3
 tags: [choices, recipe]
@@ -21,8 +21,10 @@ The pass that built `recipe` and `recipe-gen` (`recipe/README.md`).
   mismatch. Tests never fetch.
 - **Packs are not in git.** They build into `target/recipe`; only the small fixture packs are
   committed, with a test that they match a fresh build. TIPNR is never committed or shipped.
-- **Token order and lemma ids are PSRC0001's**, assigned in token order; `recipe-gen psrc`
-  checks the NT pack against the lab's `greek_nt.src` (all agree).
+- **Token order and lemma ids are PSRC0001's**, assigned in token order. A
+  `recipe-gen psrc` check against the lab's `greek_nt.src` agreed through schema 2 (only the
+  1,916 negation tokens differed, on purpose) and was removed on 2026-12-09 with Will's ok:
+  pairing no longer needs it.
 - **Strong's letter dropped when matching TIPNR.** MACULA and STEPBible letter homographs
   differently (MACULA's Laban is `3837`, TIPNR's `H3837a`); dropping it took OT matches from
   24,558 to 26,585.

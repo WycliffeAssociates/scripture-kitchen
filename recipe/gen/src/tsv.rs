@@ -45,6 +45,9 @@ pub const fn columns(testament: Testament) -> &'static Columns {
 
 pub struct Row<'a> {
     pub verse: VerseId,
+    /// MACULA's `xml:id`: `n40001001001` (book, chapter, verse, word) or
+    /// `o010010050031ה` (… word, morpheme, implied article).
+    pub id: &'a str,
     pub strong: &'a str,
     pub lemma: &'a str,
     pub gloss: &'a str,
@@ -65,6 +68,7 @@ pub fn read<'a>(text: &'a str, columns: &Columns) -> Result<Vec<Row<'a>>, String
             .position(|h| *h == name)
             .ok_or_else(|| format!("the TSV has no {name} column"))
     };
+    let id = col("xml:id")?;
     let (r, s, l, g, c, k, m) = (
         col("ref")?,
         col(columns.strong)?,
@@ -89,6 +93,7 @@ pub fn read<'a>(text: &'a str, columns: &Columns) -> Result<Vec<Row<'a>>, String
             let verse = VerseId::parse(f.get(r)?.split('!').next()?)?;
             Some(Row {
                 verse,
+                id: field(id),
                 strong: field(s),
                 lemma: field(l),
                 gloss: field(g),

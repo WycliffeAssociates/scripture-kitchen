@@ -80,6 +80,40 @@ fn is_gentilic(testament: Testament, row: &Row) -> bool {
     }
 }
 
+/// `n40001001001` → word 1; `o010010050031ה` → word 3, morpheme 1, implied:
+/// `word << 4 | morpheme << 1 | implied`. The chapter and verse must be the row's.
+fn macula_code(testament: Testament, row: &Row) -> Result<u16, String> {
+    let bad = || format!("{}: MACULA id {:?} is not this verse's", row.verse, row.id);
+    let (prefix, digits) = match testament {
+        Testament::New => ('n', 11),
+        Testament::Old => ('o', 12),
+    };
+    let rest = row.id.strip_prefix(prefix).ok_or_else(bad)?;
+    let (number, implied) = match rest.strip_suffix('ה') {
+        Some(number) if testament == Testament::Old => (number, true),
+        _ => (rest, false),
+    };
+    if number.len() != digits || !number.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(bad());
+    }
+    let at = |from: usize, to: usize| number[from..to].parse::<u16>().map_err(|_| bad());
+    if (at(2, 5)?, at(5, 8)?) != (row.verse.chapter(), row.verse.verse()) {
+        return Err(bad());
+    }
+    let word = at(8, 11)?;
+    let morpheme = if digits == 12 { at(11, 12)? } else { 0 };
+    if word == 0
+        || word >= 1 << (16 - MACULA_WORD_SHIFT)
+        || morpheme > MACULA_MORPHEME_MASK
+        || (testament == Testament::Old && morpheme == 0)
+    {
+        return Err(bad());
+    }
+    Ok(word << MACULA_WORD_SHIFT
+        | morpheme << MACULA_MORPHEME_SHIFT
+        | if implied { MACULA_IMPLIED } else { 0 })
+}
+
 fn index_of(table: &[&str], value: &str) -> usize {
     table
         .binary_search(&value)
@@ -138,7 +172,11 @@ pub fn build(
             }
         })
         .collect();
-    stats.grouped_lemmas = groups.iter().enumerate().filter(|(id, g)| usize::from(**g) != *id).count();
+    stats.grouped_lemmas = groups
+        .iter()
+        .enumerate()
+        .filter(|(id, g)| usize::from(**g) != *id)
+        .count();
 
     let classes = table(rows.iter().map(|r| r.class));
     let roles = table(rows.iter().map(|r| r.role));
@@ -270,10 +308,15 @@ pub fn build(
         sections[Section::ClassRole as usize].push(code as u8);
         let gentilic = is_gentilic(testament, row);
         stats.gentilic_tokens += usize::from(gentilic);
-        let flags = if is_content(testament, row) { FLAG_CONTENT } else { 0 }
-            | if row.kind == "proper" { FLAG_NAME } else { 0 }
+        let flags = if is_content(testament, row) {
+            FLAG_CONTENT
+        } else {
+            0
+        } | if row.kind == "proper" { FLAG_NAME } else { 0 }
             | if gentilic { FLAG_GENTILIC } else { 0 };
         sections[Section::Flags as usize].push(flags);
+        sections[Section::MaculaColumn as usize]
+            .extend_from_slice(&macula_code(testament, row)?.to_le_bytes());
     }
 
     for (token, entity) in &names {
@@ -364,6 +407,7 @@ mod tests {
     fn row<'a>(class: &'a str, pos: &'a str, kind: &'a str, ln: &'a str) -> Row<'a> {
         Row {
             verse: VerseId::parse("MAT 1:1").unwrap(),
+            id: "n40001001001",
             strong: "1",
             lemma: "",
             gloss: "",
@@ -378,12 +422,36 @@ mod tests {
     }
 
     #[test]
+    fn macula_ids_pack_word_morpheme_and_implied() {
+        let at = |verse: &str, id: &'static str, testament| {
+            let mut r = row("", "", "", "");
+            r.verse = VerseId::parse(verse).unwrap();
+            r.id = id;
+            macula_code(testament, &r)
+        };
+        let (new, old) = (Testament::New, Testament::Old);
+        assert_eq!(at("MAT 1:1", "n40001001001", new), Ok(1 << 4));
+        assert_eq!(at("GEN 1:5", "o010010050031", old), Ok(3 << 4 | 1 << 1));
+        assert_eq!(
+            at("GEN 1:5", "o010010050031ה", old),
+            Ok(3 << 4 | 1 << 1 | 1)
+        );
+        assert!(at("MAT 1:2", "n40001001001", new).is_err());
+        assert!(at("GEN 1:5", "o010010050030", old).is_err());
+        assert!(at("MAT 1:1", "n40001001001ה", new).is_err());
+        assert!(at("GEN 1:5", "o01001005003", old).is_err());
+    }
+
+    #[test]
     fn negation_is_not_content_in_either_testament() {
         let (new, old) = (Testament::New, Testament::Old);
         assert!(!is_content(new, &row("adv", "", "", "69.3")));
         assert!(is_content(new, &row("adv", "", "", "67.38")));
         assert!(!is_content(old, &row("adv", "particle", "negative", "")));
-        assert!(!is_content(old, &row("adj", "pronoun", "demonstrative", "")));
+        assert!(!is_content(
+            old,
+            &row("adj", "pronoun", "demonstrative", "")
+        ));
         assert!(is_content(old, &row("noun", "noun", "common", "")));
     }
 
@@ -420,7 +488,10 @@ mod tests {
             .collect();
         assert_eq!(ids.len(), 2);
         assert_eq!(stats.grouped_lemmas, 1);
-        assert!(ids.iter().all(|id| pack.lemma(*id).unwrap().group == ids[0]));
+        assert!(
+            ids.iter()
+                .all(|id| pack.lemma(*id).unwrap().group == ids[0])
+        );
     }
 
     #[test]

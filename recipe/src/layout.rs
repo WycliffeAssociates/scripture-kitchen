@@ -1,11 +1,11 @@
 //! ```text
 //! 0     header         64 B: magic, schema, testament, dims, versification, counts
-//! 64    section table  15 × (offset u32, length u32)
-//! 184   sections       in `Section` order, each at a multiple of 4, zero-padded between
+//! 64    section table  16 × (offset u32, length u32)
+//! 192   sections       in `Section` order, each at a multiple of 4, zero-padded between
 //! ```
 
 pub const MAGIC: [u8; 8] = *b"RECIPE\0\0";
-pub const SCHEMA: u16 = 2;
+pub const SCHEMA: u16 = 3;
 pub const HEADER_BYTES: usize = 64;
 pub const SECTION_COUNT: usize = Section::ALL.len();
 pub const BODY_START: usize = HEADER_BYTES + 8 * SECTION_COUNT;
@@ -45,6 +45,12 @@ pub const FLAG_CONTENT: u8 = 1;
 pub const FLAG_NAME: u8 = 2;
 pub const FLAG_GENTILIC: u8 = 4;
 
+/// The MACULA column: `word << 4 | morpheme << 1 | implied`.
+pub const MACULA_WORD_SHIFT: u16 = 4;
+pub const MACULA_MORPHEME_SHIFT: u16 = 1;
+pub const MACULA_MORPHEME_MASK: u16 = 0b111;
+pub const MACULA_IMPLIED: u16 = 1;
+
 /// Code tables, in the tables section's order: class, role, dimension names,
 /// then each dimension's values.
 pub const TABLE_CLASS: usize = 0;
@@ -66,13 +72,14 @@ pub enum Section {
     MorphColumn,
     ClassRole,
     Flags,
+    MaculaColumn,
     Names,
     Entities,
     Dstrongs,
 }
 
 impl Section {
-    pub const ALL: [Section; 15] = [
+    pub const ALL: [Section; 16] = [
         Section::Strings,
         Section::Licences,
         Section::Tables,
@@ -85,6 +92,7 @@ impl Section {
         Section::MorphColumn,
         Section::ClassRole,
         Section::Flags,
+        Section::MaculaColumn,
         Section::Names,
         Section::Entities,
         Section::Dstrongs,
@@ -104,6 +112,7 @@ impl Section {
             Section::MorphColumn => "morph column",
             Section::ClassRole => "class/role column",
             Section::Flags => "flags column",
+            Section::MaculaColumn => "MACULA column",
             Section::Names => "names",
             Section::Entities => "entities",
             Section::Dstrongs => "dstrongs",

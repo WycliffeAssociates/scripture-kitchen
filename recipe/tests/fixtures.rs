@@ -5,7 +5,7 @@ use recipe::layout::{
     AT_FILE_BYTES, AT_LEMMAS, AT_SCHEMA, BODY_START, HEADER_BYTES, SECTION_COUNT, STR_BYTES,
     Section, align,
 };
-use recipe::{OpenError, Recipe, Testament, VerseId};
+use recipe::{MaculaId, OpenError, Recipe, Testament, VerseId};
 
 const NT: &[u8] = include_bytes!("../fixtures/nt.recipe");
 const OT: &[u8] = include_bytes!("../fixtures/ot.recipe");
@@ -93,8 +93,7 @@ fn content_flags_mark_nouns_verbs_adjectives_adverbs_and_numerals() {
     let ln = column(GREEK, "ln");
     for token in (0..pack.meta().tokens as u32).filter_map(|t| pack.token(t)) {
         let negation = ln[token.index as usize].starts_with("69.");
-        let content =
-            matches!(token.class, "noun" | "verb" | "adj" | "adv" | "num") && !negation;
+        let content = matches!(token.class, "noun" | "verb" | "adj" | "adv" | "num") && !negation;
         assert_eq!(token.content, content, "{token:?}");
     }
     let ot = open(OT);
@@ -173,7 +172,7 @@ fn meta_morphs_and_licences() {
     let m = nt.meta();
     assert_eq!(
         (m.testament, m.schema, m.versification),
-        (Testament::New, 2, "org")
+        (Testament::New, 3, "org")
     );
     assert!(
         m.licences[0].starts_with("Contains data from MACULA Greek, © Biblica, Inc., CC BY 4.0.")
@@ -207,25 +206,25 @@ fn a_bad_magic_schema_or_truncation_is_refused() {
     assert_eq!(Recipe::open(&bytes).unwrap_err(), OpenError::Magic);
 
     let mut bytes = NT.to_vec();
-    bytes[AT_SCHEMA..AT_SCHEMA + 2].copy_from_slice(&3u16.to_le_bytes());
+    bytes[AT_SCHEMA..AT_SCHEMA + 2].copy_from_slice(&4u16.to_le_bytes());
     let err = Recipe::open(&bytes).unwrap_err();
     assert_eq!(
         err,
         OpenError::Schema {
-            found: 3,
-            supported: 2
+            found: 4,
+            supported: 3
         }
     );
     assert_eq!(
         err.to_string(),
-        "recipe pack schema 3; this reader reads schema 2"
+        "recipe pack schema 4; this reader reads schema 3"
     );
 
     assert!(Recipe::open(&NT[..NT.len() - 4]).is_err());
     assert!(Recipe::open(&NT[..HEADER_BYTES]).is_err());
 
     let mut bytes = NT.to_vec();
-    let last_len = HEADER_BYTES + 8 * 14 + 4;
+    let last_len = HEADER_BYTES + 8 * (SECTION_COUNT - 1) + 4;
     bytes[last_len] = bytes[last_len].wrapping_add(4);
     assert!(matches!(
         Recipe::open(&bytes),
@@ -342,4 +341,41 @@ fn a_code_table_out_of_order_is_refused() {
         problem(&bytes),
         ("codes", "a code table not strictly ascending")
     );
+}
+
+#[test]
+fn every_token_carries_its_macula_id_and_find_returns_it() {
+    for (bytes, tsv) in [(NT, GREEK), (OT, HEBREW)] {
+        let pack = open(bytes);
+        let ids = column(tsv, "xml:id");
+        for (t, id) in ids.iter().enumerate() {
+            let token = pack.token(t as u32).unwrap();
+            let (number, implied) = match id.strip_suffix('ה') {
+                Some(number) => (number, true),
+                None => (id.as_str(), false),
+            };
+            let word: u16 = number[9..12].parse().unwrap();
+            let morpheme: u8 = number.get(12..13).map_or(0, |m| m.parse().unwrap());
+            let want = MaculaId {
+                word,
+                morpheme,
+                implied,
+            };
+            assert_eq!(token.macula, want, "{id}");
+            let verse = pack.verse_of(t as u32).unwrap();
+            assert_eq!(pack.find(verse, want), Some(t as u32), "{id}");
+        }
+    }
+    let nt = open(NT);
+    let noah = MaculaId {
+        word: 8,
+        morpheme: 0,
+        implied: false,
+    };
+    assert_eq!(
+        nt.find(v("LUK 3:36"), noah)
+            .map(|t| nt.token(t).unwrap().entity.is_some()),
+        Some(true)
+    );
+    assert_eq!(nt.find(v("LUK 3:36"), MaculaId { word: 99, ..noah }), None);
 }

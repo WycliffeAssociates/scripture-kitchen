@@ -2,11 +2,9 @@
 //! recipe-gen                          recipe/fixtures/*.tsv + tipnr.txt → recipe/fixtures/{nt,ot}.recipe
 //! recipe-gen fixtures <dir>           the same packs into <dir>
 //! recipe-gen packs <src> <out>        fetch.sh's downloads in <src> → <out>/{nt,ot}.recipe, with stats
-//! recipe-gen psrc <nt.recipe> <src>   compares the NT pack with a PSRC0001 file
 //! ```
 
 mod pack;
-mod psrc;
 mod sources;
 mod tipnr;
 mod tsv;
@@ -24,8 +22,7 @@ fn main() -> ExitCode {
         [] => fixtures(&Path::new(ROOT).join("fixtures")),
         ["fixtures", dir] => fixtures(Path::new(dir)),
         ["packs", src, out] => packs(Path::new(src), Path::new(out)),
-        ["psrc", pack, src] => psrc::compare(Path::new(pack), Path::new(src)),
-        _ => Err("usage: recipe-gen [fixtures <dir> | packs <src> <out> | psrc <nt.recipe> <greek_nt.src>]".to_owned()),
+        _ => Err("usage: recipe-gen [fixtures <dir> | packs <src> <out>]".to_owned()),
     };
     match run {
         Ok(()) => ExitCode::SUCCESS,
