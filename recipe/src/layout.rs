@@ -5,7 +5,7 @@
 //! ```
 
 pub const MAGIC: [u8; 8] = *b"RECIPE\0\0";
-pub const SCHEMA: u16 = 1;
+pub const SCHEMA: u16 = 2;
 pub const HEADER_BYTES: usize = 64;
 pub const SECTION_COUNT: usize = Section::ALL.len();
 pub const BODY_START: usize = HEADER_BYTES + 8 * SECTION_COUNT;
@@ -25,8 +25,8 @@ pub const AT_FILE_BYTES: usize = 44;
 
 /// A string as `(offset u32, length u32)` into the strings section.
 pub const STR_BYTES: usize = 8;
-/// Strong's, gloss, lemma, then the occurrence count.
-pub const LEMMA_BYTES: usize = 3 * STR_BYTES + 4;
+/// Strong's, gloss, lemma, the occurrence count, then the group u16 and a zero u16.
+pub const LEMMA_BYTES: usize = 3 * STR_BYTES + 8;
 /// uStrong, name, then the first dStrong and how many.
 pub const ENTITY_BYTES: usize = 2 * STR_BYTES + 8;
 /// Token index u32, entity u16, pad u16.
@@ -43,6 +43,7 @@ pub const fn align(n: usize) -> usize {
 
 pub const FLAG_CONTENT: u8 = 1;
 pub const FLAG_NAME: u8 = 2;
+pub const FLAG_GENTILIC: u8 = 4;
 
 /// Code tables, in the tables section's order: class, role, dimension names,
 /// then each dimension's values.

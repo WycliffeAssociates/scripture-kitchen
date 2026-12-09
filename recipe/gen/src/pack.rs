@@ -4,6 +4,8 @@
 
 use std::collections::BTreeMap;
 
+use unicode_normalization::UnicodeNormalization;
+
 use recipe::layout::*;
 use recipe::{Testament, VerseId};
 
@@ -13,6 +15,8 @@ use crate::tsv::{Columns, Row, strong_key};
 #[derive(Default)]
 pub struct Stats {
     pub name_tokens: usize,
+    pub gentilic_tokens: usize,
+    pub grouped_lemmas: usize,
     pub matched: usize,
     pub ambiguous: usize,
     /// Per lemma id, the name tokens no entity claimed.
@@ -45,6 +49,37 @@ fn table<'a>(values: impl Iterator<Item = &'a str>) -> Vec<&'a str> {
     all
 }
 
+fn nfc(text: &str) -> String {
+    text.nfc().collect()
+}
+
+fn has_ln_domain(row: &Row, domain: &str) -> bool {
+    row.ln
+        .split_whitespace()
+        .any(|code| code.split('.').next() == Some(domain))
+}
+
+/// Nouns, verbs, adjectives, adverbs and numbers, without negation, affirmation
+/// and demonstratives: Hebrew by `pos`, Greek by `class` less Louw–Nida 69.
+fn is_content(testament: Testament, row: &Row) -> bool {
+    match testament {
+        Testament::Old => matches!(row.pos, "noun" | "verb" | "adjective" | "adverb"),
+        Testament::New => {
+            matches!(row.class, "noun" | "verb" | "adj" | "adv" | "num")
+                && !has_ln_domain(row, "69")
+        }
+    }
+}
+
+/// Peoples and places named by an adjective or common noun (Israelite,
+/// Nazarene): Hebrew's `gentilic`, Greek's Louw–Nida 93 when not proper.
+fn is_gentilic(testament: Testament, row: &Row) -> bool {
+    match testament {
+        Testament::Old => row.kind == "gentilic",
+        Testament::New => row.kind != "proper" && has_ln_domain(row, "93"),
+    }
+}
+
 fn index_of(table: &[&str], value: &str) -> usize {
     table
         .binary_search(&value)
@@ -75,14 +110,14 @@ pub fn build(
     let order: Vec<usize> = runs.iter().flat_map(|r| r.1.iter().copied()).collect();
 
     let mut ids: BTreeMap<&str, u16> = BTreeMap::new();
-    let mut lemma_rows: Vec<(&str, &str, BTreeMap<&str, u32>, u32)> =
-        vec![("", "", BTreeMap::new(), 0)];
+    let mut lemma_rows: Vec<(&str, String, BTreeMap<&str, u32>, u32)> =
+        vec![("", String::new(), BTreeMap::new(), 0)];
     let mut row_lemma = vec![0u16; rows.len()];
     for &at in &order {
         let row = &rows[at];
         let next = u16::try_from(lemma_rows.len()).map_err(|_| "over 65,535 lemmas")?;
         let id = *ids.entry(row.strong).or_insert_with(|| {
-            lemma_rows.push((row.strong, row.lemma, BTreeMap::new(), 0));
+            lemma_rows.push((row.strong, nfc(row.lemma), BTreeMap::new(), 0));
             next
         });
         let entry = &mut lemma_rows[usize::from(id)];
@@ -90,6 +125,20 @@ pub fn build(
         entry.3 += 1;
         row_lemma[at] = id;
     }
+
+    let mut first_with: BTreeMap<&str, u16> = BTreeMap::new();
+    let groups: Vec<u16> = lemma_rows
+        .iter()
+        .enumerate()
+        .map(|(id, (_, lemma, _, _))| {
+            let id = id as u16;
+            match testament {
+                Testament::New if id != 0 => *first_with.entry(lemma.as_str()).or_insert(id),
+                _ => id,
+            }
+        })
+        .collect();
+    stats.grouped_lemmas = groups.iter().enumerate().filter(|(id, g)| usize::from(**g) != *id).count();
 
     let classes = table(rows.iter().map(|r| r.class));
     let roles = table(rows.iter().map(|r| r.role));
@@ -178,7 +227,7 @@ pub fn build(
     }
     sections[Section::Tables as usize].extend_from_slice(&start.to_le_bytes());
 
-    for (strong, lemma, glosses, count) in &lemma_rows {
+    for ((strong, lemma, glosses, count), group) in lemma_rows.iter().zip(&groups) {
         let gloss = glosses
             .iter()
             .max_by_key(|(g, n)| (**n, std::cmp::Reverse(**g)))
@@ -186,9 +235,11 @@ pub fn build(
         let out = &mut sections[Section::Lemmas as usize];
         let mut rec = Vec::new();
         put(&mut s, &mut rec, strong);
-        put(&mut s, &mut rec, gloss);
+        put(&mut s, &mut rec, &nfc(gloss));
         put(&mut s, &mut rec, lemma);
         rec.extend_from_slice(&count.to_le_bytes());
+        rec.extend_from_slice(&group.to_le_bytes());
+        rec.extend_from_slice(&[0, 0]);
         out.extend_from_slice(&rec);
     }
 
@@ -217,9 +268,11 @@ pub fn build(
             .extend_from_slice(&token_morph[token].to_le_bytes());
         let code = index_of(&classes, row.class) | index_of(&roles, row.role) << 4;
         sections[Section::ClassRole as usize].push(code as u8);
-        let content = matches!(row.class, "noun" | "verb" | "adj" | "adv" | "num");
-        let flags = if content { FLAG_CONTENT } else { 0 }
-            | if row.kind == "proper" { FLAG_NAME } else { 0 };
+        let gentilic = is_gentilic(testament, row);
+        stats.gentilic_tokens += usize::from(gentilic);
+        let flags = if is_content(testament, row) { FLAG_CONTENT } else { 0 }
+            | if row.kind == "proper" { FLAG_NAME } else { 0 }
+            | if gentilic { FLAG_GENTILIC } else { 0 };
         sections[Section::Flags as usize].push(flags);
     }
 
@@ -306,6 +359,68 @@ mod tests {
         let (bytes, stats) = build_from(&shuffled);
         assert!(stats.reordered);
         assert!(bytes == build_from(GREEK).0);
+    }
+
+    fn row<'a>(class: &'a str, pos: &'a str, kind: &'a str, ln: &'a str) -> Row<'a> {
+        Row {
+            verse: VerseId::parse("MAT 1:1").unwrap(),
+            strong: "1",
+            lemma: "",
+            gloss: "",
+            class,
+            role: "",
+            kind,
+            ln,
+            pos,
+            tag: "",
+            dims: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn negation_is_not_content_in_either_testament() {
+        let (new, old) = (Testament::New, Testament::Old);
+        assert!(!is_content(new, &row("adv", "", "", "69.3")));
+        assert!(is_content(new, &row("adv", "", "", "67.38")));
+        assert!(!is_content(old, &row("adv", "particle", "negative", "")));
+        assert!(!is_content(old, &row("adj", "pronoun", "demonstrative", "")));
+        assert!(is_content(old, &row("noun", "noun", "common", "")));
+    }
+
+    #[test]
+    fn gentilics_are_ln_93_in_greek_and_typed_in_hebrew() {
+        let (new, old) = (Testament::New, Testament::Old);
+        assert!(is_gentilic(new, &row("adj", "", "", "93.411")));
+        assert!(!is_gentilic(new, &row("noun", "", "proper", "93.169")));
+        assert!(is_gentilic(old, &row("noun", "noun", "gentilic", "")));
+        assert!(!is_gentilic(old, &row("noun", "noun", "proper", "")));
+    }
+
+    #[test]
+    fn greek_ids_with_one_lemma_in_two_byte_forms_share_a_group() {
+        let mut lines: Vec<String> = GREEK.lines().map(str::to_owned).collect();
+        let copy = lines[1]
+            .replace("\tβίβλος\t", "\tβ\u{1f77}βλος\t")
+            .replace("\t976\t", "\t9760\t");
+        assert_ne!(copy, lines[1]);
+        lines.insert(2, copy);
+        let text = lines.join("\n");
+        let rows = crate::tsv::read(&text, &crate::tsv::GREEK).unwrap();
+        let (bytes, stats) = build(
+            Testament::New,
+            &crate::tsv::GREEK,
+            &rows,
+            &Tipnr::default(),
+            &[],
+        )
+        .unwrap();
+        let pack = recipe::Recipe::open(&bytes).unwrap();
+        let ids: Vec<u16> = (1..pack.meta().lemmas as u16)
+            .filter(|id| pack.lemma(*id).unwrap().lemma == "βίβλος")
+            .collect();
+        assert_eq!(ids.len(), 2);
+        assert_eq!(stats.grouped_lemmas, 1);
+        assert!(ids.iter().all(|id| pack.lemma(*id).unwrap().group == ids[0]));
     }
 
     #[test]

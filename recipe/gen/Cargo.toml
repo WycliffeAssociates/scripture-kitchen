@@ -12,6 +12,7 @@ workspace = true
 [dependencies]
 recipe = { path = ".." }
 canon = { path = "../../canon" }
+unicode-normalization = "0.1"
 
 [[bin]]
 name = "recipe-gen"

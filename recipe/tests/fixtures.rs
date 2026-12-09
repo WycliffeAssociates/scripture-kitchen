@@ -78,12 +78,29 @@ fn lemma_zero_is_null_and_never_occurs() {
     assert!(pack.occurrences_of_lemma(0).is_empty());
 }
 
+fn column(tsv: &str, name: &str) -> Vec<String> {
+    let mut lines = tsv.lines();
+    let head: Vec<&str> = lines.next().unwrap().split('\t').collect();
+    let at = head.iter().position(|h| *h == name).unwrap();
+    lines
+        .map(|l| l.split('\t').nth(at).unwrap_or("").to_owned())
+        .collect()
+}
+
 #[test]
 fn content_flags_mark_nouns_verbs_adjectives_adverbs_and_numerals() {
     let pack = open(NT);
+    let ln = column(GREEK, "ln");
     for token in (0..pack.meta().tokens as u32).filter_map(|t| pack.token(t)) {
-        let content = matches!(token.class, "noun" | "verb" | "adj" | "adv" | "num");
+        let negation = ln[token.index as usize].starts_with("69.");
+        let content =
+            matches!(token.class, "noun" | "verb" | "adj" | "adv" | "num") && !negation;
         assert_eq!(token.content, content, "{token:?}");
+    }
+    let ot = open(OT);
+    for (t, pos) in column(HEBREW, "pos").iter().enumerate() {
+        let content = matches!(pos.as_str(), "noun" | "verb" | "adjective" | "adverb");
+        assert_eq!(ot.token(t as u32).unwrap().content, content, "OT token {t}");
     }
     let book = pack.verse(v("MAT 1:1")).unwrap().next().unwrap();
     assert_eq!((book.class, book.content, book.name), ("noun", true, false));
@@ -156,7 +173,7 @@ fn meta_morphs_and_licences() {
     let m = nt.meta();
     assert_eq!(
         (m.testament, m.schema, m.versification),
-        (Testament::New, 1, "org")
+        (Testament::New, 2, "org")
     );
     assert!(
         m.licences[0].starts_with("Contains data from MACULA Greek, © Biblica, Inc., CC BY 4.0.")
@@ -190,18 +207,18 @@ fn a_bad_magic_schema_or_truncation_is_refused() {
     assert_eq!(Recipe::open(&bytes).unwrap_err(), OpenError::Magic);
 
     let mut bytes = NT.to_vec();
-    bytes[AT_SCHEMA..AT_SCHEMA + 2].copy_from_slice(&2u16.to_le_bytes());
+    bytes[AT_SCHEMA..AT_SCHEMA + 2].copy_from_slice(&3u16.to_le_bytes());
     let err = Recipe::open(&bytes).unwrap_err();
     assert_eq!(
         err,
         OpenError::Schema {
-            found: 2,
-            supported: 1
+            found: 3,
+            supported: 2
         }
     );
     assert_eq!(
         err.to_string(),
-        "recipe pack schema 2; this reader reads schema 1"
+        "recipe pack schema 3; this reader reads schema 2"
     );
 
     assert!(Recipe::open(&NT[..NT.len() - 4]).is_err());

@@ -8,17 +8,18 @@ places on the name tokens. One pack per testament, `org` versification.
 
 ```rust
 let nt = Recipe::open(&bytes)?;          // checks every bound and code once; copies nothing
-nt.meta()      → Meta { testament: New, schema: 1, versification: "org", licences: [..],
+nt.meta()      → Meta { testament: New, schema: 2, versification: "org", licences: [..],
                         tokens: 137741, verses: 7939, lemmas: 5441, morphs: 1372, entities: 4248 }
 
 nt.verse(VerseId::parse("LUK 3:36")?)    // None if the pack has no such verse
   → … Token { index: 32216, lemma: 1546, morph: 3, class: "noun", role: "",
-              content: true, name: true, entity: Some(2195) } …
-nt.lemma(1546)  → Lemma { strong: "3575", gloss: "Noah", lemma: "Νῶε", count: 8 }
+              content: true, name: true, gentilic: false, entity: Some(2195) } …
+nt.lemma(1546)  → Lemma { strong: "3575", gloss: "Noah", lemma: "Νῶε", count: 8, group: 1546 }
 nt.morph(3)     → Morph { tag: "N-PRI", dims: [("number", "singular"), ("gender", "masculine"), ("case", "genitive")] }
 nt.entity(2195) → Entity { ustrong: "H5146", name: "Noah", dstrongs: ["H5146", "G3575"] }
 
 nt.occurrences_of_lemma(1546)  → [MAT 24:37, MAT 24:38, LUK 3:36, …, 2PE 2:5]  verse ids, ascending; scans the lemma column
+nt.occurrences_of_group(id)    → every verse of any lemma in the group; scans the lemma column
 nt.occurrences_of_entity(2195) → the same eight; scans the names
 nt.verse_ids() / nt.token(i) / nt.verse_of(i) / nt.dimensions()
 ```
@@ -31,14 +32,26 @@ nt.verse_ids() / nt.token(i) / nt.verse_of(i) / nt.dimensions()
 - Lemma 0 is the NULL an aligner links to. Lemma ids are given in order of first occurrence
   by Strong's number, exactly as the lab's PSRC0001 builder gives them, and token order is
   the same, so an aligner trained on PSRC0001 reads the NT pack unchanged.
-- `content` is class noun, verb, adj, adv or num. `name` is MACULA's `type = proper`;
-  `entity` is the TIPNR entity that verse and Strong's number resolve to, when exactly one does.
+- `group` is the lowest lemma id counted as the same word. Greek: every id whose lemma
+  string is the same, since Strong's numbers some inflected forms apart (εἰμί has 17 ids:
+  ἦν 2258, ὤν 5607, ἐστί 2076…). Hebrew: the id itself, since one pointed lemma can cover
+  homonyms with their own numbers (אֵת, object marker and "with"). Key per-word counts on it.
+- Lemma and gloss strings are NFC. MACULA spells 51 Greek lemmas with Greek Extended
+  accents (U+1F7x), so λέγω and δέ came in two byte forms, and 3,737 Hebrew lemmas with
+  their points in non-canonical order.
+- `content`: nouns, verbs, adjectives, adverbs and numbers, without negation, affirmation
+  or demonstratives. OT: `pos` noun, verb, adjective or adverb (MACULA Hebrew's `class` calls
+  לֹא an adverb). NT: `class` noun, verb, adj, adv or num, less Louw–Nida domain 69 (οὐ, μή).
+- `name` is MACULA's `type = proper`; `entity` is the TIPNR entity that verse and Strong's
+  number resolve to, when exactly one does. `gentilic` is a people or place named by an
+  adjective or common noun (Israelite, Nazarene): OT `type = gentilic`, NT Louw–Nida domain
+  93 when not proper. A names check reads `name || gentilic`.
 - Entity ids are TIPNR record order and are the same in both packs, so Noah in Genesis and
   Noah in Luke are one id.
 - `OpenError`: `Magic`, `Schema { found, supported }`, `Length { stated, actual }`,
   `Section { section, problem }`.
 
-## Layout (schema 1)
+## Layout (schema 2)
 
 All integers little-endian. Every section starts at a multiple of 4; the bytes between
 sections are zero; the sections tile the file in this order.
@@ -50,14 +63,14 @@ sections are zero; the sections tile the file in this order.
        licences         Str × licences
        tables           u32 × (3 + dims + 1): where each code table starts in `codes`
        codes            Str × …: classes, roles, dimension names, then each dimension's values
-       lemmas           (strong Str, gloss Str, lemma Str, count u32) × lemmas
+       lemmas           (strong Str, gloss Str, lemma Str, count u32, group u16, pad u16) × lemmas
        morphs           (tag Str, u8 code × dims, zero pad to 4) × morphs
        verses           u32 verse id × verses, ascending
        starts           u32 × (verses + 1): first token of each verse, then the token count
        lemma column     u16 × tokens
        morph column     u16 × tokens
        class/role       u8 × tokens: class code in bits 0–3, role code in bits 4–7
-       flags            u8 × tokens: bit 0 content, bit 1 name; the rest zero
+       flags            u8 × tokens: bit 0 content, bit 1 name, bit 2 gentilic; the rest zero
        names            (token u32, entity u16, pad u16) × names, ascending by token
        entities         (uStrong Str, name Str, first dStrong u32, dStrong count u32) × entities
        dstrongs         Str × …
@@ -70,7 +83,7 @@ A `Str` is `(offset u32, length u32)` into `strings`.
 | offset | size | field |
 |---:|---:|---|
 | 0 | 8 | magic `RECIPE\0\0` |
-| 8 | 2 | schema (u16) = 1 |
+| 8 | 2 | schema (u16) = 2 |
 | 10 | 1 | testament: 0 Old, 1 New |
 | 11 | 1 | morph dimensions |
 | 12 | 4 | versification, NUL-padded ASCII: `org` |
@@ -101,7 +114,8 @@ columns are the truth and the tag is kept beside them.
 
 `Recipe::open` refuses a pack whose magic or schema differ (naming both schemas), whose
 length is not the header's, whose reserved bytes, flag bits or morph padding are not zero,
-whose sections do not tile the file, that has no NULL lemma, whose class, role or dimension
+whose sections do not tile the file, that has no NULL lemma, a lemma whose group is not a
+lower or equal id heading its own group, or a lemma pad that is not zero, whose class, role or dimension
 value table is not strictly ascending, whose verse ids are not ascending or name no verse,
 or whose counts, strings (bounds and UTF-8), codes, lemma and morph ids, starts or names are
 inconsistent. Every offset sum and length product is checked, so a crafted pack is an
@@ -111,17 +125,23 @@ inconsistent. Every offset sum and length product is checked, so a crafted pack 
 
 `recipe-gen packs target/recipe-src target/recipe` (release, 1.2 s):
 
-| pack | bytes | gzip -9 | tokens | verses | lemmas | morphs | entities | name tokens | with an entity |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| nt.recipe | 1,441,736 | 609,156 | 137,741 | 7,939 | 5,441 | 1,372 | 4,248 | 4,626 | 4,584 |
-| ot.recipe | 3,915,220 | 1,469,255 | 475,911 | 23,213 | 9,371 | 892 | 4,248 | 33,966 | 26,581 |
+| pack | bytes | gzip -9 | tokens | verses | lemmas | morphs | entities | name tokens | with an entity | gentilic tokens |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| nt.recipe | 1,463,496 | 621,162 | 137,741 | 7,939 | 5,441 | 1,372 | 4,248 | 4,626 | 4,584 | 304 |
+| ot.recipe | 3,952,704 | 1,493,971 | 475,911 | 23,213 | 9,371 | 892 | 4,248 | 33,966 | 26,581 | 1,785 |
 
 The token columns are 6 bytes a token, 70–80 % of each pack. Of the OT's 7,378 name tokens
 without an entity, 6,825 are the divine name (H3068, H3069), which TIPNR does not list.
 
+In the NT, 103 lemma ids fall into 58 groups of two or more: εἰμί's 16 ids, ἐγώ's 10, σύ's 8,
+λέγω with εἶπον and ἐρῶ. Grouping by string also joins two true homonyms, ῥέω "speak" and
+"flow" (one verse), and Ἀμώς, which is both Amon and Amos. For names, the entity still tells
+such people apart.
+
 `recipe-gen psrc target/recipe/nt.recipe greek_nt.src` checks the NT pack against the lab's
-PSRC0001 file: every lemma string, verse id, verse start (the last being the token count),
-token lemma and content flag agrees.
+PSRC0001 file: every lemma string (both NFC), verse id, verse start (the last being the
+token count) and token lemma agrees, and recipe's content words are PSRC's less the
+negation and affirmation tokens it lists.
 
 ## Building
 
