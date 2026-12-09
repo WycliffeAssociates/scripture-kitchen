@@ -77,4 +77,6 @@ more often than others, at about 1 in 8 precision.
 
 <Followup id="recipe-schema-2" done>recipe schema 2 answers the RFC (4222b7a7): the host keys on `Lemma.group` and reads names as `name || gentilic`, so `parity_v2` no longer merges ids itself. The lab-keyed check equals findings_v2 on all 15 runs; recipe-keyed findings share 97–99% with the lab's on the three NT drafts, 95–97% on Itzá and 91–94% on Piaroa. The NT's content now leaves out negation (Louw–Nida 69), which the lab counted: on Juba Arabic that drops 40–48 `missing` findings for οὐ.</Followup>
 
+<Followup id="torch-server">Decided (Will, 2026-12-09): the server's GPU job is PyTorch end to end. Training already is: PyTorch matches candle's trainer (full fine-tune AER 15.2 = 15.2 on te-glt; LoRA r8 18.7 against 19.5 on te-irv), so `aligner-train`, `fused.rs` and `train.rs` are deleted. Inference moves too: a PyTorch apply in `trainer/` replaces candle's `aligner-apply`, held to equal AER on te-glt and te-irv, and then the lab's `aligner` crate goes. The device side stays Rust: Model 2 + HMM in `pairing`, native (Tauri) and wasm (web), offline, from the server pass's links when a project has them and from Model 2 alone when it doesn't. After #6 (lab-rescore).</Followup>
+
 <Followup id="coverage-adapter">Re-measure the coverage list once a language has a 32-verse adapter.</Followup>
