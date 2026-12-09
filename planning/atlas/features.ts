@@ -179,6 +179,8 @@ export const AFTER: readonly FeatureGroup[] = [
 export const SOUS_EXTRA: readonly FeatureItem[] = [
   { name: "Run", note: "judge every registered book; one findings snapshot", concept: "expediter", door: "galley.publish()", cite: "galley/src/wasm.rs#Galley::publish" },
   { name: "Settings", note: "per-check knobs; a change costs a re-judge", concept: "expediter", door: "galley.setConfig(settings)", cite: "galley/src/wasm.rs#Galley::set_config" },
+  { name: "Groups and scope", note: "a finding's group, and how much text it is about; group names are catalog entries", concept: "sous-chef", door: "classify(message)", cite: "galley/sous-groups.ts#classify" },
+  { name: "Adjust rule", note: "every setting that can change a finding of a code", concept: "sous-chef", door: "settingsOf(code)", cite: "galley/src/sous/settings.rs#settings_of" },
   { name: "Typos", note: "rare word one edit from a common one; on demand", concept: "words", door: "sous --typos", cite: "sous-chef/core/src/typos.rs", tag: "CLI" },
 ];
 

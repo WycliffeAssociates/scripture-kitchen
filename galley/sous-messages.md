@@ -556,6 +556,40 @@ finding's own. Two need `context.patternBooks`, which `booksByPattern`
 builds from one pass over the snapshot's findings; without it a two-book
 spread is counted. `namedBooks` is 0 whenever the books are counted.
 
+## Groups, scope and settings
+
+What a squiggle's popup needs beside its message: a group to colour and filter
+by, how much text it is about, and the settings an "adjust rule" opens.
+
+```ts
+import { classify, classifyDiagnostic, groupMessageId } from "@wycliffeassociates/scripture-kitchen/sous-groups";
+import { settingsOf, SOUS_SETTINGS } from "@wycliffeassociates/scripture-kitchen/sous-settings";
+
+classify(describe(finding, pattern, context))   // { group: "numbers", scope: "span" }  a digit's placement
+classify(describeProject(project, context))     // { group: "punctuation", scope: "project" }
+classifyDiagnostic("verse-gap")                 // { group: "verses", scope: "verse" }
+catalog[groupMessageId("numbers")].headline      // "Numbers"
+settingsOf(codeOf(finding, patterns))           // ["doubled", "doubled_bare", …, "support_floor"]
+```
+
+- **Group**: `verses`, `usfm`, `completeness`, `characters`, `punctuation`,
+  `words`, `numbers`, `titles`. `titles` is the host's own checks (book names,
+  chapter labels); kitchen puts nothing there. Decided from the message id,
+  and from its params where the id alone cannot say: `digit` on a placement
+  inside a word or a book rate, `class` on `hygiene.unidentified`. Onion's
+  numbering diagnostics are `verses`, every other one `usfm`.
+- **Scope**: `project` (`project.*`), `book` (one book differs, a book with no
+  `\id`), `chapter` (a chapter missing, repeated or out of order), `verse`
+  (missing, extra, empty, too long or short, copied, a verse misnumbered) or
+  `span` (one mark, word or character). The consumer hides and filters by
+  it; kitchen links no finding to another.
+- **Group names** are catalog entries, `group.<id>`: the headline is a short
+  name, the details one sentence of what it holds. Translate them as messages.
+- **`settingsOf(code)`**: the finding's check's own settings in
+  `SOUS_SETTINGS` order, then the general ones that check reads
+  (`support_floor`, `word_support_floor`). A code no setting tunes, most
+  hygiene and every onion diagnostic, opens none.
+
 ## The mark before a word
 
 A Casing message can say what this project does after the mark in front of
