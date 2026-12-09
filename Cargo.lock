@@ -933,7 +933,7 @@ checksum = "1a80800c0488c3a21695ea981a54918fbb37abf04f4d0720c453632255e2ff0e"
 
 [[package]]
 name = "pairing"
-version = "0.1.28"
+version = "0.1.29"
 dependencies = [
  "mise",
  "recipe",
@@ -1051,7 +1051,7 @@ dependencies = [
 
 [[package]]
 name = "recipe"
-version = "0.1.28"
+version = "0.1.29"
 dependencies = [
  "canon",
  "mise",
@@ -1059,7 +1059,7 @@ dependencies = [
 
 [[package]]
 name = "recipe-gen"
-version = "0.1.28"
+version = "0.1.29"
 dependencies = [
  "canon",
  "recipe",
