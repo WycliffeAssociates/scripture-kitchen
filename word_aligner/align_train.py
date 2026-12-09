@@ -32,6 +32,10 @@ from safetensors.torch import load_file, save_file
 from tokenizers import Tokenizer
 from transformers import DebertaV2Config, DebertaV2Model
 
+# Encoders other than mDeBERTa (lab trials): the attribute their weights sit under.
+# deberta-v2 keeps its own path below, unchanged.
+PREFIX = {"bert": "bert", "modernbert": "model", "xlm-roberta": "roberta"}
+
 MAX_LEN = 512
 WORD_SEP = " [WORD_SEP] "
 TOKENIZER_FILES = ["tokenizer.json", "spm.model", "added_tokens.json", "special_tokens_map.json", "tokenizer_config.json"]
@@ -179,8 +183,76 @@ class Aligner(torch.nn.Module):
         return self.classifier(self.dropout(h)).squeeze(-1)
 
 
+class EncoderAligner(torch.nn.Module):
+    """Aligner over any transformers encoder; weights under PREFIX[model_type]."""
+
+    def __init__(self, cfg, prefix):
+        super().__init__()
+        from transformers import AutoModel
+        self.prefix = prefix
+        setattr(self, prefix, AutoModel.from_config(cfg))
+        p = getattr(cfg, "classifier_dropout", None)
+        p = p if p is not None else getattr(cfg, "hidden_dropout_prob", 0.0)
+        self.dropout = torch.nn.Dropout(p)
+        self.classifier = torch.nn.Linear(cfg.hidden_size, 1)
+
+    def forward(self, ids, mask):
+        h = getattr(self, self.prefix)(input_ids=ids, attention_mask=mask).last_hidden_state
+        return self.classifier(self.dropout(h)).squeeze(-1)
+
+
+def special_ids(tok):
+    """[CLS], [SEP] and [WORD_SEP] ids. mDeBERTa names [CLS]/[SEP]; another
+    encoder's are the first and last ids its post-processor wraps a text in."""
+    sp = tuple(tok.token_to_id(t) for t in ("[CLS]", "[SEP]", WORD_SEP))
+    if None in sp[:2]:
+        ids = tok.encode("a", add_special_tokens=True).ids
+        sp = (ids[0], ids[-1], tok.token_to_id(WORD_SEP))
+    if None in sp:
+        sys.exit(f"tokenizer lacks [CLS]/[SEP] or {WORD_SEP!r}")
+    return sp
+
+
+def read_weights(base):
+    st = os.path.join(base, "model.safetensors")
+    return load_file(st) if os.path.exists(st) else torch.load(os.path.join(base, "pytorch_model.bin"), map_location="cpu")
+
+
+def load_encoder(base, raw, vocab, seed):
+    """Another encoder: its config through AutoConfig, weights under PREFIX, the
+    embedding table cut or grown (N(0, 0.02), seeded) to the tokenizer's vocab."""
+    from transformers import AutoConfig
+    prefix = PREFIX[raw["model_type"]]
+    cfg = AutoConfig.from_pretrained(base)
+    t = read_weights(base)
+    emb_key = next(k for k in t if k.startswith(prefix + ".embeddings.") and t[k].dim() == 2
+                   and t[k].shape[0] == cfg.vocab_size)
+    g = torch.Generator().manual_seed(seed)
+    emb = t[emb_key]
+    if emb.shape[0] >= vocab:
+        emb = emb[:vocab]
+    else:
+        emb = torch.cat([emb, torch.randn(vocab - emb.shape[0], emb.shape[1], generator=g) * 0.02])
+    t[emb_key] = emb
+    cfg.vocab_size = vocab
+    if "classifier.weight" not in t:
+        t["classifier.weight"] = torch.randn(1, cfg.hidden_size, generator=g) * 0.02
+        t["classifier.bias"] = torch.zeros(1)
+    m = EncoderAligner(cfg, prefix)
+    keep = {k: v.float() for k, v in t.items() if k.startswith(prefix + ".") or k.startswith("classifier.")}
+    missing, _ = m.load_state_dict(keep, strict=False)
+    missing = [k for k in missing if not k.endswith("position_ids")]
+    if missing:
+        sys.exit(f"weights lack {missing[:5]}")
+    return m, raw, cfg
+
+
 def load_model(base, vocab, seed, lora):
     raw = json.load(open(os.path.join(base, "config.json")))
+    if raw.get("model_type") != "deberta-v2":
+        if lora:
+            sys.exit("LoRA is wired for mDeBERTa only")
+        return load_encoder(base, raw, vocab, seed)
     cfg = DebertaV2Config(**{k: v for k, v in raw.items() if k not in ("architectures", "_name_or_path")})
     st = os.path.join(base, "model.safetensors")
     t = load_file(st) if os.path.exists(st) else torch.load(os.path.join(base, "pytorch_model.bin"), map_location="cpu")
@@ -250,12 +322,13 @@ def save(m, raw, cfg, args, lora):
                 "rank": rank, "alpha": alpha, "targets": targets}
         json.dump(meta, open(os.path.join(args.out, "adapter.json"), "w"), indent=2)
         return os.path.getsize(os.path.join(args.out, "adapter.safetensors"))
+    prefix = getattr(m, "prefix", "deberta")
     out = {k: v.float().contiguous().cpu() for k, v in sd.items()
-           if not k.endswith("position_ids") and (k.startswith("deberta.") or k.startswith("classifier."))}
+           if not k.endswith("position_ids") and (k.startswith(prefix + ".") or k.startswith("classifier."))}
     save_file(out, os.path.join(args.out, "model.safetensors"))
     c = dict(raw)
     c["vocab_size"] = cfg.vocab_size
-    c["architectures"] = ["DebertaForBinaryTokenClassification"]
+    c["architectures"] = ["DebertaForBinaryTokenClassification" if prefix == "deberta" else "EncoderForBinaryTokenClassification"]
     json.dump(c, open(os.path.join(args.out, "config.json"), "w"), indent=2)
     for f in TOKENIZER_FILES:
         p = os.path.join(args.tokenizer, f)
@@ -295,9 +368,7 @@ def main():
     dev = torch.device(args.device)
 
     tok = Tokenizer.from_file(os.path.join(args.tokenizer, "tokenizer.json"))
-    sp = tuple(tok.token_to_id(t) for t in ("[CLS]", "[SEP]", WORD_SEP))
-    if None in sp:
-        sys.exit(f"tokenizer lacks one of [CLS] [SEP] {WORD_SEP!r}")
+    sp = special_ids(tok)
     vocab = tok.get_vocab_size(with_added_tokens=True)
     lora = None
     if args.lora_rank:

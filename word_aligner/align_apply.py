@@ -27,11 +27,20 @@ from tokenizers import Tokenizer
 from transformers import DebertaV2Config
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from align_train import WORD_SEP, Aligner, example, sha256, words  # noqa: E402
+from align_train import Aligner, example, load_encoder, sha256, special_ids, words  # noqa: E402
 
 
 def load(model_dir, adapter, device, dtype):
     raw = json.load(open(os.path.join(model_dir, "config.json")))
+    if raw.get("model_type") != "deberta-v2":
+        if adapter:
+            sys.exit("adapters are wired for mDeBERTa only")
+        tok = Tokenizer.from_file(os.path.join(model_dir, "tokenizer.json"))
+        m, _, _ = load_encoder(model_dir, raw, raw["vocab_size"], 0)
+        m.eval().to(device)
+        if dtype == "f16":
+            m.half()
+        return m, tok, special_ids(tok)
     cfg = DebertaV2Config(**{k: v for k, v in raw.items() if k not in ("architectures", "_name_or_path")})
     t = load_file(os.path.join(model_dir, "model.safetensors"))
     if adapter:
@@ -59,10 +68,7 @@ def load(model_dir, adapter, device, dtype):
     if dtype == "f16":
         m.half()
     tok = Tokenizer.from_file(os.path.join(model_dir, "tokenizer.json"))
-    sp = tuple(tok.token_to_id(x) for x in ("[CLS]", "[SEP]", WORD_SEP))
-    if None in sp:
-        sys.exit(f"tokenizer lacks one of [CLS] [SEP] {WORD_SEP!r}")
-    return m, tok, sp
+    return m, tok, special_ids(tok)
 
 
 def plan_batches(lens, max_tokens):
