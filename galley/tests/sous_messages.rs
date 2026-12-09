@@ -4,7 +4,9 @@
 //! `Glyphs` parameter is shown inside `<g>` and nowhere else, every `Glyph`
 //! has a `…Kind`, `…Name` and `…Code` beside it, a `select` over a kind
 //! names every kind, and every message is whole sentences: plain text, or one
-//! choice with nothing beside it whose every branch is again whole.
+//! choice with nothing beside it whose every branch is again whole. Each
+//! `Group` in `sous-groups.ts` has a `group.<id>` entry too: a short name and
+//! one plain sentence, no arguments.
 //!
 //! ```text
 //! ts    "convention.sentenceStart": { glyph: Glyph; word: string; usualWord: string; upper: number } & Spread;
@@ -29,6 +31,7 @@ use std::collections::{BTreeMap, BTreeSet};
 const TS: &str = include_str!("../sous-messages.ts");
 const CATALOG: &str = include_str!("../sous-messages.en.json");
 const UNICODE: &str = include_str!("../sous-unicode.ts");
+const GROUPS: &str = include_str!("../sous-groups.ts");
 
 /// The block from `start` to the first line that is exactly `end`.
 fn block<'a>(source: &'a str, start: &str, end: &str) -> &'a str {
@@ -194,10 +197,23 @@ fn catalog() -> BTreeMap<String, [String; 2]> {
         .collect()
 }
 
-/// Every tier of every entry: `(id, "headline" | "details", text)`.
+/// `group.<id>` for every member of `export type Group = "a" | "b";`.
+fn group_ids() -> BTreeSet<String> {
+    let line = GROUPS
+        .lines()
+        .find_map(|line| line.strip_prefix("export type Group = "))
+        .expect("no `export type Group` in sous-groups.ts");
+    strings(line)
+        .into_iter()
+        .map(|group| format!("group.{group}"))
+        .collect()
+}
+
+/// Every tier of every finding message: `(id, "headline" | "details", text)`.
 fn tiers() -> Vec<(String, &'static str, String)> {
     catalog()
         .into_iter()
+        .filter(|(id, _)| !id.starts_with("group."))
         .flat_map(|(id, [headline, details])| {
             [(id.clone(), "headline", headline), (id, "details", details)]
         })
@@ -555,11 +571,12 @@ fn ends_a_sentence(text: &str) -> bool {
 }
 
 #[test]
-fn every_message_id_has_a_catalog_entry_and_nothing_else_does() {
-    let ids = message_ids();
+fn every_message_id_and_group_has_a_catalog_entry_and_nothing_else_does() {
+    let groups = group_ids();
+    assert_eq!(groups.len(), 8, "the eight groups were read");
+    let ids: BTreeSet<String> = message_ids().union(&groups).cloned().collect();
     let catalog: BTreeSet<String> = catalog().into_keys().collect();
     let declared: BTreeSet<String> = declared_params().into_keys().collect();
-    assert!(!ids.is_empty(), "no MessageId members were read");
     assert_eq!(
         ids.difference(&catalog).collect::<Vec<_>>(),
         Vec::<&String>::new(),
@@ -570,7 +587,38 @@ fn every_message_id_has_a_catalog_entry_and_nothing_else_does() {
         Vec::<&String>::new(),
         "catalog entries with no id"
     );
-    assert_eq!(ids, declared, "MessageId and ParamsById disagree");
+    assert_eq!(message_ids(), declared, "MessageId and ParamsById disagree");
+}
+
+/// A group's headline is its name, a few words with no end mark; its details
+/// are one plain sentence of what it holds. Neither takes an argument.
+#[test]
+fn every_group_entry_is_a_name_and_one_plain_sentence() {
+    let catalog = catalog();
+    for id in group_ids() {
+        let [name, details] = &catalog[&id];
+        assert!(
+            !name.is_empty()
+                && name.split(' ').count() <= 4
+                && !name.ends_with('.')
+                && !name.contains('{'),
+            "{id} headline is no short name: {name}"
+        );
+        let sentence = details.trim_end_matches('.');
+        assert!(
+            details.ends_with('.') && !sentence.contains(". ") && !details.contains('{'),
+            "{id} details are not one plain sentence: {details}"
+        );
+        for text in [name, details] {
+            let lower = text.to_lowercase();
+            for word in lower.split(|c: char| !c.is_alphabetic()) {
+                assert!(
+                    !FORBIDDEN.contains(&word.strip_suffix('s').unwrap_or(word)),
+                    "{id} says “{word}”"
+                );
+            }
+        }
+    }
 }
 
 #[test]
@@ -683,20 +731,21 @@ fn every_select_over_an_enum_names_only_its_values_and_every_kind() {
     }
 }
 
+const FORBIDDEN: [&str; 10] = [
+    "error",
+    "wrong",
+    "unconventional",
+    "channel",
+    "run shape",
+    "placement",
+    "nonletter",
+    "band",
+    "basis point",
+    "site",
+];
+
 #[test]
 fn the_catalog_never_says_what_the_guide_forbids() {
-    const FORBIDDEN: [&str; 10] = [
-        "error",
-        "wrong",
-        "unconventional",
-        "channel",
-        "run shape",
-        "placement",
-        "nonletter",
-        "band",
-        "basis point",
-        "site",
-    ];
     for (id, tier, text) in tiers() {
         let lower = text.to_lowercase();
         let words: Vec<&str> = lower.split(|c: char| !c.is_alphabetic()).collect();

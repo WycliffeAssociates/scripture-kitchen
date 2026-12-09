@@ -20,6 +20,8 @@ import {
   hygieneSubjectIdentity,
   projectIdentity,
 } from "../galley/sous-identity.ts";
+import { GROUPS, SCOPES, classify, classifyDiagnostic, groupMessageId } from "../galley/sous-groups.ts";
+import { CODES } from "../onion-wasm/reader.ts";
 import { kindOf } from "../galley/sous-unicode.ts";
 import { codePointOf, nameOf } from "../galley/sous-unicode-names.ts";
 
@@ -412,7 +414,10 @@ test("describe reaches every catalog id, each from the situation it names", () =
   const catalog = JSON.parse(readFileSync(new URL("../galley/sous-messages.en.json", import.meta.url), "utf8"));
   const reached = new Set();
   const expect = (id, finding, pattern, context) => {
-    assert.equal(describe(finding, pattern, { bookCount: 66, ...context }).id, id);
+    const message = describe(finding, pattern, { bookCount: 66, ...context });
+    assert.equal(message.id, id);
+    const { group, scope } = classify(message);
+    assert.ok(GROUPS.includes(group) && group !== "titles" && SCOPES.includes(scope), `${id} → ${group} ${scope}`);
     reached.add(id);
   };
   const row = (hygieneClass, siteText, action = null) => [
@@ -505,7 +510,72 @@ test("describe reaches every catalog id, each from the situation it names", () =
   assert.equal(describeProject(numbers, { bookCount: 66 }).id, "project.numberShapes");
   reached.add("project.numberShapes");
 
-  assert.deepEqual([...reached].sort(), Object.keys(catalog).sort());
+  assert.deepEqual([...reached].sort(), Object.keys(catalog).filter((id) => !id.startsWith("group.")).sort());
+});
+
+test("every golden finding classifies by its message", () => {
+  for (const { snapshot, finding, pattern, siteText } of sites()) {
+    const { group, scope } = classify(describe(finding, pattern, { siteText, bookCount: snapshot.length }));
+    assert.ok(GROUPS.includes(group) && SCOPES.includes(scope));
+  }
+  for (const [, snapshot] of publications()) {
+    for (const project of snapshot.projects()) assert.equal(classify(describeProject(project, { bookCount: snapshot.length })).scope, "project");
+  }
+});
+
+test("a finding's group and scope come from its message id, and from its params where the id says no more", () => {
+  const message = (id, params = {}) => ({ id, params, queries: [] });
+  const of = (id, params) => classify(message(id, params));
+  assert.deepEqual(of("convention.placement.follows.digit"), { group: "numbers", scope: "span" });
+  assert.deepEqual(of("convention.placement.follows"), { group: "punctuation", scope: "span" });
+  assert.deepEqual(of("convention.placement.inside", { digit: true }), { group: "numbers", scope: "span" });
+  assert.deepEqual(of("convention.placement.inside", { digit: false }), { group: "punctuation", scope: "span" });
+  assert.deepEqual(of("convention.bookRate.follows", { digit: true }), { group: "numbers", scope: "book" });
+  assert.deepEqual(of("convention.bookRate.precedes", { digit: false }), { group: "punctuation", scope: "book" });
+  assert.deepEqual(of("project.mixedQuotes"), { group: "punctuation", scope: "project" });
+  assert.deepEqual(of("project.numberShapes"), { group: "numbers", scope: "project" });
+  assert.deepEqual(of("presence.missing"), { group: "verses", scope: "verse" });
+  assert.deepEqual(of("length.short"), { group: "completeness", scope: "verse" });
+  assert.deepEqual(of("sourceCopy"), { group: "completeness", scope: "verse" });
+  assert.deepEqual(of("convention.doubled.separated"), { group: "words", scope: "span" });
+  assert.deepEqual(of("hygiene.conflict", { class: "conflict" }), { group: "characters", scope: "span" });
+  assert.deepEqual(of("hygiene.spaceInNumber", { class: "spaceInNumber" }), { group: "numbers", scope: "span" });
+  assert.deepEqual(of("hygiene.unclosedBracket", { class: "unclosedBracket" }), { group: "punctuation", scope: "span" });
+  assert.deepEqual(of("hygiene.heldShift", { class: "heldShift" }), { group: "words", scope: "span" });
+  assert.deepEqual(of("hygiene.unidentified", { class: "format" }), { group: "characters", scope: "span" });
+});
+
+test("onion's numbering diagnostics are verses, by chapter or verse, and every other one is usfm", () => {
+  const verses = {
+    "designator-malformed": "verse",
+    "chapter-duplicate": "chapter",
+    "chapter-out-of-order": "chapter",
+    "chapter-gap": "chapter",
+    "verse-duplicate": "verse",
+    "verse-out-of-order": "verse",
+    "verse-gap": "verse",
+    "missing-verse-one": "verse",
+    "verse-before-first-chapter": "verse",
+    "missing-chapter": "chapter",
+    "chapter-without-designator": "chapter",
+    "verse-without-designator": "verse",
+    "chapter-ends-early": "chapter",
+    "verse-beyond-scheme": "verse",
+  };
+  for (const { name } of CODES) {
+    const scope = verses[name] ?? (name === "missing-id" ? "book" : "span");
+    assert.deepEqual(classifyDiagnostic(name), { group: name in verses ? "verses" : "usfm", scope }, name);
+  }
+  assert.deepEqual(classifyDiagnostic("unknown-marker"), { group: "usfm", scope: "span" });
+});
+
+test("every group's name is a catalog entry", () => {
+  const catalog = JSON.parse(readFileSync(new URL("../galley/sous-messages.en.json", import.meta.url), "utf8"));
+  assert.deepEqual(GROUPS, ["verses", "usfm", "completeness", "characters", "punctuation", "words", "numbers", "titles"]);
+  for (const group of GROUPS) {
+    assert.equal(groupMessageId(group), `group.${group}`);
+    assert.equal(typeof catalog[groupMessageId(group)]?.headline, "string");
+  }
 });
 
 test("mixed quotes name the commonest mark against the next, search every other member, and are suppressible by group and placement", () => {
