@@ -81,4 +81,6 @@ more often than others, at about 1 in 8 precision.
 
 <Question id="findings-home">Where alignment findings publish: as new kinds through sous's findings path (one list in Sefer, sous's groups, scope, `settingsOf` and dismissal), or as a subsystem of their own with its own wire, reader and schedule (a recheck after a save, a debounce, a pack reload)? Will, 2026-12-09: leaning toward its own subsystem, since the life cycle differs; not decided. The check is computed in `pairing` either way.</Question>
 
+<Followup id="pack-port" done>Port the alignment pack and the server job (Will, 2026-12-09: crate `pairing-pack`, job `word_aligner/`). `pairing-pack` is the lab's alignpack on mise alone (write, lazy reads by BCV address, validate, the overlay write path, words/1 `tokenize`); `pairing-pack-gen` holds `pairing-pack-build`; `word_aligner/` is the PyTorch job, its image built from a staged copy of mise and pairing-pack at their workspace paths. On the 32-verse Telugu job the moved image writes the same adapter, links and pack bytes. Left in the lab: alignpack's wasm doorway (galley's doors replace it), the viewer, and the ULB examples that read lab data. Next for the format: source words keyed by MACULA word number (to-do #5).</Followup>
+
 <Followup id="coverage-adapter">Re-measure the coverage list once a language has a 32-verse adapter.</Followup>
