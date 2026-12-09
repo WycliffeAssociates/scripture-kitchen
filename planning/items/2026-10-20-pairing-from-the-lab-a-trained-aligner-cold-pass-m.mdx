@@ -4,7 +4,7 @@ title: "pairing: a trained aligner cold pass, a deterministic fast loop, alignme
 kind: plan
 status: discussing
 created: 2026-10-20
-updated: 2026-12-08
+updated: 2026-12-09
 sha: 549b351
 priority: 1
 tags: [pairing, words, galley, evidence]
@@ -538,7 +538,7 @@ migrate), the parallel-passage check, [original languages in the UI](/items/2026
 
 <Tradeoff id="lab-stays" chose="the lab stays outside the kitchen as its evidence harness" cost="its findings are cited by number from an uncommitted repo on one machine">The lab holds GPL tools (eflomal) used only for evaluation, ~70 GB of data and tools, and Python. None of it belongs in the workspace. Committing the lab, even privately, would make the numbers this plan cites reproducible.</Tradeoff>
 
-<Followup id="lab-rescore">From the words item, 2026-10-22: Re-score the pairing lab's head and gold with `words/1` (AER and findings v2 should not move).</Followup>
+<Followup id="lab-rescore" done>From the words item, 2026-10-22: Re-score the pairing lab's head and gold with `words/1` (AER and findings v2 should not move). Result (lab cf87480, finding 63): the head's AER moves at most 0.2 (te-glt 14.8 → 14.9, id-glt 4.6 → 4.8, vi-glt, ULB and the te-glt fine-tune unchanged). Findings on six NT histories × three aligners: missing renderings 8,719 → 8,562 at 31.0 → 31.9% strict precision, near misses 873 → 827, names flat. The moves are hyphenated words counted once (Tondano 401 → 281) and verse numbers typed in the text no longer counting as words (Faqir Parsi). Not re-scored: the Malagasy and OT histories (a whole-Bible head pass each). One words/2 candidate: an ASCII colon typed for the visarga (दु:ख) splits the word.</Followup>
 
 <Followup id="commit-lab">Commit the lab (code, scripts, RESULTS.md; not data or tools) so findings have a sha to cite.</Followup>
 
