@@ -1,7 +1,9 @@
 //! ```text
 //! let nt = Recipe::open(&bytes)?;
 //! nt.verse(VerseId::parse("LUK 3:36")?)
-//!   → … Token { index: 32216, lemma: 1546, class: "noun", name: true, entity: Some(2195) } …
+//!   → … Token { index: 32216, lemma: 1546, class: "noun", name: true, entity: Some(2195),
+//!               macula: MaculaId { word: 8, morpheme: 0, implied: false } } …
+//! nt.find(LUK 3:36, MaculaId { word: 8, .. })  → Some(32216)
 //! nt.lemma(1546)  → Lemma { strong: "3575", gloss: "Noah", lemma: "Νῶε", count: 8, group: 1546 }
 //! nt.entity(2195) → Entity { ustrong: "H5146", name: "Noah", dstrongs: ["H5146", "G3575"] }
 //! ```
@@ -59,6 +61,28 @@ pub struct Token<'a> {
     pub name: bool,
     pub gentilic: bool,
     pub entity: Option<u16>,
+    pub macula: MaculaId,
+}
+
+/// The token's MACULA `xml:id` within its verse, stable across recipe and
+/// MACULA versions: `n40001001003` → word 3; `o010010050031ה` → word 3,
+/// morpheme 1, implied (the article a prefixed preposition carries). Greek has
+/// no morphemes: 0.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct MaculaId {
+    pub word: u16,
+    pub morpheme: u8,
+    pub implied: bool,
+}
+
+impl MaculaId {
+    const fn from_code(code: u16) -> Self {
+        Self {
+            word: code >> MACULA_WORD_SHIFT,
+            morpheme: ((code >> MACULA_MORPHEME_SHIFT) & MACULA_MORPHEME_MASK) as u8,
+            implied: code & MACULA_IMPLIED != 0,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -251,6 +275,7 @@ impl<'a> Recipe<'a> {
             (Section::MorphColumn, 2, self.tokens),
             (Section::ClassRole, 1, self.tokens),
             (Section::Flags, 1, self.tokens),
+            (Section::MaculaColumn, 2, self.tokens),
             (Section::Names, NAME_BYTES, self.names),
             (Section::Entities, ENTITY_BYTES, self.entities),
         ];
@@ -363,9 +388,10 @@ impl<'a> Recipe<'a> {
             self.section(Section::LemmaColumn),
             self.section(Section::MorphColumn),
         );
-        let (class_role, flags) = (
+        let (class_role, flags, macula) = (
             self.section(Section::ClassRole),
             self.section(Section::Flags),
+            self.section(Section::MaculaColumn),
         );
         let classes = starts[TABLE_CLASS + 1] - starts[TABLE_CLASS];
         let roles = starts[TABLE_ROLE + 1] - starts[TABLE_ROLE];
@@ -384,6 +410,17 @@ impl<'a> Recipe<'a> {
             }
             if flags[t] & !(FLAG_CONTENT | FLAG_NAME | FLAG_GENTILIC) != 0 {
                 return Err(bad(Section::Flags, "a reserved bit set"));
+            }
+            let id = MaculaId::from_code(u16_at(macula, 2 * t));
+            let morphemes_ok = match self.testament {
+                Testament::New => id.morpheme == 0 && !id.implied,
+                Testament::Old => id.morpheme != 0,
+            };
+            if id.word == 0 || !morphemes_ok {
+                return Err(bad(
+                    Section::MaculaColumn,
+                    "an id with no word or the wrong morpheme",
+                ));
             }
         }
 
@@ -465,6 +502,13 @@ impl<'a> Recipe<'a> {
         Some((u32_at(starts, 4 * at)..u32_at(starts, 4 * at + 4)).map(move |t| pack.token_at(t)))
     }
 
+    /// The token MACULA names `id` in `verse`, as a link's source is checked.
+    pub fn find(&self, verse: VerseId, id: MaculaId) -> Option<u32> {
+        self.verse(verse)?
+            .find(|token| token.macula == id)
+            .map(|token| token.index)
+    }
+
     pub fn verse_of(&self, index: u32) -> Option<VerseId> {
         let index = index as usize;
         if index >= self.tokens {
@@ -504,6 +548,7 @@ impl<'a> Recipe<'a> {
             } else {
                 self.entity_of(t)
             },
+            macula: MaculaId::from_code(u16_at(self.section(Section::MaculaColumn), 2 * t)),
         }
     }
 

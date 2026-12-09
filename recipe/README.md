@@ -8,12 +8,14 @@ places on the name tokens. One pack per testament, `org` versification.
 
 ```rust
 let nt = Recipe::open(&bytes)?;          // checks every bound and code once; copies nothing
-nt.meta()      → Meta { testament: New, schema: 2, versification: "org", licences: [..],
+nt.meta()      → Meta { testament: New, schema: 3, versification: "org", licences: [..],
                         tokens: 137741, verses: 7939, lemmas: 5441, morphs: 1372, entities: 4248 }
 
 nt.verse(VerseId::parse("LUK 3:36")?)    // None if the pack has no such verse
   → … Token { index: 32216, lemma: 1546, morph: 3, class: "noun", role: "",
-              content: true, name: true, gentilic: false, entity: Some(2195) } …
+              content: true, name: true, gentilic: false, entity: Some(2195),
+              macula: MaculaId { word: 8, morpheme: 0, implied: false } } …
+nt.find(VerseId::parse("LUK 3:36")?, MaculaId { word: 8, morpheme: 0, implied: false })  → Some(32216)
 nt.lemma(1546)  → Lemma { strong: "3575", gloss: "Noah", lemma: "Νῶε", count: 8, group: 1546 }
 nt.morph(3)     → Morph { tag: "N-PRI", dims: [("number", "singular"), ("gender", "masculine"), ("case", "genitive")] }
 nt.entity(2195) → Entity { ustrong: "H5146", name: "Noah", dstrongs: ["H5146", "G3575"] }
@@ -32,6 +34,12 @@ nt.verse_ids() / nt.token(i) / nt.verse_of(i) / nt.dimensions()
 - Lemma 0 is the NULL an aligner links to. Lemma ids are given in order of first occurrence
   by Strong's number, exactly as the lab's PSRC0001 builder gives them, and token order is
   the same, so an aligner trained on PSRC0001 reads the NT pack unchanged.
+- `macula` is the token's MACULA `xml:id` within its verse: the word number, and in
+  Hebrew the morpheme (1–5) and whether it is an implied article, the `ה`-suffixed token a
+  prefixed preposition carries (`o010010050031ה`, 6,435 in the OT). It stays the same
+  across recipe and MACULA versions where `index` does not, so key links on it; `find`
+  turns it back into a token. Stored, not derived: Hebrew word numbers skip (1,251 places)
+  and an implied article repeats its preposition's number. Greek has no morphemes (0).
 - `group` is the lowest lemma id counted as the same word. Greek: every id whose lemma
   string is the same, since Strong's numbers some inflected forms apart (εἰμί has 17 ids:
   ἦν 2258, ὤν 5607, ἐστί 2076…). Hebrew: the id itself, since one pointed lemma can cover
@@ -51,15 +59,15 @@ nt.verse_ids() / nt.token(i) / nt.verse_of(i) / nt.dimensions()
 - `OpenError`: `Magic`, `Schema { found, supported }`, `Length { stated, actual }`,
   `Section { section, problem }`.
 
-## Layout (schema 2)
+## Layout (schema 3)
 
 All integers little-endian. Every section starts at a multiple of 4; the bytes between
 sections are zero; the sections tile the file in this order.
 
 ```text
 0      header           64 B
-64     section table    15 × (offset u32, length u32)
-184    strings          UTF-8, every string in the pack, interned
+64     section table    16 × (offset u32, length u32)
+192    strings          UTF-8, every string in the pack, interned
        licences         Str × licences
        tables           u32 × (3 + dims + 1): where each code table starts in `codes`
        codes            Str × …: classes, roles, dimension names, then each dimension's values
@@ -71,6 +79,7 @@ sections are zero; the sections tile the file in this order.
        morph column     u16 × tokens
        class/role       u8 × tokens: class code in bits 0–3, role code in bits 4–7
        flags            u8 × tokens: bit 0 content, bit 1 name, bit 2 gentilic; the rest zero
+       MACULA column    u16 × tokens: word << 4 | morpheme << 1 | implied
        names            (token u32, entity u16, pad u16) × names, ascending by token
        entities         (uStrong Str, name Str, first dStrong u32, dStrong count u32) × entities
        dstrongs         Str × …
@@ -83,7 +92,7 @@ A `Str` is `(offset u32, length u32)` into `strings`.
 | offset | size | field |
 |---:|---:|---|
 | 0 | 8 | magic `RECIPE\0\0` |
-| 8 | 2 | schema (u16) = 2 |
+| 8 | 2 | schema (u16) = 3 |
 | 10 | 1 | testament: 0 Old, 1 New |
 | 11 | 1 | morph dimensions |
 | 12 | 4 | versification, NUL-padded ASCII: `org` |
@@ -115,7 +124,7 @@ columns are the truth and the tag is kept beside them.
 `Recipe::open` refuses a pack whose magic or schema differ (naming both schemas), whose
 length is not the header's, whose reserved bytes, flag bits or morph padding are not zero,
 whose sections do not tile the file, that has no NULL lemma, a lemma whose group is not a
-lower or equal id heading its own group, or a lemma pad that is not zero, whose class, role or dimension
+lower or equal id heading its own group, or a lemma pad that is not zero, a MACULA id with no word (or a Greek one with a morpheme, a Hebrew one without), whose class, role or dimension
 value table is not strictly ascending, whose verse ids are not ascending or name no verse,
 or whose counts, strings (bounds and UTF-8), codes, lemma and morph ids, starts or names are
 inconsistent. Every offset sum and length product is checked, so a crafted pack is an
@@ -127,10 +136,10 @@ inconsistent. Every offset sum and length product is checked, so a crafted pack 
 
 | pack | bytes | gzip -9 | tokens | verses | lemmas | morphs | entities | name tokens | with an entity | gentilic tokens |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| nt.recipe | 1,463,496 | 621,162 | 137,741 | 7,939 | 5,441 | 1,372 | 4,248 | 4,626 | 4,584 | 304 |
-| ot.recipe | 3,952,704 | 1,493,971 | 475,911 | 23,213 | 9,371 | 892 | 4,248 | 33,966 | 26,581 | 1,785 |
+| nt.recipe | 1,738,988 | 631,831 | 137,741 | 7,939 | 5,441 | 1,372 | 4,248 | 4,626 | 4,584 | 304 |
+| ot.recipe | 4,904,536 | 1,627,852 | 475,911 | 23,213 | 9,371 | 892 | 4,248 | 33,966 | 26,581 | 1,785 |
 
-The token columns are 6 bytes a token, 70–80 % of each pack. Of the OT's 7,378 name tokens
+The token columns are 8 bytes a token, 75–80 % of each pack. Of the OT's 7,378 name tokens
 without an entity, 6,825 are the divine name (H3068, H3069), which TIPNR does not list.
 
 In the NT, 103 lemma ids fall into 58 groups of two or more: εἰμί's 16 ids, ἐγώ's 10, σύ's 8,
