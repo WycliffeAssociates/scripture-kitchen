@@ -1,0 +1,24 @@
+[package]
+name = "pairing-pack"
+version.workspace = true
+license.workspace = true
+edition.workspace = true
+description = "The pairing pack (.alpk): word links between two texts in BCV order behind a small index, read lazily by address, with the overlay a host vets into."
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+# words/1 for target words, book keys and canonical order, UTF-8 to UTF-16 offsets.
+mise = { path = "../mise", version = "0.1.28" }
+# Verse hashes and the pack id.
+sha2 = "0.10"
+rustc-hash.workspace = true
+# pairing-align/0 (the editor's export) in and out of an overlay.
+serde_json = { version = "1", optional = true }
+
+[features]
+default = ["pairing-align"]
+# Overlay::from_pairing_align / to_pairing_align (serde_json).
+pairing-align = ["dep:serde_json"]
