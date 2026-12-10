@@ -9,7 +9,7 @@ use crate::*;
 /// Rare words one edit from a frequent word, grouped by target: an on-demand
 /// review action (`sous --typos <corpus>`), not a channel and not a wire row.
 /// `sous_core::typos` owns the pure algorithm; this owns the corpus walk that
-/// feeds it, the rayon parallel sweep over rare words, and the printed
+/// feeds it, the rayon parallel sweep over frequent words, and the printed
 /// report — the parallel loop lives here because `sous-core` stays
 /// dependency-light and carries `rayon` as a dev-dependency only.
 pub(crate) fn run_typos(corpus: &Corpus<'_, OnionBook>) -> Result<(), Box<dyn std::error::Error>> {
@@ -17,18 +17,18 @@ pub(crate) fn run_typos(corpus: &Corpus<'_, OnionBook>) -> Result<(), Box<dyn st
     let config = sous_core::typos::TypoConfig::default();
     let alphabet = sous_core::typos::alphabet_of(&words);
     let index = sous_core::typos::WordIndex::build(&words);
-    let rare: Vec<&sous_core::typos::WordEntry> = words
+    let frequent: Vec<&sous_core::typos::WordEntry> = words
         .words
         .iter()
-        .filter(|entry| sous_core::typos::is_rare_candidate(entry, &config))
+        .filter(|entry| sous_core::typos::is_frequent_target(entry, &config))
         .collect();
-    let matches: Vec<Vec<usize>> = rare
+    let matches: Vec<Vec<usize>> = frequent
         .par_iter()
         .map(|word| {
-            sous_core::typos::rare_word_candidates(word, &words, &index, &alphabet, &config)
+            sous_core::typos::frequent_word_candidates(word, &words, &index, &alphabet, &config)
         })
         .collect();
-    let groups = sous_core::typos::group_candidates(&words, &rare, &matches);
+    let groups = sous_core::typos::group_candidates(&words, &frequent, &matches);
     print_typo_report(&groups);
     Ok(())
 }

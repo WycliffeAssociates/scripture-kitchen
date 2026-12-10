@@ -13,12 +13,13 @@
 //!     } ]
 //! ```
 //!
-//! No BK-tree: every rare word's Damerau-Levenshtein-1 neighbourhood (one
-//! insertion, deletion, substitution, or adjacent transposition of scalars)
-//! is generated over the corpus's OWN scalar alphabet and each variant is
-//! looked up by hash in the word→count table the caller already built. A
-//! candidate is a rare word with at least one neighbour at or above the
-//! frequent floor.
+//! No BK-tree: every frequent word's Damerau-Levenshtein-1 neighbourhood
+//! (one insertion, deletion, substitution, or adjacent transposition of
+//! scalars) is generated over the corpus's OWN scalar alphabet and each
+//! variant is looked up by hash in the word→count table the caller already
+//! built. A candidate is a rare word some frequent word's neighbourhood
+//! reaches. Edit distance is symmetric, so this is the same pair set as
+//! scanning from each rare word, and frequent words are the far smaller side.
 //!
 //! Grouped by frequent TARGET, never a flat ranked list: a flat list ranked
 //! by neighbour frequency collapses onto a handful of high-degree function
@@ -26,8 +27,8 @@
 //! `will`, `for`, `that` swallowed English's top 25). A reviewer works one
 //! frequent word's collision set at a time instead.
 //!
-//! `rare_word_candidates` is pure and holds no shared state, so a caller
-//! (the CLI) may run it in parallel across rare words with `rayon` and then
+//! `frequent_word_candidates` is pure and holds no shared state, so a caller
+//! (the CLI) may run it in parallel across frequent words with `rayon` and then
 //! call [`group_candidates`] once over the collected results —
 //! [`typo_candidates`] itself is the serial reference composition of both,
 //! kept for tests and small inputs. See `typos.md` and the two 2026-09-07
@@ -87,7 +88,7 @@ pub struct WordCounts {
     pub words: Vec<WordEntry>,
 }
 
-/// A `WordCounts` lookup by text, built once and reused by every rare word's
+/// A `WordCounts` lookup by text, built once and reused by every frequent word's
 /// neighbourhood scan: the hash lookup the module's doc promises, not a
 /// BK-tree.
 pub struct WordIndex<'w> {
@@ -191,12 +192,116 @@ fn edit_neighbors(word: &[char], alphabet: &[char], mut visit: impl FnMut(&[char
     }
 }
 
-/// Every distinct frequent word (as an index into `words.words`) that `word`
-/// is one edit from, over `alphabet`, subject to `config`'s filters.
+/// Whether `entry` is common enough to be the word a slip meant.
+pub fn is_frequent_target(entry: &WordEntry, config: &TypoConfig) -> bool {
+    entry.count >= config.frequent_at_least
+}
+
+/// Every distinct rare candidate (as an index into `words.words`) one edit
+/// from the frequent word `word`, over `alphabet`, subject to `config`'s
+/// filters. Edit distance is symmetric, so this finds the same pairs as
+/// scanning each rare word's neighbourhood, from the far smaller side.
 ///
-/// Pure and side-effect free: no shared state crosses one call to the next,
-/// so a caller may run this in parallel across rare words (the CLI does,
-/// with `rayon`) and fold the results with [`group_candidates`] afterward.
+/// Pure and side-effect free: a caller may run this in parallel across
+/// frequent words (the CLI does, with `rayon`) and fold the results with
+/// [`group_candidates`] afterward.
+pub fn frequent_word_candidates(
+    word: &WordEntry,
+    words: &WordCounts,
+    index: &WordIndex<'_>,
+    alphabet: &[char],
+    config: &TypoConfig,
+) -> Vec<usize> {
+    let chars: Vec<char> = word.text.chars().collect();
+    let first = chars.first();
+    let mut matched = FxHashSet::default();
+    let mut out = Vec::new();
+    let mut scratch = String::new();
+    edit_neighbors(&chars, alphabet, |variant| {
+        if variant.is_empty() || (config.shared_first && variant.first() != first) {
+            return;
+        }
+        scratch.clear();
+        scratch.extend(variant.iter());
+        let Some(candidate_index) = index.get(&scratch) else {
+            return;
+        };
+        let candidate = &words.words[candidate_index];
+        if is_rare_candidate(candidate, config)
+            && candidate.text != word.text
+            && matched.insert(candidate_index)
+        {
+            out.push(candidate_index);
+        }
+    });
+    out
+}
+
+/// Groups every frequent word's matches into one [`TypoGroup`] each:
+/// `frequent` and `matches` are parallel slices (`matches[i]` is
+/// `frequent[i]`'s [`frequent_word_candidates`] result), so a caller may have
+/// computed `matches` serially or in parallel.
+///
+/// Groups are ordered by candidate count descending, then target text;
+/// candidates within a group by count ascending, then text — the smallest,
+/// most surprising slip first.
+pub fn group_candidates(
+    words: &WordCounts,
+    frequent: &[&WordEntry],
+    matches: &[Vec<usize>],
+) -> Vec<TypoGroup> {
+    let mut out: Vec<TypoGroup> = frequent
+        .iter()
+        .zip(matches)
+        .filter(|(_, rare)| !rare.is_empty())
+        .map(|(target, rare)| {
+            let mut candidates: Vec<(String, u32, Vec<String>)> = rare
+                .iter()
+                .map(|&rare_index| {
+                    let word = &words.words[rare_index];
+                    (word.text.clone(), word.count, word.refs.clone())
+                })
+                .collect();
+            candidates.sort_by(|a, b| a.1.cmp(&b.1).then_with(|| a.0.cmp(&b.0)));
+            TypoGroup {
+                target: (target.text.clone(), target.count),
+                candidates,
+            }
+        })
+        .collect();
+    out.sort_by(|a, b| {
+        b.candidates
+            .len()
+            .cmp(&a.candidates.len())
+            .then_with(|| a.target.0.cmp(&b.target.0))
+    });
+    out
+}
+
+/// The whole algorithm, serial: builds the alphabet and index once, scans
+/// every frequent word, and groups the result. The reference composition
+/// [`frequent_word_candidates`] and [`group_candidates`] exist to be split
+/// across, and what the unit tests below exercise.
+pub fn typo_candidates(words: &WordCounts, config: &TypoConfig) -> Vec<TypoGroup> {
+    let alphabet = alphabet_of(words);
+    let index = WordIndex::build(words);
+    let frequent: Vec<&WordEntry> = words
+        .words
+        .iter()
+        .filter(|entry| is_frequent_target(entry, config))
+        .collect();
+    let matches: Vec<Vec<usize>> = frequent
+        .iter()
+        .map(|word| frequent_word_candidates(word, words, &index, &alphabet, config))
+        .collect();
+    group_candidates(words, &frequent, &matches)
+}
+
+/// Every distinct frequent word one edit from the rare word `word`: the scan
+/// from the other side, as it shipped until 0.1.29. Kept only as the
+/// reference `tests/typo_directions.rs` holds [`typo_candidates`] to, and
+/// for `examples/typo_directions.rs`'s before/after timing.
+#[doc(hidden)]
 pub fn rare_word_candidates(
     word: &WordEntry,
     words: &WordCounts,
@@ -217,80 +322,40 @@ pub fn rare_word_candidates(
         }
         scratch.clear();
         scratch.extend(variant.iter());
-        let Some(candidate_index) = index.get(&scratch) else {
+        let Some(target_index) = index.get(&scratch) else {
             return;
         };
-        let candidate = &words.words[candidate_index];
-        if candidate.count >= config.frequent_at_least
-            && candidate.text != word.text
-            && matched.insert(candidate_index)
+        let target = &words.words[target_index];
+        if is_frequent_target(target, config)
+            && target.text != word.text
+            && matched.insert(target_index)
         {
-            out.push(candidate_index);
+            out.push(target_index);
         }
     });
     out
 }
 
-/// Groups every rare word's matches by frequent target: `rare` and `matches`
-/// are parallel slices (`matches[i]` is `rare[i]`'s [`rare_word_candidates`]
-/// result), so a caller may have computed `matches` serially or in parallel.
-///
-/// Groups are ordered by candidate count descending, then target text;
-/// candidates within a group by count ascending, then text — the smallest,
-/// most surprising slip first.
-pub fn group_candidates(
-    words: &WordCounts,
-    rare: &[&WordEntry],
-    matches: &[Vec<usize>],
-) -> Vec<TypoGroup> {
-    let mut groups: FxHashMap<usize, Vec<(String, u32, Vec<String>)>> = FxHashMap::default();
-    for (word, targets) in rare.iter().zip(matches) {
-        for &target_index in targets {
-            groups.entry(target_index).or_default().push((
-                word.text.clone(),
-                word.count,
-                word.refs.clone(),
-            ));
-        }
-    }
-    let mut out: Vec<TypoGroup> = groups
-        .into_iter()
-        .map(|(target_index, mut candidates)| {
-            candidates.sort_by(|a, b| a.1.cmp(&b.1).then_with(|| a.0.cmp(&b.0)));
-            let target = &words.words[target_index];
-            TypoGroup {
-                target: (target.text.clone(), target.count),
-                candidates,
-            }
-        })
-        .collect();
-    out.sort_by(|a, b| {
-        b.candidates
-            .len()
-            .cmp(&a.candidates.len())
-            .then_with(|| a.target.0.cmp(&b.target.0))
-    });
-    out
-}
-
-/// The whole algorithm, serial: builds the alphabet and index once, scans
-/// every rare word, and groups the result. The reference composition
-/// [`rare_word_candidates`] and [`group_candidates`] exist to be split
-/// across — this is what a caller with no reason to parallelize runs
-/// directly, and what the unit tests below exercise.
-pub fn typo_candidates(words: &WordCounts, config: &TypoConfig) -> Vec<TypoGroup> {
+/// [`typo_candidates`] computed from the rare side with
+/// [`rare_word_candidates`]: the same groups, by the old route.
+#[doc(hidden)]
+pub fn typo_candidates_from_rare_side(words: &WordCounts, config: &TypoConfig) -> Vec<TypoGroup> {
     let alphabet = alphabet_of(words);
     let index = WordIndex::build(words);
-    let rare: Vec<&WordEntry> = words
-        .words
-        .iter()
-        .filter(|entry| is_rare_candidate(entry, config))
-        .collect();
-    let matches: Vec<Vec<usize>> = rare
-        .iter()
-        .map(|word| rare_word_candidates(word, words, &index, &alphabet, config))
-        .collect();
-    group_candidates(words, &rare, &matches)
+    let mut groups: FxHashMap<usize, Vec<usize>> = FxHashMap::default();
+    for (rare_index, word) in words.words.iter().enumerate() {
+        if !is_rare_candidate(word, config) {
+            continue;
+        }
+        for target_index in rare_word_candidates(word, words, &index, &alphabet, config) {
+            groups.entry(target_index).or_default().push(rare_index);
+        }
+    }
+    let (frequent, matches): (Vec<&WordEntry>, Vec<Vec<usize>>) = groups
+        .into_iter()
+        .map(|(target_index, rare)| (&words.words[target_index], rare))
+        .unzip();
+    group_candidates(words, &frequent, &matches)
 }
 
 #[cfg(test)]
@@ -391,6 +456,49 @@ mod tests {
         }
     }
 
+    /// Both scan directions find the same pairs: a deletion, an insertion,
+    /// a substitution and a transposition each way, a Title-seen word, a
+    /// short word, a different first scalar, and a word too common to be
+    /// rare but too rare to be a target, under every filter combination.
+    #[test]
+    fn scanning_from_frequent_words_finds_what_scanning_from_rare_words_did() {
+        let mut esek = entry("esek", 1);
+        esek.title_seen = true;
+        let words = WordCounts {
+            words: vec![
+                entry("the", 300),
+                entry("teh", 1),
+                entry("thee", 2),
+                entry("th", 3),
+                entry("seek", 213),
+                esek,
+                entry("seeks", 4),
+                entry("other", 300),
+                entry("bother", 1),
+                entry("otherr", 2),
+                entry("boat", 300),
+                entry("book", 250),
+                entry("boot", 1),
+                entry("boats", 50),
+                entry("b", 1),
+                entry("", 1),
+            ],
+        };
+        for bits in 0..8u8 {
+            let config = TypoConfig {
+                min_scalars: if bits & 1 == 0 { 0 } else { 4 },
+                skip_title: bits & 2 != 0,
+                shared_first: bits & 4 != 0,
+                ..TypoConfig::default()
+            };
+            assert_eq!(
+                typo_candidates(&words, &config),
+                typo_candidates_from_rare_side(&words, &config),
+                "{config:?}"
+            );
+        }
+    }
+
     /// The parallel-friendly split composes to the same result as the
     /// serial reference.
     #[test]
@@ -403,16 +511,16 @@ mod tests {
 
         let alphabet = alphabet_of(&words);
         let index = WordIndex::build(&words);
-        let rare: Vec<&WordEntry> = words
+        let frequent: Vec<&WordEntry> = words
             .words
             .iter()
-            .filter(|entry| is_rare_candidate(entry, &config))
+            .filter(|entry| is_frequent_target(entry, &config))
             .collect();
-        let matches: Vec<Vec<usize>> = rare
+        let matches: Vec<Vec<usize>> = frequent
             .iter()
-            .map(|word| rare_word_candidates(word, &words, &index, &alphabet, &config))
+            .map(|word| frequent_word_candidates(word, &words, &index, &alphabet, &config))
             .collect();
-        let split = group_candidates(&words, &rare, &matches);
+        let split = group_candidates(&words, &frequent, &matches);
 
         assert_eq!(serial, split);
         assert_eq!(serial.len(), 1);

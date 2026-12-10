@@ -32,20 +32,29 @@ works through on its own terms, rather than a ranking that buries a language
 like Swahili's genuinely useful `katika`/`kama` clusters under English's
 `will`.
 
-It is also not fast enough to ride a publication — 20-235 ms parallel per
-corpus in the tier, against the ~90 µs a corpus-wide judge costs on every
-keystroke (`evidence.md`, 2026-09-03 D2a-2) — which is exactly why it lives
-behind a flag a reviewer pulls deliberately, not behind `Brigade`.
+It costs 0.3-1.1 ms parallel per corpus in the tier (`evidence.md`,
+2026-12-10; 17-171 ms before the scan started from frequent words), against
+the ~90 µs a corpus-wide judge costs on every keystroke (`evidence.md`,
+2026-09-03 D2a-2). It stays behind a flag a reviewer pulls deliberately, not
+behind `Brigade`, because of its yield, not its cost.
 
 ## The algorithm
 
-No BK-tree. For every word under `rare_below` occurrences, generate its
-Damerau-Levenshtein-1 neighbourhood (one insertion, deletion, substitution,
-or adjacent transposition of scalars) over the CORPUS'S OWN scalar alphabet —
-not a fixed ASCII set, so Amharic and Devanagari get their own — and look
-each variant up by hash in the word→count table the walk already built. A
-candidate is a rare word with at least one neighbour at or above
-`frequent_at_least`.
+No BK-tree. For every word at or above `frequent_at_least` occurrences,
+generate its Damerau-Levenshtein-1 neighbourhood (one insertion, deletion,
+substitution, or adjacent transposition of scalars) over the CORPUS'S OWN
+scalar alphabet — not a fixed ASCII set, so Amharic and Devanagari get their
+own — and look each variant up by hash in the word→count table the walk
+already built. A candidate is a rare word (under `rare_below`) that some
+frequent word's neighbourhood reaches.
+
+Edit distance is symmetric, so this is the same pair set as scanning each
+rare word's neighbourhood for frequent words, which is how it shipped until
+0.1.29. Frequent words are the small side: a few hundred against tens of
+thousands of rare words, which is most of the vocabulary in an agglutinative
+language. On the tier the variants generated drop from 2.7-53 million to
+74-280 thousand per corpus. `tests/typo_directions.rs` holds both directions
+equal over the tier, and `examples/typo_directions.rs` times them.
 
 Three filters, each a plain `TypoConfig` field:
 
@@ -56,6 +65,9 @@ Three filters, each a plain `TypoConfig` field:
   often to be worth a reviewer's time.
 - `shared_first` — require the frequent neighbour to share the rare word's
   first scalar; cuts the neighbourhood before the lookup, for free.
+
+`skip_title` and `min_scalars` now filter at the lookup: a variant that names
+a word they exclude is not a candidate.
 
 `evidence.md`'s 2026-09-07 re-measure found these cut volume 35-90%, sharpest
 on the large alphabets (Amharic, Greek), for no extra wall time — the shared
@@ -73,8 +85,8 @@ letters), and keeps the first few occurrences' addresses as it goes.
 
 ## Parallel, but not in here
 
-`rare_word_candidates` is pure and touches no shared state, so a caller may
-run it across rare words with `rayon` and fold the results with
+`frequent_word_candidates` is pure and touches no shared state, so a caller
+may run it across frequent words with `rayon` and fold the results with
 `group_candidates` afterward — `typo_candidates` itself is the serial
 composition of both, kept as the reference the unit tests exercise directly.
 The parallel loop lives in `sous-cli`, not here: `sous-core` carries `rayon`
