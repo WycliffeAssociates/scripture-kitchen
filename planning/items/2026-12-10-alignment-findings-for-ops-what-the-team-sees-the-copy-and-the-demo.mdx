@@ -27,7 +27,7 @@ it or do it.
 |---|---|---|
 | What the team does | Nothing. The aligner runs on the server when a book is saved. | Confirms the word links in one chapter (about 30 verses) in a vetting view. |
 | What they get | A short list of suggestions per book (30–160 per New Testament). | Better links for their language, so better suggestions; a language adapter trains in about 4 GPU minutes. |
-| Evidence | On six BTT-Writer draft histories, 17–42% of possible-typo suggestions were fixed later by the team, against 8–10% for any rare word (finding 56). | 32 checked verses recover 76–93% of what 2,000 give; 100–200 verses match or beat the shared model (finding 57). |
+| Evidence | On four WA BTT-Writer NT histories (Bemba, Ɓille, Juba Arabic, Faqir Parsi), 17–42% of possible-typo suggestions were spelling-fixed later by the team, against 8–10% for any rare word (finding 56). | 32 checked verses recover 76–93% of what 2,000 give; 100–200 verses match or beat the shared model (finding 57). |
 | What ops hears | "It finds real slips at two to four times chance, and it costs the team nothing." | "One chapter of checking makes it markedly better for that language." |
 | Risk | Noise: most suggestions are not errors. Mitigated by a short list, ranked, with the evidence shown. | Needs the vetting UI, which is prototyped but not final. |
 
@@ -37,13 +37,24 @@ Names, copy and ids are proposals. Numbers in the copy column are illustrative.
 
 | Proposed id | Name shown | Example copy | What it means | Measured | Default |
 |---|---|---|---|---|---|
-| `pairing.near-miss` | Possible misspelling | You wrote *lsa*. Where the Greek has θεός (God), this project writes *lesa* 1,092 of 1,121 times. | A rare form sits where the team's usual word for this Greek word should be, and it is one or two letters from it. | Fixed later 17–42% of the time, against 8–10% for any rare word | On |
-| `pairing.name-variant` | Name spelled differently | You wrote *Yesy*. This project writes Jesus (Ἰησοῦς) as *Yesu* 912 of 915 times. | Same as above, for proper names and gentilics. | Behaves like near misses | On |
-| `pairing.missing-rendering` | Usual word not found | The Greek has πίστις (faith) here, but this verse has none of this project's usual words for it, such as *cicetekelo* (41 times). | The verse may have dropped or reworded something. | Filled later about half the time (Bemba, Bille), a quarter (Pagibete), against 10–35% for a random unlinked word | On, lower priority |
-| `pairing.unlinked-verse` | Verse to look at | Few words in this verse line up with the Greek. | A list, not a finding: verses the aligner could not match, most first. | Such verses were rewritten 2.5–30 times more often | Review list |
+| `pairing.near-miss` | Possible misspelling | You wrote *lsa*. Where your source text says *God*, this project writes *lesa* 1,092 of 1,121 times. | A rare form sits where the team's usual word should be, one or two letters from it. Names and gentilics are the same finding (decided 2026-12-10); the check still keeps them apart internally for ranking. | Fixed later 17–42% of the time, against 8–10% for any rare word | On |
+| `pairing.missing-rendering` | Usual word not found | Your source text says *faith* here, but this verse has none of this project's usual words for it, such as *cicetekelo* (41 times). | The verse may have dropped or reworded something. | Filled later about half the time (Bemba, Ɓille), a quarter (Juba Arabic), against 10–35% for a random unlinked word | On, lower priority |
+| `pairing.unlinked-verse` | Verse to look at | Few words in this verse seem to line up with your source text. | A list, not a finding: verses the aligner could not match, most first. | Such verses were rewritten 2.5–30 times more often | Review list |
 
-What every message avoids: "wrong", "error", "should". Each one says what this
-team usually does and shows the count.
+What every message avoids: "wrong", "error", "should", and naming Greek or Hebrew.
+Each one says what this team usually does and shows the count.
+
+> I don't think I can convince ops to use "where the greek" w/o sounding pretentious
+> or scaring translator.
+
+The source word is named in the team's own source text (the gateway they
+translated from), found by pivoting through that text's alignment to the Greek: the
+gateway word aligned to the same Greek word in this verse. Where that verse has no
+gateway alignment, a per-gateway dictionary from the same alignments (Greek lemma →
+its commonest gateway word) is the fallback. This is item #14, gateway adapters and
+packs.
+
+<Question id="pivot">Pivot per verse first, dictionary as fallback: agreed?</Question>
 
 <Question id="ids">Do these join sous's id scheme as a source-compared lane, or keep their own `pairing.` prefix?</Question>
 
@@ -72,6 +83,6 @@ setting yet (#25).
 4. Show two or three slips still present in the published final.
 5. Part 2: check one chapter's links, retrain, and show the list change.
 
-<Question id="data">Are the six BTT-Writer histories in pairing-lab (Bemba, Bille, Pagibete, Western Punjabi, Tondano, Faqir Parsi) WA projects we can show? Which further histories would Will add, to widen the language families and tighten the 17–42% range?</Question>
+<Question id="data" answer="Yes: they are WA Writer repos from WACS, picked through the BIEL API (pairing-lab data/raw/heart/README.md). Twenty histories are there; only four were scored for the NT numbers.">Are the BTT-Writer histories in pairing-lab WA projects we can show? Which further histories would widen the language families and tighten the 17–42% range?</Question>
 
 <Question id="audience">Is the first audience Field Operations, IT leadership, or a translation team?</Question>
