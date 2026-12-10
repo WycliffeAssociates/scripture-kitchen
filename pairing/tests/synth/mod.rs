@@ -57,7 +57,7 @@ pub fn corpus(verses: usize, lemmas: u64, seed: u64) -> Vec<Verse> {
             }
             Verse {
                 key: k as u32,
-                source: src.iter().map(|&lemma| SourceWord { lemma, content: lemma > 5 }).collect(),
+                source: src.iter().enumerate().map(|(i, &lemma)| SourceWord { id: i as u32, lemma, content: lemma > 5 }).collect(),
                 target: words.join(" "),
             }
         })

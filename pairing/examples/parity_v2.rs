@@ -185,22 +185,23 @@ fn load(lab: &Path, c: &str, nt: &Recipe, content: Option<&[String]>) -> Corpus 
                         Some(f) => f[i] == b'1',
                         None => rt[i].as_ref().is_some_and(|r| r.content),
                     };
-                    SourceWord { lemma, content }
+                    SourceWord { id: i as u32, lemma, content }
                 })
                 .collect::<Vec<_>>(),
         );
         by_recipe.push(
             toks.iter()
                 .zip(&rt)
-                .map(|(t, r)| match r {
+                .enumerate()
+                .map(|(i, (t, r))| match r {
                     Some(r) => {
                         let lemma = key_of[r.lemma as usize];
                         if r.name || r.gentilic {
                             recipe_name_ids.insert(lemma);
                         }
-                        SourceWord { lemma, content: r.content }
+                        SourceWord { id: i as u32, lemma, content: r.content }
                     }
-                    None => SourceWord { lemma: 1 << 20 | lemmas.ids[*t], content: false },
+                    None => SourceWord { id: i as u32, lemma: 1 << 20 | lemmas.ids[*t], content: false },
                 })
                 .collect::<Vec<_>>(),
         );

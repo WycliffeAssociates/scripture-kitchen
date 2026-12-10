@@ -601,7 +601,7 @@ mod tests {
     #[test]
     fn finds_a_near_miss_a_missing_rendering_and_a_name() {
         let forms = ["", "yesu", "yesuu", "na", "abrahamu", "abrahamo"];
-        let src = [SourceWord { lemma: 1, content: true }, SourceWord { lemma: 2, content: false }];
+        let src = [SourceWord { id: 1, lemma: 1, content: true }, SourceWord { id: 2, lemma: 2, content: false }];
         let mut words: Vec<Vec<u32>> = vec![vec![1, 3, 4]; 9];
         words.push(vec![2, 3, 4]);
         words.push(vec![3, 5]);

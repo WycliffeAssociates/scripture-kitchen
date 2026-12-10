@@ -81,6 +81,7 @@ fn main() {
                 toks.iter()
                     .enumerate()
                     .map(|(i, t)| SourceWord {
+                        id: i as u32,
                         lemma: intern(&mut lemma_ids, &mut lemmas, t),
                         content: ok && rv[i].content,
                     })

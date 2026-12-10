@@ -3,7 +3,7 @@
 
 mod synth;
 
-use pairing::{FastLoop, Link, Opts, Origin, Saved, SourceWord, UnitInput};
+use pairing::{FastLoop, Link, Opts, Origin, Pin, Saved, SourceWord, UnitInput};
 use std::collections::BTreeSet;
 
 fn inputs(text: &[synth::Verse]) -> Vec<UnitInput<'_>> {
@@ -38,7 +38,11 @@ fn pinned_links_survive_an_edit_and_only_new_words_are_filled() {
         .filter(|&i| i < n)
         .map(|i| Link { source: i, target: i, conf: 1.0, origin: Origin::Vetted })
         .collect();
-    ins[10].pinned = &pins;
+    let by_id: Vec<Pin> = pins
+        .iter()
+        .map(|l| Pin { source: v.source[l.source as usize].id, target: l.target, conf: l.conf, origin: l.origin })
+        .collect();
+    ins[10].pinned = &by_id;
     let mut fl = FastLoop::build(&ins, Opts::default());
     assert_eq!(fl.unit(10).unwrap().links, pins);
 
@@ -66,10 +70,30 @@ fn pinned_links_survive_an_edit_and_only_new_words_are_filled() {
 }
 
 #[test]
+fn pins_name_their_source_by_id_and_those_that_miss_are_counted() {
+    let text = synth::corpus(120, 80, 3);
+    let mut fl = FastLoop::build(&inputs(&text), Opts::default());
+    // Ids as a host packs MACULA sources: not positions, not in order.
+    let src = [
+        SourceWord { id: 3 << 8, lemma: 1, content: true },
+        SourceWord { id: 1 << 8 | 1 << 1, lemma: 2, content: false },
+        SourceWord { id: 7 << 8, lemma: 3, content: true },
+    ];
+    fl.update(&UnitInput { key: 9001, source: &src, target: "w1 w2 w3", pinned: &[] });
+    let pin = |source, target| Pin { source, target, conf: 1.0, origin: Origin::Vetted };
+    // The third names no source word here; the fourth's target is past the words.
+    let left_out = fl.pin(9001, &[pin(7 << 8, 0), pin(3 << 8, 2), pin(5 << 8, 1), pin(1 << 8 | 1 << 1, 9)]);
+    assert_eq!(left_out, 2);
+    let link = |source, target| Link { source, target, conf: 1.0, origin: Origin::Vetted };
+    assert_eq!(fl.unit(9001).unwrap().links, [link(0, 2), link(2, 0)]);
+    assert_eq!(fl.pin(4242, &[pin(3 << 8, 0)]), 1, "an unknown verse places nothing");
+}
+
+#[test]
 fn a_new_verse_is_added_and_a_removed_one_is_gone() {
     let text = synth::corpus(120, 80, 3);
     let mut fl = FastLoop::build(&inputs(&text), Opts::default());
-    let src = [SourceWord { lemma: 1, content: true }, SourceWord { lemma: 2, content: true }];
+    let src = [SourceWord { id: 0, lemma: 1, content: true }, SourceWord { id: 1, lemma: 2, content: true }];
     fl.update(&UnitInput { key: 9000, source: &src, target: "w1 w2", pinned: &[] });
     let u = fl.unit(9000).unwrap();
     assert_eq!(u.spans, [(0, 2), (3, 5)]);

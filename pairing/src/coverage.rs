@@ -89,8 +89,8 @@ mod tests {
 
     #[test]
     fn unlinked_verses_lead_then_ascending_share_with_ties_in_order() {
-        let c = SourceWord { lemma: 1, content: true };
-        let f = SourceWord { lemma: 2, content: false };
+        let c = SourceWord { id: 1, lemma: 1, content: true };
+        let f = SourceWord { id: 2, lemma: 2, content: false };
         let (s4, s3, s2) = ([c, c, c, f], [c, c, c], [c, c, f]);
         let half = [link(0, 0, 0.9), link(1, 1, 0.4), link(3, 2, 1.0)]; // 1 of 3
         let full = [link(0, 0, 0.5), link(1, 1, 0.6), link(2, 2, 0.7)]; // 3 of 3
@@ -130,7 +130,7 @@ mod tests {
 
     #[test]
     fn min_conf_and_min_content_are_the_callers() {
-        let c = SourceWord { lemma: 1, content: true };
+        let c = SourceWord { id: 1, lemma: 1, content: true };
         let src = [c, c];
         let links = [link(0, 0, 0.3), link(1, 1, 0.8)];
         let verses = [Verse { key: 0, source: &src, words: &[1, 2], links: &links }];

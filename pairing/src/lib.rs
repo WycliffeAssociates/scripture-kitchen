@@ -30,5 +30,5 @@ pub mod stems;
 
 pub use check::{Carry, CheckOpts, Finding, Inputs, Verse, check};
 pub use coverage::{CoverageOpts, Covered, coverage};
-pub use fastloop::{FastLoop, Link, Opts, Origin, Saved, SourceWord, Unit, UnitInput};
+pub use fastloop::{FastLoop, Link, Opts, Origin, Pin, Saved, SourceWord, Unit, UnitInput};
 pub use hmm::{HmmOpts, HmmState};

@@ -91,6 +91,23 @@ impl SourceId {
             implied: false,
         }
     }
+    /// One number per source word, the same in every book:
+    /// `word << 8 | morpheme << 1 | implied`. What the fast loop's
+    /// `SourceWord::id` and `Pin::source` carry.
+    pub const fn to_u32(self) -> u32 {
+        (self.word as u32) << 8 | (self.morpheme as u32) << 1 | self.implied as u32
+    }
+
+    /// The inverse of [`Self::to_u32`]; `None` for a number it cannot make.
+    pub fn from_u32(n: u32) -> Option<Self> {
+        let s = Self {
+            word: u16::try_from(n >> 8).ok()?,
+            morpheme: (n >> 1 & 0x7f) as u8,
+            implied: n & 1 == 1,
+        };
+        (s.word > 0 && s.to_u32() == n).then_some(s)
+    }
+
     /// Reads the verse-local part of a MACULA `xml:id` (`n40001001003`,
     /// `o010010050031`, `o010010050031ה`).
     pub fn from_xml_id(id: &str) -> Option<Self> {
@@ -621,6 +638,17 @@ mod tests {
         assert!("0".parse::<SourceId>().is_err());
         assert!("3h".parse::<SourceId>().is_err());
         assert_eq!(SourceId::from_xml_id("n40001001000"), None);
+    }
+
+    #[test]
+    fn source_ids_round_trip_as_one_number() {
+        for s in ["3", "3.1", "3.1h", "4095.9", "65535.9h"] {
+            let id: SourceId = s.parse().unwrap();
+            assert_eq!(SourceId::from_u32(id.to_u32()), Some(id), "{s}");
+        }
+        assert_eq!(SourceId::word(3).to_u32(), 3 << 8);
+        assert_eq!(SourceId::from_u32(0), None);
+        assert_eq!(SourceId::from_u32(1 << 24), None);
     }
 
     #[test]

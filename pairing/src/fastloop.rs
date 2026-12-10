@@ -5,7 +5,7 @@
 //! let mut fl = FastLoop::build(&inputs, Opts::default());   words/1 target words; HMM from each verse's start links
 //! fl.update(&input)   → Saved { carried: 14, filled: 3, dropped_vetted: 1 }
 //! fl.remove(key)
-//! fl.pin(key, links)  host-supplied links (vetted, or a new cold pass) replace the verse's
+//! fl.pin(key, pins)   host-supplied links (vetted, or a new cold pass) replace the verse's
 //! fl.edits_since_build()                                       the host rebuilds when drift matters
 //! ```
 //!
@@ -16,18 +16,25 @@
 //! introduced, from the HMM. Pinned links are never replaced by fills; a
 //! vetted link whose word was edited away is dropped and counted.
 //!
-//! Units are opaque here: a key, source lemma ids (1 and up) and the target
-//! text. Pairing verses, versification and the text itself are the host's.
+//! Units are opaque here: a key, source words (an id, a lemma id from 1 and
+//! up) and the target text. Pairing verses, versification and the text itself
+//! are the host's. The host names a pinned link's source by the word's id, so
+//! a pack's or overlay's links go in as they are stored (a MACULA source as
+//! `pairing_pack::SourceId::to_u32`); the links the loop hands back index the
+//! verse's source words, whose ids say which word each is.
 
 use crate::extract::links_at;
 use crate::hmm::{HmmOpts, HmmState, Links};
 use crate::ibm::{self, Aligner, TrainOpts};
 use rustc_hash::FxHashMap;
 
-/// One source word: a lemma id (1 and up; 0 is NULL) and whether it is a
-/// content word.
+/// One source word: the host's id for it, a lemma id (1 and up; 0 is NULL) and
+/// whether it is a content word.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SourceWord {
+    /// Unique within the verse; what a [`Pin`] names. For a MACULA source,
+    /// `pairing_pack::SourceId::to_u32`.
+    pub id: u32,
     pub lemma: u32,
     pub content: bool,
 }
@@ -52,14 +59,25 @@ pub struct Link {
     pub origin: Origin,
 }
 
+/// A link the host pins: its source by [`SourceWord::id`], its target by index
+/// into the verse's words/1 target words.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Pin {
+    pub source: u32,
+    pub target: u32,
+    pub conf: f32,
+    pub origin: Origin,
+}
+
 /// One verse as the host gives it.
 #[derive(Debug, Clone, Copy)]
 pub struct UnitInput<'a> {
     pub key: u32,
     pub source: &'a [SourceWord],
     pub target: &'a str,
-    /// Vetted or cold-pass links; empty for none.
-    pub pinned: &'a [Link],
+    /// Vetted or cold-pass links; empty for none. A pin whose source id is not
+    /// in the verse, or whose target is past its words, is left out.
+    pub pinned: &'a [Pin],
 }
 
 /// One verse as the loop holds it.
@@ -225,7 +243,7 @@ impl FastLoop {
                 if input.pinned.is_empty() {
                     fb
                 } else {
-                    in_range(input.pinned, u).map(|l| (l.source as usize, l.target as usize)).collect()
+                    placed(input.pinned, u).iter().map(|l| (l.source as usize, l.target as usize)).collect()
                 }
             })
             .collect();
@@ -234,7 +252,7 @@ impl FastLoop {
             u.links = if input.pinned.is_empty() {
                 fills(&state, s, t, opts.tau, |_| true)
             } else {
-                sorted(in_range(input.pinned, u).copied().collect())
+                sorted(placed(input.pinned, u))
             };
         }
         let index = units.iter().enumerate().map(|(i, u)| (u.key, i)).collect();
@@ -260,7 +278,7 @@ impl FastLoop {
         let mut unit = Unit { key: input.key, source: input.source.to_vec(), words, spans, links: Vec::new() };
         let mut saved = Saved::default();
         if !input.pinned.is_empty() {
-            unit.links = sorted(in_range(input.pinned, &unit).copied().collect());
+            unit.links = sorted(placed(input.pinned, &unit));
         } else {
             let mut keep = Vec::new();
             let mut fresh = vec![true; unit.words.len()];
@@ -303,15 +321,18 @@ impl FastLoop {
         self.edits_since_build += 1;
     }
 
-    /// Replaces a verse's links with the host's (vetted, or a new cold pass).
-    /// The HMM's counts are the verse's text, so they do not change.
-    pub fn pin(&mut self, key: u32, links: &[Link]) {
-        if let Some(&k) = self.index.get(&key)
-            && let Some(u) = self.units[k].as_mut()
-        {
-            let l = sorted(in_range(links, u).copied().collect());
-            u.links = l;
-        }
+    /// Replaces a verse's links with the host's (vetted, or a new cold pass)
+    /// and returns how many pins were left out: a source id not in the verse,
+    /// or a target past its words (all of them when the key is unknown). The
+    /// HMM's counts are the verse's text, so they do not change.
+    pub fn pin(&mut self, key: u32, pins: &[Pin]) -> usize {
+        let Some(u) = self.index.get(&key).and_then(|&k| self.units[k].as_mut()) else {
+            return pins.len();
+        };
+        let l = placed(pins, u);
+        let left_out = pins.len() - l.len();
+        u.links = sorted(l);
+        left_out
     }
 
     pub fn unit(&self, key: u32) -> Option<&Unit> {
@@ -327,9 +348,16 @@ impl FastLoop {
     }
 }
 
-fn in_range<'a>(links: &'a [Link], u: &Unit) -> impl Iterator<Item = &'a Link> {
-    let (m, n) = (u.source.len() as u32, u.words.len() as u32);
-    links.iter().filter(move |l| l.source < m && l.target < n)
+/// The pins that land in the verse, as links indexing its source words.
+fn placed(pins: &[Pin], u: &Unit) -> Vec<Link> {
+    let n = u.words.len() as u32;
+    pins.iter()
+        .filter(|p| p.target < n)
+        .filter_map(|p| {
+            let i = u.source.iter().position(|s| s.id == p.source)?;
+            Some(Link { source: i as u32, target: p.target, conf: p.conf, origin: p.origin })
+        })
+        .collect()
 }
 
 /// HMM links of one verse at τ whose target passes `want`.
