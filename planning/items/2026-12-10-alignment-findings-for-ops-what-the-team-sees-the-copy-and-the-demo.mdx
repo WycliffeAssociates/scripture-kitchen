@@ -1,0 +1,77 @@
+---
+id: 8e3df0a0-aa24-4b0b-b3dd-2b83b9846bfc
+title: "Alignment findings for ops: what the team sees, the copy, and the demo"
+kind: plan
+status: discussing
+created: 2026-12-10
+updated: 2026-12-10
+sha: "3892754"
+priority: 1
+tags: [pairing, demo, sefer]
+related: [7a6073fc-21b5-4f86-aa7b-c5c320b71692]
+source: conversation 2026-12-10; ~/projects/pairing-lab/RESULTS.md findings 56 and 57
+---
+
+With no extra work from the team, Sefer reads every verse against the Greek and
+points out where this verse differs from how this team usually renders the same
+word. Word alignment is how it knows which word goes with which; nobody has to see
+it or do it.
+
+> even if they don't know that word alignment is what's happening, offer
+> suggestions for some of these languages that you know, found things that between
+> twenty, forty percent of the time ended up later corrected
+
+## The story in two parts
+
+| | Part 1: nothing asked of the team | Part 2: a chapter of checking |
+|---|---|---|
+| What the team does | Nothing. The aligner runs on the server when a book is saved. | Confirms the word links in one chapter (about 30 verses) in a vetting view. |
+| What they get | A short list of suggestions per book (30–160 per New Testament). | Better links for their language, so better suggestions; a language adapter trains in about 4 GPU minutes. |
+| Evidence | On six BTT-Writer draft histories, 17–42% of possible-typo suggestions were fixed later by the team, against 8–10% for any rare word (finding 56). | 32 checked verses recover 76–93% of what 2,000 give; 100–200 verses match or beat the shared model (finding 57). |
+| What ops hears | "It finds real slips at two to four times chance, and it costs the team nothing." | "One chapter of checking makes it markedly better for that language." |
+| Risk | Noise: most suggestions are not errors. Mitigated by a short list, ranked, with the evidence shown. | Needs the vetting UI, which is prototyped but not final. |
+
+## What the team sees
+
+Names, copy and ids are proposals. Numbers in the copy column are illustrative.
+
+| Proposed id | Name shown | Example copy | What it means | Measured | Default |
+|---|---|---|---|---|---|
+| `pairing.near-miss` | Possible misspelling | You wrote *lsa*. Where the Greek has θεός (God), this project writes *lesa* 1,092 of 1,121 times. | A rare form sits where the team's usual word for this Greek word should be, and it is one or two letters from it. | Fixed later 17–42% of the time, against 8–10% for any rare word | On |
+| `pairing.name-variant` | Name spelled differently | You wrote *Yesy*. This project writes Jesus (Ἰησοῦς) as *Yesu* 912 of 915 times. | Same as above, for proper names and gentilics. | Behaves like near misses | On |
+| `pairing.missing-rendering` | Usual word not found | The Greek has πίστις (faith) here, but this verse has none of this project's usual words for it, such as *cicetekelo* (41 times). | The verse may have dropped or reworded something. | Filled later about half the time (Bemba, Bille), a quarter (Pagibete), against 10–35% for a random unlinked word | On, lower priority |
+| `pairing.unlinked-verse` | Verse to look at | Few words in this verse line up with the Greek. | A list, not a finding: verses the aligner could not match, most first. | Such verses were rewritten 2.5–30 times more often | Review list |
+
+What every message avoids: "wrong", "error", "should". Each one says what this
+team usually does and shows the count.
+
+<Question id="ids">Do these join sous's id scheme as a source-compared lane, or keep their own `pairing.` prefix?</Question>
+
+<Question id="names">Are "Possible misspelling", "Name spelled differently", "Usual word not found" and "Verse to look at" the words a translator would use? Who reviews the copy?</Question>
+
+## What is thrown out
+
+| Case | What happens |
+|---|---|
+| The aligner is unsure of a link (confidence under 0.7) | That link makes no finding. |
+| The team's usual word is not settled (under 5 verses, or under 85% agreement) | No finding for that Greek word. |
+| The odd form is common itself (more than 2 occurrences) | No near miss; it is probably a real variant. |
+| The difference is a regular affix alternation, or only Arabic vowel signs | No near miss. |
+| The gateway text, or 40% of other translations, also lack the word | No "usual word not found". |
+
+These are `CheckOpts` today, at the lab's recommended setting. None is a host
+setting yet (#25).
+
+<Question id="settings">Which of these does a project admin see in Sefer: only on/off per finding, or the thresholds too?</Question>
+
+## The demo
+
+1. Load a WA translation's New Testament in Sefer, as a team would have it mid-draft.
+2. Show the suggestion list for one book, with the counts in each message.
+3. Replay that book's later saves: tick off the suggestions the team itself fixed.
+4. Show two or three slips still present in the published final.
+5. Part 2: check one chapter's links, retrain, and show the list change.
+
+<Question id="data">Are the six BTT-Writer histories in pairing-lab (Bemba, Bille, Pagibete, Western Punjabi, Tondano, Faqir Parsi) WA projects we can show? Which further histories would Will add, to widen the language families and tighten the 17–42% range?</Question>
+
+<Question id="audience">Is the first audience Field Operations, IT leadership, or a translation team?</Question>
