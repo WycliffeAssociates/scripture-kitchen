@@ -167,7 +167,8 @@ map(eng, org, PSA 3:0)    // Moved(PSA 3:1): eng's title slot is org's verse 1
 map(org, lxx, NEH 1:1)    // Moved(EZR 11:1): the Septuagint's 2 Esdras
 map(eng, org, PSA 13:5)   // Merged(PSA 13:6): eng 13:5 and 13:6 are both org 13:6
 map(org, eng, PSA 13:6)   // Split([PSA 13:5, PSA 13:6])
-map(eng, org, ACT 19:41)  // Absent
+map(eng, org, ACT 19:41)  // Merged(ACT 19:40): NA's 19:40 holds eng's 19:40-41
+map(eng, org, GEN 51:1)   // Absent: eng has no Genesis 51
 map(eng, vul, MAT 1:1)    // Same
 ```
 
@@ -186,7 +187,7 @@ Hebrew lacks, lands on `org`'s 7:68 beside `eng`'s 7:69, and comes back
 - **`pairs(from, to, book)`** walks a whole book in step across two schemes,
   like zipping two lists. Each unit is the smallest set of verses on each side
   that map only to each other: `[PSA 3:0] ↔ [PSA 3:1]` (a title),
-  `[PSA 13:5, PSA 13:6] ↔ [PSA 13:6]` (a merge), `[ACT 19:41] ↔ []`. Word
+  `[PSA 13:5, PSA 13:6] ↔ [PSA 13:6]` (a merge), `[NUM 25:19] ↔ []` (org to eng). Word
   alignment and parallel views iterate these. Every verse on both sides lands
   in exactly one unit; a test checks that for every pair of schemes and every
   book.

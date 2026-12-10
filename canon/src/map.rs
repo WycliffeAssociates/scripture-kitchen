@@ -6,7 +6,8 @@
 //! map(org, lxx, NEH 1:1)     -> Moved(EZR 11:1)       the Septuagint's 2 Esdras
 //! map(eng, org, PSA 13:5)    -> Merged(PSA 13:6)      eng 13:5 and 13:6 are both org 13:6
 //! map(org, eng, PSA 13:6)    -> Split([PSA 13:5, PSA 13:6])
-//! map(eng, org, ACT 19:41)   -> Absent                org ends Acts 19 at 40
+//! map(eng, org, ACT 19:41)   -> Merged(ACT 19:40)     NA's 19:40 holds eng's 19:40-41
+//! map(eng, org, GEN 51:1)    -> Absent                eng has no Genesis 51
 //! map(eng, vul, MAT 1:1)     -> Same
 //! ```
 //!
@@ -382,7 +383,7 @@ pub struct Paired {
 /// pairs(ulb, org, PSA)  ->  [PSA 3:0] ↔ [PSA 3:1]       the title
 ///                           [PSA 3:1] ↔ [PSA 3:2]
 ///                           [PSA 13:5, PSA 13:6] ↔ [PSA 13:6]
-/// pairs(eng, org, ACT)  ->  [ACT 19:41] ↔ []
+/// pairs(org, eng, NUM)  ->  [NUM 25:19] ↔ []
 /// ```
 ///
 /// Units come in `from`'s order. A verse only `to` numbers comes after the
@@ -620,11 +621,17 @@ mod tests {
 
     #[test]
     fn pairs_leave_a_side_empty_where_one_scheme_lacks_the_verse() {
+        let num = BookKey::new(*b"NUM");
+        let units = pairs(scheme("org").unwrap(), scheme("eng").unwrap(), num);
+        assert!(units.contains(&Paired {
+            here: vec![Verse::new(num, 25, 19)],
+            there: vec![],
+        }));
         let act = BookKey::new(*b"ACT");
         let units = pairs(scheme("eng").unwrap(), scheme("org").unwrap(), act);
         assert!(units.contains(&Paired {
-            here: vec![Verse::new(act, 19, 41)],
-            there: vec![],
+            here: vec![Verse::new(act, 19, 40), Verse::new(act, 19, 41)],
+            there: vec![Verse::new(act, 19, 40)],
         }));
     }
 
