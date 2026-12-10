@@ -287,7 +287,8 @@ export interface NewBibleProject {
   publisher: string;
   creator: string;
   rights: string;
-  checkingLevel: string;
+  /** `1`, `2`, `3`; leave it out and `manifest.yaml` has no `checking_level`. */
+  checkingLevel?: string;
   /** The Burrito's copyright statement. */
   copyright: string;
   generator: { name: string; version: string };
