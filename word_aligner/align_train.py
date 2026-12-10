@@ -358,6 +358,7 @@ def main():
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     ap.add_argument("--fp16", action="store_true", help="mixed precision (CUDA)")
     ap.add_argument("--log-every", type=int, default=100)
+    ap.add_argument("--save-every-epoch", action="store_true", help="also save <out>/epoch-N after each epoch but the last")
     ap.add_argument("--lora-rank", type=int)
     ap.add_argument("--lora-alpha", type=float, default=16.0)
     ap.add_argument("--lora-targets", choices=["attention", "attention-ffn"], default="attention")
@@ -424,6 +425,13 @@ def main():
                 print(f"epoch {epoch} step {step}/{stop} loss {win / win_n:.4f} lr {sched.get_last_lr()[0]:.2e} "
                       f"gnorm {gnorm:.2f} elapsed {time.time() - start:.0f}s", file=sys.stderr)
                 win, win_n = 0.0, 0
+        if args.save_every_epoch and epoch + 1 < args.epochs and step < stop:
+            final, args.out = args.out, os.path.join(args.out, f"epoch-{epoch + 1}")
+            m.eval()
+            save(m, raw, cfg, args, lora)
+            m.train()
+            args.out = final
+            print(f"saved epoch {epoch + 1} -> {os.path.join(final, f'epoch-{epoch + 1}')}", file=sys.stderr)
     secs = time.time() - start
     print(f"trained {step} updates in {secs:.0f}s: {step * args.batch / secs:.1f} examples/s", file=sys.stderr)
     m.eval()
