@@ -8,6 +8,28 @@ Planned, not built, and not asked to ship (Will, 2026-12-10). Borrowed from Aqui
 number-integrity check at the word-alignment thread's request; it needs verse pairing only,
 no alignment.
 
+**Direction since (2026-12-10), waiting on how the word-alignment work lands.** The
+digits-against-the-source design below checks only ~390 numbers a Bible against en_ulb,
+which spells its numbers out. The reshaped rule:
+
+- **Source of numbers:** the original, through recipe. MACULA marks numerals (Hebrew
+  `type` "cardinal number", 6,391 tokens; Greek Louw–Nida 60, 1,225) but not their values,
+  and its Hebrew tag also catches homonyms (H8336 linen, H8141 year, Beersheba), so a
+  hand list of numeral Strong's numbers (singular/plural for Hebrew) is the filter.
+  Verses map through canon's versification.
+- **Learning:** each project learns which of its words (digits included) go with each
+  numeral by verse co-occurrence, as `--names` learns spellings. On BSB, with no aligner:
+  δύο→two 93% of its verses, ἑπτά→seven 97%, δώδεκα→twelve 92%, τρεῖς→three 97%.
+- **Flag:** a verse whose original holds a numeral (not one) when none of its learned
+  words appear. A converted unit is flagged too. On BSB, 2,784 of the 3,016 verses whose
+  original holds a number show one; the rest are mostly "both" for two (45), the homonyms
+  above, and verse-numbering offsets. The 14 BSB digits with no original numeral are all
+  verse-numbering offsets.
+- **Values:** compared only for digits, later; Hebrew compounds (Gen 5:5's "nine hundreds
+  years and thirty years") need a composition rule first.
+
+Lands after recipe-2026-12 merges.
+
 ```text
 GEN 5:5   source  930 years        target  "939 ans"     → 930 missing, 939 has no source
 NUM 1:46  source  603,550          target  603.550       → agree (one value)
