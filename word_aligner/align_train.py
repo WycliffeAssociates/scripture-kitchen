@@ -241,7 +241,8 @@ def load_encoder(base, raw, vocab, seed):
     m = EncoderAligner(cfg, prefix)
     keep = {k: v.float() for k, v in t.items() if k.startswith(prefix + ".") or k.startswith("classifier.")}
     missing, _ = m.load_state_dict(keep, strict=False)
-    missing = [k for k in missing if not k.endswith("position_ids")]
+    # the pooler is unused (the head reads every token), and BinaryAlign's checkpoints drop it
+    missing = [k for k in missing if not k.endswith("position_ids") and ".pooler." not in k]
     if missing:
         sys.exit(f"weights lack {missing[:5]}")
     return m, raw, cfg
