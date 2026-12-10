@@ -83,6 +83,29 @@ setting yet (#25).
 4. Show two or three slips still present in the published final.
 5. Part 2: check one chapter's links, retrain, and show the list change.
 
-<Question id="data" answer="Yes: they are WA Writer repos from WACS, picked through the BIEL API (pairing-lab data/raw/heart/README.md). Twenty histories are there; only four were scored for the NT numbers.">Are the BTT-Writer histories in pairing-lab WA projects we can show? Which further histories would widen the language families and tighten the 17–42% range?</Question>
+<Question id="data" answer="Yes: they are WA Writer repos from WACS, picked through the BIEL API (pairing-lab data/raw/heart/README.md). Twenty histories were there, four scored for the NT numbers; 24 more were added on 2026-12-10 (17 families, sources in eight gateway languages) and are being scored.">Are the BTT-Writer histories in pairing-lab WA projects we can show? Which further histories would widen the language families and tighten the 17–42% range?</Question>
+
+## Check early, not at the end
+
+Finding 65 (pairing-lab RESULTS.md): possible-misspelling flags are as precise at about a quarter of the
+NT drafted (800–2,000 verses) as on the whole draft, and checking at each milestone finds 1.3–2.3× the
+real typos of one check at the end, a quarter of them typos that later spread (Juba Arabic *katebu*, 10×).
+After a team fixes a word once, 53–75% of that word's other draft occurrences end up fixed the same way,
+mostly on a later day (heart_followfix.py).
+
+> The problem with thinking of revision as something that only happens at the end [...] is that
+> problems compound to the point where you lose the ability to tell signal from noise potentially.
+> Noise adds up as opposed to when you only are entering text for 25 of your nt or whatever, where
+> noise will be capped by design.
+
+> I might be more inclined to go regexes and always flag if it were able to flag immediately, and
+> silence and fix pretty immediately after about [...] 20% of the NT being entered. But our MAST
+> process at wa always talks about refinement as some end event, which I just disagree with. I think
+> it should be iterative from the perspective of enforcing consistency earlier and putting guardrails
+> in place
+
+<Followup id="widened-pool">Restate the drafted-share and fix-the-rest numbers on the widened pool (the 24 new histories) before they go to ops.</Followup>
+
+<Question id="sous-typos">Retire `sous --typos` now that alignment finds misspellings, or keep both? On bem ACT and pga LUK they overlap on 3 words a book at similar precision, so each finds real typos the other misses.</Question>
 
 <Question id="audience">Is the first audience Field Operations, IT leadership, or a translation team?</Question>
