@@ -3,7 +3,7 @@ name = "pairing-pack"
 version.workspace = true
 license.workspace = true
 edition.workspace = true
-description = "The pairing pack (.alpk): word links between two texts in BCV order behind a small index, read lazily by address, with the overlay a host vets into."
+description = "The pairing pack (.word-alignment): word links between two texts in BCV order behind a small index, read lazily by address, with the overlay a host vets into."
 publish = false
 
 [lints]

@@ -1,4 +1,4 @@
-//! The pairing pack (`.alpk`): one binary file per text pair and model
+//! The pairing pack (`.word-alignment`): one binary file per text pair and model
 //! version, the word links between them in BCV order behind a small index,
 //! read lazily by address (`MAT 1:3`, `MAT 1`, `MAT 1:3 w4`), and the overlay
 //! a host writes its vetting into. The server's aligner job writes packs

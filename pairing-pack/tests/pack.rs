@@ -74,7 +74,7 @@ fn pack() -> Vec<u8> {
 #[test]
 fn every_source_answers_the_same() {
     let p = pack();
-    let path = std::env::temp_dir().join(format!("pairing-pack-test-{}.alpk", std::process::id()));
+    let path = std::env::temp_dir().join(format!("pairing-pack-test-{}.word-alignment", std::process::id()));
     std::fs::write(&path, &p).unwrap();
     let mut mem = Reader::open(MemSource(p.clone())).unwrap();
     let mut file = Reader::open(FileSource(std::fs::File::open(&path).unwrap())).unwrap();

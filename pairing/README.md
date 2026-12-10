@@ -25,10 +25,10 @@ coverage(&verses, &CoverageOpts::default())                    the review list: 
  server (GPU, a queued job)                    device (galley's wasm, in Sefer)
  ─────────────────────────                     ────────────────────────────────
  trainer: PyTorch, LoRA adapter per language   pairing::FastLoop   ◄── this crate
- aligner: candle, mDeBERTa + adapter                │  fills words an edit changed
+ aligner: PyTorch, mDeBERTa + adapter               │  fills words an edit changed
         │                                           │  keeps pinned links verbatim
-        └─► alignment pack (.alpk) ──► pin() ───────┤
-                       team vets (.alov) ─► pin() ──┘
+        └─► <text>.word-alignment ──► pin() ────────┤
+     team vets (…word-alignment-vetted) ─► pin() ───┘
                                                     ▼
                                           the check (renderings, names)
 ```

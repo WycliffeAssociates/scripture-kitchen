@@ -151,7 +151,7 @@ def main():
     run("align", cmd, timings)
 
     # 3 pack
-    pack = os.path.join(out, f"{vers}.alpk")
+    pack = os.path.join(out, f"{vers}.word-alignment")
     recipes = [os.path.join(a.recipe, f"{t}.recipe") for t in ("nt", "ot")]
     run("pack", ["pairing-pack-build", stem, links, pack, *recipes], timings)
 

@@ -9,8 +9,8 @@ button) is outside the job and still undecided (to-do #12).
               ┌──────────────────────────── job ────────────────────────────┐
 request.json ─┤ 1 train    align_train.py  (PyTorch)   → adapter/           │
 verses.*     ─┤ 2 align    align_apply.py  (PyTorch)      → links.align     ├─→ result.json
-base model   ─┤ 3 pack     pairing-pack-build (Rust)   → <text>.alpk        │   adapter/
-              └─────────────────────────────────────────────────────────────┘   <text>.alpk
+base model   ─┤ 3 pack     pairing-pack-build (Rust)   → <text>.word-alignment │   adapter/
+              └─────────────────────────────────────────────────────────────┘   <text>.word-alignment
 ```
 
 Step 1 is skipped when the request has no vetted links (a cold pass with an existing
@@ -43,7 +43,7 @@ vetted "no link"; empty for unvetted verses).
 adapter sha), counts (verses trained, verses aligned, links), timings, and the
 software versions (torch, the workspace's git sha for this job and pairing-pack).
 
-`adapter/` (`adapter.safetensors`, `adapter.json`, 2–11 MB) and `<text>.alpk`, the
+`adapter/` (`adapter.safetensors`, `adapter.json`, 2–11 MB) and `<text>.word-alignment`, the
 pack for the aligned verses, stamped with `model_version`. Vetted links are never in
 it; they stay in the project's overlay, which wins on read.
 
@@ -59,7 +59,7 @@ docker run --rm --gpus all --user $(id -u):$(id -g) -v /path/to/d43multi:/model:
 `run_job.py` is the entrypoint: it refuses a base whose sha256 or a `words` that
 doesn't match, trains on the verses whose `talp` is not empty, names the links file
 `<model_version>.align` so the pack records it, and writes `out/result.json`,
-`out/adapter/` and `out/<versification>.alpk`. Measured on the A6000 natively
+`out/adapter/` and `out/<versification>.word-alignment`. Measured on the A6000 natively
 (32 vetted Telugu verses, 100 aligned): train 128 s, align 12.6 s; AER on the 100
 went 37.7 (base) → 33.4, against 33.1 for the lab's candle-trained 32-verse adapter. In the container (torch 2.5.1+cu124): train 141 s, align 23.5 s, AER 32.6; the image is 7.9 GB. With PyTorch inference in place of candle's (same job, same container): the adapter is byte-identical, 1,269 of the 1,270 links are the same, align 14.9 s.
 

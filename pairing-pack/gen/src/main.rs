@@ -1,7 +1,7 @@
 //! Packs an `.align` file against the corpus it was aligned over.
 //!
-//!     pairing-pack-build <corpus> <align file> <out.alpk> <recipe pack>...
-//!     pairing-pack-build job/work/org job/work/d43multi-a7b6f1c8c991+b4772a1dd1d1.align out/org.alpk nt.recipe ot.recipe
+//!     pairing-pack-build <corpus> <align file> <out.word-alignment> <recipe pack>...
+//!     pairing-pack-build job/work/org job/work/d43multi-a7b6f1c8c991+b4772a1dd1d1.align out/org.word-alignment nt.recipe ot.recipe
 //!
 //! A link's source end is written as its MACULA id in the verse ([`SourceId`],
 //! `words_source` `macula/1`). A corpus token's id comes from `<corpus>.srcids`
@@ -212,7 +212,7 @@ fn main() -> ExitCode {
     let a: Vec<String> = std::env::args().skip(1).collect();
     if a.len() < 4 {
         eprintln!(
-            "usage: pairing-pack-build <corpus path prefix> <align file> <out.alpk> <recipe pack>..."
+            "usage: pairing-pack-build <corpus path prefix> <align file> <out.word-alignment> <recipe pack>..."
         );
         return ExitCode::from(2);
     }

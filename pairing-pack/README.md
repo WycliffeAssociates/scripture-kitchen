@@ -1,6 +1,6 @@
 # pairing-pack
 
-The alignment pack (`.alpk`): one binary file per text pair and model version, the word links
+The alignment pack (`.word-alignment`): one binary file per text pair and model version, the word links
 between them in BCV order behind a small index, read lazily by address, plus the overlay a host
 writes its vetting into. The server's aligner job (`word_aligner/`) writes packs with
 `pairing-pack-build` (`pairing-pack/gen`); the device reads them and edits on top. It depends on
@@ -42,7 +42,7 @@ compact(&pack, &overlay) -> Compacted { pack, merged, stale, orphans }
 replace_chapter(&pack, "MAT 5", rows) -> Vec<u8>
 ```
 
-`pairing-pack-build <corpus prefix> <file.align> <out.alpk> <recipe pack>...` packs an `.align` file
+`pairing-pack-build <corpus prefix> <file.align> <out.word-alignment> <recipe pack>...` packs an `.align` file
 against its corpus (`.keys`, `.trg`, `.srctext` else `.src`, split on single spaces), every link `p`,
 each source token named by its MACULA id (from `<corpus>.srcids` when present, else the recipe pack's
 tokens of the verse by position), validated against the texts and the recipe packs before it is written.

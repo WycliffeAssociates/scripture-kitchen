@@ -77,7 +77,7 @@
   module like galley. Each links only what it uses of mise and canon. Values
   cross as JSON (`bento/src/js.rs`), files as `Uint8Array`s. Sefer's switch:
   `planning/items/2026-11-05-sefer-adopts-bento-and-bttwriter-what-moves-what-s.mdx`.
-- `pairing-pack/` is the alignment pack (`.alpk`): word links between two
+- `pairing-pack/` is the alignment pack (`.word-alignment`): word links between two
   texts in BCV order behind a small index, read lazily by address, and the
   overlay a host vets into. It sits on `mise` (words/1 for the target's
   words and verse hashes) and `recipe` (a link's source is a MACULA id, and
