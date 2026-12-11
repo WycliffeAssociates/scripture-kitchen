@@ -2,7 +2,7 @@
 id: ffa33e39-7f49-4e64-a3a5-2890f2780570
 title: "pairing: the HMM with fertility and annealing, a gdfa start, and a sparse state"
 kind: note
-status: discussing
+status: in-progress
 created: 2026-12-11
 updated: 2026-12-11
 sha: e0ecd49
@@ -11,28 +11,38 @@ related: [76627d2b-67aa-4c2e-b6cc-fa5bf9fe35a9]
 source: pairing-lab findings 68–70 (branch hmm-climb)
 ---
 
-**The lab's best deterministic aligner is in the crate, and the crate's default is
-unchanged.** `HmmOpts::best()` adds fertility (mean field, one round) and annealing
-(0.3 → 1 over two passes); `Opts::best()` starts it from grow-diag-final-and of Model
-2's best links (`model2_gdfa`) and fills with the union of each direction's best links
-(`Fill::Union`). `hmm::cold` + `sym::union` is the same model as a one-shot aligner.
-`Opts::default()` is the old setting; no caller changes.
+**The lab's best deterministic aligner is in the crate, and is its default.**
+`HmmOpts::best()` adds fertility (mean field, one round) and annealing (0.3 → 1 over two
+passes); `Opts::default()` starts it from grow-diag-final-and of Model 2's best links
+(`model2_gdfa`) and fills with the union of each direction's best links (`Fill::Union`).
+`hmm::cold` (its `union`) is the same model as a one-shot aligner. The earlier default is
+`Opts::model2_posterior()`.
+
+**Will's decisions (2026-12-11),** on branch `pairing-hmm`, not merged:
+
+1. `Opts::default()` is the best recipe; the old one stays as `Opts::model2_posterior()`.
+2. A union link's confidence is the larger of its forward and reverse posterior, not
+   their product: a check that counts a link only at 0.7 would drop most union links
+   under the product (lab finding 53: Model 2's product is ≥ 0.7 on only 38–47% of links).
+3. Both entry points stay public: `FastLoop` over `HmmState` for the kitchen,
+   `hmm::cold` + `sym` for a one-off or batch run.
 
 **Equal to the lab.** On RV09, BSB, IRVHin and Muong, `examples/parity_hmm.rs` writes
 the lab's `hmm-cold` files byte for byte once the lab uses this crate's Model 2 and
 maths; against the lab's own libm build, 99.97–100% of links and the same AER to 0.1 on
 its 28 DEV and TEST texts. wasm32 writes the same bytes as native (RV09, Muong; digest
-`35755b3a39fc3b74` for `Opts::best` in the tests).
+`c7a14fe2e1e88223` for `Opts::default` in the tests, after decisions 1 and 2).
 
 **The state is sparse.** Each verse keeps only the entries, rows and jump buckets it
 added to: 192 MB for an NT with fertility, from 2.4 GB, links unchanged.
 
 **New words grow the vocabulary.** A save with a word the build never saw re-reads
-every row total under VB, as a rebuild would count it; this moved the default digest
-from `bfc1e9fa6c462341` to `8c705b5d92427ad0` (the synthetic edits bring new forms).
+every row total under VB, as a rebuild would count it; this moved the then default digest
+from `bfc1e9fa6c462341` to `8c705b5d92427ad0` (the synthetic edits bring new forms), now
+`Opts::model2_posterior`'s.
 
-<Question id="default">Should `Opts::default()` become `Opts::best()`? Lab finding 69, from Model 2 alone, after 100 saves: AER BSB 32.5 against 35.5, IRVHin 42.9 against 46.9, Muong 29.2 against 41.4, but RV09 27.4 against 25.4; a save costs 2.9–3.6 ms instead of 2.1–2.7, a chapter re-link 7–14 ms instead of 3–5.</Question>
+<Question id="default" answer="Yes (Will, 2026-12-11). The old recipe is Opts::model2_posterior().">Should `Opts::default()` become `Opts::best()`? Lab finding 69, from Model 2 alone, after 100 saves: AER BSB 32.5 against 35.5, IRVHin 42.9 against 46.9, Muong 29.2 against 41.4, but RV09 27.4 against 25.4; a save costs 2.9–3.6 ms instead of 2.1–2.7, a chapter re-link 7–14 ms instead of 3–5.</Question>
 
-<Question id="union-conf">Union fills carry forward × reverse posterior as confidence, the quantity posterior fills carry. A link only one direction chose can then sit below the check's 0.5 "confident" cut. Keep that, or give union links the larger of the two posteriors?</Question>
+<Question id="union-conf" answer="The larger of the two posteriors (Will, 2026-12-11).">Union fills carry forward × reverse posterior as confidence, the quantity posterior fills carry. A link only one direction chose can then sit below the check's 0.5 "confident" cut. Keep that, or give union links the larger of the two posteriors?</Question>
 
-<Question id="cold-or-state">`FastLoop::build` links from the state (3 passes plus its own E-step); `hmm::cold` trains 4 passes. Same links on RV09 and BSB, a handful apart on IRVHin and Muong. Should a cold build with nothing pinned take `hmm::cold`'s links instead?</Question>
+<Question id="cold-or-state" answer="Keep both public (Will, 2026-12-11): FastLoop over HmmState for the kitchen, hmm::cold + sym for a one-off or batch run.">`FastLoop::build` links from the state (3 passes plus its own E-step); `hmm::cold` trains 4 passes. Same links on RV09 and BSB, a handful apart on IRVHin and Muong. Should a cold build with nothing pinned take `hmm::cold`'s links instead?</Question>
