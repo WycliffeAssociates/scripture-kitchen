@@ -156,7 +156,7 @@ fn consolidating_closes_seferss_line_with_the_manifests() {
         publisher: "Wycliffe Associates".into(),
         creator: "Bible translation community".into(),
         rights: "CC BY-SA 4.0".into(),
-        checking_level: "1".into(),
+        checking_level: Some("1".into()),
         copyright: "Licensed under CC BY-SA 4.0.".into(),
         generator: ("bttwriter test".into(), "0".into()),
         created_at: "2026-11-05T00:00:00Z".into(),

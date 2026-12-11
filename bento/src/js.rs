@@ -289,7 +289,11 @@ pub fn project(node: &Node, books: Vec<NewBook>) -> Result<NewBibleProject, Stri
         publisher: want_text(node, "publisher")?,
         creator: want_text(node, "creator")?,
         rights: want_text(node, "rights")?,
-        checking_level: want_text(node, "checkingLevel")?,
+        checking_level: match node.get("checkingLevel") {
+            None | Some(Node::Null) => None,
+            Some(Node::String(s)) => Some(s.clone()),
+            Some(other) => return Err(format!("checkingLevel must be text, not {}", other.kind())),
+        },
         copyright: want_text(node, "copyright")?,
         generator: (
             want_text(generator, "name")?,
