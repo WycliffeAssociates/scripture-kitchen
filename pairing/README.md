@@ -5,6 +5,8 @@ Greek or Hebrew word, kept current on every save, with no GPU and no network.
 
 ```text
 let mut fl = FastLoop::build(&verses, Opts::default());   whole project: Model 2 start, HMM both ways
+let mut fl = FastLoop::build(&verses, Opts::best());      the same with fertility, annealing, a gdfa start and union fills
+hmm::cold(&ids, &HmmOpts::best(), &model2_gdfa(…)) + sym::union    the cold aligner, one shot
 fl.pin(key, &server_links);                               the trained aligner's links, or the team's vetted ones
 let saved = fl.update(&verse);                            one save: 2–8 ms on a New Testament
 fl.unit(key)  → Unit { words, spans, links: [Link { source, target, conf, origin }] }
@@ -45,10 +47,15 @@ minute has links now, and the next server pass upgrades them.
 | Target words | `words/1` from `mise`, case-folded | One versioned splitter for the editor, sous and alignment; verse hashes depend on it |
 | Source words | Opaque lemma ids + a content flag | The source pack (`recipe`) owns what a token is; MACULA tokens, Hebrew split into morphemes |
 | Start | Pinned links, else the server pass, else Model 2 | The HMM is only as good as its start; re-deriving a strong pass loses 4–11 AER |
-| Fill | HMM both ways, links at posterior ≥ 0.1 | Beats Model 2 from the same start; fills edited words within 1.3–3.1 AER of the server pass |
+| Model 2's start | Posterior ≥ 0.1 (`Opts::default`), or grow-diag-final-and of each direction's best (`Opts::best`) | gdfa keeps one-to-many renderings the posterior start drops; with fertility and annealing it beats eflomal on three unseen Luke texts (33.2 against 34.1) |
+| Fill | HMM both ways, links at posterior ≥ 0.1; `Opts::best`: union of each direction's best, confidence forward × reverse | Beats Model 2 from the same start; fills edited words within 1.3–3.1 AER of the server pass |
+| Cold aligner | `hmm::cold` + `sym::union`: Model 2's gdfa links, the HMM with fertility and annealing, 4 passes | Equals the lab's `hmm-cold` file for file once both use this crate's Model 2 and maths; against the lab's libm build, 99.97–100% of links and the same AER to 0.1 on 28 texts. 17–20 s an NT on one core |
+| Symmetrisation | `sym`: union, intersect, grow-diag-final-and as atools runs them | Byte-identical to atools on 84 of 84 lab files |
+| State | Each verse's share sparse (its entries, rows and jump buckets) | 192 MB an NT with fertility (was 2.4 GB with a dense row-total vector per verse); updates stay exact |
+| New words | Grow the vocabulary; under VB every row total re-reads | The cold rebuild counts them too; after 100 saves of 5 new words, 94–99% of links equal a cold rebuild and the edited verses score 0.6–1.7 AER better than it |
 | Per save | Subtract the verse's counts, add the new ones, relink only new words | 1.65 ms mean, 5.48 ms max; untouched and pinned links never move |
 | Drift | `edits_since_build`; the host rebuilds | After 200 saves 95% of links equal a cold rebuild (88.6% on edited verses) |
-| Determinism | Own `exp`, `ln`, `digamma`; no sum in hash-map order | Native and wasm32 give the same links (digest `bfc1e9fa6c462341`); equality is on links, never floats |
+| Determinism | Own `exp`, `ln`, `pow`, `digamma`; no sum in hash-map order | Native and wasm32 give the same links (digests `8c705b5d92427ad0`, `Opts::best` `35755b3a39fc3b74`; the cold aligner's five files on RV09 and Muong); equality is on links, never floats |
 | Boundary | Plain Rust; depends on `mise` and `rustc-hash` only | galley's wasm wraps it, as it wraps onion; no wasm-bindgen here |
 | Check | Findings v2 at the lab's recommended setting, typed `CheckOpts` | Equals `findings_v2.py` row for row on three NT draft histories and two OT ones (stems only: the lab has no OT segmentation) × three aligners (`examples/parity_v2.rs`) |
 | Lemma keys | recipe's `Lemma::group`: Greek ids sharing an NFC lemma share one; each Hebrew id is its own | Old Strong's numbers split Greek inflected forms (εἰμί 17 ways); a pointed Hebrew lemma is several homonyms (הוּא is the his/my/your/their suffixes). Keyed so, 97–98% of NT and 91–98% of OT (kind, verse) findings are shared with the lab's keying |

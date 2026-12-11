@@ -3,6 +3,7 @@
 //!
 //! ```text
 //! let mut fl = FastLoop::build(&inputs, Opts::default());   words/1 target words; HMM from each verse's start links
+//! let mut fl = FastLoop::build(&inputs, Opts::best());      the same with fertility, annealing, a gdfa start and union fills
 //! fl.update(&input)   → Saved { carried: 14, filled: 3, dropped_vetted: 1 }
 //! fl.remove(key)
 //! fl.pin(key, pins)   host-supplied links (vetted, or a new cold pass) replace the verse's
@@ -10,7 +11,8 @@
 //! ```
 //!
 //! Start links, per verse: the pinned links the host passes (vetted, else the
-//! cold pass), else Model 2's posterior ≥ τ links. A save keeps every link
+//! cold pass), else Model 2's links (posterior ≥ τ, or with [`Opts::best`]
+//! grow-diag-final-and of each direction's best). A save keeps every link
 //! whose target word survived the edit (matched by a longest common
 //! subsequence of the old and new words) and fills only the words the edit
 //! introduced, from the HMM. Pinned links are never replaced by fills; a
@@ -23,9 +25,10 @@
 //! `pairing_pack::SourceId::to_u32`); the links the loop hands back index the
 //! verse's source words, whose ids say which word each is.
 
-use crate::extract::links_at;
+use crate::extract::{best_fwd, best_rev, links_at};
 use crate::hmm::{HmmOpts, HmmState, Links};
 use crate::ibm::{self, Aligner, TrainOpts};
+use crate::sym;
 use rustc_hash::FxHashMap;
 
 /// One source word: the host's id for it, a lemma id (1 and up; 0 is NULL) and
@@ -98,12 +101,44 @@ pub struct Opts {
     /// Link threshold on forward × reverse posterior, for Model 2's start and the fills.
     pub tau: f32,
     pub model2_iters: usize,
+    /// Model 2's links a verse with nothing pinned starts the HMM from.
+    pub start: Start,
+    /// The HMM links a verse is filled with.
+    pub fill: Fill,
 }
 
 impl Default for Opts {
     fn default() -> Self {
-        Self { hmm: HmmOpts::default(), tau: 0.1, model2_iters: 5 }
+        Self { hmm: HmmOpts::default(), tau: 0.1, model2_iters: 5, start: Start::Posterior, fill: Fill::Posterior }
     }
+}
+
+impl Opts {
+    /// The HMM with fertility and annealing, started from Model 2's
+    /// grow-diag-final-and links, filling with the union of each direction's
+    /// best links: the cold aligner `hmm::cold` + `sym::union`, kept current.
+    pub fn best() -> Self {
+        Self { hmm: HmmOpts::best(), start: Start::Gdfa, fill: Fill::Union, ..Self::default() }
+    }
+}
+
+/// Which of Model 2's links start the HMM.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Start {
+    /// Forward × reverse posterior ≥ τ.
+    Posterior,
+    /// grow-diag-final-and of each direction's best links.
+    Gdfa,
+}
+
+/// Which HMM links fill a verse.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Fill {
+    /// Forward × reverse posterior ≥ τ.
+    Posterior,
+    /// The union of each direction's best links, each with its forward ×
+    /// reverse posterior as confidence.
+    Union,
 }
 
 /// What one save did to a verse's links.
@@ -231,7 +266,10 @@ impl FastLoop {
             .collect();
         let verses: Vec<(Vec<u32>, Vec<u32>)> = units.iter().map(|u| (lemmas(&u.source), u.words.clone())).collect();
         let fallback = if inputs.iter().any(|u| u.pinned.is_empty()) {
-            model2_links(&verses, vocab.len(), &opts)
+            match opts.start {
+                Start::Posterior => model2_links(&verses, vocab.len(), &opts),
+                Start::Gdfa => model2_gdfa(&verses, vocab.len(), &opts),
+            }
         } else {
             vec![Vec::new(); verses.len()]
         };
@@ -250,7 +288,7 @@ impl FastLoop {
         let state = HmmState::build(&verses, &opts.hmm, &start);
         for ((u, input), (s, t)) in units.iter_mut().zip(inputs).zip(&verses) {
             u.links = if input.pinned.is_empty() {
-                fills(&state, s, t, opts.tau, |_| true)
+                fills(&state, s, t, &opts, |_| true)
             } else {
                 sorted(placed(input.pinned, u))
             };
@@ -298,7 +336,7 @@ impl FastLoop {
                 }
             }
             saved.carried = keep.len() as u32;
-            let filled = fills(&self.state, &src, &unit.words, self.opts.tau, |j| fresh[j as usize]);
+            let filled = fills(&self.state, &src, &unit.words, &self.opts, |j| fresh[j as usize]);
             saved.filled = filled.len() as u32;
             keep.extend(filled);
             unit.links = sorted(keep);
@@ -360,31 +398,62 @@ fn placed(pins: &[Pin], u: &Unit) -> Vec<Link> {
         .collect()
 }
 
-/// HMM links of one verse at τ whose target passes `want`.
-fn fills(state: &HmmState, src: &[u32], trg: &[u32], tau: f32, want: impl Fn(u32) -> bool) -> Vec<Link> {
-    let ((pf, _), (pr, _)) = state.posteriors(src, trg);
-    links_at(&pf, &pr, src.len(), trg.len(), tau)
+/// HMM links of one verse, as `opts.fill` says, whose target passes `want`.
+fn fills(state: &HmmState, src: &[u32], trg: &[u32], opts: &Opts, want: impl Fn(u32) -> bool) -> Vec<Link> {
+    let ((pf, nf), (pr, nr)) = state.posteriors(src, trg);
+    let (m, n) = (src.len(), trg.len());
+    let links = match opts.fill {
+        Fill::Posterior => links_at(&pf, &pr, m, n, opts.tau),
+        Fill::Union => {
+            let pairs = |v: Vec<(u32, u32, f32)>| v.into_iter().map(|(i, j, _)| (i, j)).collect::<Vec<_>>();
+            sym::union(&pairs(best_fwd(&pf, &nf, m, n)), &pairs(best_rev(&pr, &nr, m, n)))
+                .into_iter()
+                .map(|(i, j)| (i, j, (pf[i as usize * n + j as usize] * pr[j as usize * m + i as usize]) as f32))
+                .collect()
+        }
+    };
+    links
         .into_iter()
         .filter(|&(_, j, _)| want(j))
         .map(|(i, j, c)| Link { source: i, target: j, conf: c, origin: Origin::Fast })
         .collect()
 }
 
-/// Model 2 both ways, then posterior ≥ τ links per verse: the start for
-/// verses with no pinned links.
-pub fn model2_links(verses: &[(Vec<u32>, Vec<u32>)], n_trg: usize, opts: &Opts) -> Links {
+/// Model 2 trained both ways, and each verse's (forward, reverse) posteriors.
+#[allow(clippy::type_complexity)]
+fn model2_posteriors(verses: &[(Vec<u32>, Vec<u32>)], n_trg: usize, opts: &Opts) -> impl Iterator<Item = ((Vec<f64>, Vec<f64>), (Vec<f64>, Vec<f64>))> {
     let n_src = verses.iter().flat_map(|(s, _)| s.iter()).map(|&e| e as usize + 1).max().unwrap_or(1);
     let fp: Vec<(&[u32], &[u32])> = verses.iter().map(|(s, t)| (s.as_slice(), t.as_slice())).collect();
     let rp: Vec<(&[u32], &[u32])> = verses.iter().map(|(s, t)| (t.as_slice(), s.as_slice())).collect();
     let o = TrainOpts { aligner: Aligner::Model2, iters: opts.model2_iters, ..TrainOpts::default() };
     let fwd = ibm::train(&fp, n_src, n_trg, o);
     let rev = ibm::train(&rp, n_trg, n_src, o);
-    verses
-        .iter()
-        .map(|(s, t)| {
-            let (pf, _) = fwd.posterior(s, t);
-            let (pr, _) = rev.posterior(t, s);
+    verses.iter().map(move |(s, t)| (fwd.posterior(s, t), rev.posterior(t, s)))
+}
+
+/// Model 2 both ways, then posterior ≥ τ links per verse: the start for
+/// verses with no pinned links.
+pub fn model2_links(verses: &[(Vec<u32>, Vec<u32>)], n_trg: usize, opts: &Opts) -> Links {
+    model2_posteriors(verses, n_trg, opts)
+        .zip(verses)
+        .map(|(((pf, _), (pr, _)), (s, t))| {
             links_at(&pf, &pr, s.len(), t.len(), opts.tau).into_iter().map(|(i, j, _)| (i as usize, j as usize)).collect()
+        })
+        .collect()
+}
+
+/// Model 2 both ways, then grow-diag-final-and of each direction's best links
+/// per verse: the start [`Opts::best`] takes.
+pub fn model2_gdfa(verses: &[(Vec<u32>, Vec<u32>)], n_trg: usize, opts: &Opts) -> Links {
+    model2_posteriors(verses, n_trg, opts)
+        .zip(verses)
+        .map(|(((pf, nf), (pr, nr)), (s, t))| {
+            let (m, n) = (s.len(), t.len());
+            let pairs = |v: Vec<(u32, u32, f32)>| v.into_iter().map(|(i, j, _)| (i, j)).collect::<Vec<_>>();
+            sym::grow_diag_final_and(&pairs(best_fwd(&pf, &nf, m, n)), &pairs(best_rev(&pr, &nr, m, n)))
+                .into_iter()
+                .map(|(i, j)| (i as usize, j as usize))
+                .collect()
         })
         .collect()
 }

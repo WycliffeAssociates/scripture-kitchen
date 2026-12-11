@@ -76,10 +76,14 @@ pub fn edit(v: &str, n: usize, lemmas: u64, r: &mut Rng) -> String {
 
 /// The planted text's fast loop after a fixed build and 40 saves.
 pub fn edited() -> (Vec<Verse>, pairing::FastLoop) {
+    edited_with(pairing::Opts::default())
+}
+
+pub fn edited_with(opts: pairing::Opts) -> (Vec<Verse>, pairing::FastLoop) {
     let text = corpus(400, 300, 7);
     let inputs: Vec<pairing::UnitInput> =
         text.iter().map(|v| pairing::UnitInput { key: v.key, source: &v.source, target: &v.target, pinned: &[] }).collect();
-    let mut fl = pairing::FastLoop::build(&inputs, pairing::Opts::default());
+    let mut fl = pairing::FastLoop::build(&inputs, opts);
     let mut r = Rng(11);
     for _ in 0..40 {
         let v = &text[r.below(text.len() as u64) as usize];
@@ -107,7 +111,16 @@ impl Fnv {
 /// Every link and confidence bit after a fixed build and 40 saves, as one
 /// FNV-1a digest: the same on every target.
 pub fn digest() -> u64 {
-    let (_, fl) = edited();
+    links_digest(&edited().1)
+}
+
+/// The same with `Opts::best()`: fertility, annealing, `pow`, the gdfa start
+/// and union fills.
+pub fn digest_best() -> u64 {
+    links_digest(&edited_with(pairing::Opts::best()).1)
+}
+
+fn links_digest(fl: &pairing::FastLoop) -> u64 {
     // (key, source, target, conf bits) in key order
     let mut h = Fnv::new();
     let mut units: Vec<&pairing::Unit> = fl.units().collect();

@@ -1,9 +1,10 @@
-//! `exp`, `ln` and the digamma function from `+ - × ÷`, `floor` and bit
-//! moves only, so a native build and a wasm32 build return the same bits.
+//! `exp`, `ln`, `pow` and the digamma function from `+ - × ÷`, `floor` and
+//! bit moves only, so a native build and a wasm32 build return the same bits.
 //!
 //! ```text
 //! exp(1.0)        2.718281828459045    within 1 ulp of f64::exp
 //! ln(10.0)        2.302585092994046    within 1 ulp of f64::ln
+//! pow(0.25, 0.5)  0.5                  exp(y · ln x), within 1e-13 of f64::powf on (1e-30, 1e3)
 //! digamma(1.0)   -0.5772156649015329   (−γ)
 //! ```
 //!
@@ -82,6 +83,18 @@ pub fn ln(x: f64) -> f64 {
     e * LN2_HI + (lnm + e * LN2_LO)
 }
 
+/// x^y for x ≥ 0, as exp(y · ln x); 0^y is 0 for y > 0. The relative error
+/// grows with |y · ln x|: about 1e-14 at 100.
+pub fn pow(x: f64, y: f64) -> f64 {
+    if y == 0.0 {
+        return 1.0;
+    }
+    if x == 0.0 {
+        return if y > 0.0 { 0.0 } else { f64::INFINITY };
+    }
+    exp(y * ln(x))
+}
+
 /// ψ(x) for x > 0: shift up by the recurrence, then the asymptotic series.
 pub fn digamma(mut x: f64) -> f64 {
     let mut r = 0.0;
@@ -136,6 +149,21 @@ mod tests {
         assert!(worst <= 2, "ln is {worst} ulps from libm");
         assert_eq!(ln(1.0), 0.0);
         assert!(ln(-1.0).is_nan());
+    }
+
+    #[test]
+    fn pow_tracks_libm() {
+        let mut x = 1e-30;
+        while x < 1e3 {
+            for y in [0.3, 0.5, 0.65, 0.9, 1.0, 2.0] {
+                let (a, b) = (pow(x, y), x.powf(y));
+                assert!((a - b).abs() <= 1e-13 * b, "pow({x}, {y}) = {a}, libm {b}");
+            }
+            x *= 3.7;
+        }
+        assert_eq!(pow(0.0, 0.3), 0.0);
+        assert_eq!(pow(0.7, 0.0), 1.0);
+        assert_eq!(pow(0.25, 0.5), 0.5);
     }
 
     #[test]
