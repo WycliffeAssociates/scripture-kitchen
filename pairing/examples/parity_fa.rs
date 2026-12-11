@@ -45,7 +45,7 @@ fn main() {
     }
     let o = HmmOpts::default();
     let t0 = Instant::now();
-    let start = model2_links(&verses, tv.len() + 1, &Opts::default());
+    let start = model2_links(&verses, tv.len() + 1, &Opts::model2_posterior());
     write(&format!("{stem}-model2-post0.1.align"), &start);
     let t1 = Instant::now();
     let fp: Vec<(&[u32], &[u32])> = verses.iter().map(|(s, t)| (s.as_slice(), t.as_slice())).collect();

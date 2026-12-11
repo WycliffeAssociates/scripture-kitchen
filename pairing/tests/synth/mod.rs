@@ -114,10 +114,10 @@ pub fn digest() -> u64 {
     links_digest(&edited().1)
 }
 
-/// The same with `Opts::best()`: fertility, annealing, `pow`, the gdfa start
-/// and union fills.
-pub fn digest_best() -> u64 {
-    links_digest(&edited_with(pairing::Opts::best()).1)
+/// The same with `Opts::model2_posterior()`: the plain HMM, Model 2's
+/// posterior start and posterior fills.
+pub fn digest_model2_posterior() -> u64 {
+    links_digest(&edited_with(pairing::Opts::model2_posterior()).1)
 }
 
 fn links_digest(fl: &pairing::FastLoop) -> u64 {
@@ -134,13 +134,15 @@ fn links_digest(fl: &pairing::FastLoop) -> u64 {
     h.0
 }
 
-/// The check on the same loop's links, with this crate's stems and pieces
-/// (Unigram united with affixes): every finding and every piece, digested.
+/// The check on the `Opts::model2_posterior()` loop's links (kept so the
+/// check's digest does not move with the aligner's), with this crate's stems
+/// and pieces (Unigram united with affixes): every finding and every piece,
+/// digested.
 pub fn check_digest() -> u64 {
     use pairing::check::{self, CheckOpts, Inputs, Verse as CheckVerse};
     use pairing::segment::{self, AffixOpts, Affixes, Unigram, UnigramOpts};
     use rustc_hash::{FxHashMap, FxHashSet};
-    let (text, mut fl) = edited();
+    let (text, mut fl) = edited_with(pairing::Opts::model2_posterior());
     // a typo in every 25th verse: the third letter of a 4-letter form becomes another
     for v in text.iter().step_by(25) {
         let typo = (b'a' + (v.key % 26) as u8) as char;

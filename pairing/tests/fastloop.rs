@@ -14,8 +14,8 @@ fn inputs(text: &[synth::Verse]) -> Vec<UnitInput<'_>> {
 /// (Node's WASI). A change here is a change in links: say why in the commit.
 #[test]
 fn links_are_the_same_bits_on_every_target() {
-    assert_eq!(format!("{:016x}", synth::digest()), "8c705b5d92427ad0");
-    assert_eq!(format!("{:016x}", synth::digest_best()), "35755b3a39fc3b74");
+    assert_eq!(format!("{:016x}", synth::digest()), "c7a14fe2e1e88223");
+    assert_eq!(format!("{:016x}", synth::digest_model2_posterior()), "8c705b5d92427ad0");
 }
 
 #[test]
@@ -107,23 +107,23 @@ fn a_new_verse_is_added_and_a_removed_one_is_gone() {
 
 /// After many saves, the loop's links stay close to a cold rebuild of the
 /// edited text. Unedited verses keep their build-time links (the host
-/// re-links on rebuild), so drift there is the parameters'. Measured: 95.0%
-/// of all links and 88.6% on the 159 edited verses equal the rebuild's, after
+/// re-links on rebuild), so drift there is the parameters'. Measured: 93.4%
+/// of all links and 85.0% on the edited verses equal the rebuild's, after
 /// 200 saves of 2 random words each on 400 verses (40% of the text touched).
 #[test]
 fn saves_stay_close_to_a_cold_rebuild() {
     let (all, on_edited) = drift(Opts::default());
-    assert!(all >= 0.93, "all verses {all:.4}");
-    assert!(on_edited >= 0.85, "edited verses {on_edited:.4}");
-}
-
-/// The same session with `Opts::best()`. Measured: 93.4% of all links and
-/// 85.0% on the edited verses.
-#[test]
-fn saves_stay_close_to_a_cold_rebuild_with_the_best_options() {
-    let (all, on_edited) = drift(Opts::best());
     assert!(all >= 0.92, "all verses {all:.4}");
     assert!(on_edited >= 0.82, "edited verses {on_edited:.4}");
+}
+
+/// The same session with `Opts::model2_posterior()`. Measured: 95.0% of all
+/// links and 88.6% on the 159 edited verses.
+#[test]
+fn saves_stay_close_to_a_cold_rebuild_with_the_posterior_recipe() {
+    let (all, on_edited) = drift(Opts::model2_posterior());
+    assert!(all >= 0.93, "all verses {all:.4}");
+    assert!(on_edited >= 0.85, "edited verses {on_edited:.4}");
 }
 
 /// Links equal to a cold rebuild's after 200 saves: (all verses, edited verses).

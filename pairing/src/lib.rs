@@ -3,9 +3,9 @@
 //! check that reads them.
 //!
 //! ```text
-//! let mut fl = FastLoop::build(&inputs, Opts::default());   Model 2 start where nothing is pinned, HMM both ways
-//! let mut fl = FastLoop::build(&inputs, Opts::best());      the HMM with fertility and annealing, from Model 2's gdfa links
-//! hmm::cold(&verses, &HmmOpts::best(), &start) + sym::union    the same HMM cold, as a one-shot aligner
+//! let mut fl = FastLoop::build(&inputs, Opts::default());   the HMM with fertility and annealing, from Model 2's gdfa links where nothing is pinned
+//! let mut fl = FastLoop::build(&inputs, Opts::model2_posterior());   the earlier recipe: Model 2's posterior links, the plain HMM
+//! hmm::cold(&verses, &HmmOpts::best(), &start).union         the same HMM cold, as a one-shot aligner
 //! fl.update(&input)   → Saved { carried, filled, dropped_vetted }     2–8 ms a save on an NT
 //! fl.unit(key)        → Unit { words, spans, links: [Link { source, target, conf, origin }] }
 //! stems::find(…), Unigram::train(…), Affixes::learn(…)     a lemma's letter stem, word pieces

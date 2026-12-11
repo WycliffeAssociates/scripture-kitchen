@@ -7,7 +7,7 @@
 //! HmmState::build(&verses, &HmmOpts::best(), &start)      the same with fertility and annealing
 //! state.set(k, src, trg)                                   verse k's counts subtracted, its new ones added, touched rows re-read
 //! state.posteriors(src, trg)                               (forward P(a_j = i), reverse P(a_i = j)) for link extraction
-//! cold(&verses, &HmmOpts::best(), &start)                  → Cold { fwd, rev }: each direction's best links per verse
+//! cold(&verses, &HmmOpts::best(), &start)                  → Cold { fwd, rev, union }: each direction's best links per verse, and their union
 //! ```
 //!
 //! A jump table c(i' − i), shared by all verses and normalised per verse
@@ -28,7 +28,7 @@
 //! Sums never run in hash-map order and every `exp`/`ln`/`pow` is
 //! [`crate::num`]'s, so native and wasm32 builds give the same bits.
 
-use crate::extract::{best_fwd, best_rev};
+use crate::extract::{best_fwd, best_rev, best_union};
 use crate::num;
 use rustc_hash::FxHashMap;
 
@@ -589,12 +589,16 @@ pub struct Cold {
     /// Per source word, its most probable target word under the reverse
     /// model unless NULL wins.
     pub rev: Vec<Vec<(u32, u32, f32)>>,
+    /// The two's union, each link with the larger of its forward and reverse
+    /// posterior: the cold aligner's output, as the fast loop's union fills
+    /// carry it.
+    pub union: Vec<Vec<(u32, u32, f32)>>,
 }
 
 /// Both directions trained cold from `start` (links per verse, forward
 /// orientation) for `o.iters + 1` passes, as many as a built state's
-/// parameters have seen, and each direction's best links per verse.
-/// Symmetrise with [`crate::sym`]; union is the cold aligner's output.
+/// parameters have seen, and each direction's best links per verse with
+/// their union. Other symmetrisations: [`crate::sym`] on `fwd` and `rev`.
 pub fn cold(verses: &[(Vec<u32>, Vec<u32>)], o: &HmmOpts, start: &Links) -> Cold {
     let fp: Vec<(&[u32], &[u32])> = verses.iter().map(|(s, t)| (s.as_slice(), t.as_slice())).collect();
     let rp: Vec<(&[u32], &[u32])> = verses.iter().map(|(s, t)| (t.as_slice(), s.as_slice())).collect();
@@ -608,6 +612,7 @@ pub fn cold(verses: &[(Vec<u32>, Vec<u32>)], o: &HmmOpts, start: &Links) -> Cold
         let (pr, nr) = rev.posterior(t, s);
         out.fwd.push(best_fwd(&pf, &nf, s.len(), t.len()));
         out.rev.push(best_rev(&pr, &nr, s.len(), t.len()));
+        out.union.push(best_union(&pf, &nf, &pr, &nr, s.len(), t.len()));
     }
     out
 }

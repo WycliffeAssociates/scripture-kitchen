@@ -2,8 +2,8 @@
 //! words a save changed, without a rebuild.
 //!
 //! ```text
-//! let mut fl = FastLoop::build(&inputs, Opts::default());   words/1 target words; HMM from each verse's start links
-//! let mut fl = FastLoop::build(&inputs, Opts::best());      the same with fertility, annealing, a gdfa start and union fills
+//! let mut fl = FastLoop::build(&inputs, Opts::default());   words/1 target words; the HMM with fertility and annealing, gdfa start, union fills
+//! let mut fl = FastLoop::build(&inputs, Opts::model2_posterior());   the earlier recipe: posterior start and fills, no fertility
 //! fl.update(&input)   → Saved { carried: 14, filled: 3, dropped_vetted: 1 }
 //! fl.remove(key)
 //! fl.pin(key, pins)   host-supplied links (vetted, or a new cold pass) replace the verse's
@@ -11,8 +11,8 @@
 //! ```
 //!
 //! Start links, per verse: the pinned links the host passes (vetted, else the
-//! cold pass), else Model 2's links (posterior ≥ τ, or with [`Opts::best`]
-//! grow-diag-final-and of each direction's best). A save keeps every link
+//! cold pass), else Model 2's links (grow-diag-final-and of each direction's
+//! best, or with [`Opts::model2_posterior`] posterior ≥ τ). A save keeps every link
 //! whose target word survived the edit (matched by a longest common
 //! subsequence of the old and new words) and fills only the words the edit
 //! introduced, from the HMM. Pinned links are never replaced by fills; a
@@ -25,7 +25,7 @@
 //! `pairing_pack::SourceId::to_u32`); the links the loop hands back index the
 //! verse's source words, whose ids say which word each is.
 
-use crate::extract::{best_fwd, best_rev, links_at};
+use crate::extract::{best_fwd, best_rev, best_union, links_at};
 use crate::hmm::{HmmOpts, HmmState, Links};
 use crate::ibm::{self, Aligner, TrainOpts};
 use crate::sym;
@@ -108,17 +108,21 @@ pub struct Opts {
 }
 
 impl Default for Opts {
+    /// The HMM with fertility and annealing, started from Model 2's
+    /// grow-diag-final-and links, filling with the union of each direction's
+    /// best links: the cold aligner `hmm::cold`'s union, kept current.
     fn default() -> Self {
-        Self { hmm: HmmOpts::default(), tau: 0.1, model2_iters: 5, start: Start::Posterior, fill: Fill::Posterior }
+        Self { hmm: HmmOpts::best(), tau: 0.1, model2_iters: 5, start: Start::Gdfa, fill: Fill::Union }
     }
 }
 
 impl Opts {
-    /// The HMM with fertility and annealing, started from Model 2's
-    /// grow-diag-final-and links, filling with the union of each direction's
-    /// best links: the cold aligner `hmm::cold` + `sym::union`, kept current.
-    pub fn best() -> Self {
-        Self { hmm: HmmOpts::best(), start: Start::Gdfa, fill: Fill::Union, ..Self::default() }
+    /// The earlier default: the HMM without fertility or annealing, started
+    /// from Model 2's links at forward × reverse posterior ≥ τ and filling at
+    /// the same cut. Cheaper per save (2.1–2.7 ms against 2.9–3.6), weaker
+    /// links on three of four texts (lab finding 69).
+    pub fn model2_posterior() -> Self {
+        Self { hmm: HmmOpts::default(), start: Start::Posterior, fill: Fill::Posterior, ..Self::default() }
     }
 }
 
@@ -136,8 +140,8 @@ pub enum Start {
 pub enum Fill {
     /// Forward × reverse posterior ≥ τ.
     Posterior,
-    /// The union of each direction's best links, each with its forward ×
-    /// reverse posterior as confidence.
+    /// The union of each direction's best links, each with the larger of its
+    /// forward and reverse posterior as confidence ([`crate::extract::best_union`]).
     Union,
 }
 
@@ -404,13 +408,7 @@ fn fills(state: &HmmState, src: &[u32], trg: &[u32], opts: &Opts, want: impl Fn(
     let (m, n) = (src.len(), trg.len());
     let links = match opts.fill {
         Fill::Posterior => links_at(&pf, &pr, m, n, opts.tau),
-        Fill::Union => {
-            let pairs = |v: Vec<(u32, u32, f32)>| v.into_iter().map(|(i, j, _)| (i, j)).collect::<Vec<_>>();
-            sym::union(&pairs(best_fwd(&pf, &nf, m, n)), &pairs(best_rev(&pr, &nr, m, n)))
-                .into_iter()
-                .map(|(i, j)| (i, j, (pf[i as usize * n + j as usize] * pr[j as usize * m + i as usize]) as f32))
-                .collect()
-        }
+        Fill::Union => best_union(&pf, &nf, &pr, &nr, m, n),
     };
     links
         .into_iter()
@@ -443,7 +441,7 @@ pub fn model2_links(verses: &[(Vec<u32>, Vec<u32>)], n_trg: usize, opts: &Opts) 
 }
 
 /// Model 2 both ways, then grow-diag-final-and of each direction's best links
-/// per verse: the start [`Opts::best`] takes.
+/// per verse: the default start.
 pub fn model2_gdfa(verses: &[(Vec<u32>, Vec<u32>)], n_trg: usize, opts: &Opts) -> Links {
     model2_posteriors(verses, n_trg, opts)
         .zip(verses)
