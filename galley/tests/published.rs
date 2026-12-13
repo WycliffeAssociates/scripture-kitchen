@@ -39,7 +39,12 @@ fn lent_matches_the_buffer(sous: &mut Expediter<Brigade>) -> usize {
             .expect("a published book is registered");
         let text = entry.text().unwrap().to_owned();
         let utf16 = entry.utf16().unwrap().clone();
-        assert_eq!(book.len() as usize, text.len(), "{}", book.id().as_str());
+        assert_eq!(
+            book.text_len() as usize,
+            text.len(),
+            "{}",
+            book.id().as_str()
+        );
         let wire = snapshot
             .book_by_id(book.id().as_str())
             .expect("the buffer lists it");
