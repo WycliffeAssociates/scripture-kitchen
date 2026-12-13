@@ -88,12 +88,8 @@ impl PublishedBook {
     }
 
     /// The raw text's length in bytes, the bound every span lies within.
-    pub fn len(&self) -> u32 {
+    pub fn text_len(&self) -> u32 {
         self.len
-    }
-
-    pub fn is_empty(&self) -> bool {
-        self.len == 0
     }
 
     /// Ordered by `(from, to)`.

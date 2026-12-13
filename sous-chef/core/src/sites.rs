@@ -2,7 +2,7 @@
 //! per book, one row per maximal run that still matches.
 //!
 //! ```text
-//! firing(MRK's counts, table, &mut set)     → [0, 1]    // both glyphs are in MRK
+//! firing(MRK, MRK's counts, table, explained, &mut set)  → [0, 1]  // MRK counts both
 //! locate("He said ,go. Yes`", [0..17], [(0, ',' placement prev=Space),
 //!                                       (1, '`' rarity)], explained, &mut out)
 //!   → Site { span:  8..9,  headline: 0, reasons: PlacementBefore }
