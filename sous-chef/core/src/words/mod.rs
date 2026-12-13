@@ -882,11 +882,12 @@ impl ChapterPass for Words {
         &self,
         book: BookIndex,
         aggregate: &WordAggregate,
-        patterns: &[Pattern],
+        findings: &Findings,
         out: &mut Vec<PatternIndex>,
     ) {
         let _ = book;
-        sites::firing(aggregate, patterns, out);
+        let table = findings.terminals().cloned().unwrap_or_default();
+        sites::firing(aggregate, findings.patterns(), &table, out);
     }
 
     fn config_stamp(&self, config: &JudgingConfig) -> u64 {

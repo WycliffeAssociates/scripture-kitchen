@@ -884,7 +884,7 @@ impl ChapterPass for Substrate {
         // row decides nothing here.
         let _ = verses;
         let mut set = Vec::new();
-        sites::firing(book, aggregate, out.patterns(), &mut set);
+        sites::firing(book, aggregate, out.patterns(), out.explained(), &mut set);
         if set.is_empty() {
             return;
         }
@@ -910,10 +910,16 @@ impl ChapterPass for Substrate {
         &self,
         book: BookIndex,
         aggregate: &BookAggregate,
-        patterns: &[crate::judge::Pattern],
+        findings: &Findings,
         out: &mut Vec<PatternIndex>,
     ) {
-        sites::firing(book, aggregate, patterns, out);
+        sites::firing(
+            book,
+            aggregate,
+            findings.patterns(),
+            findings.explained(),
+            out,
+        );
     }
 }
 

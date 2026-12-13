@@ -31,15 +31,17 @@ use super::{
 /// and a probe per row into a 5k-row table for each of 66 books was a cache
 /// miss per probe — a quarter of a keystroke.
 ///
-/// On the casing lane, position-blind on purpose: a book claims a row whose
-/// word it holds at all, and `locate` applies the free/forced split. A
-/// superset costs a rescan that finds nothing; reading the terminal table
-/// here would put a judging decision in a cache key. The doubles lane's
-/// `separated` key is blind the same way now: a book claims the row when
-/// ANY separator glyph doubled the word, forcing ones included, and
-/// `locate` is where the table narrows it to the non-forcing glyphs the
-/// judge actually counted.
-pub(super) fn firing(aggregate: &WordAggregate, patterns: &[Pattern], out: &mut Vec<PatternIndex>) {
+/// A book claims a casing or doubles row only where the judge's own count
+/// of it is nonzero: free occurrences of the form, read through the terminal
+/// table. A host's firing and site caches key on that table, so the
+/// decision it carries is in the key. A blind superset rescanned every book
+/// holding "The" the moment a title-case row for it came or went.
+pub(super) fn firing(
+    aggregate: &WordAggregate,
+    patterns: &[Pattern],
+    table: &TerminalTable,
+    out: &mut Vec<PatternIndex>,
+) {
     out.clear();
     let words = aggregate.words();
     let doubles = aggregate.doubles();
@@ -66,7 +68,7 @@ pub(super) fn firing(aggregate: &WordAggregate, patterns: &[Pattern], out: &mut 
             PatternKey::Doubled { separated, .. } => {
                 if hash < double_last {
                     // Rows out of hash order: probe for this one.
-                    holds_double(aggregate.doubles_for(hash), separated)
+                    holds_double(aggregate.doubles_for(hash), separated, table)
                 } else {
                     double_last = hash;
                     while double_at < doubles.len() && doubles[double_at].hash < hash {
@@ -75,11 +77,12 @@ pub(super) fn firing(aggregate: &WordAggregate, patterns: &[Pattern], out: &mut 
                     holds_double(
                         doubles.get(double_at).filter(|row| row.hash == hash),
                         separated,
+                        table,
                     )
                 }
             }
             _ if !aggregate.cased() => false,
-            _ if hash < word_last => holds(aggregate.rows_for(hash), pattern),
+            _ if hash < word_last => holds(aggregate.rows_for(hash), pattern, table),
             _ => {
                 word_last = hash;
                 while word_at < words.len() && words[word_at].hash < hash {
@@ -89,7 +92,7 @@ pub(super) fn firing(aggregate: &WordAggregate, patterns: &[Pattern], out: &mut 
                 while end < words.len() && words[end].hash == hash {
                     end += 1;
                 }
-                holds(&words[word_at..end], pattern)
+                holds(&words[word_at..end], pattern, table)
             }
         };
         if held {
@@ -141,20 +144,23 @@ pub(super) fn locate_chapters(
 }
 
 /// Whether this book's rows for one word hold what the pattern counts.
-fn holds(rows: &[WordTotal], pattern: &Pattern) -> bool {
+fn holds(rows: &[WordTotal], pattern: &Pattern, table: &TerminalTable) -> bool {
     match pattern.key {
-        PatternKey::Casing { form, .. } => rows.iter().any(|row| row.count_of(form) > 0),
+        PatternKey::Casing { form, .. } => rows
+            .iter()
+            .any(|row| row.before().is_free(table) && row.count_of(form) > 0),
         PatternKey::WordLength { .. } => !rows.is_empty(),
         _ => false,
     }
 }
 
-/// The same for the doubles lane: `count_of` is the unfiltered superset over
-/// every separator glyph, so this can hold true for a book whose only
-/// `separated` occurrences all force a capital — `locate` is what applies the
-/// table and finds nothing there, exactly as the casing lane's superset does.
-fn holds_double(row: Option<&DoubleTotal>, separated: bool) -> bool {
-    row.is_some_and(|row| row.count_of(separated) > 0)
+/// The same for the doubles lane: a separated row counts only the
+/// separators the table leaves free.
+fn holds_double(row: Option<&DoubleTotal>, separated: bool, table: &TerminalTable) -> bool {
+    row.is_some_and(|row| match separated {
+        true => row.free_separated(table) > 0,
+        false => row.count_of(false) > 0,
+    })
 }
 
 /// One book's firing set, resolved into the lane maps the walk probes, plus
@@ -173,15 +179,16 @@ struct WordSites {
 impl WordSites {
     /// `None` when this book fires nothing, so no chapter of it is walked.
     fn of(aggregate: &WordAggregate, out: &Findings) -> Option<Self> {
+        let table = out.terminals().cloned().unwrap_or_default();
         let mut set = Vec::new();
-        firing(aggregate, out.patterns(), &mut set);
+        firing(aggregate, out.patterns(), &table, &mut set);
         if set.is_empty() {
             return None;
         }
         // Copied because `Findings` cannot lend its table and take a row at
         // once; a firing set is tens of rows, not thousands.
         let mut sites = Self {
-            table: out.terminals().cloned().unwrap_or_default(),
+            table,
             cased: FxHashMap::default(),
             long: FxHashMap::default(),
             twice: FxHashMap::default(),

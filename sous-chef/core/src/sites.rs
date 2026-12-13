@@ -20,7 +20,9 @@
 
 use memchr::memmem::Finder;
 
-use crate::judge::{Channel, Explained, Pattern, PatternIndex, PatternKey, Side, pool_of_key};
+use crate::judge::{
+    Channel, Explained, Pattern, PatternIndex, PatternKey, Side, numerator_in, pool_of_key,
+};
 use crate::substrate::{BookAggregate, OuterClass, RUN_BUCKETS, ScalarKey, is_run_atom, ride_of};
 use mise::unicode::class_of;
 
@@ -41,8 +43,12 @@ pub struct Site {
     pub reasons: Reasons,
 }
 
-/// The table positions whose glyph this book's own counts hold, a
-/// `BookRate` row only in the book it names.
+/// The table positions this book's own counts hold part of the numerator
+/// of, a `BookRate` row only in the book it names.
+///
+/// Holding the glyph is not enough: a new corpus row for a digit after a
+/// letter names the pooled digit key every book with a number holds, and a
+/// book that counts none of it has nothing [`locate`] could find.
 ///
 /// What [`locate`] scans for, and what a resident host keys a site cache on:
 /// two publications whose firing set is the same for a book have the same
@@ -51,6 +57,7 @@ pub fn firing(
     at: BookIndex,
     book: &BookAggregate,
     patterns: &[Pattern],
+    explained: &Explained,
     out: &mut Vec<PatternIndex>,
 ) {
     out.clear();
@@ -70,7 +77,7 @@ pub fn firing(
             .scalars()
             .binary_search_by_key(&pattern.glyph, |entry| entry.0)
             .is_ok();
-        if held {
+        if held && numerator_in(book, pattern, explained, explained.inside(pattern.glyph)) > 0 {
             out.push(index);
         }
     }
@@ -1117,11 +1124,40 @@ mod tests {
             BookIndex::new(0).unwrap(),
             &counts,
             &[placement(',', Side::Prev, OuterClass::Letter)],
+            &Explained::default(),
             &mut set,
         );
         assert!(set.is_empty(), "the counts say the comma is absent");
         // With an empty firing set the text is never consulted.
         assert_eq!(found(text, &whole(text), &[]), Vec::new());
+    }
+
+    #[test]
+    fn a_book_holding_the_glyph_but_not_its_context_reads_no_text() {
+        let counts = crate::substrate::fold_book(
+            &[crate::ChapterObs {
+                start: 0,
+                obs: &crate::substrate::walk::walk("a , b , c", &[]),
+            }],
+            &mut crate::substrate::Edge::default(),
+        );
+        let (mut set, rows) = (Vec::new(), [placement(',', Side::Prev, OuterClass::Letter)]);
+        firing(
+            BookIndex::new(0).unwrap(),
+            &counts,
+            &rows,
+            &Explained::default(),
+            &mut set,
+        );
+        assert!(set.is_empty(), "every comma here follows a space");
+        firing(
+            BookIndex::new(0).unwrap(),
+            &counts,
+            &[placement(',', Side::Prev, OuterClass::Space)],
+            &Explained::default(),
+            &mut set,
+        );
+        assert_eq!(set.len(), 1);
     }
 
     #[test]

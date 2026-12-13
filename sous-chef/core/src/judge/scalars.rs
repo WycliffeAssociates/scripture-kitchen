@@ -1103,7 +1103,7 @@ fn enclosed_in(book: &BookAggregate, glyph: ScalarKey) -> u64 {
 
 /// One book's own contribution to a pattern's numerator, in the unit that
 /// channel counts; `inside` is what a joint row counts.
-pub(super) fn numerator_in(
+pub(crate) fn numerator_in(
     book: &BookAggregate,
     pattern: &Pattern,
     explained: &Explained,

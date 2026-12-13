@@ -73,7 +73,7 @@ pub struct Expediter<P: ChapterPass> {
     /// this publication's counts and numbering are. The book's index rides
     /// beside it while the table holds a `BookRate` row, which fires in the
     /// book it names alone.
-    firing: Store<RawChecksum, (TableHash, Option<BookIndex>, FiringHash)>,
+    firing: Store<RawChecksum, (TableHash, EvidenceHash, Option<BookIndex>, FiringHash)>,
     /// One HOT book chapter's own rows, in chapter-relative coordinates and
     /// keyed by content: a keystroke walks the chapter it landed in and
     /// replays its neighbours rebased. Held for the hot set alone, and every
@@ -1021,11 +1021,15 @@ impl<P: ChapterPass + Sync> Expediter<P> {
                 let aggregate = &aggregates[&checksum];
                 let at = rated.then_some(book);
                 let hash = match firing_sets.get(&checksum) {
-                    Some((seen, held, hash)) if *seen == identity && *held == at => *hash,
+                    Some((seen, read, held, hash))
+                        if *seen == identity && *read == evidence && *held == at =>
+                    {
+                        *hash
+                    }
                     _ => {
-                        pass.firing(book, aggregate, &table, &mut firing);
+                        pass.firing(book, aggregate, &findings, &mut firing);
                         let hash = FiringHash::of(&firing, &table);
-                        firing_sets.insert(checksum, (identity, at, hash));
+                        firing_sets.insert(checksum, (identity, evidence, at, hash));
                         walked += 1;
                         hash
                     }

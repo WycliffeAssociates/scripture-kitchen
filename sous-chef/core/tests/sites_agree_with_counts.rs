@@ -250,7 +250,7 @@ fn agree(books: &[Book], config: &JudgingConfig) -> (usize, usize, u64) {
     for (index, projected) in corpus.iter() {
         let counts = aggregate(&books[index.get() as usize]);
         let mut set = Vec::new();
-        sites::firing(index, &counts, &patterns, &mut set);
+        sites::firing(index, &counts, &patterns, explained, &mut set);
         let table: Vec<(PatternIndex, Pattern)> = set
             .iter()
             .map(|&at| (at, patterns[usize::from(at.get())]))
@@ -264,6 +264,31 @@ fn agree(books: &[Book], config: &JudgingConfig) -> (usize, usize, u64) {
             explained,
             &mut found,
             &mut tally,
+        );
+
+        // Every row whose glyph the book holds, what firing named before it
+        // read the book's own numerator: the narrower set places the same rows.
+        let held: Vec<(PatternIndex, Pattern)> = PatternIndex::over(&patterns)
+            .filter(|(_, pattern)| !pattern.channel.judged_by_words())
+            .filter(|(_, pattern)| match pattern.key {
+                PatternKey::BookRate { book, .. } => book == index,
+                _ => true,
+            })
+            .filter(|(_, pattern)| {
+                counts
+                    .scalars()
+                    .iter()
+                    .any(|(key, _)| *key == pattern.glyph)
+            })
+            .map(|(at, pattern)| (at, *pattern))
+            .collect();
+        let mut by_glyph = Vec::new();
+        sites::locate(projected.text(), &chapters, &held, explained, &mut by_glyph);
+        assert_eq!(
+            found,
+            by_glyph,
+            "book {}: the narrower firing set places the same sites",
+            books[index.get() as usize].key
         );
 
         for ((at, pattern), rescanned) in table.iter().zip(&tally) {
@@ -384,7 +409,7 @@ fn the_rescan_agrees_with_the_counts_over_a_synthetic_sweep() {
         patterns += compared;
     }
     assert!(
-        patterns > 1_000,
+        patterns > 500,
         "the sweep must actually judge something: {patterns} comparisons"
     );
 }

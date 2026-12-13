@@ -172,10 +172,10 @@ impl<P: ChapterPass> ChapterPass for Counting<P> {
         &self,
         book: BookIndex,
         aggregate: &Self::Aggregate,
-        patterns: &[Pattern],
+        findings: &Findings,
         out: &mut Vec<PatternIndex>,
     ) {
-        self.inner.firing(book, aggregate, patterns, out);
+        self.inner.firing(book, aggregate, findings, out);
     }
 }
 

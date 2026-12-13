@@ -341,10 +341,10 @@ pub trait ChapterPass {
         &self,
         book: BookIndex,
         aggregate: &Self::Aggregate,
-        patterns: &[Pattern],
+        findings: &Findings,
         out: &mut Vec<PatternIndex>,
     ) {
-        let _ = (book, aggregate, patterns);
+        let _ = (book, aggregate, findings);
         out.clear();
     }
 }
@@ -535,12 +535,12 @@ impl<A: ChapterPass, B: ChapterPass> ChapterPass for (A, B) {
         &self,
         book: BookIndex,
         aggregate: &Self::Aggregate,
-        patterns: &[Pattern],
+        findings: &Findings,
         out: &mut Vec<PatternIndex>,
     ) {
         let mut second = Vec::new();
-        self.0.firing(book, &aggregate.0, patterns, out);
-        self.1.firing(book, &aggregate.1, patterns, &mut second);
+        self.0.firing(book, &aggregate.0, findings, out);
+        self.1.firing(book, &aggregate.1, findings, &mut second);
         out.append(&mut second);
     }
 
@@ -807,14 +807,14 @@ impl<A: ChapterPass, B: ChapterPass, C: ChapterPass> ChapterPass for (A, B, C) {
         &self,
         book: BookIndex,
         aggregate: &Self::Aggregate,
-        patterns: &[Pattern],
+        findings: &Findings,
         out: &mut Vec<PatternIndex>,
     ) {
         let mut rest = Vec::new();
-        self.0.firing(book, &aggregate.0, patterns, out);
-        self.1.firing(book, &aggregate.1, patterns, &mut rest);
+        self.0.firing(book, &aggregate.0, findings, out);
+        self.1.firing(book, &aggregate.1, findings, &mut rest);
         out.append(&mut rest);
-        self.2.firing(book, &aggregate.2, patterns, &mut rest);
+        self.2.firing(book, &aggregate.2, findings, &mut rest);
         out.append(&mut rest);
     }
 

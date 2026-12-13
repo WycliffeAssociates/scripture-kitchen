@@ -53,7 +53,9 @@ pub use pattern::{
     BOOK_RATE_MIN_BOOKS, Channel, Cluster, Pattern, PatternIndex, PatternKey, Side, Usual,
 };
 pub use scalars::{Explained, Inside, books_touched};
-pub(crate) use scalars::{judge_corpus, pool_of_key, rarity_kin, rarity_lookalike, share_bp};
+pub(crate) use scalars::{
+    judge_corpus, numerator_in, pool_of_key, rarity_kin, rarity_lookalike, share_bp,
+};
 use scalars::{most, reported_share, saturate, shape_of};
 use terminals::seek;
 pub use terminals::{TerminalCount, TerminalTable, merged_follows};

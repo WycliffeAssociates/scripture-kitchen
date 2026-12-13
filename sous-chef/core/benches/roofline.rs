@@ -416,7 +416,7 @@ static SITES: LazyLock<Vec<(&'static str, Prepared)>> = LazyLock::new(|| {
                     &mut Edge::default(),
                 );
                 let mut set = Vec::new();
-                sites::firing(at, &counts, &patterns, &mut set);
+                sites::firing(at, &counts, &patterns, &explained, &mut set);
                 let table: Vec<(PatternIndex, Pattern)> = set
                     .iter()
                     .map(|&at| (at, patterns[usize::from(at.get())]))

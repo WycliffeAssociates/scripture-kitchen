@@ -94,11 +94,14 @@ Four rules generate that table, and each is one an earlier pass got wrong:
 - **Both sides of a comparison.** `paired` keys on both raw checksums, because
   either side moving is a different sample.
 - **The evidence a walk reads, not only the text it walks.** `EvidenceHash` is
-  in the site keys and NOT folded into `FiringHash`: the word walk reads the
-  corpus's terminal table to split free occurrences from forced, the substrate
-  rescan reads `Findings::explained` to skip what a finer row already judges,
-  and a firing set is position-blind about both. The same rows fire while the
-  corpus decides differently which of their occurrences to site.
+  in the site keys and in the firing cache's key, and NOT folded into
+  `FiringHash`. The word walk reads the corpus's terminal table to split free
+  occurrences from forced; the substrate rescan reads `Findings::explained` to
+  skip what a finer row already judges. A firing set reads both too: a book
+  fires a row only where its own counts hold part of the row's numerator
+  (`judge::numerator_in`, `words::free_of`), so a new row on a glyph or word
+  every book holds rescans only the books that count it
+  (`galley/tests/relocation.rs`).
 - **A property of the entry, not a knob.** `paired`'s third key member is
   whether the source-copy words were WALKED — a pairing made without the walk
   holds no runs and cannot answer for one that wants them. `source_copy_min_run`
