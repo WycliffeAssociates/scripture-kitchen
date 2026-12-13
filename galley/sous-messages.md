@@ -8,6 +8,11 @@ catalog in ICU MessageFormat, a headline and details per id. The consumer owns
 the final strings, adds languages, and formats every number with its own
 `Intl`. Kitchen ships no translation runtime.
 
+`sous_core::messages` is the Rust twin of these three modules, for a host
+that reads `Expediter::refresh` natively; `galley/tests/messages_goldens.rs`
+pins the two to the same output, line for line
+([`messages.md`](../sous-chef/core/src/messages.md)).
+
 ```ts
 import { FindingsSnapshot } from "@wycliffeassociates/scripture-kitchen/sous-reader";
 import { booksByPattern, describe, markBefore } from "@wycliffeassociates/scripture-kitchen/sous-messages";

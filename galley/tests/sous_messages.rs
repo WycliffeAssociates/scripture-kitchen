@@ -22,11 +22,12 @@
 //! ```
 //!
 //! Both files are read as text: the TypeScript by its one-id-per-line blocks,
-//! the catalog as a flat object of strings, each string by an ICU
-//! MessageFormat parser into a tree, which renders each branch as
-//! `intl-messageformat` does in English.
+//! the catalog by `sous_core::messages::Catalog`, each string by its ICU
+//! MessageFormat parser (`parse_icu`) into a tree.
 
 use std::collections::{BTreeMap, BTreeSet};
+
+use sous_core::messages::{Catalog, Node, parse_icu};
 
 const TS: &str = include_str!("../sous-messages.ts");
 const CATALOG: &str = include_str!("../sous-messages.en.json");
@@ -114,86 +115,13 @@ fn declared_params() -> BTreeMap<String, BTreeMap<String, String>> {
         .collect()
 }
 
-/// A JSON value as the catalog uses them: a string, or an object of values.
-enum Json {
-    Str(String),
-    Obj(BTreeMap<String, Json>),
-}
-
-type Chars<'a> = std::iter::Peekable<std::str::Chars<'a>>;
-
-fn skip(chars: &mut Chars<'_>) {
-    while chars
-        .next_if(|c| c.is_whitespace() || *c == ',' || *c == ':')
-        .is_some()
-    {}
-}
-
-fn string(chars: &mut Chars<'_>) -> String {
-    assert_eq!(chars.next(), Some('"'), "a catalog key is a string");
-    let mut s = String::new();
-    loop {
-        match chars.next().expect("an unterminated catalog string") {
-            '"' => return s,
-            '\\' => match chars.next().expect("an escape") {
-                'n' => s.push('\n'),
-                't' => s.push('\t'),
-                'u' => {
-                    let hex: String = chars.by_ref().take(4).collect();
-                    let unit = u32::from_str_radix(&hex, 16).expect("a \\u escape");
-                    s.push(char::from_u32(unit).expect("a BMP scalar"));
-                }
-                other => s.push(other),
-            },
-            c => s.push(c),
-        }
-    }
-}
-
-fn value(chars: &mut Chars<'_>) -> Json {
-    if chars.next_if_eq(&'{').is_none() {
-        return Json::Str(string(chars));
-    }
-    let mut out = BTreeMap::new();
-    loop {
-        skip(chars);
-        if chars.next_if_eq(&'}').is_some() {
-            return Json::Obj(out);
-        }
-        let key = string(chars);
-        skip(chars);
-        let inner = value(chars);
-        assert!(
-            out.insert(key.clone(), inner).is_none(),
-            "{key} appears twice"
-        );
-    }
-}
-
 /// The catalog: one `{ headline, details }` object per id, as `json.dumps` or
 /// any formatter writes it. Anything else in an entry fails here.
 fn catalog() -> BTreeMap<String, [String; 2]> {
-    let mut chars = CATALOG.trim().chars().peekable();
-    let Json::Obj(entries) = value(&mut chars) else {
-        panic!("the catalog is one object")
-    };
-    entries
-        .into_iter()
-        .map(|(id, entry)| {
-            let Json::Obj(mut tiers) = entry else {
-                panic!("{id} is not a {{ headline, details }} object")
-            };
-            let mut take = |tier: &str| match tiers.remove(tier) {
-                Some(Json::Str(text)) => text,
-                _ => panic!("{id} has no {tier} string"),
-            };
-            let pair = [take("headline"), take("details")];
-            assert!(
-                tiers.is_empty(),
-                "{id} has keys beside headline and details"
-            );
-            (id, pair)
-        })
+    Catalog::parse(CATALOG)
+        .unwrap_or_else(|why| panic!("{why}"))
+        .entries()
+        .map(|(id, [headline, details])| (id.to_owned(), [headline.to_owned(), details.to_owned()]))
         .collect()
 }
 
@@ -258,23 +186,6 @@ fn enums() -> BTreeMap<String, BTreeSet<String>> {
     out
 }
 
-/// One piece of a parsed ICU message.
-#[derive(Debug, Clone, PartialEq)]
-enum Node {
-    Text(String),
-    /// `{name}`, or `{name, number}` with any style.
-    Arg(String),
-    /// `#`, the number of the plural it stands in.
-    Pound,
-    /// `<g>…</g>`.
-    Glyph(Vec<Node>),
-    Choice {
-        name: String,
-        plural: bool,
-        branches: Vec<(String, Vec<Node>)>,
-    },
-}
-
 /// The argument names an ICU message reads, split by whether a `<g>` tag
 /// holds them, and the selectors of every `select`.
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -294,7 +205,7 @@ fn read(nodes: &[Node]) -> Read {
                     walk(inner, true, out);
                     continue;
                 }
-                Node::Arg(name) => name,
+                Node::Arg { name, .. } => name,
                 Node::Choice {
                     name,
                     plural,
@@ -323,169 +234,8 @@ fn read(nodes: &[Node]) -> Read {
     out
 }
 
-/// An ICU message as a tree, refusing unbalanced braces or tags, a tag other
-/// than `<g>`, and a `select` or `plural` with no `other` or a selector twice.
-struct Icu<'a> {
-    text: &'a [u8],
-    at: usize,
-}
-
-impl Icu<'_> {
-    fn parse(text: &str) -> Result<Vec<Node>, String> {
-        let mut icu = Icu {
-            text: text.as_bytes(),
-            at: 0,
-        };
-        let nodes = icu.message(false)?;
-        if icu.at != icu.text.len() {
-            return Err(format!("a stray `}}` at byte {}", icu.at));
-        }
-        Ok(nodes)
-    }
-
-    /// Text, tags and arguments up to an unmatched `}`, the `</g>` that
-    /// closes `in_tag`, or the end. A tag opened in a branch closes in it, as
-    /// `intl-messageformat` requires.
-    fn message(&mut self, in_tag: bool) -> Result<Vec<Node>, String> {
-        let mut nodes = Vec::new();
-        let mut text = Vec::new();
-        let flush = |text: &mut Vec<u8>, nodes: &mut Vec<Node>| {
-            if !text.is_empty() {
-                let run = String::from_utf8(std::mem::take(text)).expect("split at ASCII");
-                nodes.push(Node::Text(run));
-            }
-        };
-        while let Some(&byte) = self.text.get(self.at) {
-            let rest = &self.text[self.at..];
-            match byte {
-                b'}' => break,
-                b'{' => {
-                    flush(&mut text, &mut nodes);
-                    self.at += 1;
-                    nodes.push(self.argument()?);
-                }
-                b'#' => {
-                    flush(&mut text, &mut nodes);
-                    self.at += 1;
-                    nodes.push(Node::Pound);
-                }
-                b'<' if rest.starts_with(b"</g>") => {
-                    if !in_tag {
-                        return Err(format!("a `</g>` with no `<g>` at byte {}", self.at));
-                    }
-                    flush(&mut text, &mut nodes);
-                    self.at += 4;
-                    return Ok(nodes);
-                }
-                b'<' if rest.starts_with(b"<g>") => {
-                    flush(&mut text, &mut nodes);
-                    self.at += 3;
-                    nodes.push(Node::Glyph(self.message(true)?));
-                }
-                b'<' => return Err(format!("a tag other than `<g>` at byte {}", self.at)),
-                // `'{` quotes a brace and `'<` a tag; the catalog needs neither.
-                b'\'' if matches!(rest.get(1), Some(b'{' | b'}' | b'<')) => {
-                    return Err("a quoted brace or tag".into());
-                }
-                _ => {
-                    text.push(byte);
-                    self.at += 1;
-                }
-            }
-        }
-        if in_tag {
-            return Err(format!("a `<g>` never closed before byte {}", self.at));
-        }
-        flush(&mut text, &mut nodes);
-        Ok(nodes)
-    }
-
-    fn word(&mut self) -> String {
-        while self.text.get(self.at).is_some_and(u8::is_ascii_whitespace) {
-            self.at += 1;
-        }
-        let start = self.at;
-        while self
-            .text
-            .get(self.at)
-            .is_some_and(|b| !b",{}".contains(b) && !b.is_ascii_whitespace())
-        {
-            self.at += 1;
-        }
-        let word = String::from_utf8_lossy(&self.text[start..self.at]).into_owned();
-        while self.text.get(self.at).is_some_and(u8::is_ascii_whitespace) {
-            self.at += 1;
-        }
-        word
-    }
-
-    fn eat(&mut self, byte: u8) -> Result<(), String> {
-        if self.text.get(self.at) == Some(&byte) {
-            self.at += 1;
-            Ok(())
-        } else {
-            Err(format!("expected `{}` at byte {}", byte as char, self.at))
-        }
-    }
-
-    /// After a `{`: `name`, `name, type`, `name, type, style`, or a
-    /// `select`/`plural` with its branches, through the closing `}`.
-    fn argument(&mut self) -> Result<Node, String> {
-        let name = self.word();
-        if name.is_empty() {
-            return Err(format!("an argument with no name at byte {}", self.at));
-        }
-        if self.text.get(self.at) == Some(&b'}') {
-            self.at += 1;
-            return Ok(Node::Arg(name));
-        }
-        self.eat(b',')?;
-        let kind = self.word();
-        match kind.as_str() {
-            "select" | "plural" | "selectordinal" => {
-                self.eat(b',')?;
-                let mut branches: Vec<(String, Vec<Node>)> = Vec::new();
-                loop {
-                    let selector = self.word();
-                    if selector.is_empty() {
-                        break;
-                    }
-                    if selector.starts_with("offset:") {
-                        continue;
-                    }
-                    if branches.iter().any(|(s, _)| *s == selector) {
-                        return Err(format!("`{name}` names `{selector}` twice"));
-                    }
-                    self.eat(b'{')?;
-                    let branch = self.message(false)?;
-                    self.eat(b'}')?;
-                    branches.push((selector, branch));
-                }
-                if !branches.iter().any(|(s, _)| s == "other") {
-                    return Err(format!("`{name}` has no `other` branch"));
-                }
-                self.eat(b'}')?;
-                Ok(Node::Choice {
-                    name,
-                    plural: kind != "select",
-                    branches,
-                })
-            }
-            "number" | "date" | "time" => {
-                // A style is free text up to the closing brace.
-                while self.text.get(self.at).is_some_and(|b| *b != b'}') {
-                    self.at += 1;
-                }
-                self.eat(b'}')?;
-                Ok(Node::Arg(name))
-            }
-            other => Err(format!("`{name}` has an unknown type `{other}`")),
-        }
-    }
-}
-
 fn parsed(id: &str, tier: &str, text: &str) -> Vec<Node> {
-    Icu::parse(text).unwrap_or_else(|why| panic!("{id} {tier}: {why}"))
+    parse_icu(text).unwrap_or_else(|why| panic!("{id} {tier}: {why}"))
 }
 
 /// Whole sentences only: plain text with simple arguments, or exactly one
@@ -900,7 +650,7 @@ fn no_message_has_more_than_sixteen_branches() {
 #[test]
 fn the_icu_reader_finds_names_and_refuses_bad_shapes() {
     let read = read(
-        &Icu::parse(
+        &parse_icu(
             "<g>{a}</g> {n, plural, one {only <g>{b}</g>} other {# of {c, number, ::percent .#}}}",
         )
         .unwrap(),
@@ -909,27 +659,27 @@ fn the_icu_reader_finds_names_and_refuses_bad_shapes() {
     assert_eq!(read.names, set(&["a", "b", "c", "n"]));
     assert_eq!(read.in_glyph, set(&["a", "b"]));
     assert_eq!(read.outside, set(&["c", "n"]));
-    assert!(Icu::parse("{s, select, x {y}}").is_err(), "no other");
+    assert!(parse_icu("{s, select, x {y}}").is_err(), "no other");
     assert!(
-        Icu::parse("{s, select, x {y} x {z} other {w}}").is_err(),
+        parse_icu("{s, select, x {y} x {z} other {w}}").is_err(),
         "twice"
     );
-    assert!(Icu::parse("{a").is_err(), "unclosed");
-    assert!(Icu::parse("a}").is_err(), "stray");
-    assert!(Icu::parse("<g>{a}").is_err(), "unclosed tag");
-    assert!(Icu::parse("{a}</g>").is_err(), "stray tag");
+    assert!(parse_icu("{a").is_err(), "unclosed");
+    assert!(parse_icu("a}").is_err(), "stray");
+    assert!(parse_icu("<g>{a}").is_err(), "unclosed tag");
+    assert!(parse_icu("{a}</g>").is_err(), "stray tag");
     assert!(
-        Icu::parse("<g>{n, plural, other {x</g>}}").is_err(),
+        parse_icu("<g>{n, plural, other {x</g>}}").is_err(),
         "a tag across a branch"
     );
-    assert!(Icu::parse("<b>{a}</b>").is_err(), "a tag other than g");
+    assert!(parse_icu("<b>{a}</b>").is_err(), "a tag other than g");
 }
 
 /// Whole sentences: a choice with text beside it is a fragment, a choice
 /// nested as a whole branch is not, and `#` belongs to its own plural.
 #[test]
 fn whole_sentences_refuse_a_fragment_and_take_a_nested_choice() {
-    let check = |text: &str| whole(&Icu::parse(text).unwrap(), false);
+    let check = |text: &str| whole(&parse_icu(text).unwrap(), false);
     assert!(check("Plain <g>{a}</g> and {n, number}.").is_ok());
     assert!(check("{n, plural, =1 {One.} other {# of them.}}").is_ok());
     assert!(check("{s, select, x {{n, plural, other {# here.}}} other {None.}}").is_ok());
@@ -949,7 +699,7 @@ fn whole_sentences_refuse_a_fragment_and_take_a_nested_choice() {
     );
 
     let nodes =
-        Icu::parse("{s, select, x {{n, plural, =1 {One.} other {# x.}}} other {None.}}").unwrap();
+        parse_icu("{s, select, x {{n, plural, =1 {One.} other {# x.}}} other {None.}}").unwrap();
     let found = leaves(&nodes);
     let routes: Vec<String> = found
         .iter()

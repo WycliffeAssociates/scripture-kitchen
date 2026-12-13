@@ -1,0 +1,28 @@
+\id SHP shapes for the message goldens
+\c 1
+\p
+\v 1 In the beginning there was a word and a light.
+\v 2 The second line held a delete mark in it.
+\v 3 A C1 control sits here between words.
+\v 4 The scribe could not read this � letter.
+\v 5 A stray carriage return breaks the line.
+\v 6 A stranded \ backslash stands alone here.
+\v 7 Then the people said Amen.
+<<<<<<< HEAD
+\v 8 A free ́ combining mark floats beside a space.
+\v 9 A misplaced ‌joiner follows a space here.
+\v 10 No break between letters, and one   beside spaces.
+\v 11 A noncharacter﷐ hides in this verse.
+\v 12 Two  spaces stand between these words.
+\v 13 The sentence ends.  Then two spaces follow it.
+\v 14 The w0rd has a digit inside it.
+\v 15 There were 3Kings in the land.
+\v 16 They counted 1 000 sheep and 12 345 goats.
+\v 17 THe man held the shift too long.
+\v 18 He opened (a bracket and never closed it.
+\v 19 He closed a bracket) that never opened.
+\v 20 A tab	and a formfeed sit in this verse.
+\v 21 The bidi mark ‏ stands beside spaces.
+\v 22 A zero width​space joins two words.
+\v 23 Many dots ... and a long dash — and a curly ’quote’ here.
+\v 24 Mixed 'straight' and ‘curly’ quotes, “like” "this".

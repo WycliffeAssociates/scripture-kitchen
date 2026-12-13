@@ -46,6 +46,10 @@ pub use onion_book::{LocatedRange, OnionBook, SourceSpans};
 pub use published::{Published, PublishedBook};
 pub use settings::SousSettings;
 
+/// `sous-messages.en.json`, the English catalog
+/// `sous_core::messages::Catalog::parse` reads.
+pub const EN_CATALOG: &str = include_str!("../../sous-messages.en.json");
+
 /// One complete raw USFM book under its host id, owned for the duration of the
 /// invocation.
 pub struct OnionInputBook {
