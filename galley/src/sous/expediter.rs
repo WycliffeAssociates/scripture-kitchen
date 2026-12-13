@@ -34,7 +34,7 @@ use mise::books::BookKey;
 use crate::onion::{self, lint};
 use crate::overlay;
 
-use super::{OnionBook, PublishError, rebase_span, restate};
+use super::{OnionBook, PublishError, Published, PublishedBook, rebase_span, restate};
 use crate::pantry::derived::Store;
 use crate::pantry::{
     BookId, Entry, Markers, Pantry, PantryError, RawChecksum, Retain, Role, SourceLanes,
@@ -95,6 +95,9 @@ pub struct Expediter<P: ChapterPass> {
     /// Target books the last publication left out because their projection is
     /// not an analyzable `sous-core` input, with why.
     skipped: Vec<(BookId, InputError)>,
+    /// The last refresh's findings in raw-book bytes, what `published` lends
+    /// and `publish` encodes.
+    published: Option<Published>,
     /// The corpus counts judging reads, kept across publications: a book whose
     /// checksum moved is subtracted at its old one and added at its new, and
     /// the rest are never touched.
@@ -203,6 +206,7 @@ impl<P: ChapterPass + Sync> Expediter<P> {
             wordless: 0,
             names_lane: false,
             skipped: Vec::new(),
+            published: None,
             totals: CorpusTotals::default(),
             tallied: FxHashMap::default(),
             verdicts: WordVerdicts::default(),
@@ -796,11 +800,76 @@ impl<P: ChapterPass + Sync> Expediter<P> {
     }
 
     /// One complete corpus publication over every `Target` book, in canonical
-    /// order, in raw-book UTF-16.
+    /// order, in raw-book UTF-16: [`refresh`](Self::refresh), then the wire
+    /// encoding of what it holds.
+    pub fn publish(&mut self) -> Result<Vec<u8>, PublishError> {
+        self.refresh()?;
+        let published = self.published.as_ref().expect("refresh just held one");
+        let mut lens = Vec::with_capacity(published.books.len());
+        let mut tables = Vec::with_capacity(published.books.len());
+        for book in &published.books {
+            let products = self
+                .pantry
+                .products(&book.id)
+                .expect("refresh listed this id");
+            lens.push(products.published_len);
+            tables.push(products.utf16);
+        }
+        let mut row = 0;
+        let mut rebased: Vec<Vec<PackedFinding>> = Vec::with_capacity(published.books.len());
+        for (book, utf16) in published.books.iter().zip(&tables) {
+            let mut rows = Vec::with_capacity(book.findings.len());
+            for finding in &book.findings {
+                let (from, to) = (utf16.to_utf16(finding.from()), utf16.to_utf16(finding.to()));
+                rows.push(
+                    PackedFinding::new(from, to, finding.book_idx(), finding.kind(), &lens)
+                        .map_err(|error| PublishError::Rebase { row, error })?,
+                );
+                row += 1;
+            }
+            rebased.push(rows);
+        }
+        let sections: Vec<PublicationBook<'_>> = published
+            .books
+            .iter()
+            .zip(&rebased)
+            .zip(&lens)
+            .map(|((book, findings), &len)| {
+                PublicationBook::new(book.key, book.id.as_str(), len, findings)
+            })
+            .collect();
+        encode_to_corpus_buffer(
+            published.snapshot,
+            CoordinateSpace::Utf16,
+            &sections,
+            &published.patterns,
+            &published.clusters,
+            &published.terminals,
+            &published.projects,
+        )
+        .map_err(PublishError::Wire)
+    }
+
+    /// What the last [`refresh`](Self::refresh) or [`publish`](Self::publish)
+    /// found, borrowed, with spans in raw-book bytes. `None` before the first.
+    pub fn published(&self) -> Option<&Published> {
+        self.published.as_ref()
+    }
+
+    /// One complete corpus publication over every `Target` book, held in
+    /// raw-book bytes and lent: what a Rust host reads instead of decoding
+    /// [`publish`](Self::publish)'s buffer.
+    ///
+    /// ```text
+    /// sous.update("books/mrk.usfm", Role::Target, &text)?
+    /// let published = sous.refresh()?;
+    /// published.book_by_id("books/mrk.usfm")?.findings()  -> [PackedFinding { from: 812, to: 813, .. }]
+    /// &text[812..813]                                     -> the site, no UTF-16 walk
+    /// ```
     ///
     /// Maps only chapters whose [`ObservationKey`] is absent, folds only a
     /// book whose aggregate is missing, judges every Target book, and sweeps.
-    pub fn publish(&mut self) -> Result<Vec<u8>, PublishError> {
+    pub fn refresh(&mut self) -> Result<&Published, PublishError> {
         let listed: Vec<(BookId, BookKey)> = self.pantry.books(Role::Target).to_vec();
         let references: Vec<(BookId, BookKey)> = self.pantry.books(Role::Reference).to_vec();
         if listed.len() > usize::from(u16::MAX) + 1 {
@@ -1103,6 +1172,13 @@ impl<P: ChapterPass + Sync> Expediter<P> {
         self.sweep();
 
         let mut per_book: Vec<Vec<PackedFinding>> = (0..books.len()).map(|_| Vec::new()).collect();
+        let source_lens: Vec<u32> = books
+            .iter()
+            .map(|(id, _)| {
+                let products = self.pantry.products(id).expect("the pantry listed this id");
+                products.utf16.source_len()
+            })
+            .collect();
         for (row, finding) in projected.iter().enumerate() {
             let index = usize::from(finding.book_idx().get());
             let products = self
@@ -1113,25 +1189,12 @@ impl<P: ChapterPass + Sync> Expediter<P> {
             else {
                 continue;
             };
-            let (from, to) = rebase_span(
-                products.mask,
-                |byte| products.utf16.to_utf16(byte),
-                finding.from()..finding.to(),
-            );
+            let (from, to) = rebase_span(products.mask, |byte| byte, finding.from()..finding.to());
             per_book[index].push(
-                PackedFinding::new(from, to, finding.book_idx(), kind, &published_lens)
+                PackedFinding::new(from, to, finding.book_idx(), kind, &source_lens)
                     .map_err(|error| PublishError::Rebase { row, error })?,
             );
         }
-
-        let sections: Vec<PublicationBook<'_>> = books
-            .iter()
-            .zip(&per_book)
-            .zip(&published_lens)
-            .map(|(((id, key), findings), &published_len)| {
-                PublicationBook::new(*key, id.as_str(), published_len, findings)
-            })
-            .collect();
         let snapshot = snapshot_id(
             &self.pass,
             &self.config,
@@ -1140,16 +1203,25 @@ impl<P: ChapterPass + Sync> Expediter<P> {
             &books,
             &references,
         );
-        encode_to_corpus_buffer(
+        let books = books
+            .into_iter()
+            .zip(per_book)
+            .zip(source_lens)
+            .map(|(((id, key), findings), len)| PublishedBook {
+                id,
+                key,
+                len,
+                findings,
+            })
+            .collect();
+        Ok(self.published.insert(Published {
             snapshot,
-            CoordinateSpace::Utf16,
-            &sections,
-            &patterns,
-            &clusters,
-            &terminals,
-            &projects,
-        )
-        .map_err(PublishError::Wire)
+            books,
+            patterns,
+            clusters,
+            terminals,
+            projects,
+        }))
     }
 }
 

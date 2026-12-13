@@ -25,6 +25,7 @@
 mod expediter;
 pub mod layout;
 mod onion_book;
+mod published;
 pub mod settings;
 
 use core::fmt;
@@ -42,6 +43,7 @@ use crate::pantry::{BookId, PantryError};
 
 pub use expediter::{Expediter, NameReport, ObservationKey};
 pub use onion_book::{LocatedRange, OnionBook, SourceSpans};
+pub use published::{Published, PublishedBook};
 pub use settings::SousSettings;
 
 /// One complete raw USFM book under its host id, owned for the duration of the

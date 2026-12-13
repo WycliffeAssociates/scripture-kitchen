@@ -9,7 +9,13 @@ sous.publish()?          -> SOUS corpus buffer, raw-book UTF-16
 sous.last_mapped()       -> 6      // six chapters mapped
 sous.publish()?          -> the same bytes
 sous.last_mapped()       -> 0      // nothing re-read, nothing re-mapped
+sous.refresh()?          -> &Published: the same rows as structs, raw-book bytes
 ```
+
+`refresh` is the publication; `publish` is `refresh` plus step 8's UTF-16
+rebase and the wire encoding, for a wasm host. A Rust host reads the lent
+`Published` (`published.rs`) and never decodes a buffer. Holding it costs the
+rows and tables, about 16 KB over en_ulb against 26 MB resident.
 
 This note is publication ORDER and the counters that report it. What every
 cache is keyed by, and what invalidates it, is one table in
@@ -62,8 +68,9 @@ pass over the ten, not ten passes, and the indexing waits until `publish`:
               chapter by chapter for a hot book, whole otherwise
 7  sweep    drop every table outside a ring, and every observation no
               surviving table names
-8  rebase   each row through its book's retained mask and UTF-16 table,
-              then encode
+8  rebase   each row through its book's retained mask to raw bytes, held as
+              `Published`; `publish` then takes each span through the
+              UTF-16 table and encodes
 ```
 
 Projected text is never retained. It exists for exactly as long as it takes to
