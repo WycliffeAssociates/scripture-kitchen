@@ -16,7 +16,7 @@ scalar.
 
 | file | source under `https://www.unicode.org/Public/17.0.0/ucd/` | lines kept | feeds |
 | --- | --- | --- | --- |
-| `DerivedGeneralCategory.txt` | `extracted/DerivedGeneralCategory.txt` | GC ∈ M\*, P\*, S\*, Nd, Cc, Cf | mark, punctuation, symbol, decimal digit, control, format |
+| `DerivedGeneralCategory.txt` | `extracted/DerivedGeneralCategory.txt` | GC ∈ L\*, M\*, N\*, P\*, S\*, Z\*, Cc, Cf | mark, punctuation, symbol, decimal digit, control, format; `CATEGORIES` in `src/messages/tables.rs`, the `\p{…}` tests `galley/sous-messages.ts` makes |
 | `DerivedCoreProperties.txt` | `DerivedCoreProperties.txt` | Alphabetic, Uppercase, Lowercase, `InCB; Linker` | alphabetic, casing, linker |
 | `PropList.txt` | `PropList.txt` | White_Space, Quotation_Mark, Dash, Sentence_Terminal, Terminal_Punctuation | whitespace; the four G2 pools of `src/unicode/pools.rs` |
 | `GraphemeBreakProperty.txt` | `auxiliary/GraphemeBreakProperty.txt` | pristine | extender, complex, gcb-control, prepend |
@@ -37,7 +37,7 @@ xxh3-64 of each committed file, so a silent edit is visible:
 | file | xxh3-64 | bytes |
 | --- | --- | --- |
 | `DerivedCoreProperties.txt` | `b7474ad887ba584a` | 206910 |
-| `DerivedGeneralCategory.txt` | `e36a96d517790f5b` | 92115 |
+| `DerivedGeneralCategory.txt` | `562532f70863528e` | 233096 |
 | `GraphemeBreakProperty.txt` | `989f35989eaea2d1` | 99377 |
 | `GraphemeBreakTest.txt` | `38c0549730f9c575` | 126570 |
 | `PropList.txt` | `86cd819867f34195` | 21783 |
@@ -53,7 +53,7 @@ From a directory holding the nine pristine `ucd/` downloads and `confusables.txt
 
 ```sh
 { sed -n '1,8p' DerivedGeneralCategory.txt
-  grep -E '; (Mn|Mc|Me|Pc|Pd|Ps|Pe|Pi|Pf|Po|Sm|Sc|Sk|So|Nd|Cc|Cf) ' DerivedGeneralCategory.txt
+  grep -E '; (Lu|Ll|Lt|Lm|Lo|Mn|Mc|Me|Nd|Nl|No|Pc|Pd|Ps|Pe|Pi|Pf|Po|Sm|Sc|Sk|So|Zs|Zl|Zp|Cc|Cf) ' DerivedGeneralCategory.txt
 } > out/DerivedGeneralCategory.txt
 
 { sed -n '1,8p' DerivedCoreProperties.txt

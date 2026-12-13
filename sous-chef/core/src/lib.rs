@@ -9,6 +9,7 @@ mod corpus;
 pub mod hygiene;
 mod input;
 pub mod judge;
+pub mod messages;
 pub mod names;
 mod pass;
 pub mod presence;

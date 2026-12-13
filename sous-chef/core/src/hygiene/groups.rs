@@ -15,7 +15,9 @@
 //! The table and its reasons: `galley/sous-messages.md`, "Hygiene fixes".
 
 use crate::corpus::{CoordinateSpace, CorpusSnapshot, CorpusWireError};
-use crate::{Anchor, BookIndex, FindingKind, HygieneClass, HygieneDigest, Placement};
+use crate::{
+    Anchor, BookIndex, FindingKind, HygieneClass, HygieneDigest, PackedFinding, Placement,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Scope {
@@ -91,42 +93,78 @@ pub fn hygiene_groups(
     snapshot: &CorpusSnapshot<'_>,
     scope: Scope,
 ) -> Result<Vec<HygieneGroup>, CorpusWireError> {
-    let mut groups: Vec<HygieneGroup> = Vec::new();
+    let mut groups = Grouping::new(snapshot.coordinate_space(), scope);
     for index in 0..snapshot.len() {
         let book = snapshot
             .book(BookIndex::new(index).expect("the directory indexes every book"))
             .expect("an index under len names a book");
         for row in 0..book.len() {
-            let finding = book.at(row)?;
-            let FindingKind::Hygiene(digest) = finding.kind() else {
-                continue;
-            };
-            let key = GroupKey {
-                book: (scope == Scope::Book).then(|| book.index()),
-                class: digest.class(),
-                placement: digest.site().placement(),
-            };
-            let row = HygieneRow {
-                book: book.index(),
-                row: row as u32,
-                from: finding.from(),
-                to: finding.to(),
-                digest,
-            };
-            match groups.binary_search_by(|group| group.key.cmp(&key)) {
-                Ok(at) => groups[at].rows.push(row),
-                Err(at) => groups.insert(
-                    at,
-                    HygieneGroup {
-                        key,
-                        space: snapshot.coordinate_space(),
-                        rows: vec![row],
-                    },
-                ),
-            }
+            groups.push(row as u32, book.at(row)?);
         }
     }
-    Ok(groups)
+    Ok(groups.groups)
+}
+
+/// The same grouping over rows already in hand, one slice per book in
+/// publication order, spans in `space`: a host's lent publication, or rows
+/// it rebased itself.
+pub fn group_rows<'a>(
+    books: impl IntoIterator<Item = &'a [PackedFinding]>,
+    space: CoordinateSpace,
+    scope: Scope,
+) -> Vec<HygieneGroup> {
+    let mut groups = Grouping::new(space, scope);
+    for findings in books {
+        for (row, finding) in findings.iter().enumerate() {
+            groups.push(row as u32, *finding);
+        }
+    }
+    groups.groups
+}
+
+struct Grouping {
+    space: CoordinateSpace,
+    scope: Scope,
+    groups: Vec<HygieneGroup>,
+}
+
+impl Grouping {
+    fn new(space: CoordinateSpace, scope: Scope) -> Self {
+        Self {
+            space,
+            scope,
+            groups: Vec::new(),
+        }
+    }
+
+    fn push(&mut self, row: u32, finding: PackedFinding) {
+        let FindingKind::Hygiene(digest) = finding.kind() else {
+            return;
+        };
+        let key = GroupKey {
+            book: (self.scope == Scope::Book).then(|| finding.book_idx()),
+            class: digest.class(),
+            placement: digest.site().placement(),
+        };
+        let row = HygieneRow {
+            book: finding.book_idx(),
+            row,
+            from: finding.from(),
+            to: finding.to(),
+            digest,
+        };
+        match self.groups.binary_search_by(|group| group.key.cmp(&key)) {
+            Ok(at) => self.groups[at].rows.push(row),
+            Err(at) => self.groups.insert(
+                at,
+                HygieneGroup {
+                    key,
+                    space: self.space,
+                    rows: vec![row],
+                },
+            ),
+        }
+    }
 }
 
 #[derive(Clone, Copy)]
