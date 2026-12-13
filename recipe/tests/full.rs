@@ -1,7 +1,7 @@
 //! The committed full fixture packs, built by recipe-gen from the same fixtures/*.tsv as
 //! the slim ones.
 
-use recipe::layout::{AT_FULL_SECTIONS, FIELD_BYTES, HEADER_BYTES, STR_BYTES, Section};
+use recipe::layout::{AT_FULL_SECTIONS, GROUP_BYTES, HEADER_BYTES, STR_BYTES, Section};
 use recipe::{Field, MaculaId, OpenError, Recipe, VerseId};
 
 const NT: &[u8] = include_bytes!("../fixtures/nt.recipe");
@@ -69,7 +69,6 @@ fn each_testament_keeps_the_columns_its_tsv_has() {
         "lemma",
         "english",
         "gloss",
-        "mandarin",
         "type",
         "domain",
         "ln",
@@ -85,7 +84,6 @@ fn each_testament_keeps_the_columns_its_tsv_has() {
         "lemma",
         "english",
         "gloss",
-        "mandarin",
         "sensenumber",
         "greek",
         "greekstrong",
@@ -115,7 +113,6 @@ fn mat_1_1_word_by_word() {
     assert_eq!(full.lemma(book), Some("βίβλος"));
     let get = |field| full.get(book, field);
     assert_eq!(get(Field::Normalized), Some("Βίβλος"));
-    assert_eq!(get(Field::Mandarin), Some("谱"));
     assert_eq!(get(Field::Type), Some("common"));
     assert_eq!(get(Field::Domain), Some("033005"));
     assert_eq!(get(Field::Ln), Some("33.38"));
@@ -257,27 +254,114 @@ fn problem(bytes: &[u8]) -> (&'static str, &'static str) {
     }
 }
 
+fn word_at(bytes: &[u8], at: usize) -> usize {
+    u32::from_le_bytes(bytes[at..at + 4].try_into().unwrap()) as usize
+}
+
+fn put_word(bytes: &mut [u8], at: usize, n: usize) {
+    bytes[at..at + 4].copy_from_slice(&(n as u32).to_le_bytes());
+}
+
+/// The NT full fixture's group records: (record offset, columns, stride, sparse).
+fn groups() -> Vec<(usize, usize, usize, bool)> {
+    let (at, len) = section_at(NT_FULL, Section::Groups);
+    (at..at + len)
+        .step_by(GROUP_BYTES)
+        .map(|g| {
+            let field = |i: usize| word_at(NT_FULL, g + 4 * i);
+            (g, field(0), field(2), field(5) != 0)
+        })
+        .collect()
+}
+
 #[test]
-fn a_full_pack_with_a_bad_count_or_cell_is_refused() {
+fn a_full_pack_with_a_bad_count_or_group_is_refused() {
     let mut bytes = NT_FULL.to_vec();
-    bytes[AT_FULL_SECTIONS] = 2;
+    bytes[AT_FULL_SECTIONS] = 3;
     assert_eq!(problem(&bytes), ("header", "reserved bytes are not zero"));
 
-    let (fields, _) = section_at(NT_FULL, Section::Fields);
-    let (cells, _) = section_at(NT_FULL, Section::Cells);
-    let after = fields + FIELD_BYTES;
-    let word = |at: usize| u32::from_le_bytes(NT_FULL[at..at + 4].try_into().unwrap()) as usize;
-    assert_eq!(word(after + STR_BYTES + 8), 1, "after is one byte a token");
+    let (g, ..) = groups()[0];
     let mut bytes = NT_FULL.to_vec();
-    bytes[cells + word(after + STR_BYTES + 12)] = 0xFF;
-    assert_eq!(problem(&bytes), ("cells", "a value outside its column"));
-
-    let mut bytes = NT_FULL.to_vec();
-    bytes[after + STR_BYTES + 8] = 3;
+    put_word(&mut bytes, g + 16, 5);
     assert_eq!(
         problem(&bytes),
-        ("fields", "a column out of order or out of range")
+        ("groups", "a group out of order or out of range")
     );
 
+    let (g, columns, stride, _) = groups().into_iter().find(|g| g.1 > 1).unwrap();
+    assert!(columns > 1 && stride > 0);
+    let (tuples, _) = section_at(NT_FULL, Section::Tuples);
+    let mut bytes = NT_FULL.to_vec();
+    let first_tuple = tuples + word_at(NT_FULL, g + 12) + stride;
+    bytes[first_tuple..first_tuple + stride].fill(0xFF);
+    assert_eq!(problem(&bytes), ("tuples", "a member outside its values"));
+
     assert!(Recipe::open(&NT_FULL[..NT_FULL.len() - 4]).is_err());
+}
+
+#[test]
+fn a_dense_id_past_its_group_is_refused() {
+    let (cells, _) = section_at(NT_FULL, Section::Cells);
+    let (g, ..) = groups().into_iter().find(|g| !g.3).unwrap();
+    let (tuples, width, ids) = (
+        word_at(NT_FULL, g + 4),
+        word_at(NT_FULL, g + 16),
+        word_at(NT_FULL, g + 28),
+    );
+    let mut bytes = NT_FULL.to_vec();
+    bytes[cells + ids..cells + ids + width]
+        .copy_from_slice(&(tuples as u32).to_le_bytes()[..width]);
+    assert_eq!(problem(&bytes), ("cells", "an id outside its group"));
+}
+
+#[test]
+fn a_sparse_bitmap_or_rank_that_disagree_are_refused() {
+    let tokens = open(NT_FULL).meta().tokens;
+    assert!(!tokens.is_multiple_of(64));
+    let (cells, _) = section_at(NT_FULL, Section::Cells);
+    let (g, ..) = groups().into_iter().find(|g| g.3).unwrap();
+    let (bitmap, rank) = (
+        cells + word_at(NT_FULL, g + 32),
+        cells + word_at(NT_FULL, g + 36),
+    );
+
+    let mut bytes = NT_FULL.to_vec();
+    let empty = (0..tokens)
+        .find(|t| NT_FULL[bitmap + t / 8] & (1 << (t % 8)) == 0)
+        .unwrap();
+    bytes[bitmap + empty / 8] |= 1 << (empty % 8);
+    assert_eq!(
+        problem(&bytes),
+        ("cells", "a rank its bitmap does not give")
+    );
+
+    let mut bytes = NT_FULL.to_vec();
+    bytes[bitmap + tokens / 8] |= 1 << (tokens % 8);
+    assert_eq!(
+        problem(&bytes),
+        ("cells", "a bitmap bit past the last token")
+    );
+
+    let mut bytes = NT_FULL.to_vec();
+    put_word(&mut bytes, rank, 1);
+    assert_eq!(
+        problem(&bytes),
+        ("cells", "a rank its bitmap does not give")
+    );
+}
+
+#[test]
+fn values_out_of_order_are_refused() {
+    let (fields, _) = section_at(NT_FULL, Section::Fields);
+    let (ends, _) = section_at(NT_FULL, Section::Values);
+    let first = word_at(NT_FULL, fields + STR_BYTES + 8);
+    let mut bytes = NT_FULL.to_vec();
+    put_word(&mut bytes, ends + 4 * (first + 1), 0);
+    assert_eq!(
+        problem(&bytes),
+        (
+            "values",
+            "a column's values not \"\" then strictly ascending"
+        )
+    );
 }

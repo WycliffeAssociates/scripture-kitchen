@@ -17,7 +17,7 @@ names work. What comes after it:
 sous read a pack through the one build Sefer vendors.</Followup>
 
 <Followup id="full-layer" done>The full layer, token fields: every other MACULA TSV column as
-fields, values and cells sections in `nt.full.recipe` / `ot.full.recipe`, read through
+full sections in `nt.full.recipe` / `ot.full.recipe`, read through
 `Recipe::full()` (`text`, `after`, `gloss`, `verse_text`, `get(i, Field::…)`).</Followup>
 
 <Followup id="trees">Syntax trees for the strand pane and corpus queries: a node table
@@ -25,9 +25,9 @@ fields, values and cells sections in `nt.full.recipe` / `ot.full.recipe`, read t
 to tokens by `xml:id`. Needs its own pinned source in `sources.toml` (the TSVs carry no
 tree), and its own full sections.</Followup>
 
-<Followup id="sparse-columns">Sparse full columns: Hebrew `frame`, `subjref` and
-`participantref` are 85–91 % empty and Greek's 81–89 %, yet cost 2 bytes a token. Measure a
-(token, value) list for those against today's 28.3 MB OT full pack before choosing.</Followup>
+<Followup id="sparse-columns" done>Small full packs: column groups with tuple tables, 3-byte
+widths, sparse ids with a rank index, and values as ends. Both full packs 8.97 MB gzipped
+(were 12.8); `mandarin` dropped.</Followup>
 
 <Followup id="npm-packages">npm data packages `recipe-slim` and `recipe-full`, built and
 published by CI on release tags.</Followup>

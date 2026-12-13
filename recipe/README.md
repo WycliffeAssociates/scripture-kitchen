@@ -46,10 +46,12 @@ The full columns, by testament (`Field::name` is the TSV's column name):
 | | NT (MACULA Greek) | OT (MACULA Hebrew) |
 |---|---|---|
 | words | `text` `after` `normalized` | `text` `after` `transliteration` |
-| lexicon | `lemma` `english` `gloss` `mandarin` | `lemma` `english` `gloss` `mandarin` `sensenumber` `greek` `greekstrong` |
+| lexicon | `lemma` `english` `gloss` | `lemma` `english` `gloss` `sensenumber` `greek` `greekstrong` |
 | semantics | `type` `domain` `ln` | `lexdomain` `contextualdomain` `coredomain` `sdbh` `extends` (`type` is a morph dimension) |
 | syntax | `frame` `subjref` `referent` | `frame` `subjref` `participantref` |
 
+- `mandarin` is in neither pack: not needed for our uses (Will, 2026-12-13). recipe-gen
+  names it in a skip list, so a column it has never seen is still refused.
 - Every other column is a slim one, or a copy recipe-gen checks row by row and refuses
   when it differs: Hebrew `stronglemma` is `lemma`, and `ref`'s `!n` is the `xml:id` word.
   Strong's needs no column: the lemma table is keyed by the TSV's own `strong` /
@@ -104,8 +106,8 @@ The full columns, by testament (`Field::name` is the TSV's column name):
 
 All integers little-endian. Every section starts at a multiple of 4; the bytes between
 sections are zero; the sections tile the file in this order. A full pack's header word at
-48 is 3: its section table has 19 rows, its body starts at 216, and fields, values and cells
-follow the slim sixteen.
+48 is 5: its section table has 21 rows, its body starts at 232, and fields, groups, tuples,
+cells and values follow the slim sixteen.
 
 ```text
 0      header           64 B
@@ -126,14 +128,39 @@ follow the slim sixteen.
        names            (token u32, entity u16, pad u16) × names, ascending by token
        entities         (uStrong Str, name Str, first dStrong u32, dStrong count u32) × entities
        dstrongs         Str × …
-full:  fields           (name Str, first value u32, values u32, width u32, cells offset u32) × columns
-       values           Str × …: each column's values, `""` first then strictly ascending
-       cells            per column, 4-aligned: a value index × tokens, `width` bytes (0, 1, 2, 4)
+full:  fields           (name Str, group u32, offset in tuple u32, first value u32, values u32,
+                         width u32, strings offset u32) × columns
+       groups           (columns, tuples, stride, tuples offset, id width, sparse, present,
+                         ids offset, bitmap offset, rank offset: u32 each) × groups
+       tuples           per group of two or more columns, 4-aligned: tuples × stride bytes,
+                         each member a value index at its column's width
+       cells            per group, 4-aligned: dense, an id × tokens; sparse, a bitmap
+                         (u64 × ⌈tokens/64⌉), ranks (u32 × (⌈tokens/512⌉ + 1)), an id × present
+       values           u32 × …: each column's value ends, relative to its strings offset
 ```
 
-In a full pack the slim sections hold what they hold in the slim pack, and the strings
-section is the slim one with the full values appended, so every slim read is the same.
-A width-0 column is all `""`.
+Reading `english` for token 32216 (LUK 3:36 Νῶε):
+
+```text
+field english  → group 2 (english+gloss), offset 0, width 2
+group 2        → dense, 2 B ids: cells[ids + 2 × 32216] = tuple 991
+tuples         → tuple 991 at stride 4: english value 520, gloss value 12,520 ("of Noah")
+values         → strings[offset + end[519] .. offset + end[520]] = "Noah"
+```
+
+- A group is one or more columns stored once per distinct tuple of their values. A one-column
+  group has no tuple table; its ids are value indices. Tuple 0 is the all-empty tuple, and
+  value 0 of every column is `""`.
+- Widths are 0–4 bytes, the fewest that hold the count. A width-0 id or member is always 0.
+- A group with no tokens all-empty is dense. When the all-empty tuple covers at least 2 tokens
+  in 5 (but not all), the group is sparse: a token whose bitmap bit is clear is tuple 0, and
+  one whose bit is set has the id at its rank, the block's rank plus the set bits before it
+  in at most 8 words. Either way a read is O(1).
+- A column's values are contiguous in the strings section, sorted, with only their ends
+  stored: 4 bytes a value instead of a `Str`'s 8, at the price of no interning across
+  columns.
+- The slim sections hold what they hold in the slim pack, and the strings section is the
+  slim one with the full values appended, so every slim read is the same.
 
 A `Str` is `(offset u32, length u32)` into `strings`.
 
@@ -154,7 +181,7 @@ A `Str` is `(offset u32, length u32)` into `strings`.
 | 36 | 4 | names |
 | 40 | 4 | licences |
 | 44 | 4 | file bytes |
-| 48 | 4 | full sections: 0, or 3 in a full pack |
+| 48 | 4 | full sections: 0, or 5 in a full pack |
 | 52 | 12 | reserved, zero |
 
 ### Codes
@@ -178,15 +205,18 @@ whose sections do not tile the file, that has no NULL lemma, a lemma whose group
 lower or equal id heading its own group, or a lemma pad that is not zero, a MACULA id with no word (or a Greek one with a morpheme, a Hebrew one without), whose class, role or dimension
 value table is not strictly ascending, whose verse ids are not ascending or name no verse,
 or whose counts, strings (bounds and UTF-8), codes, lemma and morph ids, starts or names are
-inconsistent. In a full pack it also refuses a column that is named twice, has a width
-its value count does not fit, is out of order in the cells, has values that are not `""` then
-strictly ascending, or a cell past its values. Every offset sum and length product is
+inconsistent. In a full pack it also refuses a column named twice or out of place in its
+group, a group whose members do not fill its tuple, a width its count does not fit, a group
+or column out of order in its section, values that are not `""` then strictly ascending, a
+tuple member past its column's values or a tuple 0 that is not all-empty, an id past its
+group's tuples (or 0 in a sparse group), a bitmap bit past the last token, and ranks the
+bitmap does not give. Every offset sum and length product is
 checked, so a crafted pack is an `OpenError`, never a panic or an out-of-bounds read. A
 reader from before full packs refuses one: its reserved bytes are not zero.
 
 ## Numbers
 
-`recipe-gen packs target/recipe-src target/recipe` (release, 4.9 s with the read-back):
+`recipe-gen packs target/recipe-src target/recipe` (release, 5.4 s with the read-back):
 
 | pack | bytes | gzip -9 | tokens | verses | lemmas | morphs | entities | name tokens | with an entity | gentilic tokens |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -196,14 +226,35 @@ reader from before full packs refuses one: its reserved bytes are not zero.
 The token columns are 8 bytes a token, 75–80 % of each slim pack. Of the OT's 7,378 name
 tokens without an entity, 6,825 are the divine name (H3068, H3069), which TIPNR does not list.
 
-| full pack | bytes | gzip -9 | columns | cells | value records | strings |
-|---|---:|---:|---:|---:|---:|---:|
-| nt.full.recipe | 7,435,930 | 2,938,938 | 13 | 3,305,810 (24 B a token) | 999,760 | 1,586,678 |
-| ot.full.recipe | 28,286,450 | 9,877,767 | 18 | 15,229,178 (32 B a token) | 2,830,552 | 5,560,836 |
+Full packs, with the groups of column grouping (the alternatives tried are in the choices
+note); before is the one-column-a-group dense layout with 8-byte value records:
 
-Cells take 2 bytes a token for most columns, 1 for `after`, `type` and `sensenumber`, and 4
-for Hebrew `text` (88,981 values). Mostly-empty columns (Hebrew `frame` is 85 % `""`) still
-cost their width on every token; see the sparse-columns follow-up.
+| full pack | bytes | gzip -9 | zstd -19 | brotli 11 | cells | tuples | values | strings added |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| nt.full.recipe, before | 7,435,930 | 2,938,938 | 2,578,885 | 2,392,548 | 3,305,810 | | 999,760 | 1,391,034 |
+| nt.full.recipe | 5,458,328 | 2,141,007 | 1,811,993 | 1,701,027 | 1,132,180 | 259,860 | 459,276 | 1,867,317 |
+| ot.full.recipe, before | 28,286,450 | 9,877,767 | 8,536,259 | 8,079,819 | 15,229,178 | | 2,830,552 | 5,321,729 |
+| ot.full.recipe | 18,488,396 | 6,825,371 | 5,946,774 | 5,648,851 | 4,800,494 | 1,942,784 | 1,336,576 | 5,503,101 |
+
+Both full packs: 23.9 MB raw, 8.97 MB gzipped, 7.35 MB brotli. "Before" had `mandarin`
+(NT 10,151 values, OT 19,675); the groups are:
+
+| | NT | OT |
+|---|---|---|
+| | `text+normalized` 19,362 tuples, 2 B | `text+transliteration+after` 92,348, 3 B |
+| | `after` 7, 1 B | `english+gloss` 70,465, 3 B |
+| | `english+gloss` 27,877, 2 B | `lemma+sensenumber+lexdomain+coredomain+sdbh+greekstrong+greek` 85,141, 3 B |
+| | `lemma+type+domain+ln` 10,129, 2 B | `contextualdomain`, `extends`: 1, 0 B |
+| sparse | `frame` 25,362 tokens, `subjref` 16,625, `referent` 14,542 | `frame` 69,205, `subjref` 42,847, `participantref` 51,759 |
+
+`recipe/examples/full_reads.rs` times reads (release, M-series laptop, best of three):
+
+| | open | `get`, every cell | `verse_text`, every verse |
+|---|---:|---:|---:|
+| NT before | 11.2 ms | 39.1 ms (21.8 ns a cell) | 14.3 ms |
+| NT | 5.3 ms | 63.2 ms (38.3 ns) | 18.8 ms |
+| OT before | 37.0 ms | 170.3 ms (19.9 ns) | 44.8 ms |
+| OT | 16.6 ms | 302.8 ms (37.4 ns) | 62.1 ms |
 
 In the NT, 103 lemma ids fall into 58 groups of two or more: εἰμί's 16 ids, ἐγώ's 10, σύ's 8,
 λέγω with εἶπον and ἐρῶ. Grouping by string also joins two true homonyms, ῥέω "speak" and
@@ -218,8 +269,8 @@ cargo run --release -p recipe-gen -- packs target/recipe-src target/recipe
 cargo run -p recipe-gen                              # rebuilds fixtures/{nt,ot}{,.full}.recipe
 ```
 
-Every build reads each full pack back: every cell against the TSV's NFC (NT 1,790,633 cells,
-OT 8,566,398), and every token, lemma, morph, entity and verse against the slim pack's.
+Every build reads each full pack back: every cell against the TSV's NFC (NT 1,652,892 cells,
+OT 8,090,487), and every token, lemma, morph, entity and verse against the slim pack's.
 
 Tests never fetch. They read `fixtures/`: MACULA excerpts (MAT 1:1–6, LUK 3:36; GEN 5:28–32,
 GEN 32:1, NUM 26:33, 1CH 1:4, PSA 13:6) and `tipnr.txt`, synthetic records in TIPNR's format written
@@ -263,5 +314,5 @@ crate has sources) and not "macula" (one of its inputs, not the thing). Will's c
 
 ## Next
 
-Follow-ups (galley door, syntax trees, sparse columns, npm packages, wasm, disputed flag) are in
+Follow-ups (galley door, syntax trees, npm packages, wasm, disputed flag) are in
 `planning/items/2026-12-08-recipe-next-slices.mdx`.

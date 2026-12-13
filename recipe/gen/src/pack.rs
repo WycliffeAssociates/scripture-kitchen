@@ -25,8 +25,10 @@ pub struct Stats {
     pub reordered: bool,
     /// The TSV row of each token.
     pub order: Vec<usize>,
-    /// Per full column: distinct values, cell width, rows NFC changed.
+    /// Per full column: distinct values, width in its tuple, rows NFC changed.
     pub columns: Vec<(&'static str, usize, usize, usize)>,
+    /// Per group: members, tuples, id width, sparse, tokens with an id stored.
+    pub groups: Vec<(String, usize, usize, bool, usize)>,
 }
 
 #[derive(Default)]
@@ -62,13 +64,184 @@ pub fn nfc(text: &str) -> String {
     }
 }
 
-const fn cell_width(values: usize) -> usize {
-    match values {
-        1 => 0,
-        2..=256 => 1,
-        257..=65536 => 2,
+const fn width(count: usize) -> usize {
+    match count {
+        0 | 1 => 0,
+        2..=0x100 => 1,
+        0x101..=0x1_0000 => 2,
+        0x1_0001..=0x100_0000 => 3,
         _ => 4,
     }
+}
+
+fn push_uint(out: &mut Vec<u8>, n: usize, width: usize) {
+    out.extend_from_slice(&(n as u32).to_le_bytes()[..width]);
+}
+
+/// A group goes sparse when its all-empty tuple covers at least 2 tokens in 5, but
+/// not all of them.
+const SPARSE_EMPTY: (usize, usize) = (2, 5);
+
+/// Each column's NFC values, sorted with `""` first, and each token's index.
+fn column(rows: &[Row], order: &[usize], c: usize) -> (Vec<String>, Vec<u32>, usize) {
+    let mut first: BTreeMap<String, u32> = BTreeMap::new();
+    let mut changed = 0;
+    first.insert(String::new(), 0);
+    let ids: Vec<u32> = order
+        .iter()
+        .map(|&at| {
+            let value = nfc(rows[at].full[c]);
+            changed += usize::from(value != rows[at].full[c]);
+            let next = first.len() as u32;
+            *first.entry(value).or_insert(next)
+        })
+        .collect();
+    let mut values: Vec<(String, u32)> = first.into_iter().collect();
+    values.sort_unstable();
+    let mut rank = vec![0u32; values.len()];
+    for (sorted, (_, id)) in values.iter().enumerate() {
+        rank[*id as usize] = sorted as u32;
+    }
+    let ids = ids.into_iter().map(|id| rank[id as usize]).collect();
+    (values.into_iter().map(|(v, _)| v).collect(), ids, changed)
+}
+
+fn full_sections(
+    cols: &Columns,
+    rows: &[Row],
+    order: &[usize],
+    s: &mut Strings,
+    sections: &mut [Vec<u8>],
+    stats: &mut Stats,
+) -> Result<(), String> {
+    let mut grouped: Vec<&str> = cols.groups.iter().flat_map(|g| g.iter().copied()).collect();
+    grouped.sort_unstable();
+    let mut listed = cols.full.to_vec();
+    listed.sort_unstable();
+    if grouped != listed {
+        return Err("the groups do not hold each full column once".to_owned());
+    }
+    let tokens = order.len();
+    let columns: Vec<(Vec<String>, Vec<u32>, usize)> = (0..cols.full.len())
+        .map(|c| column(rows, order, c))
+        .collect();
+    let at = |name: &str| cols.full.iter().position(|f| *f == name).expect("grouped");
+    let mut placed = vec![(0usize, 0usize, 0usize); cols.full.len()];
+    for (g, members) in cols.groups.iter().enumerate() {
+        let mut cs: Vec<usize> = members.iter().map(|m| at(m)).collect();
+        cs.sort_unstable();
+        let tuples_at = align(sections[Section::Tuples as usize].len());
+        sections[Section::Tuples as usize].resize(tuples_at, 0);
+        let (tuples, ids, stride) = if let [c] = cs[..] {
+            placed[c] = (g, 0, 0);
+            (columns[c].0.len(), columns[c].1.clone(), 0)
+        } else {
+            let mut table: BTreeMap<Vec<u32>, u32> = BTreeMap::new();
+            table.insert(vec![0; cs.len()], 0);
+            for t in 0..tokens {
+                table.insert(cs.iter().map(|&c| columns[c].1[t]).collect(), 0);
+            }
+            for (id, slot) in table.values_mut().enumerate() {
+                *slot = id as u32;
+            }
+            let ids: Vec<u32> = (0..tokens)
+                .map(|t| table[&cs.iter().map(|&c| columns[c].1[t]).collect::<Vec<u32>>()])
+                .collect();
+            let mut offset = 0;
+            for &c in &cs {
+                let w = width(columns[c].0.len());
+                placed[c] = (g, offset, w);
+                offset += w;
+            }
+            let out = &mut sections[Section::Tuples as usize];
+            for tuple in table.keys() {
+                for (m, &c) in cs.iter().enumerate() {
+                    push_uint(out, tuple[m] as usize, placed[c].2);
+                }
+            }
+            (table.len(), ids, offset)
+        };
+        let empty = ids.iter().filter(|id| **id == 0).count();
+        let sparse = empty < tokens && empty * SPARSE_EMPTY.1 >= tokens * SPARSE_EMPTY.0;
+        let id_width = width(tuples);
+        let out = &mut sections[Section::Cells as usize];
+        out.resize(align(out.len()), 0);
+        let bitmap_at = out.len();
+        let present: Vec<u32> = if sparse {
+            let mut words = vec![0u64; tokens.div_ceil(64)];
+            for (t, id) in ids.iter().enumerate() {
+                if *id != 0 {
+                    words[t / 64] |= 1 << (t % 64);
+                }
+            }
+            let mut before = 0u32;
+            let mut ranks = Vec::new();
+            for block in words.chunks(RANK_BLOCK / 64) {
+                ranks.push(before);
+                before += block.iter().map(|w| w.count_ones()).sum::<u32>();
+            }
+            ranks.push(before);
+            for w in &words {
+                out.extend_from_slice(&w.to_le_bytes());
+            }
+            for r in &ranks {
+                out.extend_from_slice(&r.to_le_bytes());
+            }
+            ids.iter().copied().filter(|id| *id != 0).collect()
+        } else {
+            ids
+        };
+        let ids_at = out.len();
+        let rank_at = if sparse {
+            bitmap_at + 8 * tokens.div_ceil(64)
+        } else {
+            bitmap_at
+        };
+        for id in &present {
+            push_uint(out, *id as usize, id_width);
+        }
+        let mut rec = Vec::new();
+        for n in [
+            cs.len(),
+            tuples,
+            stride,
+            tuples_at,
+            id_width,
+            usize::from(sparse),
+            present.len(),
+            ids_at,
+            bitmap_at,
+            rank_at,
+        ] {
+            rec.extend_from_slice(&(n as u32).to_le_bytes());
+        }
+        sections[Section::Groups as usize].extend_from_slice(&rec);
+        stats
+            .groups
+            .push((members.join("+"), tuples, id_width, sparse, present.len()));
+    }
+    let mut first = 0;
+    for (c, name) in cols.full.iter().enumerate() {
+        let (values, _, changed) = &columns[c];
+        let region = s.blob.len();
+        let ends = &mut sections[Section::Values as usize];
+        for value in values {
+            s.blob.extend_from_slice(value.as_bytes());
+            ends.extend_from_slice(&((s.blob.len() - region) as u32).to_le_bytes());
+        }
+        let (group, offset, member_width) = placed[c];
+        let mut rec = Vec::new();
+        s.put(name, &mut rec);
+        for n in [group, offset, first, values.len(), member_width, region] {
+            rec.extend_from_slice(&(n as u32).to_le_bytes());
+        }
+        sections[Section::Fields as usize].extend_from_slice(&rec);
+        stats
+            .columns
+            .push((*name, values.len(), member_width, *changed));
+        first += values.len();
+    }
+    Ok(())
 }
 
 fn has_ln_domain(row: &Row, domain: &str) -> bool {
@@ -360,39 +533,7 @@ pub fn build(
         dstrong_at += entity.dstrongs.len() as u32;
     }
     if full {
-        for (c, name) in cols.full.iter().enumerate() {
-            let mut changed = 0;
-            let cells: Vec<String> = order
-                .iter()
-                .map(|&at| {
-                    let value = nfc(rows[at].full[c]);
-                    changed += usize::from(value != rows[at].full[c]);
-                    value
-                })
-                .collect();
-            let mut values: Vec<&str> = cells.iter().map(String::as_str).collect();
-            values.push("");
-            let values = table(values.into_iter());
-            let width = cell_width(values.len());
-            let first = sections[Section::Values as usize].len() / STR_BYTES;
-            for value in &values {
-                put(&mut s, &mut sections[Section::Values as usize], value);
-            }
-            let column = &mut sections[Section::Cells as usize];
-            column.resize(align(column.len()), 0);
-            let at = column.len();
-            for value in &cells {
-                let code = index_of(&values, value) as u32;
-                column.extend_from_slice(&code.to_le_bytes()[..width]);
-            }
-            let mut rec = Vec::new();
-            put(&mut s, &mut rec, name);
-            for n in [first, values.len(), width, at] {
-                rec.extend_from_slice(&(n as u32).to_le_bytes());
-            }
-            sections[Section::Fields as usize].extend_from_slice(&rec);
-            stats.columns.push((*name, values.len(), width, changed));
-        }
+        full_sections(cols, rows, &order, &mut s, &mut sections, &mut stats)?;
     }
     sections[Section::Strings as usize] = s.blob;
     stats.order = order;

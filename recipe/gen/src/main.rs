@@ -99,8 +99,16 @@ fn build(inputs: &Inputs, out: &Path, report: bool) -> Result<(), String> {
             );
             for (column, values, width, changed) in &full_stats.columns {
                 println!(
-                    "  {column:>16}: {values:>6} values, {width} B a token, {changed} rows changed by NFC"
+                    "  {column:>16}: {values:>6} values, {width} B in its tuple, {changed} rows changed by NFC"
                 );
+            }
+            for (members, tuples, width, sparse, present) in &full_stats.groups {
+                let ids = if *sparse {
+                    format!("sparse, {present} tokens")
+                } else {
+                    "dense".to_owned()
+                };
+                println!("  group {members}: {tuples} tuples, {width} B ids, {ids}");
             }
             let view = full.full().expect("a full pack");
             for verse in ["JHN 1:1", "GEN 1:1"] {

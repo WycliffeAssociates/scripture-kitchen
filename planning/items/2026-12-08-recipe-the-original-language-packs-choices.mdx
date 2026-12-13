@@ -46,15 +46,15 @@ The pass that built `recipe` and `recipe-gen` (`recipe/README.md`).
   one file: the slim packs and their fixtures stay byte-identical, and a pane that wants text
   loads the bigger file only when it has to.
 - **Still schema 3.** Header word 48 (reserved until now) is the count of full sections, 0 or
-  3. A slim pack opens exactly as before; a reader from before full packs refuses a full one
-  ("reserved bytes are not zero") instead of misreading it.
+  5 (3 before the small-packs pass below). A slim pack opens exactly as before; a reader
+  from before full packs refuses a full one ("reserved bytes are not zero") instead of
+  misreading it.
 - **Same strings section, slim strings first.** The full values are appended, so every slim
   section holds the same values as in the slim pack and every slim read agrees, which
   recipe-gen checks on every build.
-- **Columns are generic: fields, values, cells.** Each column is a sorted value table (`""`
-  first) and one index a token, 0, 1, 2 or 4 bytes wide by its value count. A verse reads by
-  slicing; a column's distinct values are already sorted for later queries. `Field` names
-  the 23 MACULA columns; the pack stores names, so an unknown column is skipped, not refused.
+- **Columns are generic.** The pack records each column's name, group and value table, so
+  the reader knows no testament's column list. `Field` names the MACULA columns; an unknown
+  name is skipped, not refused. Storage became groups in the small-packs pass below.
 - **Every TSV column is in one of the two packs or a checked copy.** recipe-gen refuses a TSV
   with a column it does not place, or where Hebrew `stronglemma` differs from `lemma` or
   `ref`'s `!n` from the `xml:id` word. Both hold in every row at this pin.
@@ -72,9 +72,59 @@ The pass that built `recipe` and `recipe-gen` (`recipe/README.md`).
   has `, `, and 831 Hebrew words end in `""` (PSA 13:6 `בִּֽישׁוּעָ֫תֶ֥ךָ` then `אָשִׁ֥ירָה`).
 - **Empty columns kept.** Hebrew `contextualdomain` and `extends` are `""` in every row; as
   width-0 columns they cost a field record and nothing a token.
-- **Dense, not sparse.** Hebrew `frame` is 85 % empty but costs 2 bytes a token; OT full is
-  28.3 MB (9.9 gzipped). Sparse columns are a follow-up, measured first.
+- **Dense at first.** OT full was 28.3 MB (9.9 gzipped) with every column 2 bytes a token;
+  the small-packs pass below replaced that.
 - **Fixture verses unchanged.** JHN 1:1 and GEN 1:1 are not in the fixture TSVs, and adding
   them would change the slim fixtures, so reader tests use MAT 1:1–2, LUK 3:36, GEN 5:28,
   GEN 32:1 (implied article) and PSA 13:6; `recipe-gen packs` prints JHN 1:1 and GEN 1:1
   from the real sources.
+
+## Small full packs (2026-12-13)
+
+Goal: complete MACULA in a compact binary, both Bibles in about 10 MB shipped. Result: 8.97 MB
+gzipped (NT 2.14, OT 6.83), 7.35 MB brotli, down from 12.8 MB gzipped.
+
+- **`mandarin` dropped from both testaments**: not needed for our uses; Will, 2026-12-13.
+  recipe-gen names it in a skip list, so the "refuse a column it cannot place" rule still
+  catches new columns. `Field::Mandarin` is gone.
+- **Column groups.** A group stores each distinct tuple of its columns' value indices once
+  and one id a token; a one-column group's ids are value indices. The grouping is a fixed list
+  per testament in recipe-gen and recorded in the pack, so the reader stays generic. Members
+  sit in a tuple in field order. Tuple 0 is always the all-empty tuple.
+- **Groupings tried, gzip -9 of the pack** (NT with the OT's first grouping and vice versa):
+
+  | OT grouping | gzip | | NT grouping | gzip |
+  |---|---:|---|---|---:|
+  | H1 {text,translit,lemma} {after} {english,gloss} {senses,greekstrong,greek} {frame,subjref,participantref} | 7,080,333 | | G1 {text,normalized,lemma} {after} {english,gloss} {type} {domain,ln} {frames} | 2,221,002 |
+  | H2 H1 with greek alone | 7,322,660 | | G2 G1, english and gloss apart | 2,296,859 |
+  | H3 H1 with {greek,greekstrong} apart from senses | 7,100,846 | | G3 G1, lemma with domains | 2,206,160 |
+  | H4 H2, english and gloss apart | 7,546,990 | | G4 G1, type with domains | 2,196,049 |
+  | H5 H2, lemma with senses | 7,319,423 | | G5 G1, frames apart | 2,184,267 |
+  | H6 H2, frames apart | 7,194,794 | | G6 {text,normalized,lemma,type} {after} … | 2,192,374 |
+  | H7 H2, after with text | 7,218,136 | | G8 every column alone | 2,658,332 |
+  | H8 every column alone | 8,717,746 | | Gc1 G4 + G5 | 2,160,709 |
+  | Hc1 H1, frames apart | 6,951,777 | | **Gc2 Gc1, lemma with domains** | **2,141,007** |
+  | Hc2 Hc1, after with text | 6,846,834 | | Gc3 Gc1, after with text | 2,168,828 |
+  | **Hc3 Hc2, lemma with senses** | **6,825,371** | | Gc4 Gc3, lemma with domains | 2,184,820 |
+  | Hc4 Hc2, subjref with participantref | 6,900,102 | | | |
+
+  Kept: OT {text, transliteration, after} {english, gloss} {lemma, sensenumber, lexdomain,
+  coredomain, sdbh, greekstrong, greek} {contextualdomain} {extends} {frame} {subjref}
+  {participantref}; NT {text, normalized} {after} {english, gloss} {lemma, type, domain, ln}
+  {frame} {subjref} {referent}. greek belongs with the senses (H1 against H2): alone, its
+  31,911 values cost more than the tuples it adds. The frame columns do better apart, each
+  sparse on its own tokens, than as one sparse tuple.
+- **Widths 0–4 bytes**, 3 added: OT tuple ids (70,000–93,000 tuples) take 3 bytes, not 4.
+- **Sparse ids at 2 in 5 empty.** A group whose all-empty tuple covers at least 40 % of tokens,
+  but not all, stores a bitmap, a u32 rank every 512 tokens (plus the total) and ids for its
+  present tokens. A read is the block rank plus at most 8 popcounts: O(1). A group that is
+  empty everywhere (Hebrew `contextualdomain`, `extends`) stays dense at width 0, no bytes.
+- **Values as ends, no cross-column interning.** A column's values sit contiguously in the
+  strings section with u32 ends: OT value records 2.83 MB → 1.34, strings +0.18 MB; NT
+  1.00 → 0.46, strings +0.48 (normalized and text, english and gloss overlap). Net smaller in
+  both, and simpler than an offset per value into interned strings.
+- **Reads got slower, still O(1).** `get` went from about 21 to 38 ns a cell (one group record,
+  one tuple read more); `verse_text` over the whole OT from 45 to 62 ms; open halved (37 →
+  17 ms OT). `recipe/examples/full_reads.rs` measures it.
+- **No hash map in recipe-gen.** The workspace disallows std's `HashMap` and `rustc_hash`
+  would be a new dependency, so values are ranked through a `BTreeMap`; the build is 5.4 s.

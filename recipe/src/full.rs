@@ -21,7 +21,6 @@ pub enum Field {
     Lemma,
     English,
     Gloss,
-    Mandarin,
     Type,
     Domain,
     Ln,
@@ -40,7 +39,7 @@ pub enum Field {
 }
 
 impl Field {
-    pub const ALL: [Field; 23] = [
+    pub const ALL: [Field; 22] = [
         Field::Text,
         Field::After,
         Field::Normalized,
@@ -48,7 +47,6 @@ impl Field {
         Field::Lemma,
         Field::English,
         Field::Gloss,
-        Field::Mandarin,
         Field::Type,
         Field::Domain,
         Field::Ln,
@@ -75,7 +73,6 @@ impl Field {
             Field::Lemma => "lemma",
             Field::English => "english",
             Field::Gloss => "gloss",
-            Field::Mandarin => "mandarin",
             Field::Type => "type",
             Field::Domain => "domain",
             Field::Ln => "ln",
@@ -107,12 +104,108 @@ pub struct Full<'a> {
     pub(crate) pack: Recipe<'a>,
 }
 
-pub(crate) fn cell(cells: &[u8], width: usize, token: usize) -> usize {
+pub(crate) fn uint(b: &[u8], at: usize, width: usize) -> usize {
     match width {
         0 => 0,
-        1 => usize::from(cells[token]),
-        2 => usize::from(u16_at(cells, 2 * token)),
-        _ => u32_at(cells, 4 * token),
+        1 => usize::from(b[at]),
+        2 => usize::from(u16_at(b, at)),
+        3 => usize::from(u16_at(b, at)) | usize::from(b[at + 2]) << 16,
+        _ => u32_at(b, at),
+    }
+}
+
+pub(crate) fn word(b: &[u8], at: usize, w: usize) -> u64 {
+    let at = at + 8 * w;
+    u64::from_le_bytes(b[at..at + 8].try_into().expect("eight bytes"))
+}
+
+pub(crate) struct GroupRecord {
+    pub columns: usize,
+    pub tuples: usize,
+    pub stride: usize,
+    pub tuples_at: usize,
+    pub width: usize,
+    pub sparse: bool,
+    pub present: usize,
+    pub ids_at: usize,
+    pub bitmap_at: usize,
+    pub rank_at: usize,
+}
+
+pub(crate) struct FieldRecord {
+    pub group: usize,
+    pub offset: usize,
+    pub first: usize,
+    pub count: usize,
+    pub width: usize,
+    pub region: usize,
+}
+
+impl<'a> Recipe<'a> {
+    pub(crate) fn group(&self, g: usize) -> GroupRecord {
+        let r = &self.section(Section::Groups)[g * GROUP_BYTES..];
+        let at = |i: usize| u32_at(r, 4 * i);
+        GroupRecord {
+            columns: at(0),
+            tuples: at(1),
+            stride: at(2),
+            tuples_at: at(3),
+            width: at(4),
+            sparse: at(5) != 0,
+            present: at(6),
+            ids_at: at(7),
+            bitmap_at: at(8),
+            rank_at: at(9),
+        }
+    }
+
+    pub(crate) fn field(&self, f: usize) -> FieldRecord {
+        let r = &self.section(Section::Fields)[f * FIELD_BYTES + STR_BYTES..];
+        let at = |i: usize| u32_at(r, 4 * i);
+        FieldRecord {
+            group: at(0),
+            offset: at(1),
+            first: at(2),
+            count: at(3),
+            width: at(4),
+            region: at(5),
+        }
+    }
+
+    /// The group's tuple id for token `t`: 0, the all-empty tuple, where a sparse
+    /// group's bitmap has no bit; otherwise the id at the token's rank.
+    fn tuple_of(&self, group: &GroupRecord, t: usize) -> usize {
+        let cells = self.section(Section::Cells);
+        let at = if group.sparse {
+            let (w, bit) = (t / 64, 1u64 << (t % 64));
+            let here = word(cells, group.bitmap_at, w);
+            if here & bit == 0 {
+                return 0;
+            }
+            let block = t / RANK_BLOCK;
+            let before = (block * RANK_BLOCK / 64..w)
+                .map(|k| word(cells, group.bitmap_at, k).count_ones() as usize)
+                .sum::<usize>();
+            u32_at(cells, group.rank_at + 4 * block)
+                + before
+                + (here & (bit - 1)).count_ones() as usize
+        } else {
+            t
+        };
+        uint(cells, group.ids_at + at * group.width, group.width)
+    }
+
+    fn value(&self, field: &FieldRecord, v: usize) -> &'a str {
+        let ends = self.section(Section::Values);
+        let from = if v == 0 {
+            0
+        } else {
+            u32_at(ends, 4 * (field.first + v - 1))
+        };
+        let to = u32_at(ends, 4 * (field.first + v));
+        let strings = self.section(Section::Strings);
+        core::str::from_utf8(&strings[field.region + from..field.region + to])
+            .expect("checked on open")
     }
 }
 
@@ -138,17 +231,20 @@ impl<'a> Full<'a> {
         if f == usize::from(NO_FIELD) {
             return None;
         }
-        let record = &self.pack.section(Section::Fields)[f * FIELD_BYTES..];
-        let (first, width, at) = (
-            u32_at(record, STR_BYTES),
-            u32_at(record, STR_BYTES + 8),
-            u32_at(record, STR_BYTES + 12),
-        );
-        let value = cell(&self.pack.section(Section::Cells)[at..], width, t);
-        Some(
-            self.pack
-                .str_in(Section::Values, STR_BYTES * (first + value)),
-        )
+        let record = self.pack.field(f);
+        let group = self.pack.group(record.group);
+        let id = self.pack.tuple_of(&group, t);
+        let v = if group.stride == 0 {
+            id
+        } else {
+            let tuples = self.pack.section(Section::Tuples);
+            uint(
+                tuples,
+                group.tuples_at + id * group.stride + record.offset,
+                record.width,
+            )
+        };
+        Some(self.pack.value(&record, v))
     }
 
     fn dimension(&self, t: usize, name: &str) -> Option<&'a str> {

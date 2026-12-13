@@ -31,6 +31,7 @@ pub struct Recipe<'a> {
     sections: [(usize, usize); SECTION_COUNT + FULL_SECTION_COUNT],
     full: bool,
     fields: usize,
+    groups: usize,
     field_at: [u8; Field::ALL.len()],
     testament: Testament,
     versification: &'a str,
@@ -249,6 +250,7 @@ impl<'a> Recipe<'a> {
             sections,
             full,
             fields: 0,
+            groups: 0,
             field_at: [NO_FIELD; Field::ALL.len()],
             testament,
             versification,
@@ -486,67 +488,183 @@ impl<'a> Recipe<'a> {
             section: section.name(),
             problem,
         };
-        let (fields, values, cells) = (
+        let (fields, groups, tuples, cells, ends) = (
             self.section(Section::Fields),
-            self.section(Section::Values),
+            self.section(Section::Groups),
+            self.section(Section::Tuples),
             self.section(Section::Cells),
+            self.section(Section::Values),
         );
-        if !fields.len().is_multiple_of(FIELD_BYTES) || !values.len().is_multiple_of(STR_BYTES) {
+        if !fields.len().is_multiple_of(FIELD_BYTES)
+            || !groups.len().is_multiple_of(GROUP_BYTES)
+            || !ends.len().is_multiple_of(4)
+        {
             return Err(bad(Section::Fields, "a partial record"));
         }
         self.fields = fields.len() / FIELD_BYTES;
+        self.groups = groups.len() / GROUP_BYTES;
         if self.fields >= usize::from(NO_FIELD) {
             return Err(bad(Section::Fields, "over 254 columns"));
         }
-        if (0..values.len() / STR_BYTES).any(|v| !self.str_ok(values, v * STR_BYTES)) {
-            return Err(bad(Section::Values, "a string outside the strings section"));
+        let fits = |width: usize, count: usize| {
+            width <= 4 && count >= 1 && (width == 4 || count <= 1 << (8 * width))
+        };
+        let (mut at_tuples, mut at_cells) = (0, 0);
+        for g in 0..self.groups {
+            let group = self.group(g);
+            let bad_group = Err(bad(Section::Groups, "a group out of order or out of range"));
+            let tuples_end = group
+                .tuples
+                .checked_mul(group.stride)
+                .and_then(|n| n.checked_add(group.tuples_at))
+                .filter(|end| *end <= tuples.len());
+            if group.columns == 0
+                || !fits(group.width, group.tuples)
+                || (group.columns == 1) != (group.stride == 0)
+                || group.tuples_at != align(at_tuples)
+                || tuples_end.is_none()
+            {
+                return bad_group;
+            }
+            if tuples[at_tuples..group.tuples_at].iter().any(|b| *b != 0) {
+                return Err(bad(Section::Tuples, "padding that is not zero"));
+            }
+            at_tuples = tuples_end.unwrap_or(0);
+            let (bitmap, rank) = if group.sparse {
+                (
+                    8 * self.tokens.div_ceil(64),
+                    4 * (self.tokens.div_ceil(RANK_BLOCK) + 1),
+                )
+            } else {
+                (0, 0)
+            };
+            let ids_end = group
+                .present
+                .checked_mul(group.width)
+                .and_then(|n| n.checked_add(group.ids_at))
+                .filter(|end| *end <= cells.len());
+            if group.bitmap_at != align(at_cells)
+                || group.rank_at != group.bitmap_at + bitmap
+                || group.ids_at != group.rank_at + rank
+                || group.present > self.tokens
+                || (!group.sparse && group.present != self.tokens)
+                || ids_end.is_none()
+            {
+                return bad_group;
+            }
+            if cells[at_cells..group.bitmap_at].iter().any(|b| *b != 0) {
+                return Err(bad(Section::Cells, "padding that is not zero"));
+            }
+            at_cells = ids_end.unwrap_or(0);
+            if group.sparse {
+                let word = |w: usize| full::word(cells, group.bitmap_at, w);
+                let words = self.tokens.div_ceil(64);
+                let tail = self.tokens % 64;
+                if tail != 0 && word(words - 1) >> tail != 0 {
+                    return Err(bad(Section::Cells, "a bitmap bit past the last token"));
+                }
+                let mut before = 0;
+                for block in 0..=self.tokens.div_ceil(RANK_BLOCK) {
+                    if u32_at(cells, group.rank_at + 4 * block) != before {
+                        return Err(bad(Section::Cells, "a rank its bitmap does not give"));
+                    }
+                    let blocks =
+                        block * RANK_BLOCK / 64..((block + 1) * RANK_BLOCK / 64).min(words);
+                    before += blocks.map(|w| word(w).count_ones() as usize).sum::<usize>();
+                }
+                if before != group.present {
+                    return Err(bad(Section::Cells, "a rank its bitmap does not give"));
+                }
+            }
+            let floor = usize::from(group.sparse);
+            if (0..group.present).any(|i| {
+                let id = full::uint(cells, group.ids_at + i * group.width, group.width);
+                id < floor || id >= group.tuples
+            }) {
+                return Err(bad(Section::Cells, "an id outside its group"));
+            }
         }
-        let (mut next_value, mut cursor) = (0, 0);
+        if at_tuples != tuples.len() || at_cells != cells.len() {
+            return Err(bad(
+                Section::Groups,
+                "groups that do not cover their sections",
+            ));
+        }
+
+        let strings = self.section(Section::Strings);
+        let mut next_value = 0;
+        let mut members = vec![(0, 0); self.groups];
         for f in 0..self.fields {
-            let record = &fields[f * FIELD_BYTES..(f + 1) * FIELD_BYTES];
-            if !self.str_ok(record, 0) {
+            if !self.str_ok(fields, f * FIELD_BYTES) {
                 return Err(bad(Section::Fields, "a string outside the strings section"));
             }
-            let (first, count, width, at) = (
-                u32_at(record, STR_BYTES),
-                u32_at(record, STR_BYTES + 4),
-                u32_at(record, STR_BYTES + 8),
-                u32_at(record, STR_BYTES + 12),
-            );
-            let fits = match width {
-                0 => count == 1,
-                1 => (1..=1 << 8).contains(&count),
-                2 => (1..=1 << 16).contains(&count),
-                4 => count >= 1,
-                _ => false,
-            };
-            let end = width
-                .checked_mul(self.tokens)
-                .and_then(|n| n.checked_add(at))
-                .filter(|end| *end <= cells.len());
-            if !fits || first != next_value || at != align(cursor) || end.is_none() {
+            let field = self.field(f);
+            let in_range = field.group < self.groups
+                && field.first == next_value
+                && field.count >= 1
+                && field
+                    .first
+                    .checked_add(field.count)
+                    .is_some_and(|n| n <= ends.len() / 4);
+            if !in_range {
                 return Err(bad(
                     Section::Fields,
                     "a column out of order or out of range",
                 ));
             }
-            if cells[cursor..at].iter().any(|b| *b != 0) {
-                return Err(bad(Section::Cells, "padding that is not zero"));
+            next_value = field.first + field.count;
+            let group = self.group(field.group);
+            let (count, offset) = &mut members[field.group];
+            let placed = if group.stride == 0 {
+                field.width == 0 && field.offset == 0 && group.tuples == field.count
+            } else {
+                field.offset == *offset && fits(field.width, field.count)
+            };
+            if !placed {
+                return Err(bad(Section::Fields, "a column out of place in its group"));
             }
-            next_value = first
-                .checked_add(count)
-                .filter(|n| *n <= values.len() / STR_BYTES)
-                .ok_or(bad(Section::Fields, "values outside their section"))?;
-            let value = |v: usize| self.str_in(Section::Values, STR_BYTES * (first + v));
-            if !value(0).is_empty() || !(1..count).all(|v| value(v - 1) < value(v)) {
-                return Err(bad(
-                    Section::Values,
-                    "a column's values not \"\" then strictly ascending",
-                ));
+            *count += 1;
+            *offset += field.width;
+            let mut last: Option<&[u8]> = None;
+            for v in 0..field.count {
+                let (from, to) = (
+                    if v == 0 {
+                        0
+                    } else {
+                        u32_at(ends, 4 * (field.first + v - 1))
+                    },
+                    u32_at(ends, 4 * (field.first + v)),
+                );
+                let value = field
+                    .region
+                    .checked_add(to)
+                    .filter(|_| from <= to)
+                    .and_then(|end| strings.get(field.region + from..end))
+                    .filter(|b| core::str::from_utf8(b).is_ok());
+                let ordered = match (last, value) {
+                    (None, Some(b)) => b.is_empty(),
+                    (Some(prev), Some(b)) => prev < b,
+                    _ => false,
+                };
+                if !ordered {
+                    return Err(bad(
+                        Section::Values,
+                        "a column's values not \"\" then strictly ascending",
+                    ));
+                }
+                last = value;
             }
-            let column = &cells[at..];
-            if (0..self.tokens).any(|t| full::cell(column, width, t) >= count) {
-                return Err(bad(Section::Cells, "a value outside its column"));
+            if group.stride != 0 {
+                let member = |id: usize| {
+                    full::uint(
+                        tuples,
+                        group.tuples_at + id * group.stride + field.offset,
+                        field.width,
+                    )
+                };
+                if member(0) != 0 || (0..group.tuples).any(|id| member(id) >= field.count) {
+                    return Err(bad(Section::Tuples, "a member outside its values"));
+                }
             }
             let name = self.str_in(Section::Fields, f * FIELD_BYTES);
             if (0..f).any(|g| self.str_in(Section::Fields, g * FIELD_BYTES) == name) {
@@ -555,12 +673,15 @@ impl<'a> Recipe<'a> {
             if let Some(known) = Field::from_name(name) {
                 self.field_at[known as usize] = f as u8;
             }
-            cursor = end.unwrap_or(at);
         }
-        if next_value != values.len() / STR_BYTES || cursor != cells.len() {
+        let covered = (0..self.groups).all(|g| {
+            let group = self.group(g);
+            members[g] == (group.columns, group.stride)
+        });
+        if next_value != ends.len() / 4 || !covered {
             return Err(bad(
                 Section::Fields,
-                "columns that do not cover their sections",
+                "columns that do not cover their groups",
             ));
         }
         Ok(())

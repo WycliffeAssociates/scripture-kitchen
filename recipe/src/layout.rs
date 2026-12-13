@@ -3,9 +3,9 @@
 //! 64    section table  16 × (offset u32, length u32)
 //! 192   sections       in `Section` order, each at a multiple of 4, zero-padded between
 //!
-//! a full pack: header word 48 = 3, the table grows by fields, values and cells
-//! 64    section table  19 × (offset u32, length u32)
-//! 216   sections       the slim sixteen, then `Section::FULL`
+//! a full pack: header word 48 = 5, the table grows by `Section::FULL`
+//! 64    section table  21 × (offset u32, length u32)
+//! 232   sections       the slim sixteen, then fields, groups, tuples, cells, values
 //! ```
 
 pub const MAGIC: [u8; 8] = *b"RECIPE\0\0";
@@ -39,8 +39,15 @@ pub const LEMMA_BYTES: usize = 3 * STR_BYTES + 8;
 pub const ENTITY_BYTES: usize = 2 * STR_BYTES + 8;
 /// Token index u32, entity u16, pad u16.
 pub const NAME_BYTES: usize = 8;
-/// Column name, first value, value count, cell width (0, 1, 2 or 4), cells offset.
-pub const FIELD_BYTES: usize = STR_BYTES + 16;
+/// Column name, group, byte offset in the group's tuple, first value, value count,
+/// width in the tuple (0–4), strings offset of the column's values.
+pub const FIELD_BYTES: usize = STR_BYTES + 24;
+/// Columns, tuples, tuple stride, tuples offset, id width (0–4), sparse (0 or 1),
+/// present tokens, ids offset, bitmap offset, rank offset.
+pub const GROUP_BYTES: usize = 40;
+/// A sparse group's rank section holds the present tokens before every block of
+/// this many tokens, then the total.
+pub const RANK_BLOCK: usize = 512;
 
 /// The tag, then one code per dimension, padded to 4.
 pub const fn morph_bytes(dims: usize) -> usize {
@@ -87,8 +94,10 @@ pub enum Section {
     Entities,
     Dstrongs,
     Fields,
-    Values,
+    Groups,
+    Tuples,
     Cells,
+    Values,
 }
 
 impl Section {
@@ -111,7 +120,13 @@ impl Section {
         Section::Dstrongs,
     ];
 
-    pub const FULL: [Section; 3] = [Section::Fields, Section::Values, Section::Cells];
+    pub const FULL: [Section; 5] = [
+        Section::Fields,
+        Section::Groups,
+        Section::Tuples,
+        Section::Cells,
+        Section::Values,
+    ];
 
     pub const fn name(self) -> &'static str {
         match self {
@@ -132,8 +147,10 @@ impl Section {
             Section::Entities => "entities",
             Section::Dstrongs => "dstrongs",
             Section::Fields => "fields",
-            Section::Values => "values",
+            Section::Groups => "groups",
+            Section::Tuples => "tuples",
             Section::Cells => "cells",
+            Section::Values => "values",
         }
     }
 }

@@ -18,6 +18,10 @@ pub struct Columns {
     /// Held by the slim pack beyond `strong`, `role`, `pos` and `dims`.
     pub held: &'static [&'static str],
     pub full: &'static [&'static str],
+    /// The full columns as stored: each group one tuple table and one id a token.
+    pub groups: &'static [&'static [&'static str]],
+    /// In the TSV, in neither pack.
+    pub skipped: &'static [&'static str],
     /// (column, the column it equals in every row).
     pub copies: &'static [(&'static str, &'static str)],
 }
@@ -38,7 +42,6 @@ pub const GREEK: Columns = Columns {
         "lemma",
         "english",
         "gloss",
-        "mandarin",
         "type",
         "domain",
         "ln",
@@ -46,6 +49,16 @@ pub const GREEK: Columns = Columns {
         "subjref",
         "referent",
     ],
+    groups: &[
+        &["text", "normalized"],
+        &["after"],
+        &["english", "gloss"],
+        &["lemma", "type", "domain", "ln"],
+        &["frame"],
+        &["subjref"],
+        &["referent"],
+    ],
+    skipped: &["mandarin"],
     copies: &[],
 };
 
@@ -65,7 +78,6 @@ pub const HEBREW: Columns = Columns {
         "lemma",
         "english",
         "gloss",
-        "mandarin",
         "sensenumber",
         "greek",
         "greekstrong",
@@ -78,6 +90,25 @@ pub const HEBREW: Columns = Columns {
         "subjref",
         "participantref",
     ],
+    groups: &[
+        &["text", "transliteration", "after"],
+        &["english", "gloss"],
+        &[
+            "lemma",
+            "sensenumber",
+            "lexdomain",
+            "coredomain",
+            "sdbh",
+            "greekstrong",
+            "greek",
+        ],
+        &["contextualdomain"],
+        &["extends"],
+        &["frame"],
+        &["subjref"],
+        &["participantref"],
+    ],
+    skipped: &["mandarin"],
     copies: &[("stronglemma", "lemma")],
 };
 
@@ -149,6 +180,7 @@ pub fn read<'a>(text: &'a str, columns: &Columns) -> Result<Vec<Row<'a>>, String
             || columns.held.contains(&h)
             || columns.dims.contains(&h)
             || columns.full.contains(&h)
+            || columns.skipped.contains(&h)
             || columns.copies.iter().any(|(c, _)| *c == h)
     };
     if let Some(h) = head.iter().find(|h| !known(h)) {
