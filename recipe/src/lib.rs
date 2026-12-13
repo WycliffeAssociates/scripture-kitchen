@@ -6,15 +6,19 @@
 //! nt.find(LUK 3:36, MaculaId { word: 8, .. })  → Some(32216)
 //! nt.lemma(1546)  → Lemma { strong: "3575", gloss: "Noah", lemma: "Νῶε", count: 8, group: 1546 }
 //! nt.entity(2195) → Entity { ustrong: "H5146", name: "Noah", dstrongs: ["H5146", "G3575"] }
+//! nt.full()?.verse_text(JHN 1:1) → "Ἐν ἀρχῇ ἦν ὁ λόγος, καὶ ὁ λόγος ἦν πρὸς τὸν θεόν, …"
 //! ```
 //!
 //! Layout, build and sources: README.md.
 
+mod full;
 pub mod layout;
 mod verse;
 
 use core::fmt;
 
+use full::NO_FIELD;
+pub use full::{Field, Full};
 pub use layout::Testament;
 use layout::*;
 pub use verse::VerseId;
@@ -24,7 +28,10 @@ pub use verse::VerseId;
 #[derive(Debug, Clone, Copy)]
 pub struct Recipe<'a> {
     bytes: &'a [u8],
-    sections: [(usize, usize); SECTION_COUNT],
+    sections: [(usize, usize); SECTION_COUNT + FULL_SECTION_COUNT],
+    full: bool,
+    fields: usize,
+    field_at: [u8; Field::ALL.len()],
     testament: Testament,
     versification: &'a str,
     dims: usize,
@@ -195,15 +202,32 @@ impl<'a> Recipe<'a> {
             .ok()
             .filter(|v| !v.is_empty() && tag[end..].iter().all(|b| *b == 0))
             .ok_or(header("a bad versification tag"))?;
-        if bytes[AT_FILE_BYTES + 4..HEADER_BYTES]
+        if bytes[AT_FULL_SECTIONS + 4..HEADER_BYTES]
             .iter()
             .any(|b| *b != 0)
         {
             return Err(header("reserved bytes are not zero"));
         }
-        let mut sections = [(0, 0); SECTION_COUNT];
-        let mut cursor = BODY_START;
-        for (at, section) in Section::ALL.iter().enumerate() {
+        let full = match u32_at(bytes, AT_FULL_SECTIONS) {
+            0 => false,
+            FULL_SECTION_COUNT => true,
+            _ => return Err(header("reserved bytes are not zero")),
+        };
+        let (count, body) = if full {
+            (SECTION_COUNT + FULL_SECTION_COUNT, FULL_BODY_START)
+        } else {
+            (SECTION_COUNT, BODY_START)
+        };
+        if bytes.len() < body {
+            return Err(OpenError::Length {
+                stated: body,
+                actual: bytes.len(),
+            });
+        }
+        let mut sections = [(0, 0); SECTION_COUNT + FULL_SECTION_COUNT];
+        let mut cursor = body;
+        let all = Section::ALL.iter().chain(&Section::FULL).take(count);
+        for (at, section) in all.enumerate() {
             let offset = u32_at(bytes, HEADER_BYTES + 8 * at);
             let len = u32_at(bytes, HEADER_BYTES + 8 * at + 4);
             let start = align(cursor);
@@ -220,9 +244,12 @@ impl<'a> Recipe<'a> {
         if cursor != bytes.len() {
             return Err(header("the sections do not end at the end of the file"));
         }
-        let pack = Recipe {
+        let mut pack = Recipe {
             bytes,
             sections,
+            full,
+            fields: 0,
+            field_at: [NO_FIELD; Field::ALL.len()],
             testament,
             versification,
             dims: usize::from(bytes[AT_DIMS]),
@@ -235,6 +262,9 @@ impl<'a> Recipe<'a> {
             licences: u32_at(bytes, AT_LICENCES),
         };
         pack.validate()?;
+        if full {
+            pack.validate_full()?;
+        }
         Ok(pack)
     }
 
@@ -440,6 +470,109 @@ impl<'a> Recipe<'a> {
             last = Some(token);
         }
         Ok(())
+    }
+
+    fn str_ok(&self, b: &[u8], at: usize) -> bool {
+        let strings = self.section(Section::Strings);
+        let (offset, len) = (u32_at(b, at), u32_at(b, at + 4));
+        offset
+            .checked_add(len)
+            .and_then(|end| strings.get(offset..end))
+            .is_some_and(|s| core::str::from_utf8(s).is_ok())
+    }
+
+    fn validate_full(&mut self) -> Result<(), OpenError> {
+        let bad = |section: Section, problem| OpenError::Section {
+            section: section.name(),
+            problem,
+        };
+        let (fields, values, cells) = (
+            self.section(Section::Fields),
+            self.section(Section::Values),
+            self.section(Section::Cells),
+        );
+        if !fields.len().is_multiple_of(FIELD_BYTES) || !values.len().is_multiple_of(STR_BYTES) {
+            return Err(bad(Section::Fields, "a partial record"));
+        }
+        self.fields = fields.len() / FIELD_BYTES;
+        if self.fields >= usize::from(NO_FIELD) {
+            return Err(bad(Section::Fields, "over 254 columns"));
+        }
+        if (0..values.len() / STR_BYTES).any(|v| !self.str_ok(values, v * STR_BYTES)) {
+            return Err(bad(Section::Values, "a string outside the strings section"));
+        }
+        let (mut next_value, mut cursor) = (0, 0);
+        for f in 0..self.fields {
+            let record = &fields[f * FIELD_BYTES..(f + 1) * FIELD_BYTES];
+            if !self.str_ok(record, 0) {
+                return Err(bad(Section::Fields, "a string outside the strings section"));
+            }
+            let (first, count, width, at) = (
+                u32_at(record, STR_BYTES),
+                u32_at(record, STR_BYTES + 4),
+                u32_at(record, STR_BYTES + 8),
+                u32_at(record, STR_BYTES + 12),
+            );
+            let fits = match width {
+                0 => count == 1,
+                1 => (1..=1 << 8).contains(&count),
+                2 => (1..=1 << 16).contains(&count),
+                4 => count >= 1,
+                _ => false,
+            };
+            let end = width
+                .checked_mul(self.tokens)
+                .and_then(|n| n.checked_add(at))
+                .filter(|end| *end <= cells.len());
+            if !fits || first != next_value || at != align(cursor) || end.is_none() {
+                return Err(bad(
+                    Section::Fields,
+                    "a column out of order or out of range",
+                ));
+            }
+            if cells[cursor..at].iter().any(|b| *b != 0) {
+                return Err(bad(Section::Cells, "padding that is not zero"));
+            }
+            next_value = first
+                .checked_add(count)
+                .filter(|n| *n <= values.len() / STR_BYTES)
+                .ok_or(bad(Section::Fields, "values outside their section"))?;
+            let value = |v: usize| self.str_in(Section::Values, STR_BYTES * (first + v));
+            if !value(0).is_empty() || !(1..count).all(|v| value(v - 1) < value(v)) {
+                return Err(bad(
+                    Section::Values,
+                    "a column's values not \"\" then strictly ascending",
+                ));
+            }
+            let column = &cells[at..];
+            if (0..self.tokens).any(|t| full::cell(column, width, t) >= count) {
+                return Err(bad(Section::Cells, "a value outside its column"));
+            }
+            let name = self.str_in(Section::Fields, f * FIELD_BYTES);
+            if (0..f).any(|g| self.str_in(Section::Fields, g * FIELD_BYTES) == name) {
+                return Err(bad(Section::Fields, "a column named twice"));
+            }
+            if let Some(known) = Field::from_name(name) {
+                self.field_at[known as usize] = f as u8;
+            }
+            cursor = end.unwrap_or(at);
+        }
+        if next_value != values.len() / STR_BYTES || cursor != cells.len() {
+            return Err(bad(
+                Section::Fields,
+                "columns that do not cover their sections",
+            ));
+        }
+        Ok(())
+    }
+
+    /// The full columns; `None` on a slim pack.
+    pub fn full(&self) -> Option<Full<'a>> {
+        self.full.then_some(Full { pack: *self })
+    }
+
+    pub fn has_full(&self) -> bool {
+        self.full
     }
 
     fn str_in(&self, section: Section, at: usize) -> &'a str {

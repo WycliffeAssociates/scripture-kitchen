@@ -1,8 +1,11 @@
 //! ```text
-//! recipe-gen                          recipe/fixtures/*.tsv + tipnr.txt → recipe/fixtures/{nt,ot}.recipe
+//! recipe-gen                          recipe/fixtures/*.tsv + tipnr.txt → recipe/fixtures/{nt,ot}{,.full}.recipe
 //! recipe-gen fixtures <dir>           the same packs into <dir>
-//! recipe-gen packs <src> <out>        fetch.sh's downloads in <src> → <out>/{nt,ot}.recipe, with stats
+//! recipe-gen packs <src> <out>        fetch.sh's downloads in <src> → <out>/{nt,ot}{,.full}.recipe, with stats
 //! ```
+//!
+//! Every build reads each full pack back against the TSV, cell by cell, and its
+//! slim columns against the slim pack's.
 
 mod pack;
 mod sources;
@@ -12,7 +15,7 @@ mod tsv;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use recipe::{Recipe, Testament};
+use recipe::{Field, Recipe, Testament};
 
 const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/..");
 
@@ -58,19 +61,53 @@ struct Inputs {
 fn build(inputs: &Inputs, out: &Path, report: bool) -> Result<(), String> {
     let tipnr = tipnr::read(&read(&inputs.tipnr)?)?;
     let [greek, hebrew, tipnr_licence] = &inputs.licences;
-    for (testament, path, name, macula) in [
-        (Testament::New, &inputs.greek, "nt.recipe", greek),
-        (Testament::Old, &inputs.hebrew, "ot.recipe", hebrew),
+    for (testament, path, name, full_name, macula) in [
+        (
+            Testament::New,
+            &inputs.greek,
+            "nt.recipe",
+            "nt.full.recipe",
+            greek,
+        ),
+        (
+            Testament::Old,
+            &inputs.hebrew,
+            "ot.recipe",
+            "ot.full.recipe",
+            hebrew,
+        ),
     ] {
         let licences = [macula.clone(), tipnr_licence.clone()];
         let text = read(path)?;
-        let rows = tsv::read(&text, tsv::columns(testament))?;
-        let (bytes, stats) =
-            pack::build(testament, tsv::columns(testament), &rows, &tipnr, &licences)?;
+        let cols = tsv::columns(testament);
+        let rows = tsv::read(&text, cols)?;
+        let (bytes, stats) = pack::build(testament, cols, &rows, &tipnr, &licences, false)?;
         let pack = Recipe::open(&bytes).map_err(|e| format!("{name} does not open: {e}"))?;
+        let (full_bytes, full_stats) =
+            pack::build(testament, cols, &rows, &tipnr, &licences, true)?;
+        let full =
+            Recipe::open(&full_bytes).map_err(|e| format!("{full_name} does not open: {e}"))?;
+        let cells = check_full(&pack, &full, cols, &rows, &full_stats.order)
+            .map_err(|e| format!("{full_name}: {e}"))?;
         write(&out.join(name), &bytes)?;
+        write(&out.join(full_name), &full_bytes)?;
         if report {
             print_stats(name, bytes.len(), &pack, &stats);
+            println!(
+                "{full_name}: {} bytes; {cells} cells read back equal to the TSV's NFC",
+                full_bytes.len()
+            );
+            for (column, values, width, changed) in &full_stats.columns {
+                println!(
+                    "  {column:>16}: {values:>6} values, {width} B a token, {changed} rows changed by NFC"
+                );
+            }
+            let view = full.full().expect("a full pack");
+            for verse in ["JHN 1:1", "GEN 1:1"] {
+                if let Some(text) = recipe::VerseId::parse(verse).and_then(|v| view.verse_text(v)) {
+                    println!("  {verse}: {text}");
+                }
+            }
         }
     }
     if report {
@@ -82,6 +119,62 @@ fn build(inputs: &Inputs, out: &Path, report: bool) -> Result<(), String> {
         );
     }
     Ok(())
+}
+
+/// Every full cell against the TSV's NFC and every slim read against the slim
+/// pack's; the number of cells compared.
+fn check_full(
+    slim: &Recipe,
+    full: &Recipe,
+    cols: &tsv::Columns,
+    rows: &[tsv::Row],
+    order: &[usize],
+) -> Result<usize, String> {
+    if slim.has_full() || slim.full().is_some() {
+        return Err("the slim pack has full columns".to_owned());
+    }
+    let view = full.full().ok_or("no full columns")?;
+    let fields: Vec<Field> = cols
+        .full
+        .iter()
+        .map(|name| Field::from_name(name).ok_or(format!("no Field for {name}")))
+        .collect::<Result<_, _>>()?;
+    if view.fields().ne(cols.full.iter().copied()) {
+        return Err("columns out of order".to_owned());
+    }
+    let (sm, fm) = (slim.meta(), full.meta());
+    if sm != fm || slim.verse_ids().ne(full.verse_ids()) || slim.dimensions().ne(full.dimensions())
+    {
+        return Err("meta, verses or dimensions differ from the slim pack's".to_owned());
+    }
+    let ids_equal = |n: usize, same: &dyn Fn(u16) -> bool| (0..n as u16).all(same);
+    if !ids_equal(sm.lemmas, &|i| slim.lemma(i) == full.lemma(i))
+        || !ids_equal(sm.morphs, &|i| slim.morph(i) == full.morph(i))
+        || !ids_equal(sm.entities, &|i| slim.entity(i) == full.entity(i))
+    {
+        return Err("a lemma, morph or entity differs from the slim pack's".to_owned());
+    }
+    let mut cells = 0;
+    for (t, &at) in order.iter().enumerate() {
+        let t = t as u32;
+        let row = &rows[at];
+        if slim.token(t) != full.token(t) {
+            return Err(format!("token {t} differs from the slim pack's"));
+        }
+        for (field, value) in fields.iter().zip(&row.full) {
+            if view.get(t, *field) != Some(pack::nfc(value).as_str()) {
+                return Err(format!("{}: {} is not {value:?}", row.id, field.name()));
+            }
+            cells += 1;
+        }
+        if view.get(t, Field::Type) != Some(row.kind) {
+            return Err(format!("{}: type is not {:?}", row.id, row.kind));
+        }
+    }
+    if view.get(order.len() as u32, Field::Text).is_some() {
+        return Err("a cell past the last token".to_owned());
+    }
+    Ok(cells)
 }
 
 fn print_stats(name: &str, size: usize, pack: &Recipe, stats: &pack::Stats) {

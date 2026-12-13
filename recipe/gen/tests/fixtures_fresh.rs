@@ -4,6 +4,9 @@
 use std::path::Path;
 use std::process::Command;
 
+use recipe::{Field, Recipe};
+use unicode_normalization::UnicodeNormalization;
+
 #[test]
 fn committed_fixture_packs_match_a_fresh_build() {
     let out = Path::new(env!("CARGO_TARGET_TMPDIR")).join("recipe-fixtures");
@@ -14,7 +17,7 @@ fn committed_fixture_packs_match_a_fresh_build() {
         .unwrap();
     assert!(status.success());
     let committed = Path::new(env!("CARGO_MANIFEST_DIR")).join("../fixtures");
-    for name in ["nt.recipe", "ot.recipe"] {
+    for name in ["nt.recipe", "ot.recipe", "nt.full.recipe", "ot.full.recipe"] {
         let fresh = std::fs::read(out.join(name)).unwrap();
         let kept = std::fs::read(committed.join(name)).unwrap();
         assert!(
@@ -39,5 +42,37 @@ fn fetch_sh_reads_every_source() {
         ] {
             assert!(section.contains(field), "[{key}] has no {field}");
         }
+    }
+}
+
+#[test]
+fn every_full_fixture_cell_is_its_tsv_value_in_nfc() {
+    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("../fixtures");
+    for (tsv, pack) in [
+        ("macula-greek.tsv", "nt.full.recipe"),
+        ("macula-hebrew.tsv", "ot.full.recipe"),
+    ] {
+        let text = std::fs::read_to_string(fixtures.join(tsv)).unwrap();
+        let bytes = std::fs::read(fixtures.join(pack)).unwrap();
+        let full = Recipe::open(&bytes).unwrap().full().unwrap();
+        let mut lines = text.lines();
+        let head: Vec<&str> = lines.next().unwrap().split('\t').collect();
+        let mut cells = 0;
+        for (t, line) in lines.enumerate() {
+            let row: Vec<&str> = line.split('\t').collect();
+            for (at, name) in head.iter().enumerate() {
+                let Some(field) = Field::from_name(name) else {
+                    continue;
+                };
+                let want: String = row.get(at).copied().unwrap_or("").nfc().collect();
+                assert_eq!(
+                    full.get(t as u32, field),
+                    Some(want.as_str()),
+                    "{pack} {t} {name}"
+                );
+                cells += 1;
+            }
+        }
+        assert!(cells > 1000, "{pack}: {cells} cells");
     }
 }

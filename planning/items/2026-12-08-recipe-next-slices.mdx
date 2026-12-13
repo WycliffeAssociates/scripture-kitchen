@@ -4,7 +4,7 @@ title: "recipe: next slices"
 kind: plan
 status: planned
 created: 2026-12-08
-updated: 2026-12-08
+updated: 2026-12-13
 sha: "2566ab9"
 tags: [recipe, pairing]
 related: [7a6073fc-21b5-4f86-aa7b-c5c320b71692, 95e28ffe-d3bd-43b8-a2ff-e329a8f77d1e]
@@ -16,8 +16,18 @@ names work. What comes after it:
 <Followup id="galley-door">galley's `loadPack` door and `galley.recipe.*` reads, so Sefer and
 sous read a pack through the one build Sefer vendors.</Followup>
 
-<Followup id="full-layer">The full layer: the rest of MACULA from Sefer's macula blob and its
-reader, as optional sections beside the slim ones.</Followup>
+<Followup id="full-layer" done>The full layer, token fields: every other MACULA TSV column as
+fields, values and cells sections in `nt.full.recipe` / `ot.full.recipe`, read through
+`Recipe::full()` (`text`, `after`, `gloss`, `verse_text`, `get(i, Field::…)`).</Followup>
+
+<Followup id="trees">Syntax trees for the strand pane and corpus queries: a node table
+(parent, kind, role, token span) per verse or sentence from MACULA's lowfat/nodes XML, keyed
+to tokens by `xml:id`. Needs its own pinned source in `sources.toml` (the TSVs carry no
+tree), and its own full sections.</Followup>
+
+<Followup id="sparse-columns">Sparse full columns: Hebrew `frame`, `subjref` and
+`participantref` are 85–91 % empty and Greek's 81–89 %, yet cost 2 bytes a token. Measure a
+(token, value) list for those against today's 28.3 MB OT full pack before choosing.</Followup>
 
 <Followup id="npm-packages">npm data packages `recipe-slim` and `recipe-full`, built and
 published by CI on release tags.</Followup>

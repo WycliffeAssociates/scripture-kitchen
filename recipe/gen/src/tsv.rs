@@ -4,7 +4,8 @@
 //!   → Row { verse: MAT 1:1, strong: "976", class: "noun", tag: "N-NSF", dims: ["", "singular", …] }
 //! ```
 //!
-//! Rows whose `ref` is no verse are skipped, as PSRC0001's builder skips them.
+//! Rows whose `ref` is no verse are skipped, as PSRC0001's builder skips them. Every
+//! column is one the slim pack holds, a `full` column, or a copy checked row by row.
 
 use recipe::{Testament, VerseId};
 
@@ -14,6 +15,11 @@ pub struct Columns {
     pub ln: Option<&'static str>,
     pub pos: Option<&'static str>,
     pub dims: &'static [&'static str],
+    /// Held by the slim pack beyond `strong`, `role`, `pos` and `dims`.
+    pub held: &'static [&'static str],
+    pub full: &'static [&'static str],
+    /// (column, the column it equals in every row).
+    pub copies: &'static [(&'static str, &'static str)],
 }
 
 pub const GREEK: Columns = Columns {
@@ -24,6 +30,23 @@ pub const GREEK: Columns = Columns {
     dims: &[
         "person", "number", "gender", "case", "tense", "voice", "mood", "degree",
     ],
+    held: &["xml:id", "ref", "class", "morph"],
+    full: &[
+        "text",
+        "after",
+        "normalized",
+        "lemma",
+        "english",
+        "gloss",
+        "mandarin",
+        "type",
+        "domain",
+        "ln",
+        "frame",
+        "subjref",
+        "referent",
+    ],
+    copies: &[],
 };
 
 pub const HEBREW: Columns = Columns {
@@ -34,6 +57,28 @@ pub const HEBREW: Columns = Columns {
     dims: &[
         "lang", "stem", "pos", "person", "gender", "number", "state", "type",
     ],
+    held: &["xml:id", "ref", "class", "morph"],
+    full: &[
+        "text",
+        "after",
+        "transliteration",
+        "lemma",
+        "english",
+        "gloss",
+        "mandarin",
+        "sensenumber",
+        "greek",
+        "greekstrong",
+        "lexdomain",
+        "contextualdomain",
+        "coredomain",
+        "sdbh",
+        "extends",
+        "frame",
+        "subjref",
+        "participantref",
+    ],
+    copies: &[("stronglemma", "lemma")],
 };
 
 pub const fn columns(testament: Testament) -> &'static Columns {
@@ -58,6 +103,8 @@ pub struct Row<'a> {
     pub pos: &'a str,
     pub tag: &'a str,
     pub dims: Vec<&'a str>,
+    /// One per `Columns::full`, as the TSV has it.
+    pub full: Vec<&'a str>,
 }
 
 pub fn read<'a>(text: &'a str, columns: &Columns) -> Result<Vec<Row<'a>>, String> {
@@ -86,27 +133,70 @@ pub fn read<'a>(text: &'a str, columns: &Columns) -> Result<Vec<Row<'a>>, String
         .iter()
         .map(|d| col(d))
         .collect::<Result<Vec<_>, _>>()?;
-    Ok(lines
-        .filter_map(|line| {
-            let f: Vec<&str> = line.split('\t').collect();
-            let field = |at: usize| f.get(at).copied().unwrap_or("");
-            let verse = VerseId::parse(f.get(r)?.split('!').next()?)?;
-            Some(Row {
+    let full = columns
+        .full
+        .iter()
+        .map(|f| col(f))
+        .collect::<Result<Vec<_>, _>>()?;
+    let copies = columns
+        .copies
+        .iter()
+        .map(|(c, of)| Ok((col(c)?, col(of)?)))
+        .collect::<Result<Vec<_>, String>>()?;
+    let known = |h: &str| {
+        [columns.strong, "lemma", "english", "type"].contains(&h)
+            || [columns.role, columns.ln, columns.pos].contains(&Some(h))
+            || columns.held.contains(&h)
+            || columns.dims.contains(&h)
+            || columns.full.contains(&h)
+            || columns.copies.iter().any(|(c, _)| *c == h)
+    };
+    if let Some(h) = head.iter().find(|h| !known(h)) {
+        return Err(format!("the TSV's {h} column is in neither pack"));
+    }
+    let mut rows = Vec::new();
+    for line in lines {
+        let f: Vec<&str> = line.split('\t').collect();
+        let field = |at: usize| f.get(at).copied().unwrap_or("");
+        let Some((verse, ordinal)) = f.get(r).and_then(|r| {
+            let (verse, ordinal) = r.split_once('!').unwrap_or((r, ""));
+            Some((VerseId::parse(verse)?, ordinal))
+        }) else {
+            continue;
+        };
+        if field(id).get(9..12).and_then(|w| w.parse::<u16>().ok()) != ordinal.parse().ok() {
+            return Err(format!(
+                "{}: ref {:?} is not word {:?}",
                 verse,
-                id: field(id),
-                strong: field(s),
-                lemma: field(l),
-                gloss: field(g),
-                class: field(c),
-                role: role.map_or("", field),
-                kind: field(k),
-                ln: ln.map_or("", field),
-                pos: pos.map_or("", field),
-                tag: field(m),
-                dims: dims.iter().map(|d| field(*d)).collect(),
-            })
-        })
-        .collect())
+                field(r),
+                field(id)
+            ));
+        }
+        if let Some((c, of)) = copies.iter().find(|(c, of)| field(*c) != field(*of)) {
+            return Err(format!(
+                "{}: {} differs from {}",
+                field(id),
+                head[*c],
+                head[*of]
+            ));
+        }
+        rows.push(Row {
+            verse,
+            id: field(id),
+            strong: field(s),
+            lemma: field(l),
+            gloss: field(g),
+            class: field(c),
+            role: role.map_or("", field),
+            kind: field(k),
+            ln: ln.map_or("", field),
+            pos: pos.map_or("", field),
+            tag: field(m),
+            dims: dims.iter().map(|d| field(*d)).collect(),
+            full: full.iter().map(|d| field(*d)).collect(),
+        });
+    }
+    Ok(rows)
 }
 
 /// `"0871a"` → `"H871"`, as TIPNR's `"H0871A"`: MACULA and STEPBible letter homographs differently.

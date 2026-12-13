@@ -4,7 +4,7 @@ title: "recipe: the original-language packs (choices)"
 kind: note
 status: done
 created: 2026-12-08
-updated: 2026-12-09
+updated: 2026-12-13
 sha: "2566ab9"
 priority: 3
 tags: [choices, recipe]
@@ -39,3 +39,42 @@ The pass that built `recipe` and `recipe-gen` (`recipe/README.md`).
   section.
 - **No wasm and no serde in recipe.** Its dependencies are mise and canon; `recipe-gen` is
   never published.
+
+## Full layer: token fields (2026-12-13)
+
+- **Full packs are separate files**, `nt.full.recipe` and `ot.full.recipe`, not a flag on
+  one file: the slim packs and their fixtures stay byte-identical, and a pane that wants text
+  loads the bigger file only when it has to.
+- **Still schema 3.** Header word 48 (reserved until now) is the count of full sections, 0 or
+  3. A slim pack opens exactly as before; a reader from before full packs refuses a full one
+  ("reserved bytes are not zero") instead of misreading it.
+- **Same strings section, slim strings first.** The full values are appended, so every slim
+  section holds the same values as in the slim pack and every slim read agrees, which
+  recipe-gen checks on every build.
+- **Columns are generic: fields, values, cells.** Each column is a sorted value table (`""`
+  first) and one index a token, 0, 1, 2 or 4 bytes wide by its value count. A verse reads by
+  slicing; a column's distinct values are already sorted for later queries. `Field` names
+  the 23 MACULA columns; the pack stores names, so an unknown column is skipped, not refused.
+- **Every TSV column is in one of the two packs or a checked copy.** recipe-gen refuses a TSV
+  with a column it does not place, or where Hebrew `stronglemma` differs from `lemma` or
+  `ref`'s `!n` from the `xml:id` word. Both hold in every row at this pin.
+- **No Strong's column.** The lemma table is keyed by the TSV's own `strong` /
+  `strongnumberx` string, so a token's Strong's never differs from its lemma id's.
+- **`lemma` is per token in full**: 307 Greek and 6,355 Hebrew tokens spell it otherwise
+  than their lemma id (unpointed `הלך` under `הָלַךְ`, `Μαριάμ` under `Μαρία`).
+- **Hebrew `type` stays a morph dimension**; `Full::get(i, Field::Type)` reads it there, so
+  one call serves both testaments.
+- **Everything NFC, as slim.** NFC changes Greek `after` in 963 rows (U+037E becomes `;`,
+  U+0387 becomes U+00B7) and Hebrew `text` in 148,765 (point order). The read-back
+  compares with the TSV's NFC.
+- **`verse_text` spaces MACULA words, never edits `after`.** A space goes between two words
+  whose after ends in neither whitespace nor a maqaf. MACULA Greek writes `,` where the text
+  has `, `, and 831 Hebrew words end in `""` (PSA 13:6 `בִּֽישׁוּעָ֫תֶ֥ךָ` then `אָשִׁ֥ירָה`).
+- **Empty columns kept.** Hebrew `contextualdomain` and `extends` are `""` in every row; as
+  width-0 columns they cost a field record and nothing a token.
+- **Dense, not sparse.** Hebrew `frame` is 85 % empty but costs 2 bytes a token; OT full is
+  28.3 MB (9.9 gzipped). Sparse columns are a follow-up, measured first.
+- **Fixture verses unchanged.** JHN 1:1 and GEN 1:1 are not in the fixture TSVs, and adding
+  them would change the slim fixtures, so reader tests use MAT 1:1–2, LUK 3:36, GEN 5:28,
+  GEN 32:1 (implied article) and PSA 13:6; `recipe-gen packs` prints JHN 1:1 and GEN 1:1
+  from the real sources.

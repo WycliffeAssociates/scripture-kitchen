@@ -1,5 +1,6 @@
 //! ```text
 //! MACULA rows + TIPNR entities + licence lines  →  one slim pack (layout: README.md)
+//!                                         full: →  the same sections, then fields, values, cells
 //! ```
 
 use std::collections::BTreeMap;
@@ -22,6 +23,10 @@ pub struct Stats {
     /// Per lemma id, the name tokens no entity claimed.
     pub unmatched: BTreeMap<u16, usize>,
     pub reordered: bool,
+    /// The TSV row of each token.
+    pub order: Vec<usize>,
+    /// Per full column: distinct values, cell width, rows NFC changed.
+    pub columns: Vec<(&'static str, usize, usize, usize)>,
 }
 
 #[derive(Default)]
@@ -49,8 +54,21 @@ fn table<'a>(values: impl Iterator<Item = &'a str>) -> Vec<&'a str> {
     all
 }
 
-fn nfc(text: &str) -> String {
-    text.nfc().collect()
+pub fn nfc(text: &str) -> String {
+    if text.is_ascii() {
+        text.to_owned()
+    } else {
+        text.nfc().collect()
+    }
+}
+
+const fn cell_width(values: usize) -> usize {
+    match values {
+        1 => 0,
+        2..=256 => 1,
+        257..=65536 => 2,
+        _ => 4,
+    }
 }
 
 fn has_ln_domain(row: &Row, domain: &str) -> bool {
@@ -126,6 +144,7 @@ pub fn build(
     rows: &[Row],
     tipnr: &Tipnr,
     licences: &[String],
+    full: bool,
 ) -> Result<(Vec<u8>, Stats), String> {
     let mut stats = Stats::default();
 
@@ -247,7 +266,8 @@ pub fn build(
     }
 
     let mut s = Strings::default();
-    let mut sections: Vec<Vec<u8>> = vec![Vec::new(); SECTION_COUNT];
+    let count = SECTION_COUNT + if full { FULL_SECTION_COUNT } else { 0 };
+    let mut sections: Vec<Vec<u8>> = vec![Vec::new(); count];
     let put = |s: &mut Strings, section: &mut Vec<u8>, text: &str| s.put(text, section);
 
     for licence in licences {
@@ -339,9 +359,45 @@ pub fn build(
         }
         dstrong_at += entity.dstrongs.len() as u32;
     }
+    if full {
+        for (c, name) in cols.full.iter().enumerate() {
+            let mut changed = 0;
+            let cells: Vec<String> = order
+                .iter()
+                .map(|&at| {
+                    let value = nfc(rows[at].full[c]);
+                    changed += usize::from(value != rows[at].full[c]);
+                    value
+                })
+                .collect();
+            let mut values: Vec<&str> = cells.iter().map(String::as_str).collect();
+            values.push("");
+            let values = table(values.into_iter());
+            let width = cell_width(values.len());
+            let first = sections[Section::Values as usize].len() / STR_BYTES;
+            for value in &values {
+                put(&mut s, &mut sections[Section::Values as usize], value);
+            }
+            let column = &mut sections[Section::Cells as usize];
+            column.resize(align(column.len()), 0);
+            let at = column.len();
+            for value in &cells {
+                let code = index_of(&values, value) as u32;
+                column.extend_from_slice(&code.to_le_bytes()[..width]);
+            }
+            let mut rec = Vec::new();
+            put(&mut s, &mut rec, name);
+            for n in [first, values.len(), width, at] {
+                rec.extend_from_slice(&(n as u32).to_le_bytes());
+            }
+            sections[Section::Fields as usize].extend_from_slice(&rec);
+            stats.columns.push((*name, values.len(), width, changed));
+        }
+    }
     sections[Section::Strings as usize] = s.blob;
+    stats.order = order;
 
-    let mut out = vec![0u8; BODY_START];
+    let mut out = vec![0u8; if full { FULL_BODY_START } else { BODY_START }];
     for (at, section) in sections.iter().enumerate() {
         out.resize(align(out.len()), 0);
         let offset = out.len() as u32;
@@ -352,13 +408,17 @@ pub fn build(
         out.extend_from_slice(section);
     }
     let total = out.len() as u32;
+    if full {
+        out[AT_FULL_SECTIONS..AT_FULL_SECTIONS + 4]
+            .copy_from_slice(&(FULL_SECTION_COUNT as u32).to_le_bytes());
+    }
     out[..8].copy_from_slice(&MAGIC);
     out[AT_SCHEMA..AT_SCHEMA + 2].copy_from_slice(&SCHEMA.to_le_bytes());
     out[AT_TESTAMENT] = testament as u8;
     out[AT_DIMS] = cols.dims.len() as u8;
     out[AT_VERSIFICATION..AT_VERSIFICATION + 3].copy_from_slice(b"org");
     for (at, n) in [
-        (AT_TOKENS, order.len()),
+        (AT_TOKENS, stats.order.len()),
         (AT_VERSES, runs.len()),
         (AT_LEMMAS, lemma_rows.len()),
         (AT_MORPHS, morph_rows.len()),
@@ -396,6 +456,7 @@ mod tests {
                 &rows,
                 &Tipnr::default(),
                 &[],
+                false,
             )
             .unwrap()
         };
@@ -418,6 +479,7 @@ mod tests {
             pos,
             tag: "",
             dims: Vec::new(),
+            full: Vec::new(),
         }
     }
 
@@ -480,6 +542,7 @@ mod tests {
             &rows,
             &Tipnr::default(),
             &[],
+            false,
         )
         .unwrap();
         let pack = recipe::Recipe::open(&bytes).unwrap();
@@ -498,10 +561,12 @@ mod tests {
     fn morph_padding_that_is_not_zero_is_refused() {
         let seven = Columns {
             dims: &crate::tsv::GREEK.dims[..7],
+            held: &["xml:id", "ref", "class", "morph", "degree"],
             ..crate::tsv::GREEK
         };
         let rows = crate::tsv::read(GREEK, &seven).unwrap();
-        let (mut bytes, _) = build(Testament::New, &seven, &rows, &Tipnr::default(), &[]).unwrap();
+        let (mut bytes, _) =
+            build(Testament::New, &seven, &rows, &Tipnr::default(), &[], false).unwrap();
         recipe::Recipe::open(&bytes).unwrap();
         let at = HEADER_BYTES + 8 * Section::Morphs as usize;
         let offset = u32::from_le_bytes(bytes[at..at + 4].try_into().unwrap()) as usize;
