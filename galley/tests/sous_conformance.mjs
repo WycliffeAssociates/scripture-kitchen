@@ -1319,7 +1319,8 @@ if (corpusDir && existsSync(corpusDir)) {
   eq(v.mapVerse("eng", "org", "GEN 31:55").moved, "GEN 32:1", "mapVerse moves");
   eq(v.mapVerse("eng", "vul", "MAT 1:1").same, true, "mapVerse same");
   eq(v.mapVerse("org", "eng", "PSA 13:6").split.join(" "), "PSA 13:5 PSA 13:6", "mapVerse splits");
-  eq(v.mapVerse("eng", "org", "ACT 19:41").absent, true, "mapVerse absent");
+  eq(v.mapVerse("eng", "org", "ACT 19:41").merged, "ACT 19:40", "mapVerse merges");
+  eq(v.mapVerse("eng", "org", "GEN 51:1").absent, true, "mapVerse absent");
 
   const units = v.pairs("ulb", "org", "PSA");
   check(

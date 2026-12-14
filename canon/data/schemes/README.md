@@ -51,10 +51,13 @@ object whose keys can't repeat, so each file kept only the last target.
 | `rso` | `rsc`'s 7 and 6 of 2CH 37 | `2CH 37:2` → `MAN 1:2-5` |
 | `vul` | 51 | `MRK 4:40` → 4:40, 4:41 |
 
-Two rows no file has are added (`gen-canon`'s `ADDED`). `eng` numbers
+Three rows no file has are added (`gen-canon`'s `ADDED`). `eng` numbers
 2 Corinthians 13 as the KJV does (14 verses), and NA, which `org` follows,
 joins KJV's 13:12-13 as its 13:12: so `eng` `2CO 13:12-13` → `2CO 13:12`
-and `2CO 13:14` → `2CO 13:13`. `ulb` numbers that chapter as `org` does.
+and `2CO 13:14` → `2CO 13:13`. Acts 19 is the same kind: `eng` has 41
+verses, and NA's 19:40 ends with KJV's 19:41 ("And when he had thus spoken,
+he dismissed the assembly"), so `eng` `ACT 19:40-41` → `ACT 19:40`. `ulb`
+numbers both chapters as `org` does.
 
 Separately, a few rows start past their own scheme's counts (`rso`'s
 `2ES 7:106-140`, `eng`'s `ESG 8:37-41`, `lxx`'s `EZR 13:1-38`). They are kept,
@@ -83,7 +86,7 @@ books, copied, because en_ulb numbers like `eng` everywhere except:
 
 `eng.json` maps neither chapter, so `ulb` needs no mapping rows of its own
 there: in both, `ulb` and `org` already agree. `gen-canon` adds `eng`'s
-2CO 13 rows (above) to `eng` alone.
+ACT 19 and 2CO 13 rows (above) to `eng` alone.
 
 The two disagreements the plan expected (3 John 1 and Revelation 12) are not
 disagreements: en_ulb has 15 and 18 verses, as `eng` and `org` do.

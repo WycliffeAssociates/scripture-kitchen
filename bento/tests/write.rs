@@ -86,7 +86,7 @@ pub fn project() -> NewBibleProject {
         publisher: "Wycliffe Associates".into(),
         creator: "Bible translation community".into(),
         rights: "CC BY-SA 4.0".into(),
-        checking_level: "1".into(),
+        checking_level: Some("1".into()),
         copyright: "Licensed under CC BY-SA 4.0.".into(),
         generator: ("Sefer".into(), "1.4.0".into()),
         created_at: "2026-11-05T14:30:00Z".into(),
@@ -1031,4 +1031,16 @@ fn an_english_name_beside_the_languages_own_isnt_untranslated() {
         .unwrap()
         .remove("tpi");
     assert_eq!(titles(&serde_json::to_vec(&doc).unwrap()), 1);
+}
+
+#[test]
+fn no_checking_level_leaves_it_out_of_the_rc_manifest() {
+    let mut p = project();
+    p.checking_level = None;
+    let files = create_bible(&p, &[Format::Rc]).unwrap();
+    let yaml = String::from_utf8(files[0].1.clone()).unwrap();
+    assert!(yaml.contains("checking:\n  checking_entity: []\n"), "{yaml}");
+    assert!(!yaml.contains("checking_level"), "{yaml}");
+    let r = read("manifest.yaml", &files[0].1);
+    assert_eq!(r.findings, [], "{:#?}", r.findings);
 }

@@ -168,9 +168,12 @@ const RESTORED: [(&str, &str, &[&str]); 79] = [
 ];
 
 /// Rows no file has. `eng` numbers 2 Corinthians 13 as the KJV does (14
-/// verses); NA, which `org` follows, joins eng 13:12-13 as its 13:12.
-/// `gen-canon` fails if the key is already mapped.
-const ADDED: [(&str, &str, &str); 2] = [
+/// verses); NA, which `org` follows, joins eng 13:12-13 as its 13:12. Acts 19
+/// likewise: `eng` has 41 verses, and NA's 19:40 ends with eng's 19:41 (`καὶ
+/// ταῦτα εἰπὼν ἀπέλυσεν τὴν ἐκκλησίαν`). `gen-canon` fails if the key is
+/// already mapped.
+const ADDED: [(&str, &str, &str); 3] = [
+    ("eng", "ACT 19:40-41", "ACT 19:40"),
     ("eng", "2CO 13:12-13", "2CO 13:12"),
     ("eng", "2CO 13:14", "2CO 13:13"),
 ];

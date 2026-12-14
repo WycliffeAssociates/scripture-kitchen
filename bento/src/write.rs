@@ -44,8 +44,9 @@ pub struct NewBibleProject {
     pub creator: String,
     /// `CC BY-SA 4.0`
     pub rights: String,
-    /// `1`, `2`, `3`
-    pub checking_level: String,
+    /// `1`, `2`, `3`, or `None` to leave `checking_level` out of
+    /// `manifest.yaml` (the Burrito has no such field).
+    pub checking_level: Option<String>,
     /// The Burrito's copyright statement: `Licensed under CC BY-SA 4.0.`
     pub copyright: String,
     /// The app writing the files: `Sefer`, `1.4.0`.
@@ -498,10 +499,11 @@ fn rc(p: &NewBibleProject, placed: &[Placed<'_>], date: &str) -> Node {
         ),
         (
             "checking",
-            Node::map([
-                ("checking_entity", Node::List(Vec::new())),
-                ("checking_level", text(&p.checking_level)),
-            ]),
+            Node::map(
+                [("checking_entity", Node::List(Vec::new()))]
+                    .into_iter()
+                    .chain(p.checking_level.as_deref().map(|l| ("checking_level", text(l)))),
+            ),
         ),
         (
             "projects",
