@@ -281,7 +281,13 @@ fn groups() -> Vec<(usize, usize, usize, bool)> {
 fn a_full_pack_with_a_bad_count_or_group_is_refused() {
     let mut bytes = NT_FULL.to_vec();
     bytes[AT_FULL_SECTIONS] = 3;
-    assert_eq!(problem(&bytes), ("header", "reserved bytes are not zero"));
+    assert_eq!(
+        problem(&bytes),
+        (
+            "header",
+            "a full pack of another layout; rebuild it with this recipe-gen"
+        )
+    );
 
     let (g, ..) = groups()[0];
     let mut bytes = NT_FULL.to_vec();

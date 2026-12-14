@@ -1039,7 +1039,10 @@ fn no_checking_level_leaves_it_out_of_the_rc_manifest() {
     p.checking_level = None;
     let files = create_bible(&p, &[Format::Rc]).unwrap();
     let yaml = String::from_utf8(files[0].1.clone()).unwrap();
-    assert!(yaml.contains("checking:\n  checking_entity: []\n"), "{yaml}");
+    assert!(
+        yaml.contains("checking:\n  checking_entity: []\n"),
+        "{yaml}"
+    );
     assert!(!yaml.contains("checking_level"), "{yaml}");
     let r = read("manifest.yaml", &files[0].1);
     assert_eq!(r.findings, [], "{:#?}", r.findings);

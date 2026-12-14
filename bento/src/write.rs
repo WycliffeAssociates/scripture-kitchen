@@ -502,7 +502,11 @@ fn rc(p: &NewBibleProject, placed: &[Placed<'_>], date: &str) -> Node {
             Node::map(
                 [("checking_entity", Node::List(Vec::new()))]
                     .into_iter()
-                    .chain(p.checking_level.as_deref().map(|l| ("checking_level", text(l)))),
+                    .chain(
+                        p.checking_level
+                            .as_deref()
+                            .map(|l| ("checking_level", text(l))),
+                    ),
             ),
         ),
         (

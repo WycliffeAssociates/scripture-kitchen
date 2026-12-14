@@ -240,7 +240,11 @@ impl<'a> Recipe<'a> {
         let full = match u32_at(bytes, AT_FULL_SECTIONS) {
             0 => false,
             FULL_SECTION_COUNT => true,
-            _ => return Err(header("reserved bytes are not zero")),
+            _ => {
+                return Err(header(
+                    "a full pack of another layout; rebuild it with this recipe-gen",
+                ));
+            }
         };
         let (count, body) = if full {
             (SECTION_COUNT + FULL_SECTION_COUNT, FULL_BODY_START)
