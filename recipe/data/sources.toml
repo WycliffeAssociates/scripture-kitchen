@@ -31,3 +31,26 @@ sha256 = "d595b9163d32a400bb0ef96b27a6de58335a63da840b82531fe9f5e1d16a318c"
 licence = "CC BY 4.0"
 attribution = "Contains data from TIPNR (Translators Individualised Proper Names with all References) by Tyndale House, Cambridge, STEPBible.org, CC BY 4.0."
 change = "reformatted: entity ids, uStrong, dStrongs and English unified name only"
+
+# A directory of files: fetch.sh downloads `base` + each file the `manifest` (in data/)
+# names into target/recipe-src/<dir>/ and checks its sha256 there.
+
+[macula-greek-lowfat]
+repo = "Clear-Bible/macula-greek"
+commit = "8423afe47b9e8f24b7772e808af45c7159a6fe7e"
+path = "SBLGNT/lowfat"
+base = "https://raw.githubusercontent.com/Clear-Bible/macula-greek/8423afe47b9e8f24b7772e808af45c7159a6fe7e/SBLGNT/lowfat/"
+dir = "lowfat-greek"
+manifest = "lowfat-greek.sha256"
+licence = "CC BY 4.0"
+attribution = "Contains syntax trees from MACULA Greek, © Biblica, Inc., CC BY 4.0."
+
+[macula-hebrew-lowfat]
+repo = "Clear-Bible/macula-hebrew"
+commit = "47db250bd55d0d8577f2a94fba114ef16c35b23c"
+path = "WLC/lowfat"
+base = "https://raw.githubusercontent.com/Clear-Bible/macula-hebrew/47db250bd55d0d8577f2a94fba114ef16c35b23c/WLC/lowfat/"
+dir = "lowfat-hebrew"
+manifest = "lowfat-hebrew.sha256"
+licence = "CC BY 4.0"
+attribution = "Contains syntax trees from MACULA Hebrew, © Biblica, Inc., CC BY 4.0, which combine the Westminster Hebrew Syntax (© J. Alan Groves Center for Advanced Biblical Research, CC BY 4.0) with OpenScriptures Hebrew Bible morphology (CC BY 4.0)."

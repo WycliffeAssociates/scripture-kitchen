@@ -4,7 +4,8 @@ The Greek and Hebrew texts every translation is cooked from, as two packs read i
 MACULA's tokens (lemma, morphology, class, role) in verse order, and TIPNR's people and
 places on the name tokens. One pack per testament, `org` versification. A full pack
 (`nt.full.recipe`, `ot.full.recipe`) is the same pack plus every other MACULA TSV column per
-token: surface text, what follows it, glosses, Louw–Nida, SDBH, frames and referents.
+token: surface text, what follows it, glosses, Louw–Nida, SDBH, frames and referents, and
+MACULA's lowfat syntax trees: sentences, word groups and resolved references.
 
 ## API
 
@@ -69,6 +70,68 @@ The full columns, by testament (`Field::name` is the TSV's column name):
 - Hebrew `contextualdomain` and `extends` are empty in every row at this pin; they are kept,
   at no bytes a token.
 
+## Trees
+
+```rust
+let tree = nt.tree()?;                     // None on a slim pack
+let hina = nt.word(nt.find(VerseId::parse("JHN 3:16")?, MaculaId { word: 14, .. })?)?;  // ἵνα, token 50589
+let clause = hina.node()?;                 // Node(36869)
+clause.class() / .role() / .rule()  → Some("cl"), Some("adv"), Some("sub-CL")
+clause.clause_type()                → None             Some("nominalized"): 4,354 Greek nodes; Hebrew "nominalized-clause", 2,231
+clause.attr("articular")            → None             any lowfat attribute; tree.attrs() lists them
+clause.span()          → (50589, 50600)    first and last token, text order
+clause.words()         → 12 words in tree order, exact when clause.is_discontinuous()
+clause.own_words()     → [ἵνα]             the words right under it
+clause.pieces()        → [50589..50601]    MAT 1:2's Ἰσαὰκ δὲ ἐγέννησεν τὸν Ἰακώβ: [12..13, 14..17], δὲ left out
+clause.children()      → [Node(36870): cl CLaCL]       .parent() → Node(36865)   .descendants()
+clause.contains(other) / clause.sentence() / clause.index()
+hina.ancestors()       → 5 nodes, nearest first, to the sentence's top group
+clause.anchor()        → [(JHN 3:16, 14), (JHN 3:16, 15), …]   store this, not 36869
+tree.node_for(&anchor) → Some(Node(36869))
+
+let gave = nt.word(50588)?;                // ἔδωκεν
+gave.args()       → [(Arg::A0, θεὸς), (Arg::A1, υἱὸν)]     gave.subject() → Some(θεὸς)
+nt.word(50594)?.referent() → Some(υἱὸν)    αὐτὸν; Hebrew reads participantref
+gave.edges()      → [("A0", Some(θεὸς)), ("A1", Some(υἱὸν)), ("subjref", Some(θεὸς))]  None: an id naming no token
+gave.lemma_is("δίδωμι") / gave.is("mood", "indicative") / gave.text() / gave.token() / gave.verse() / gave.macula()
+
+nt.verse(VerseId::parse("MAT 1:2")?)?.sentences()  → one sentence, MAT 1:2–6
+sentence.verses()  → MAT 1:2, MAT 1:3, …, MAT 1:6    sentence.tokens() → 8..90 (fixture)
+sentence.words() / .nodes() / .roots() / .bracketed()
+
+tree.node_count() / tree.sentence_count() → 101,170 / 8,010     dense ids, nodes in preorder
+tree.node(i) / tree.sentence(i) / tree.node_of(token) / tree.sentence_of(token)
+tree.nodes_in(sentence)  → 7..61       a sentence's nodes are a preorder range
+tree.sentences_of(verse) → 1..3        and a verse's sentences a range
+nt.tokens_of_lemma(id)   → token indices, ascending; a scan of the lemma column
+```
+
+- Node and sentence indices are this pack's: a newer MACULA or recipe can number them
+  otherwise. Store `anchor()` and find the node with `node_for`. An anchor is
+  `(VerseId, MaculaId)` pairs, not bare `MaculaId`s, because a MACULA id is per verse and
+  a Greek sentence can cross verses.
+- `node_for` returns the smallest node holding every word, which is the node whose words are
+  exactly those when one exists. A group whose only content is one child group has the
+  child's words; `node_for` gives the child. OT: 10,335 such nodes; NT: none. `None` when an id
+  names no word, the words are in different sentences, or one sits right under its sentence.
+- A sentence is a run of tokens. Greek: 8,010 sentences; 1,193 span several verses and 1,486
+  verses are split across sentences. Hebrew: 23,213, each exactly one verse.
+- `words()` is the XML's order, which in 4,404 Greek sentences is not the text's; `pieces()`
+  and `span()` are in text order. NT has 9,461 discontinuous nodes (19,013 pieces), OT 1,050.
+- A word can sit right under its sentence with no group (1 in the NT, none in the OT):
+  `node()` is `None` for it.
+- `<c>` (832 Hebrew compound names, `תּוּבַל קַיִן`) is a node too: `is_compound()`, no class,
+  `bracketed()` labels it `c`.
+- `head()`: Hebrew marks `head="true"` on 0 to 5 of a group's child groups (211,733 marks). It
+  follows the single marked child down to a group of one word, and is `None` otherwise:
+  13,215 OT nodes resolve. Greek marks no heads. `is_head()` reads the mark.
+- Edges are resolved at build time: MACULA's ids become token indices. An id naming no token
+  stays an edge with no target (`n00000000000`, a Hebrew morpheme the TSV lacks): NT 1,901,
+  OT 3,776. `args`, `subject` and `referent` leave them out; the `frame`, `subjref`,
+  `referent` and `participantref` columns keep the strings as MACULA wrote them.
+- Every handle (`Tree`, `Sentence`, `Node`, `Word`) is a `Copy` reference and an index.
+  Field reads do not allocate; `anchor`, `args` and a discontinuous node's `pieces` do.
+
 - `VerseId` is PSRC0001's `u32`: `canonical_rank(book) << 16 | chapter << 8 | verse`, with
   `TryFrom<canon::Verse>`, `From<VerseId> for canon::Verse`, `from_u32` and `get`. Only a
   book in mise's table, chapter 1–255 and verse 1–255 make one: MACULA has no chapter or
@@ -106,8 +169,8 @@ The full columns, by testament (`Field::name` is the TSV's column name):
 
 All integers little-endian. Every section starts at a multiple of 4; the bytes between
 sections are zero; the sections tile the file in this order. A full pack's header word at
-48 is 5: its section table has 21 rows, its body starts at 232, and fields, groups, tuples,
-cells and values follow the slim sixteen.
+48 is 12: its section table has 28 rows, its body starts at 288, and the token columns, the
+tree, the node columns and the edges follow the slim sixteen.
 
 ```text
 0      header           64 B
@@ -137,6 +200,22 @@ full:  fields           (name Str, group u32, offset in tuple u32, first value u
        cells            per group, 4-aligned: dense, an id × tokens; sparse, a bitmap
                          (u64 × ⌈tokens/64⌉), ranks (u32 × (⌈tokens/512⌉ + 1)), an id × present
        values           u32 × …: each column's value ends, relative to its strings offset
+       tree             nodes u32, sentences u32, (width u32, offset u32) × 11, then the
+                         columns, each 4-aligned, each value at its width:
+                           sentence token, sentence node   × (sentences + 1)
+                           parent (n − parent, 0 a top group), end (subtree end − n),
+                           first token, last − first, leaf start, leaf count, flags
+                           (bit 0 compound, bit 1 discontinuous)    × nodes, preorder
+                           node of (node + 1, 0 right under the sentence)   × tokens
+                           leaves: tokens in tree order                     × tokens
+       node fields      as fields, for the lowfat attributes of a node
+       node groups      as groups
+       node tuples      as tuples
+       node cells       as cells, an id × nodes
+       node values      as values
+       edges            edges u32, kinds u32, (width u32, offset u32) × 3 for from, kind and
+                         to + 1 (0: names no token); kind Str × kinds, ascending; the three
+                         columns, 4-aligned; edges sorted by from
 ```
 
 Reading `english` for token 32216 (LUK 3:36 Νῶε):
@@ -181,7 +260,7 @@ A `Str` is `(offset u32, length u32)` into `strings`.
 | 36 | 4 | names |
 | 40 | 4 | licences |
 | 44 | 4 | file bytes |
-| 48 | 4 | full sections: 0, or 5 in a full pack |
+| 48 | 4 | full sections: 0, or 12 in a full pack |
 | 52 | 12 | reserved, zero |
 
 ### Codes
@@ -210,7 +289,12 @@ group, a group whose members do not fill its tuple, a width its count does not f
 or column out of order in its section, values that are not `""` then strictly ascending, a
 tuple member past its column's values or a tuple 0 that is not all-empty, an id past its
 group's tuples (or 0 in a sparse group), a bitmap bit past the last token, and ranks the
-bitmap does not give. Every offset sum and length product is
+bitmap does not give. It refuses a tree whose columns do not tile it, whose sentences do not
+tile the tokens and nodes, a subtree past its sentence, a parent that is not the enclosing
+node, leaves that are not each sentence's tokens once, a token whose node is outside its
+sentence, a leaf range that does not nest like the subtree or holds a word of another node,
+a span, word count or discontinuous flag its leaves do not give, a reserved flag, and edges
+out of order, past the tokens or naming a kind that is not there. Every offset sum and length product is
 checked, so a crafted pack is an `OpenError`, never a panic or an out-of-bounds read. A
 reader from before full packs refuses one: its reserved bytes are not zero.
 
@@ -256,6 +340,36 @@ Both full packs: 23.9 MB raw, 8.97 MB gzipped, 7.35 MB brotli. "Before" had `man
 | OT before | 37.0 ms | 170.3 ms (19.9 ns) | 44.8 ms |
 | OT | 16.6 ms | 302.8 ms (37.4 ns) | 62.1 ms |
 
+With trees (the sizes above are without):
+
+| full pack | bytes | gzip -9 | zstd -19 | brotli 11 | tree | node cells | node tuples + values | edges |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| nt.full.recipe | 8,431,173 | 3,539,142 | 2,794,019 | 2,390,434 | 1,987,499 | 228,996 | 70,593 | 575,813 |
+| ot.full.recipe | 27,473,384 | 11,121,273 | 8,901,628 | 7,810,019 | 6,745,133 | 681,866 | 19,980 | 1,524,484 |
+
+Both: 35.9 MB raw, 14.66 MB gzipped, 10.2 MB brotli. A node is 11 bytes (parent, end, last,
+leaf count and flags fit 1 byte; first and leaf start 3), a token 6 more (node of, leaf).
+Node attributes are grouped like token columns: NT `class+role+rule+type+articular+
+clauseType+junction+predication` 2,335 tuples, and `Rule+nodeId` sparse on its 6,606 nodes;
+OT all six in one group, 2,184 tuples.
+
+`recipe/examples/tree_reads.rs` (release, on a loaded machine, load average near 47, so
+read these as upper bounds):
+
+| | NT | OT |
+|---|---:|---:|
+| open, all checks | 15 ms | 51 ms |
+| class, role, rule, clause type, parent, span, flag | 135 ns a node | 129 ns |
+| `words()` | 3.5 ns a word | 3.6 ns |
+| `node_of` | 2.2 ns a token | 2.3 ns |
+| `ancestors()` to the top | 21 ns a token | 16 ns |
+| `sentences_of` | 160 ns a verse | 210 ns |
+| `node_for(anchor)` | 2.5 µs a node | 2.4 µs |
+| `tokens_of_lemma` | 22 µs a lemma | 74 µs |
+
+`tokens_of_lemma` scans 2 bytes a token, well under a millisecond, so there is no postings
+section.
+
 In the NT, 103 lemma ids fall into 58 groups of two or more: εἰμί's 16 ids, ἐγώ's 10, σύ's 8,
 λέγω with εἶπον and ἐρῶ. Grouping by string also joins two true homonyms, ῥέω "speak" and
 "flow" (one verse), and Ἀμώς, which is both Amon and Amos. For names, the entity still tells
@@ -267,13 +381,30 @@ such people apart.
 recipe/gen/fetch.sh                                  # downloads data/sources.toml's inputs, checks sha256
 cargo run --release -p recipe-gen -- packs target/recipe-src target/recipe
 cargo run -p recipe-gen                              # rebuilds fixtures/{nt,ot}{,.full}.recipe
+cargo run --release -p recipe --example greek_clauses -- target/recipe/nt.full.recipe
 ```
 
 Every build reads each full pack back: every cell against the TSV's NFC (NT 1,652,892 cells,
-OT 8,090,487), and every token, lemma, morph, entity and verse against the slim pack's.
+OT 8,090,487), every token, lemma, morph, entity and verse against the slim pack's, and every
+sentence's bracketed tree against one built from the XML (NT 8,010, OT 23,213), with the edge
+count. The XML's every `<w>` must name a TSV row and every row must be one `<w>`.
+
+`examples/greek_clauses.rs` is two queries over the handles:
+
+```text
+ἵνα clauses by the mood and tense of their verbs
+    466  aorist subjunctive   MAT 1:22, MAT 2:15, MAT 4:3, MAT 4:14
+     21  no subjunctive       LUK 14:10, LUK 20:10, JHN 7:3, JHN 18:32
+      2  no verb              2CO 8:13, GAL 2:9
+    174  other subjunctive    MAT 7:12, MAT 9:6, MRK 2:10, MRK 3:9
+participle clauses before their clause's main verb
+  1124 participle clauses before the main verb of 1068 clauses: MAT 1:20, MAT 1:24, …
+  MAT 1:24  ἐγερθεὶς ἀπὸ τοῦ ὕπνου … ἐποίησεν
+```
 
 Tests never fetch. They read `fixtures/`: MACULA excerpts (MAT 1:1–6, LUK 3:36; GEN 5:28–32,
-GEN 32:1, NUM 26:33, 1CH 1:4, PSA 13:6) and `tipnr.txt`, synthetic records in TIPNR's format written
+GEN 32:1, NUM 26:33, 1CH 1:4, PSA 13:6), the same verses' lowfat trees
+(`lowfat-greek.xml`, `lowfat-hebrew.xml`, pruned from the pinned files), and `tipnr.txt`, synthetic records in TIPNR's format written
 for the tests, never STEPBible text. A test fails when the committed fixture packs, slim and
 full, differ from a fresh build.
 
@@ -295,11 +426,14 @@ How recipe-gen builds a pack:
 
 ## Sources and licences
 
-Pinned in `data/sources.toml` (repo, commit, path, sha256). Each pack carries its sources'
-licence lines in its `licences` section.
+Pinned in `data/sources.toml` (repo, commit, path, sha256). The lowfat trees are one file a
+Greek book (27, 115 MB) and one a Hebrew chapter (929, 417 MB), at the TSVs' commits, each
+file's sha256 in `data/lowfat-greek.sha256` and `data/lowfat-hebrew.sha256`. Each pack
+carries its sources' licence lines in its `licences` section; a full pack adds the trees'.
 
 - MACULA Greek (SBLGNT) and MACULA Hebrew (WLC): © Biblica, Inc., CC BY 4.0. "Contains data
-  from MACULA Greek and MACULA Hebrew, © Biblica, Inc., CC BY 4.0."
+  from MACULA Greek and MACULA Hebrew, © Biblica, Inc., CC BY 4.0." The Hebrew trees credit
+  the Westminster Hebrew Syntax (Groves Center) and OpenScriptures, both CC BY 4.0.
 - TIPNR, Translators Individualised Proper Names with all References: Tyndale House,
   Cambridge, STEPBible.org, CC BY 4.0. The packs carry entity ids, uStrong, dStrongs and
   the English unified name only, never TIPNR's text, and the licence line says so. TIPNR
@@ -314,5 +448,5 @@ crate has sources) and not "macula" (one of its inputs, not the thing). Will's c
 
 ## Next
 
-Follow-ups (galley door, syntax trees, npm packages, wasm, disputed flag) are in
+Follow-ups (galley door, npm packages, wasm, disputed flag) are in
 `planning/items/2026-12-08-recipe-next-slices.mdx`.

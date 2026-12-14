@@ -1,0 +1,390 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- MACULA lowfat sentences that touch the fixture verses, pruned to the fixture TSV's words; MACULA, © Biblica, Inc., CC BY 4.0. -->
+<chapter>
+ <sentence id="GEN 5:28">
+  <wg>
+   <w xml:id="o010050280011" mandarin="而" english="and" morph="C" pos="conjunction" gloss="and" transliteration="wa" ref="GEN 5:28!1" stronglemma="וְ" greek="καὶ" greekstrong="2532" strongnumberx="2050b" unicode="וַֽ" class="cj" lang="H" lemma="וְ">וַֽ</w>
+   <wg class="cl" rule="V-S-ADV">
+    <w role="v" xml:id="o010050280012" mandarin="活" english="lived" morph="Vqw3ms" pos="verb" after="־" type="wayyiqtol" gloss="he.lived" transliteration="yəḥî-" ref="GEN 5:28!1" sdbh="002232001001000" stronglemma="חָיָה" lexdomain="002001001003" coredomain="099" sensenumber="1" frame="A0:010050280021;" greek="ἔζησεν" greekstrong="2198" strongnumberx="2421" unicode="יְחִי־" class="verb" lang="H" lemma="חָיָה" gender="masculine" number="singular" stem="qal" person="third">יְחִי</w>
+    <w role="s" xml:id="o010050280021" mandarin="拉麦" english="Lamech" morph="Np" pos="noun" after=" " type="proper" gloss="Lamech" transliteration="lemeḵ" ref="GEN 5:28!2" sdbh="003596001002000" stronglemma="לֶמֶךְ" lexdomain="003001007" coredomain="" greek="λαμεξ" strongnumberx="3929" unicode="לֶ֕מֶךְ" class="noun" lang="H" lemma="לֶמֶךְ">לֶ֕מֶךְ</w>
+    <wg role="adv" class="np" rule="NpaNp" head="true">
+     <wg class="np" rule="NumpNP" head="true">
+      <wg class="nump" rule="NumpAndNump">
+       <w xml:id="o010050280031" mandarin="二" english="two" morph="Acfda" pos="adjective" after=" " type="cardinal number" gloss="two" transliteration="šətayim" ref="GEN 5:28!3" sdbh="007529001001000" stronglemma="שְׁנַיִם" lexdomain="002001001042 002001003009" coredomain="138" strongnumberx="8147" unicode="שְׁתַּ֧יִם" class="num" lang="H" lemma="שְׁנַיִם" gender="feminine" number="dual" state="absolute">שְׁתַּ֧יִם</w>
+       <w xml:id="o010050280041" mandarin="又" english="and" morph="C" pos="conjunction" gloss="and" transliteration="û" ref="GEN 5:28!4" stronglemma="וְ" strongnumberx="2050b" unicode="וּ" class="cj" lang="H" lemma="וְ">וּ</w>
+       <w xml:id="o010050280042" mandarin="八十" english="eighty" morph="Acbpa" pos="adjective" after=" " type="cardinal number" gloss="eighty" transliteration="šəmōniym" ref="GEN 5:28!4" sdbh="007474001002000" stronglemma="שְׁמֹנֶה" lexdomain="002001001042 002001003009" coredomain="" strongnumberx="8084" unicode="שְׁמֹנִ֛ים" class="num" lang="H" lemma="שְׁמֹנֶה" gender="both" number="plural" state="absolute">שְׁמֹנִ֛ים</w>
+      </wg>
+      <w xml:id="o010050280051" mandarin="岁" english="years" morph="Ncfsa" pos="noun" after=" " type="common" gloss="year[s]" transliteration="šānāh" ref="GEN 5:28!5" stronglemma="שָׁנָה" sensenumber="1" strongnumberx="8141" unicode="שָׁנָ֖ה" class="noun" lang="H" lemma="שָׁנָה" gender="feminine" number="singular" state="absolute">שָׁנָ֖ה</w>
+     </wg>
+     <w xml:id="o010050280061" mandarin="又" english="and" morph="C" pos="conjunction" gloss="and" transliteration="û" ref="GEN 5:28!6" stronglemma="וְ" strongnumberx="2050b" unicode="וּ" class="cj" lang="H" lemma="וְ">וּ</w>
+     <wg class="np" rule="NumpNP">
+      <w xml:id="o010050280062" mandarin="一百" english="one hundred" morph="Acbsc" pos="adjective" after=" " type="cardinal number" gloss="one.hundred" transliteration="məʾaṯ" ref="GEN 5:28!6" sdbh="003633001001000" stronglemma="מֵאָה" lexdomain="002001001042 002001003009" coredomain="138" greek="ἑκατὸν" greekstrong="1540" strongnumberx="3967" unicode="מְאַ֣ת" class="num" lang="H" lemma="מֵאָה" gender="both" number="singular" state="construct">מְאַ֣ת</w>
+      <w xml:id="o010050280071" mandarin="岁" english="years" morph="Ncfsa" pos="noun" after=" " type="common" gloss="year[s]" transliteration="šānāh" ref="GEN 5:28!7" stronglemma="שָׁנָה" sensenumber="1" greek="ἔτη" greekstrong="2094" strongnumberx="8141" unicode="שָׁנָ֑ה" class="noun" lang="H" lemma="שָׁנָה" gender="feminine" number="singular" state="absolute">שָׁנָ֑ה</w>
+     </wg>
+    </wg>
+   </wg>
+   <w xml:id="o010050280081" english="and" morph="C" pos="conjunction" gloss="and" transliteration="wa" ref="GEN 5:28!8" stronglemma="וְ" greek="καὶ" greekstrong="2532" strongnumberx="2050b" unicode="וַ" class="cj" lang="H" lemma="וְ">וַ</w>
+   <wg class="cl" rule="V-O">
+    <w role="v" xml:id="o010050280082" mandarin="生" english="fathered" morph="Vhw3ms" pos="verb" after=" " type="wayyiqtol" gloss="he.fathered" transliteration="yyôleḏ" ref="GEN 5:28!8" sdbh="002931001002000" stronglemma="יָלַד" lexdomain="002002002003" coredomain="121" sensenumber="1" frame="AA:010050280021; A0:010050280091;" subjref="010050280021" greek="ἐγέννησεν" greekstrong="1080" strongnumberx="3205" unicode="יּ֖וֹלֶד" class="verb" lang="H" lemma="יָלַד" gender="masculine" number="singular" stem="hiphil" person="third">יּ֖וֹלֶד</w>
+    <w role="o" xml:id="o010050280091" mandarin="儿子" english="son" morph="Ncmsa" pos="noun" after="׃" type="common" gloss="a.son" transliteration="bēn:" ref="GEN 5:28!9" sdbh="001040001001000" stronglemma="בֵּן" lexdomain="001001002003012" coredomain="062 121 129" sensenumber="1" greek="υἱὸν" greekstrong="5207" strongnumberx="1121" unicode="בֵּֽן" class="noun" lang="H" lemma="בֵּן" gender="masculine" number="singular" state="absolute">בֵּֽן</w>
+   </wg>
+  </wg>
+ </sentence>
+ <sentence id="GEN 5:29">
+  <wg>
+   <w xml:id="o010050290011" mandarin="并" english="and" morph="C" pos="conjunction" gloss="and" transliteration="wa" ref="GEN 5:29!1" stronglemma="וְ" greek="καὶ" greekstrong="2532" strongnumberx="2050b" unicode="וַ" class="cj" lang="H" lemma="וְ">וַ</w>
+   <wg class="cl" rule="V-O-O2-PP">
+    <w role="v" xml:id="o010050290012" mandarin="称" english="called" morph="Vqw3ms" pos="verb" after=" " type="wayyiqtol" gloss="he.called" transliteration="yyiqrāʾ" ref="GEN 5:29!1" sdbh="006556001009000" stronglemma="קָרָא" lexdomain="002004002010" coredomain="113" sensenumber="1" frame="A0:010050280021; A1:010050290031;" subjref="010050280021" greek="ἐπωνόμασεν" greekstrong="2028" strongnumberx="7121" unicode="יִּקְרָ֧א" class="verb" lang="H" lemma="קָרָא" gender="masculine" number="singular" stem="qal" person="third">יִּקְרָ֧א</w>
+    <wg role="o" class="np" rule="OmpNP" head="true">
+     <w xml:id="o010050290021" morph="To" pos="particle" after="־" type="direct object marker" gloss="(et)" transliteration="ʾeṯ-" ref="GEN 5:29!2" sdbh="000792003001000" stronglemma="אֵת" lexdomain="001004001017" coredomain="027 007" strongnumberx="0853" unicode="אֶת־" class="om" lang="H" lemma="אֵת">אֶת</w>
+     <wg class="np" rule="NPofNP" head="true">
+      <w xml:id="o010050290031" mandarin="~名" english="name" morph="Ncmsc" pos="noun" type="common" gloss="name" ref="GEN 5:29!3" sdbh="007437001001000" stronglemma="שֵׁם" lexdomain="002004002010" coredomain="" sensenumber="1" greek="ὄνομα" greekstrong="3686" strongnumberx="8034" unicode="שְׁמ" class="noun" lang="H" lemma="שֵׁם" gender="masculine" number="singular" state="construct">שְׁמ֛</w>
+      <w xml:id="o010050290032" mandarin="他" english="him" morph="Sp3ms" pos="suffix" after=" " type="pronominal" gloss="his" ref="GEN 5:29!3" sdbh="007437001001000" stronglemma="הוּא" lexdomain="002004002010" coredomain="" participantref="010050280091" greek="αὐτοῦ" greekstrong="846" strongnumberx="2050c" unicode="֛וֹ" class="pron" lang="H" lemma="הוּא" gender="masculine" number="singular" person="third">וֹ</w>
+     </wg>
+    </wg>
+    <w role="o2" xml:id="o010050290041" mandarin="挪亚" english="Noah" morph="Np" pos="noun" after=" " type="proper" gloss="Noah" transliteration="nōᵃḥ" ref="GEN 5:29!4" sdbh="004717001001000" stronglemma="נֹחַ" lexdomain="003001007" coredomain="" greek="νωε" greekstrong="3575" strongnumberx="5146" unicode="נֹ֖חַ" class="noun" lang="H" lemma="נֹחַ">נֹ֖חַ</w>
+    <wg role="pp" class="pp" rule="PrepCL" head="true">
+     <w xml:id="o010050290051" english="to" morph="R" pos="preposition" gloss="(cmp)" transliteration="lē" ref="GEN 5:29!5" stronglemma="לְ" strongnumberx="3807a" unicode="לֵ" class="prep" lang="H" lemma="לְ">לֵ</w>
+     <wg class="cl" rule="V2CL" head="true">
+      <w role="v" xml:id="o010050290052" mandarin="说" english="saying" morph="Vqc" pos="verb" after=" " type="infinitive construct" gloss="" transliteration="ʾmōr" ref="GEN 5:29!5" sdbh="000512001001000" stronglemma="אָמַר" lexdomain="002004001009008" coredomain="041" sensenumber="1" frame="A0:010050280021;" subjref="010050280021" greek="λέγων" greekstrong="3004" strongnumberx="0559" unicode="אמֹ֑ר" class="verb" lang="H" lemma="אָמַר" stem="qal">אמֹ֑ר</w>
+     </wg>
+    </wg>
+   </wg>
+   <wg class="cl" rule="S-V-O-PP-PP">
+    <w role="s" xml:id="o010050290061" mandarin="这个" english="this" morph="Pdxms" pos="pronoun" after=" " type="demonstrative" gloss="this.[one]" transliteration="zeh" ref="GEN 5:29!6" stronglemma="זֶה" participantref="010050280091" greek="οὗτος" greekstrong="3778" strongnumberx="2088" unicode="זֶ֞֠ה" class="adj" lang="H" lemma="זֶה" gender="masculine" number="singular" person="unknown: x">זֶ֞֠ה</w>
+    <w role="v" xml:id="o010050290071" mandarin="安慰" english="bring ~ relief" morph="Vpi3ms" pos="verb" type="yiqtol" gloss="he" ref="GEN 5:29!7" sdbh="004733001001000" stronglemma="נָחַם" lexdomain="002001002023" coredomain="093" sensenumber="1" frame="A0:010050290061; A1:010050290072;" greek="διαναπαύσει" strongnumberx="5162" unicode="יְנַחֲמ" class="verb" lang="H" lemma="נָחַם" gender="masculine" number="singular" stem="piel" person="third">יְנַחֲמֵ֤</w>
+    <w role="o" xml:id="o010050290072" mandarin="我们" english="us" morph="Sp1cp" pos="suffix" after=" " type="pronominal" gloss="will.comfort.us" ref="GEN 5:29!7" sdbh="004733001001000" stronglemma="הוּא" lexdomain="002001002023" coredomain="093" participantref="010050280021" greek="ἡμᾶς" greekstrong="2248" strongnumberx="5105a" unicode="ֵ֤נוּ" class="pron" lang="H" lemma="הוּא" gender="common" number="plural" person="first">נוּ</w>
+    <wg role="pp" class="pp" rule="PPandPP" head="true">
+     <wg class="pp" rule="PrepNp">
+      <w xml:id="o010050290081" mandarin="从" english="from" morph="R" pos="preposition" gloss="from" transliteration="mi" ref="GEN 5:29!8" stronglemma="מִן" greek="ἀπὸ" greekstrong="575" strongnumberx="4480" unicode="מִֽ" class="prep" lang="H" lemma="מִן">מִֽ</w>
+      <wg class="np" rule="NPofNP" head="true">
+       <w xml:id="o010050290082" mandarin="操作" english="work" morph="Ncmsc" pos="noun" type="common" gloss="work" ref="GEN 5:29!8" sdbh="004247001003000" stronglemma="מַעֲשֶׂה" lexdomain="002003002024" coredomain="" sensenumber="1" greek="ἔργων" greekstrong="2041" strongnumberx="4639" unicode="מַּעֲשׂ" class="noun" lang="H" lemma="מַעֲשֶׂה" gender="masculine" number="singular" state="construct">מַּעֲשֵׂ֨</w>
+       <w xml:id="o010050290083" mandarin="我们" english="our" morph="Sp1cp" pos="suffix" after=" " type="pronominal" gloss="our" ref="GEN 5:29!8" sdbh="004247001003000" stronglemma="הוּא" lexdomain="002003002024" coredomain="" participantref="010050280021" greek="ἡμῶν" greekstrong="2257" strongnumberx="5105a" unicode="ֵ֙נוּ֙" class="pron" lang="H" lemma="הוּא" gender="common" number="plural" person="first">נוּ֙</w>
+      </wg>
+     </wg>
+     <w xml:id="o010050290091" mandarin="和" english="and" morph="C" pos="conjunction" gloss="and" transliteration="û" ref="GEN 5:29!9" stronglemma="וְ" greek="καὶ" greekstrong="2532" strongnumberx="2050b" unicode="וּ" class="cj" lang="H" lemma="וְ">וּ</w>
+     <wg class="pp" rule="PrepNp" head="true">
+      <w xml:id="o010050290092" mandarin="在~中" english="from" morph="R" pos="preposition" gloss="from" transliteration="mē" ref="GEN 5:29!9" stronglemma="מִן" greek="ἀπὸ" greekstrong="575" strongnumberx="4480" unicode="מֵ" class="prep" lang="H" lemma="מִן">מֵ</w>
+      <wg class="np" rule="NPofNP" head="true">
+       <w xml:id="o010050290093" mandarin="劳苦" english="painful toil" morph="Ncmsc" pos="noun" after=" " type="common" gloss="the.pain" transliteration="ʿiṣṣəḇôn" ref="GEN 5:29!9" sdbh="005594001001000" stronglemma="עִצָּבוֹן" lexdomain="002001001056" coredomain="019" sensenumber="1" strongnumberx="6093" unicode="עִצְּב֣וֹן" class="noun" lang="H" lemma="עִצָּבוֹן" gender="masculine" number="singular" state="construct">עִצְּב֣וֹן</w>
+       <wg class="np" rule="NPofNP">
+        <w xml:id="o010050290101" mandarin="手" english="hands" morph="Ncbdc" pos="noun" type="common" gloss="our.hands" ref="GEN 5:29!10" sdbh="002787001016000" stronglemma="יָד" lexdomain="002002003003" coredomain="" sensenumber="1" greek="ξειρῶν" greekstrong="5495" strongnumberx="3027" unicode="יָדֵ֔י" class="noun" lang="H" lemma="יָד" gender="both" number="dual" state="construct">יָדֵ֔י</w>
+        <w xml:id="o010050290102" mandarin="我们" english="our" morph="Sp1cp" pos="suffix" after=" " type="pronominal" gloss="our" ref="GEN 5:29!10" sdbh="002787001016000" stronglemma="הוּא" lexdomain="002002003003" coredomain="" participantref="010050280021" greek="ἡμῶν" greekstrong="2257" strongnumberx="5105a" unicode="נוּ" class="pron" lang="H" lemma="הוּא" gender="common" number="plural" person="first">נוּ</w>
+       </wg>
+      </wg>
+     </wg>
+    </wg>
+    <wg role="pp" class="pp" rule="PrepNp" head="true">
+     <w xml:id="o010050290111" mandarin="在~上" english="caused by" morph="R" pos="preposition" after="־" gloss="from" transliteration="min-" ref="GEN 5:29!11" stronglemma="מִן" greek="ἀπὸ" greekstrong="575" strongnumberx="4480" unicode="מִן־" class="prep" lang="H" lemma="מִן">מִן</w>
+     <wg class="np" rule="DetNP" head="true">
+      <w xml:id="o010050290121" mandarin="这" english="the" morph="Td" pos="particle" type="definite article" gloss="the" transliteration="hā" ref="GEN 5:29!12" stronglemma="הַ" greek="τῆς" greekstrong="3588" strongnumberx="1886a" unicode="הָ֣" class="art" lang="H" lemma="הַ">הָ֣</w>
+      <wg class="np" rule="NpRelp" head="true">
+       <w xml:id="o010050290122" mandarin="土地" english="ground" morph="Ncfsa" pos="noun" after=" " type="common" gloss="ground" transliteration="ʾăḏāmāh" ref="GEN 5:29!12" sdbh="000128001001000" stronglemma="אֲדָמָה" lexdomain="001005002002001" coredomain="097" sensenumber="1" greek="γῆς" greekstrong="1093" strongnumberx="0127" unicode="אֲדָמָ֔ה" class="noun" lang="H" lemma="אֲדָמָה" gender="feminine" number="singular" state="absolute">אֲדָמָ֔ה</w>
+       <wg class="relp" rule="relCL">
+        <w xml:id="o010050290131" mandarin="因为" english="which" morph="Tr" pos="particle" after=" " type="relative" gloss="which" transliteration="ʾăšer" ref="GEN 5:29!13" stronglemma="אֲשֶׁר" greek="ἧς" greekstrong="3739" strongnumberx="0834" unicode="אֲשֶׁ֥ר" class="rel" lang="H" lemma="אֲשֶׁר">אֲשֶׁ֥ר</w>
+        <wg class="cl" rule="V-O-S" head="true">
+         <w role="v" xml:id="o010050290141" mandarin="诅咒" english="cursed" morph="Vpp3ms" pos="verb" type="qatal" gloss="he" ref="GEN 5:29!14" sdbh="000718001001000" stronglemma="אָרַר" lexdomain="002003002009" coredomain="041 018 017 140" sensenumber="1" frame="A1:010050290142; A0:010050290151;" strongnumberx="0779" unicode="אֵֽרְר" class="verb" lang="H" lemma="אָרַר" gender="masculine" number="singular" stem="piel" person="third">אֵֽרְרָ֖</w>
+         <w role="o" xml:id="o010050290142" english="her" morph="Sp3fs" pos="suffix" after=" " type="pronominal" gloss="has.cursed.it" ref="GEN 5:29!14" sdbh="000718001001000" stronglemma="הוּא" lexdomain="002003002009" coredomain="041 018 017 140" participantref="010050290122" greek="κατηράσατο" strongnumberx="1886d" unicode="ָ֖הּ" class="pron" lang="H" lemma="הוּא" gender="feminine" number="singular" person="third">הּ</w>
+         <w role="s" xml:id="o010050290151" mandarin="耶和华" english="LORD" morph="Np" pos="noun" after="׃" type="proper" gloss="Yahweh" transliteration="yəhwāh:" ref="GEN 5:29!15" sdbh="002823001001000" stronglemma="יהוה" lexdomain="003001004" coredomain="" greek="κύριος" greekstrong="2962" strongnumberx="3068" unicode="יְהוָֽה" class="noun" lang="H" lemma="יהוה">יְהוָֽה</w>
+        </wg>
+       </wg>
+      </wg>
+     </wg>
+    </wg>
+   </wg>
+  </wg>
+ </sentence>
+ <sentence id="GEN 5:30">
+  <wg>
+   <w xml:id="o010050300011" mandarin="又" english="and" morph="C" pos="conjunction" gloss="and" transliteration="wa" ref="GEN 5:30!1" stronglemma="וְ" greek="καὶ" greekstrong="2532" strongnumberx="2050b" unicode="וַֽ" class="cj" lang="H" lemma="וְ">וַֽ</w>
+   <wg class="cl" rule="V-S-PP-ADV">
+    <w role="v" xml:id="o010050300012" mandarin="活" english="lived" morph="Vqw3ms" pos="verb" after="־" type="wayyiqtol" gloss="he.lived" transliteration="yəḥî-" ref="GEN 5:30!1" sdbh="002232001001000" stronglemma="חָיָה" lexdomain="002001001003" coredomain="099" sensenumber="1" frame="A0:010050300021;" greek="ἔζησεν" greekstrong="2198" strongnumberx="2421" unicode="יְחִי־" class="verb" lang="H" lemma="חָיָה" gender="masculine" number="singular" stem="qal" person="third">יְחִי</w>
+    <w role="s" xml:id="o010050300021" mandarin="拉麦" english="Lamech" morph="Np" pos="noun" after=" " type="proper" gloss="Lamech" transliteration="lemeḵ" ref="GEN 5:30!2" sdbh="003596001002000" stronglemma="לֶמֶךְ" lexdomain="003001007" coredomain="" greek="λαμεξ" strongnumberx="3929" unicode="לֶ֗מֶךְ" class="noun" lang="H" lemma="לֶמֶךְ">לֶ֗מֶךְ</w>
+    <wg role="pp" class="pp" rule="PrepCL" head="true">
+     <w xml:id="o010050300031" mandarin="之后" english="after" morph="R" pos="preposition" after=" " gloss="after" transliteration="ʾaḥărê" ref="GEN 5:30!3" sdbh="000295002003000" stronglemma="אַחַר" lexdomain="002002002010" coredomain="180" greek="μετὰ" greekstrong="3326" strongnumberx="0310" unicode="אַֽחֲרֵי֙" class="prep" lang="H" lemma="אַחַר">אַֽחֲרֵי֙</w>
+     <wg class="cl" rule="V-S-O" head="true">
+      <w role="v" xml:id="o010050300041" mandarin="生" english="fathered" morph="Vhc" pos="verb" type="infinitive construct" gloss="fathered" ref="GEN 5:30!4" sdbh="002931001002000" stronglemma="יָלַד" lexdomain="002002002003" coredomain="121" sensenumber="1" frame="AA:010050300042; A0:010050300061;" strongnumberx="3205" unicode="הוֹלִיד" class="verb" lang="H" lemma="יָלַד" stem="hiphil">הוֹלִיד֣</w>
+      <w role="s" xml:id="o010050300042" mandarin="他" english="he" morph="Sp3ms" pos="suffix" after=" " type="pronominal" gloss="he" ref="GEN 5:30!4" sdbh="002931001002000" stronglemma="הוּא" lexdomain="002002002003" coredomain="121" participantref="010050300021" strongnumberx="2050c" unicode="֣וֹ" class="pron" lang="H" lemma="הוּא" gender="masculine" number="singular" person="third">וֹ</w>
+      <wg role="o" class="np" rule="OmpNP" head="true">
+       <w xml:id="o010050300051" morph="To" pos="particle" after="־" type="direct object marker" gloss="(et)" transliteration="ʾeṯ-" ref="GEN 5:30!5" sdbh="000792003001000" stronglemma="אֵת" lexdomain="001004001017" coredomain="027 007" strongnumberx="0853" unicode="אֶת־" class="om" lang="H" lemma="אֵת">אֶת</w>
+       <w xml:id="o010050300061" mandarin="挪亚" english="Noah" morph="Np" pos="noun" after=" " type="proper" gloss="Noah" transliteration="nōᵃḥ" ref="GEN 5:30!6" sdbh="004717001001000" stronglemma="נֹחַ" lexdomain="003001007" coredomain="" greek="νωε" greekstrong="3575" strongnumberx="5146" unicode="נֹ֔חַ" class="noun" lang="H" lemma="נֹחַ">נֹ֔חַ</w>
+      </wg>
+     </wg>
+    </wg>
+    <wg role="adv" class="np" rule="NpaNp" head="true">
+     <wg class="np" rule="NumpNP" head="true">
+      <wg class="nump" rule="NumpAndNump">
+       <w xml:id="o010050300071" mandarin="五" english="five" morph="Acfsa" pos="adjective" after=" " type="cardinal number" gloss="five" transliteration="ḥāmēš" ref="GEN 5:30!7" sdbh="002370001001000" stronglemma="חָמֵשׁ" lexdomain="002001001042 002001003009" coredomain="138" strongnumberx="2568" unicode="חָמֵ֤שׁ" class="num" lang="H" lemma="חָמֵשׁ" gender="feminine" number="singular" state="absolute">חָמֵ֤שׁ</w>
+       <w xml:id="o010050300081" mandarin="又" english="and" morph="C" pos="conjunction" gloss="and" transliteration="wə" ref="GEN 5:30!8" stronglemma="וְ" strongnumberx="2050b" unicode="וְ" class="cj" lang="H" lemma="וְ">וְ</w>
+       <w xml:id="o010050300082" mandarin="九十" english="ninety" morph="Acbpa" pos="adjective" after=" " type="cardinal number" gloss="ninety" transliteration="ṯišʿîm" ref="GEN 5:30!8" sdbh="007964001002000" stronglemma="תֵּשַׁע" lexdomain="002001001042 002001003009" coredomain="138" strongnumberx="8673" unicode="תִשְׁעִים֙" class="num" lang="H" lemma="תֵּשַׁע" gender="both" number="plural" state="absolute">תִשְׁעִים֙</w>
+      </wg>
+      <w xml:id="o010050300091" mandarin="年" english="years" morph="Ncfsa" pos="noun" after=" " type="common" gloss="year[s]" transliteration="šānāh" ref="GEN 5:30!9" stronglemma="שָׁנָה" sensenumber="1" strongnumberx="8141" unicode="שָׁנָ֔ה" class="noun" lang="H" lemma="שָׁנָה" gender="feminine" number="singular" state="absolute">שָׁנָ֔ה</w>
+     </wg>
+     <w xml:id="o010050300101" mandarin="又" english="and" morph="C" pos="conjunction" gloss="and" transliteration="wa" ref="GEN 5:30!10" stronglemma="וְ" greek="καὶ" greekstrong="2532" strongnumberx="2050b" unicode="וַ" class="cj" lang="H" lemma="וְ">וַ</w>
+     <wg class="np" rule="NumpNP">
+      <wg class="nump" rule="NumpNump">
+       <w xml:id="o010050300102" mandarin="五" english="five" morph="Acfsa" pos="adjective" after=" " type="cardinal number" gloss="five" transliteration="ḥămēš" ref="GEN 5:30!10" sdbh="002370001001000" stronglemma="חָמֵשׁ" lexdomain="002001001042 002001003009" coredomain="138" greek="πέντε" greekstrong="4002" strongnumberx="2568" unicode="חֲמֵ֥שׁ" class="num" lang="H" lemma="חָמֵשׁ" gender="feminine" number="singular" state="absolute">חֲמֵ֥שׁ</w>
+       <w xml:id="o010050300111" mandarin="百" english="hundred" morph="Acbpa" pos="adjective" after=" " type="cardinal number" gloss="hundred(s)" transliteration="mēʾōṯ" ref="GEN 5:30!11" sdbh="003633001001000" stronglemma="מֵאָה" lexdomain="002001001042 002001003009" coredomain="138" strongnumberx="3967" unicode="מֵאֹ֖ת" class="num" lang="H" lemma="מֵאָה" gender="both" number="plural" state="absolute">מֵאֹ֖ת</w>
+      </wg>
+      <w xml:id="o010050300121" mandarin="年" english="years" morph="Ncfsa" pos="noun" after=" " type="common" gloss="year[s]" transliteration="šānāh" ref="GEN 5:30!12" stronglemma="שָׁנָה" sensenumber="1" greek="ἔτη" greekstrong="2094" strongnumberx="8141" unicode="שָׁנָ֑ה" class="noun" lang="H" lemma="שָׁנָה" gender="feminine" number="singular" state="absolute">שָׁנָ֑ה</w>
+     </wg>
+    </wg>
+   </wg>
+   <w xml:id="o010050300131" english="and" morph="C" pos="conjunction" gloss="and" transliteration="wa" ref="GEN 5:30!13" stronglemma="וְ" greek="καὶ" greekstrong="2532" strongnumberx="2050b" unicode="וַ" class="cj" lang="H" lemma="וְ">וַ</w>
+   <wg class="cl" rule="V-O">
+    <w role="v" xml:id="o010050300132" mandarin="生" english="had" morph="Vhw3ms" pos="verb" after=" " type="wayyiqtol" gloss="he.fathered" transliteration="yyôleḏ" ref="GEN 5:30!13" sdbh="002931001002000" stronglemma="יָלַד" lexdomain="002002002003" coredomain="121" sensenumber="1" frame="AA:010050300021; A0:010050300141;010050300152;" subjref="010050300021" greek="ἐγέννησεν" greekstrong="1080" strongnumberx="3205" unicode="יּ֥וֹלֶד" class="verb" lang="H" lemma="יָלַד" gender="masculine" number="singular" stem="hiphil" person="third">יּ֥וֹלֶד</w>
+    <wg role="o" class="np" rule="NpaNp" head="true">
+     <w xml:id="o010050300141" mandarin="儿子们" english="sons" morph="Ncmpa" pos="noun" after=" " type="common" gloss="sons" transliteration="bāniym" ref="GEN 5:30!14" sdbh="001040001001000" stronglemma="בֵּן" lexdomain="001001002003012" coredomain="062 121 129" sensenumber="1" greek="υἱοὺς" greekstrong="5207" strongnumberx="1121" unicode="בָּנִ֖ים" class="noun" lang="H" lemma="בֵּן" gender="masculine" number="plural" state="absolute">בָּנִ֖ים</w>
+     <w xml:id="o010050300151" mandarin="及" english="and" morph="C" pos="conjunction" gloss="and" transliteration="û" ref="GEN 5:30!15" stronglemma="וְ" greek="καὶ" greekstrong="2532" strongnumberx="2050b" unicode="וּ" class="cj" lang="H" lemma="וְ">וּ</w>
+     <w xml:id="o010050300152" mandarin="女儿们" english="daughters" morph="Ncfpa" pos="noun" after="׃" type="common" gloss="daughters" transliteration="ḇānôṯ:" ref="GEN 5:30!15" sdbh="001220001001000" stronglemma="בַּת" lexdomain="001001002003012" coredomain="062 121 129" sensenumber="1" greek="θυγατέρας" greekstrong="2364" strongnumberx="1323" unicode="בָנֽוֹת" class="noun" lang="H" lemma="בַּת" gender="feminine" number="plural" state="absolute">בָנֽוֹת</w>
+    </wg>
+   </wg>
+  </wg>
+ </sentence>
+ <sentence id="GEN 5:31">
+  <wg>
+   <w xml:id="o010050310011" mandarin="因此" english="and" morph="C" pos="conjunction" gloss="and" transliteration="wa" ref="GEN 5:31!1" stronglemma="וְ" greek="καὶ" greekstrong="2532" strongnumberx="2050b" unicode="וַֽ" class="cj" lang="H" lemma="וְ">וַֽ</w>
+   <wg class="cl" rule="V-S-O">
+    <w role="v" xml:id="o010050310012" mandarin="活" english="were" morph="Vqw3ms" pos="verb" after=" " type="wayyiqtol" gloss="it.was" transliteration="yəhî" ref="GEN 5:31!1" stronglemma="הָיָה" frame="A0:010050310031;" greek="ἐγένοντο" greekstrong="1096" strongnumberx="1961" unicode="יְהִי֙" class="verb" lang="H" lemma="הָיָה" gender="masculine" number="singular" stem="qal" person="third">יְהִי֙</w>
+    <wg role="s" class="np" rule="QuanNP" head="true">
+     <w xml:id="o010050310021" mandarin="共" english="all" morph="Ncmsc" pos="noun" after="־" type="common" gloss="all" transliteration="kol-" ref="GEN 5:31!2" stronglemma="כֹּל" greek="πᾶσαι" greekstrong="3956" strongnumberx="3605" unicode="כָּל־" class="noun" lang="H" lemma="כֹּל" gender="masculine" number="singular" state="construct">כָּל</w>
+     <wg class="np" rule="NPofNP" head="true">
+      <w xml:id="o010050310031" mandarin="日子" english="days" morph="Ncmpc" pos="noun" after="־" type="common" gloss="the.days" transliteration="yəmê-" ref="GEN 5:31!3" sdbh="002854001003000" stronglemma="יוֹם" lexdomain="002002002010" coredomain="180" sensenumber="1" greek="ἡμέραι" greekstrong="2250" strongnumberx="3117" unicode="יְמֵי־" class="noun" lang="H" lemma="יוֹם" gender="masculine" number="plural" state="construct">יְמֵי</w>
+      <w xml:id="o010050310041" mandarin="拉麦" english="Lamech" morph="Np" pos="noun" after=" " type="proper" gloss="of.Lamech" transliteration="lemeḵ" ref="GEN 5:31!4" sdbh="003596001002000" stronglemma="לֶמֶךְ" lexdomain="003001007" coredomain="" greek="λαμεξ" strongnumberx="3929" unicode="לֶ֔מֶךְ" class="noun" lang="H" lemma="לֶמֶךְ">לֶ֔מֶךְ</w>
+     </wg>
+    </wg>
+    <wg role="o" class="np" rule="NpaNp" head="true">
+     <wg class="np" rule="NumpNP" head="true">
+      <wg class="nump" rule="NumpAndNump">
+       <w xml:id="o010050310051" mandarin="七" english="seven" morph="Acfsa" pos="adjective" after=" " type="cardinal number" gloss="seven" transliteration="šeḇaʿ" ref="GEN 5:31!5" sdbh="007180001001000" stronglemma="שֶׁבַע" lexdomain="002001001042 002001003009" coredomain="138" strongnumberx="7651" unicode="שֶׁ֤בַע" class="num" lang="H" lemma="שֶׁבַע" gender="feminine" number="singular" state="absolute">שֶׁ֤בַע</w>
+       <w xml:id="o010050310061" mandarin="又" english="and" morph="C" pos="conjunction" gloss="and" transliteration="wə" ref="GEN 5:31!6" stronglemma="וְ" strongnumberx="2050b" unicode="וְ" class="cj" lang="H" lemma="וְ">וְ</w>
+       <w xml:id="o010050310062" mandarin="七十" english="seventy" morph="Acbpa" pos="adjective" after=" " type="cardinal number" gloss="seventy" transliteration="šiḇʿîm" ref="GEN 5:31!6" sdbh="007180001002000" stronglemma="שֶׁבַע" lexdomain="002001001042 002001003009" coredomain="138" strongnumberx="7657" unicode="שִׁבְעִים֙" class="num" lang="H" lemma="שֶׁבַע" gender="both" number="plural" state="absolute">שִׁבְעִים֙</w>
+      </wg>
+      <w xml:id="o010050310071" mandarin="岁" english="years" morph="Ncfsa" pos="noun" after=" " type="common" gloss="year[s]" transliteration="šānāh" ref="GEN 5:31!7" stronglemma="שָׁנָה" sensenumber="1" strongnumberx="8141" unicode="שָׁנָ֔ה" class="noun" lang="H" lemma="שָׁנָה" gender="feminine" number="singular" state="absolute">שָׁנָ֔ה</w>
+     </wg>
+     <w xml:id="o010050310081" mandarin="又" english="and" morph="C" pos="conjunction" gloss="and" transliteration="û" ref="GEN 5:31!8" stronglemma="וְ" greek="καὶ" greekstrong="2532" strongnumberx="2050b" unicode="וּ" class="cj" lang="H" lemma="וְ">וּ</w>
+     <wg class="np" rule="NumpNP">
+      <wg class="nump" rule="NumpNump">
+       <w xml:id="o010050310082" mandarin="七" english="seven" morph="Acfsa" pos="adjective" after=" " type="cardinal number" gloss="seven" transliteration="šəḇaʿ" ref="GEN 5:31!8" sdbh="007180001001000" stronglemma="שֶׁבַע" lexdomain="002001001042 002001003009" coredomain="138" strongnumberx="7651" unicode="שְׁבַ֥ע" class="num" lang="H" lemma="שֶׁבַע" gender="feminine" number="singular" state="absolute">שְׁבַ֥ע</w>
+       <w xml:id="o010050310091" mandarin="百" english="hundred" morph="Acbpa" pos="adjective" after=" " type="cardinal number" gloss="hundred(s)" transliteration="mēʾôṯ" ref="GEN 5:31!9" sdbh="003633001001000" stronglemma="מֵאָה" lexdomain="002001001042 002001003009" coredomain="138" strongnumberx="3967" unicode="מֵא֖וֹת" class="num" lang="H" lemma="מֵאָה" gender="both" number="plural" state="absolute">מֵא֖וֹת</w>
+      </wg>
+      <w xml:id="o010050310101" mandarin="年" english="years" morph="Ncfsa" pos="noun" after=" " type="common" gloss="year[s]" transliteration="šānāh" ref="GEN 5:31!10" stronglemma="שָׁנָה" sensenumber="1" greek="ἔτη" greekstrong="2094" strongnumberx="8141" unicode="שָׁנָ֑ה" class="noun" lang="H" lemma="שָׁנָה" gender="feminine" number="singular" state="absolute">שָׁנָ֑ה</w>
+     </wg>
+    </wg>
+   </wg>
+   <w xml:id="o010050310111" mandarin="就" english="then" morph="C" pos="conjunction" gloss="and" transliteration="wa" ref="GEN 5:31!11" stronglemma="וְ" greek="καὶ" greekstrong="2532" strongnumberx="2050b" unicode="וַ" class="cj" lang="H" lemma="וְ">וַ</w>
+   <wg class="cl" rule="V2CL">
+    <w role="v" xml:id="o010050310112" mandarin="死" english="died" morph="Vqw3ms" pos="verb" after="׃ס" type="wayyiqtol" gloss="he.died" transliteration="yyāmōṯ:" ref="GEN 5:31!11" sdbh="003823001001000" stronglemma="מוּת" lexdomain="002001001019" coredomain="" sensenumber="1" frame="A0:010050310041;" subjref="010050310041" greek="ἀπέθανεν" greekstrong="599" strongnumberx="4191" unicode="יָּמֹֽת" class="verb" lang="H" lemma="מוּת" gender="masculine" number="singular" stem="qal" person="third">יָּמֹֽת</w>
+   </wg>
+  </wg>
+ </sentence>
+ <sentence id="GEN 5:32">
+  <wg>
+   <w xml:id="o010050320011" english="and" morph="C" pos="conjunction" gloss="and" transliteration="wa" ref="GEN 5:32!1" stronglemma="וְ" greek="καὶ" greekstrong="2532" strongnumberx="2050b" unicode="וַֽ" class="cj" lang="H" lemma="וְ">וַֽ</w>
+   <wg class="cl" rule="V-S-O">
+    <w role="v" xml:id="o010050320012" mandarin="是" english="was" morph="Vqw3ms" pos="verb" after="־" type="wayyiqtol" gloss="he.was" transliteration="yəhî-" ref="GEN 5:32!1" stronglemma="הָיָה" frame="A0:010050320021;" greek="ἦν" greekstrong="2258" strongnumberx="1961" unicode="יְהִי־" class="verb" lang="H" lemma="הָיָה" gender="masculine" number="singular" stem="qal" person="third">יְהִי</w>
+    <w role="s" xml:id="o010050320021" mandarin="挪亚" english="Noah" morph="Np" pos="noun" after=" " type="proper" gloss="Noah" transliteration="nōᵃḥ" ref="GEN 5:32!2" sdbh="004717001001000" stronglemma="נֹחַ" lexdomain="003001007" coredomain="" greek="νωε" greekstrong="3575" strongnumberx="5146" unicode="נֹ֕חַ" class="noun" lang="H" lemma="נֹחַ">נֹ֕חַ</w>
+    <wg role="o" class="np" rule="NPofNP" head="true">
+     <w xml:id="o010050320031" mandarin="之子" english="years old" morph="Ncmsc" pos="noun" after="־" type="common" gloss="a.son" transliteration="ben-" ref="GEN 5:32!3" sdbh="001040001006000" stronglemma="בֵּן" lexdomain="002001001057" coredomain="005" sensenumber="4" strongnumberx="1121" unicode="בֶּן־" class="noun" lang="H" lemma="בֵּן" gender="masculine" number="singular" state="construct">בֶּן</w>
+     <wg class="np" rule="NumpNP">
+      <wg class="nump" rule="NumpNump">
+       <w xml:id="o010050320041" mandarin="五" english="five" morph="Acfsa" pos="adjective" after=" " type="cardinal number" gloss="of.five" transliteration="ḥămēš" ref="GEN 5:32!4" sdbh="002370001001000" stronglemma="חָמֵשׁ" lexdomain="002001001042 002001003009" coredomain="138" strongnumberx="2568" unicode="חֲמֵ֥שׁ" class="num" lang="H" lemma="חָמֵשׁ" gender="feminine" number="singular" state="absolute">חֲמֵ֥שׁ</w>
+       <w xml:id="o010050320051" mandarin="百" english="hundred" morph="Acbpa" pos="adjective" after=" " type="cardinal number" gloss="hundred(s)" transliteration="mēʾôṯ" ref="GEN 5:32!5" sdbh="003633001001000" stronglemma="מֵאָה" lexdomain="002001001042 002001003009" coredomain="138" strongnumberx="3967" unicode="מֵא֖וֹת" class="num" lang="H" lemma="מֵאָה" gender="both" number="plural" state="absolute">מֵא֖וֹת</w>
+      </wg>
+      <w xml:id="o010050320061" mandarin="岁" english="year" morph="Ncfsa" pos="noun" after=" " type="common" gloss="year[s]" transliteration="šānāh" ref="GEN 5:32!6" stronglemma="שָׁנָה" sensenumber="2" greek="ἐτῶν" greekstrong="2094" strongnumberx="8141" unicode="שָׁנָ֑ה" class="noun" lang="H" lemma="שָׁנָה" gender="feminine" number="singular" state="absolute">שָׁנָ֑ה</w>
+     </wg>
+    </wg>
+   </wg>
+   <w xml:id="o010050320071" mandarin="就" english="and" morph="C" pos="conjunction" gloss="and" transliteration="wa" ref="GEN 5:32!7" stronglemma="וְ" greek="καὶ" greekstrong="2532" strongnumberx="2050b" unicode="וַ" class="cj" lang="H" lemma="וְ">וַ</w>
+   <wg class="cl" rule="V-S-O">
+    <w role="v" xml:id="o010050320072" mandarin="生" english="fathered" morph="Vhw3ms" pos="verb" after=" " type="wayyiqtol" gloss="he.fathered" transliteration="yyôleḏ" ref="GEN 5:32!7" sdbh="002931001002000" stronglemma="יָלַד" lexdomain="002002002003" coredomain="121" sensenumber="1" frame="AA:010050320081; A0:010050320101;010050320121;010050320141;" greek="ἐγέννησεν" greekstrong="1080" strongnumberx="3205" unicode="יּ֣וֹלֶד" class="verb" lang="H" lemma="יָלַד" gender="masculine" number="singular" stem="hiphil" person="third">יּ֣וֹלֶד</w>
+    <w role="s" xml:id="o010050320081" mandarin="挪亚" english="Noah" morph="Np" pos="noun" after=" " type="proper" gloss="Noah" transliteration="nōᵃḥ" ref="GEN 5:32!8" sdbh="004717001001000" stronglemma="נֹחַ" lexdomain="003001007" coredomain="" greek="νωε" greekstrong="3575" strongnumberx="5146" unicode="נֹ֔חַ" class="noun" lang="H" lemma="נֹחַ">נֹ֔חַ</w>
+    <wg role="o" class="np" rule="NP3NP" head="true">
+     <wg class="np" rule="OmpNP" head="true">
+      <w xml:id="o010050320091" morph="To" pos="particle" after="־" type="direct object marker" gloss="(et)" transliteration="ʾeṯ-" ref="GEN 5:32!9" sdbh="000792003001000" stronglemma="אֵת" lexdomain="001004001017" coredomain="027 007" strongnumberx="0853" unicode="אֶת־" class="om" lang="H" lemma="אֵת">אֶת</w>
+      <w xml:id="o010050320101" mandarin="闪" english="Shem" morph="Np" pos="noun" after=" " type="proper" gloss="Shem" transliteration="šēm" ref="GEN 5:32!10" sdbh="007437002001000" stronglemma="שֵׁם" lexdomain="003001007" coredomain="" greek="σημ" strongnumberx="8035" unicode="שֵׁ֖ם" class="noun" lang="H" lemma="שֵׁם">שֵׁ֖ם</w>
+     </wg>
+     <wg class="np" rule="OmpNP">
+      <w xml:id="o010050320111" morph="To" pos="particle" after="־" type="direct object marker" gloss="(et)" transliteration="ʾeṯ-" ref="GEN 5:32!11" sdbh="000792003001000" stronglemma="אֵת" lexdomain="001004001017" coredomain="027 007" strongnumberx="0853" unicode="אֶת־" class="om" lang="H" lemma="אֵת">אֶת</w>
+      <w xml:id="o010050320121" mandarin="含" english="Ham" morph="Np" pos="noun" after=" " type="proper" gloss="Ham" transliteration="ḥām" ref="GEN 5:32!12" sdbh="002326003001000" stronglemma="חָם" lexdomain="003001007" coredomain="" greek="ξαμ" strongnumberx="2526" unicode="חָ֥ם" class="noun" lang="H" lemma="חָם">חָ֥ם</w>
+     </wg>
+     <w xml:id="o010050320131" mandarin="及" english="and" morph="C" pos="conjunction" gloss="and" transliteration="wə" ref="GEN 5:32!13" stronglemma="וְ" greek="τὸν" greekstrong="3588" strongnumberx="2050b" unicode="וְ" class="cj" lang="H" lemma="וְ">וְ</w>
+     <wg class="np" rule="OmpNP">
+      <w xml:id="o010050320132" morph="To" pos="particle" after="־" type="direct object marker" gloss="(et)" transliteration="ʾeṯ-" ref="GEN 5:32!13" sdbh="000792003001000" stronglemma="אֵת" lexdomain="001004001017" coredomain="027 007" strongnumberx="0853" unicode="אֶת־" class="om" lang="H" lemma="אֵת">אֶת</w>
+      <w xml:id="o010050320141" mandarin="雅弗" english="Japheth" morph="Np" pos="noun" after="׃" type="proper" gloss="Japheth" transliteration="yāp̄eṯ:" ref="GEN 5:32!14" sdbh="003032001001000" stronglemma="יֶפֶת" lexdomain="003001007" coredomain="" greek="ιαφεθ" strongnumberx="3315" unicode="יָֽפֶת" class="noun" lang="H" lemma="יֶפֶת">יָֽפֶת</w>
+     </wg>
+    </wg>
+   </wg>
+  </wg>
+ </sentence>
+ <sentence id="GEN 32:1">
+  <wg>
+   <w xml:id="o010320010011" mandarin="而" english="and" morph="C" pos="conjunction" gloss="and" transliteration="wa" ref="GEN 32:1!1" stronglemma="וְ" greek="δὲ" greekstrong="1161" strongnumberx="2050b" unicode="וַ" class="cj" lang="H" lemma="וְ">וַ</w>
+   <wg class="cl" rule="V-S-PP">
+    <w role="v" xml:id="o010320010012" mandarin="起来" english="early ~ arose" morph="Vhw3ms" pos="verb" after=" " type="wayyiqtol" gloss="he.rose.early" transliteration="yyaškēm" ref="GEN 32:1!1" stronglemma="שָׁכַם" sensenumber="1" frame="A0:010320010021;" greek="ἀναστὰς" greekstrong="450" strongnumberx="7925" unicode="יַּשְׁכֵּ֨ם" class="verb" lang="H" lemma="שָׁכַם" gender="masculine" number="singular" stem="hiphil" person="third">יַּשְׁכֵּ֨ם</w>
+    <w role="s" xml:id="o010320010021" mandarin="拉班" english="Laban" morph="Np" pos="noun" after=" " type="proper" gloss="Laban" transliteration="lāḇān" ref="GEN 32:1!2" sdbh="003509002001000" stronglemma="לָבָן" lexdomain="003001007" coredomain="" greek="λαβαν" strongnumberx="3837" unicode="לָבָ֜ן" class="noun" lang="H" lemma="לָבָן">לָבָ֜ן</w>
+    <wg role="pp" class="pp" rule="PrepNp" head="true">
+     <w xml:id="o010320010031" english="in" morph="Rd" pos="preposition" gloss="in" transliteration="ba" ref="GEN 32:1!3" stronglemma="בְּ" greek="τὸ" greekstrong="3588" strongnumberx="0871a" unicode="בַּ" class="prep" lang="H" lemma="בְּ">בַּ</w>
+     <wg class="np" rule="DetNP" head="true">
+      <w xml:id="o010320010031ה" english="the" morph="Td" pos="particle" type="definite article" gloss="the" transliteration="–" ref="GEN 32:1!3" stronglemma="הַ" strongnumberx="1886a" unicode="" class="art" lang="H" lemma="הַ" />
+      <w xml:id="o010320010032" mandarin="清早" english="morning" morph="Ncmsa" pos="noun" after=" " type="common" gloss="morning" transliteration="bōqer" ref="GEN 32:1!3" sdbh="001149001001000" stronglemma="בֹּקֶר" lexdomain="002002002010" coredomain="180 100" sensenumber="1" greek="πρωὶ" greekstrong="5459" strongnumberx="1242" unicode="בֹּ֗קֶר" class="noun" lang="H" lemma="בֹּקֶר" gender="masculine" number="singular" state="absolute">בֹּ֗קֶר</w>
+     </wg>
+    </wg>
+   </wg>
+   <w xml:id="o010320010041" english="and" morph="C" pos="conjunction" gloss="and" transliteration="wa" ref="GEN 32:1!4" stronglemma="וְ" strongnumberx="2050b" unicode="וַ" class="cj" lang="H" lemma="וְ">וַ</w>
+   <wg class="cl" rule="V-PP">
+    <w role="v" xml:id="o010320010042" mandarin="亲嘴" english="kissed" morph="Vpw3ms" pos="verb" after=" " type="wayyiqtol" gloss="he.kissed" transliteration="yənaššēq" ref="GEN 32:1!4" sdbh="004944001001000" stronglemma="נָשַׁק" lexdomain="002003001011" coredomain="" sensenumber="1" frame="A0:010320010021;" subjref="010320010021" greek="κατεφίλησεν" greekstrong="2705" strongnumberx="5401" unicode="יְנַשֵּׁ֧ק" class="verb" lang="H" lemma="נָשַׁק" gender="masculine" number="singular" stem="piel" person="third">יְנַשֵּׁ֧ק</w>
+    <wg role="pp" class="pp" rule="PPandPP" head="true">
+     <wg class="pp" rule="PrepNp">
+      <w xml:id="o010320010051" mandarin="和" english="on" morph="R" pos="preposition" gloss="(to)" transliteration="lə" ref="GEN 32:1!5" stronglemma="לְ" greek="τοὺς" greekstrong="3588" strongnumberx="3807a" unicode="לְ" class="prep" lang="H" lemma="לְ">לְ</w>
+      <wg class="np" rule="NPofNP" head="true">
+       <w xml:id="o010320010052" mandarin="外孙" english="grandchildren" morph="Ncmpc" pos="noun" type="common" gloss="sons" ref="GEN 32:1!5" sdbh="001040001001000" stronglemma="בֵּן" lexdomain="001001002003012" coredomain="062 121 129" sensenumber="11" greek="υἱοὺς" greekstrong="5207" strongnumberx="1121" unicode="בָנָ֛י" class="noun" lang="H" lemma="בֵּן" gender="masculine" number="plural" state="construct">בָנָ֛י</w>
+       <w xml:id="o010320010053" mandarin="他" english="his" morph="Sp3ms" pos="suffix" after=" " type="pronominal" gloss="his" ref="GEN 32:1!5" sdbh="001040001001000" stronglemma="הוּא" lexdomain="001001002003012" coredomain="062 121 129" participantref="010320010021" greek="αὐτοῦ" greekstrong="846" strongnumberx="2050c" unicode="ו" class="pron" lang="H" lemma="הוּא" gender="masculine" number="singular" person="third">ו</w>
+      </wg>
+     </wg>
+     <w xml:id="o010320010061" english="and" morph="C" pos="conjunction" gloss="and" transliteration="wə" ref="GEN 32:1!6" stronglemma="וְ" greek="καὶ" greekstrong="2532" strongnumberx="2050b" unicode="וְ" class="cj" lang="H" lemma="וְ">וְ</w>
+     <wg class="pp" rule="PrepNp" head="true">
+      <w xml:id="o010320010062" mandarin="和" english="on" morph="R" pos="preposition" gloss="(to)" transliteration="li" ref="GEN 32:1!6" stronglemma="לְ" greek="τὰς" greekstrong="3588" strongnumberx="3807a" unicode="לִ" class="prep" lang="H" lemma="לְ">לִ</w>
+      <wg class="np" rule="NPofNP" head="true">
+       <w xml:id="o010320010063" mandarin="女儿" english="daughters" morph="Ncfpc" pos="noun" type="common" gloss="daughters" ref="GEN 32:1!6" sdbh="001220001001000" stronglemma="בַּת" lexdomain="001001002003012" coredomain="062 121 129" sensenumber="1" greek="θυγατέρας" greekstrong="2364" strongnumberx="1323" unicode="בְנוֹתָ֖י" class="noun" lang="H" lemma="בַּת" gender="feminine" number="plural" state="construct">בְנוֹתָ֖י</w>
+       <w xml:id="o010320010064" mandarin="他" english="his" morph="Sp3ms" pos="suffix" after=" " type="pronominal" gloss="his" ref="GEN 32:1!6" sdbh="001220001001000" stronglemma="הוּא" lexdomain="001001002003012" coredomain="062 121 129" participantref="010320010021" greek="αὐτοῦ" greekstrong="846" strongnumberx="2050c" unicode="ו" class="pron" lang="H" lemma="הוּא" gender="masculine" number="singular" person="third">ו</w>
+      </wg>
+     </wg>
+    </wg>
+   </wg>
+   <w xml:id="o010320010071" mandarin="并" english="and" morph="C" pos="conjunction" gloss="and" transliteration="wa" ref="GEN 32:1!7" stronglemma="וְ" greek="καὶ" greekstrong="2532" strongnumberx="2050b" unicode="וַ" class="cj" lang="H" lemma="וְ">וַ</w>
+   <wg class="cl" rule="V-O">
+    <w role="v" xml:id="o010320010072" mandarin="祝福" english="blessed" morph="Vpw3ms" pos="verb" after=" " type="wayyiqtol" gloss="he.blessed" transliteration="yəḇāreḵ" ref="GEN 32:1!7" sdbh="001187002002000" stronglemma="בָּרַךְ" lexdomain="002003002004" coredomain="196" sensenumber="1" frame="A0:010320010021; A1:010320010082;" subjref="010320010021" greek="εὐλόγησεν" greekstrong="2127" strongnumberx="1288" unicode="יְבָ֣רֶךְ" class="verb" lang="H" lemma="בָּרַךְ" gender="masculine" number="singular" stem="piel" person="third">יְבָ֣רֶךְ</w>
+    <wg role="o" class="np" rule="OmpNP" head="true">
+     <w xml:id="o010320010081" morph="To" pos="particle" type="direct object marker" gloss="" ref="GEN 32:1!8" sdbh="000792003001000" stronglemma="אֵת" lexdomain="001004001017" coredomain="027 007" strongnumberx="0853" unicode="אֶת" class="om" lang="H" lemma="אֵת">אֶתְ</w>
+     <w xml:id="o010320010082" mandarin="他们" english="them" morph="Sp3mp" pos="suffix" after=" " type="pronominal" gloss="them" ref="GEN 32:1!8" stronglemma="הוּא" participantref="010320010052 010320010063" greek="αὐτούς" greekstrong="848" strongnumberx="3963a" unicode="ְהֶ֑ם" class="pron" lang="H" lemma="הוּא" gender="masculine" number="plural" person="third">הֶ֑ם</w>
+    </wg>
+   </wg>
+   <w xml:id="o010320010091" mandarin="就" english="then" morph="C" pos="conjunction" gloss="and" transliteration="wa" ref="GEN 32:1!9" stronglemma="וְ" greek="καὶ" greekstrong="2532" strongnumberx="2050b" unicode="וַ" class="cj" lang="H" lemma="וְ">וַ</w>
+   <wg class="cl" rule="V2CL">
+    <w role="v" xml:id="o010320010092" mandarin="离开" english="departed" morph="Vqw3ms" pos="verb" after=" " type="wayyiqtol" gloss="he.went" transliteration="yyēleḵ" ref="GEN 32:1!9" sdbh="001824001002000" stronglemma="הלך" lexdomain="002002001011" coredomain="110 092" sensenumber="5" frame="A0:010320010021;" subjref="010320010021" greek="ἀποστραφεὶς" greekstrong="654" strongnumberx="1980" unicode="יֵּ֛לֶךְ" class="verb" lang="H" lemma="הלך" gender="masculine" number="singular" stem="qal" person="third">יֵּ֛לֶךְ</w>
+   </wg>
+   <w xml:id="o010320010101" english="and" morph="C" pos="conjunction" gloss="and" transliteration="wa" ref="GEN 32:1!10" stronglemma="וְ" strongnumberx="2050b" unicode="וַ" class="cj" lang="H" lemma="וְ">וַ</w>
+   <wg class="cl" rule="V-S-PP">
+    <w role="v" xml:id="o010320010102" mandarin="回" english="returned" morph="Vqw3ms" pos="verb" after=" " type="wayyiqtol" gloss="he.returned" transliteration="yyāšāḇ" ref="GEN 32:1!10" sdbh="007226001028000" stronglemma="שׁוּב" lexdomain="002002001011" coredomain="" sensenumber="1" frame="A0:010320010111;" greek="ἀπῆλθεν" greekstrong="565" strongnumberx="7725" unicode="יָּ֥שָׁב" class="verb" lang="H" lemma="שׁוּב" gender="masculine" number="singular" stem="qal" person="third">יָּ֥שָׁב</w>
+    <w role="s" xml:id="o010320010111" mandarin="拉班" english="Laban" morph="Np" pos="noun" after=" " type="proper" gloss="Laban" transliteration="lāḇān" ref="GEN 32:1!11" sdbh="003509002001000" stronglemma="לָבָן" lexdomain="003001007" coredomain="" greek="λαβαν" strongnumberx="3837" unicode="לָבָ֖ן" class="noun" lang="H" lemma="לָבָן">לָבָ֖ן</w>
+    <wg role="pp" class="pp" rule="PrepNp" head="true">
+     <w xml:id="o010320010121" mandarin="往" english="to" morph="R" pos="preposition" gloss="to" transliteration="li" ref="GEN 32:1!12" stronglemma="לְ" greek="εἰς" greekstrong="1519" strongnumberx="3807a" unicode="לִ" class="prep" lang="H" lemma="לְ">לִ</w>
+     <wg class="np" rule="NPofNP" head="true">
+      <w xml:id="o010320010122" mandarin="地方" english="home" morph="Ncmsc" pos="noun" type="common" gloss="his.own" ref="GEN 32:1!12" sdbh="004324001001000" stronglemma="מָקוֹם" lexdomain="002002001016" coredomain="166" sensenumber="1" greek="τόπον" greekstrong="5117" strongnumberx="4725" unicode="מְקֹמ" class="noun" lang="H" lemma="מָקוֹם" gender="masculine" number="singular" state="construct">מְקֹמֽ</w>
+      <w xml:id="o010320010123" mandarin="自己" english="his" morph="Sp3ms" pos="suffix" after="׃" type="pronominal" gloss="place" ref="GEN 32:1!12" sdbh="004324001001000" stronglemma="הוּא" lexdomain="002002001016" coredomain="166" participantref="010320010111" greek="αὐτοῦ" greekstrong="846" strongnumberx="2050c" unicode="ֽוֹ" class="pron" lang="H" lemma="הוּא" gender="masculine" number="singular" person="third">וֹ</w>
+     </wg>
+    </wg>
+   </wg>
+  </wg>
+ </sentence>
+ <sentence id="NUM 26:33">
+  <wg>
+   <w xml:id="o040260330011" english="now" morph="C" pos="conjunction" gloss="and" transliteration="û" ref="NUM 26:33!1" stronglemma="וְ" greek="καὶ" greekstrong="2532" strongnumberx="2050b" unicode="וּ" class="cj" lang="H" lemma="וְ">וּ</w>
+   <wg class="cl" rule="ClCl2">
+    <wg class="cl" rule="Np2CL">
+     <wg class="np" rule="Np-Appos" head="true">
+      <w xml:id="o040260330012" mandarin="西罗非哈" english="Zelophehad" morph="Np" pos="noun" after=" " type="proper" gloss="Zelophehad" transliteration="ṣəlāp̄ḥāḏ" ref="NUM 26:33!1" sdbh="006219001001000" stronglemma="צְלׇפְחָד" lexdomain="003001007" coredomain="" greek="σαλπααδ" strongnumberx="6765" unicode="צְלָפְחָ֣ד" class="noun" lang="H" lemma="צְלׇפְחָד">צְלָפְחָ֣ד</w>
+      <wg class="np" rule="NPofNP">
+       <w xml:id="o040260330021" mandarin="儿子" english="son" morph="Ncmsc" pos="noun" after="־" type="common" gloss="the.son" transliteration="ben-" ref="NUM 26:33!2" sdbh="001040001001000" stronglemma="בֵּן" lexdomain="001001002003012" coredomain="062 121 129" sensenumber="1" greek="υἱῷ" greekstrong="5207" strongnumberx="1121" unicode="בֶּן־" class="noun" lang="H" lemma="בֵּן" gender="masculine" number="singular" state="construct">בֶּן</w>
+       <w xml:id="o040260330031" mandarin="希弗" english="Hepher" morph="Np" pos="noun" after=" " type="proper" gloss="of.Hepher" transliteration="ḥēp̄er" ref="NUM 26:33!3" sdbh="002450001001000" stronglemma="חֵפֶר" lexdomain="003001007" coredomain="" greek="οφερ" strongnumberx="2660" unicode="חֵ֗פֶר" class="noun" lang="H" lemma="חֵפֶר">חֵ֗פֶר</w>
+      </wg>
+     </wg>
+    </wg>
+    <wg class="cl" rule="ADV-V-PP-S" head="true">
+     <w role="adv" xml:id="o040260330041" mandarin="没" english="no" morph="Tn" pos="particle" after="־" type="negative" gloss="not" transliteration="lōʾ-" ref="NUM 26:33!4" stronglemma="לֹא" greek="οὐκ" greekstrong="3756" strongnumberx="3808" unicode="לֹא־" class="adv" lang="H" lemma="לֹא">לֹא</w>
+     <w role="v" xml:id="o040260330051" mandarin="有" english="they were" morph="Vqp3cp" pos="verb" after=" " type="qatal" gloss="they.belonged" transliteration="hāyû" ref="NUM 26:33!5" stronglemma="הָיָה" frame="A0:040260330071;" greek="ἐγένοντο" greekstrong="1096" strongnumberx="1961" unicode="הָ֥יוּ" class="verb" lang="H" lemma="הָיָה" gender="common" number="plural" stem="qal" person="third">הָ֥יוּ</w>
+     <wg role="pp" class="pp" rule="PrepNp" head="true">
+      <w xml:id="o040260330061" mandarin="给" english="to" morph="R" pos="preposition" gloss="to" ref="NUM 26:33!6" stronglemma="לְ" strongnumberx="3807a" unicode="ל" class="prep" lang="H" lemma="לְ">ל֛</w>
+      <w xml:id="o040260330062" mandarin="他" english="him" morph="Sp3ms" pos="suffix" after=" " type="pronominal" gloss="him" ref="NUM 26:33!6" stronglemma="הוּא" participantref="040260330012" greek="αὐτῷ" greekstrong="846" strongnumberx="2050c" unicode="֛וֹ" class="pron" lang="H" lemma="הוּא" gender="masculine" number="singular" person="third">וֹ</w>
+     </wg>
+     <w role="s" xml:id="o040260330071" mandarin="儿子" english="sons" morph="Ncmpa" pos="noun" after=" " type="common" gloss="sons" transliteration="bāniym" ref="NUM 26:33!7" sdbh="001040001001000" stronglemma="בֵּן" lexdomain="001001002003012" coredomain="062 121 129" sensenumber="1" greek="υἱοί" greekstrong="5207" strongnumberx="1121" unicode="בָּנִ֖ים" class="noun" lang="H" lemma="בֵּן" gender="masculine" number="plural" state="absolute">בָּנִ֖ים</w>
+    </wg>
+    <wg class="cl" rule="cjpCLx">
+     <wg class="cjp" rule="CjpCjp">
+      <w xml:id="o040260330081" mandarin="只" english="but" morph="C" pos="conjunction" after=" " gloss="(dm)" transliteration="kiy" ref="NUM 26:33!8" stronglemma="כִּי" greek="ἀλλ’" greekstrong="235" strongnumberx="3588" unicode="כִּ֣י" class="cj" lang="H" lemma="כִּי">כִּ֣י</w>
+      <w xml:id="o040260330091" mandarin="有" english="only" morph="C" pos="conjunction" after="־" gloss="(if)" transliteration="ʾim-" ref="NUM 26:33!9" stronglemma="אִם" greek="ἢ" greekstrong="2228" strongnumberx="0518" unicode="אִם־" class="cj" lang="H" lemma="אִם">אִם</w>
+     </wg>
+     <wg class="cl" rule="S2CL" head="true">
+      <w role="s" xml:id="o040260330101" mandarin="女儿" english="daughters" morph="Ncfpa" pos="noun" after=" " type="common" gloss="daughters" transliteration="bānôṯ" ref="NUM 26:33!10" sdbh="001220001001000" stronglemma="בַּת" lexdomain="001001002003012" coredomain="062 121 129" sensenumber="1" greek="θυγατέρες" greekstrong="2364" strongnumberx="1323" unicode="בָּנ֑וֹת" class="noun" lang="H" lemma="בַּת" gender="feminine" number="plural" state="absolute">בָּנ֑וֹת</w>
+     </wg>
+    </wg>
+   </wg>
+   <w xml:id="o040260330111" english="and" morph="C" pos="conjunction" gloss="and" transliteration="wə" ref="NUM 26:33!11" stronglemma="וְ" greek="τὰ" greekstrong="3588" strongnumberx="2050b" unicode="וְ" class="cj" lang="H" lemma="וְ">וְ</w>
+   <wg class="cl" rule="S-P">
+    <wg role="s" class="np" rule="NPofNP" head="true">
+     <w xml:id="o040260330112" mandarin="名字" english="names" morph="Ncmsc" pos="noun" after=" " type="common" gloss="the.name" transliteration="šēm" ref="NUM 26:33!11" sdbh="007437001001000" stronglemma="שֵׁם" lexdomain="002004002010" coredomain="" sensenumber="1" greek="ὀνόματα" greekstrong="3686" strongnumberx="8034" unicode="שֵׁם֙" class="noun" lang="H" lemma="שֵׁם" gender="masculine" number="singular" state="construct">שֵׁם֙</w>
+     <wg class="np" rule="NPofNP">
+      <w xml:id="o040260330121" mandarin="女儿" english="daughters" morph="Ncfpc" pos="noun" after=" " type="common" gloss="of.the.daughters" transliteration="bənôṯ" ref="NUM 26:33!12" sdbh="001220001001000" stronglemma="בַּת" lexdomain="001001002003012" coredomain="062 121 129" sensenumber="1" greek="θυγατέρων" greekstrong="2364" strongnumberx="1323" unicode="בְּנ֣וֹת" class="noun" lang="H" lemma="בַּת" gender="feminine" number="plural" state="construct">בְּנ֣וֹת</w>
+      <w xml:id="o040260330131" mandarin="西罗非哈" english="Zelophehad" morph="Np" pos="noun" after=" " type="proper" gloss="of.Zelophehad" transliteration="ṣəlāp̄ḥāḏ" ref="NUM 26:33!13" sdbh="006219001001000" stronglemma="צְלׇפְחָד" lexdomain="003001007" coredomain="" greek="σαλπααδ" strongnumberx="6765" unicode="צְלָפְחָ֔ד" class="noun" lang="H" lemma="צְלׇפְחָד">צְלָפְחָ֔ד</w>
+     </wg>
+    </wg>
+    <wg role="p" class="np" rule="NPaNPNPNPaNP" head="true">
+     <w xml:id="o040260330141" mandarin="玛拉" english="Mahlah" morph="Np" pos="noun" after=" " type="proper" gloss="[was].Mahlah" transliteration="maḥlāh" ref="NUM 26:33!14" sdbh="003876001001000" stronglemma="מַחְלָה" lexdomain="003001007" coredomain="" greek="μαλα" strongnumberx="4244" unicode="מַחְלָ֣ה" class="noun" lang="H" lemma="מַחְלָה">מַחְלָ֣ה</w>
+     <w xml:id="o040260330151" mandarin="和" english="and" morph="C" pos="conjunction" gloss="and" transliteration="wə" ref="NUM 26:33!15" stronglemma="וְ" greek="καὶ" greekstrong="2532" strongnumberx="2050b" unicode="וְ" class="cj" lang="H" lemma="וְ">וְ</w>
+     <w xml:id="o040260330152" mandarin="挪阿" english="Noah" morph="Np" pos="noun" after=" " type="proper" gloss="Noah" transliteration="nōʿāh" ref="NUM 26:33!15" sdbh="004831001001000" stronglemma="נֹעָה" lexdomain="003001007" coredomain="" greek="νουα" strongnumberx="5270" unicode="נֹעָ֔ה" class="noun" lang="H" lemma="נֹעָה">נֹעָ֔ה</w>
+     <w xml:id="o040260330161" mandarin="曷拉" english="Hoglah" morph="Np" pos="noun" after=" " type="proper" gloss="Hoglah" transliteration="ḥāḡəlāh" ref="NUM 26:33!16" sdbh="002124001001000" stronglemma="חׇגְלָה" lexdomain="003001007" coredomain="" greek="εγλα" strongnumberx="2295" unicode="חָגְלָ֥ה" class="noun" lang="H" lemma="חׇגְלָה">חָגְלָ֥ה</w>
+     <w xml:id="o040260330171" mandarin="密迦" english="Milcah" morph="Np" pos="noun" after=" " type="proper" gloss="Milcah" transliteration="milkāh" ref="NUM 26:33!17" sdbh="004051001002000" stronglemma="מִלְכָּה" lexdomain="003001007" coredomain="" greek="μελξα" strongnumberx="4435" unicode="מִלְכָּ֖ה" class="noun" lang="H" lemma="מִלְכָּה">מִלְכָּ֖ה</w>
+     <w xml:id="o040260330181" mandarin="和" english="and" morph="C" pos="conjunction" gloss="and" transliteration="wə" ref="NUM 26:33!18" stronglemma="וְ" greek="καὶ" greekstrong="2532" strongnumberx="2050b" unicode="וְ" class="cj" lang="H" lemma="וְ">וְ</w>
+     <w xml:id="o040260330182" mandarin="得撒" english="Tirzah" morph="Np" pos="noun" after="׃" type="proper" gloss="Tirzah" transliteration="ṯirṣāh:" ref="NUM 26:33!18" sdbh="007949001001000" stronglemma="תִּרְצָה" lexdomain="003001007" coredomain="" greek="θερσα" strongnumberx="8656a" unicode="תִרְצָֽה" class="noun" lang="H" lemma="תִּרְצָה">תִרְצָֽה</w>
+    </wg>
+   </wg>
+  </wg>
+ </sentence>
+ <sentence id="1CH 1:4">
+  <wg class="cl" rule="P2CL" head="true">
+   <wg role="p" class="np" rule="3NpaNp" head="true">
+    <w xml:id="o130010040011" mandarin="挪亚" english="Noah" morph="Np" pos="noun" after=" " type="proper" gloss="Noah" transliteration="nōᵃḥ" ref="1CH 1:4!1" sdbh="004717001001000" stronglemma="נֹחַ" lexdomain="003001007" coredomain="" greek="νωε" greekstrong="3575" strongnumberx="5146" unicode="נֹ֥חַ" class="noun" lang="H" lemma="נֹחַ">נֹ֥חַ</w>
+    <w xml:id="o130010040021" mandarin="闪" english="Shem" morph="Np" pos="noun" after=" " type="proper" gloss="Shem" transliteration="šēm" ref="1CH 1:4!2" sdbh="007437002001000" stronglemma="שֵׁם" lexdomain="003001007" coredomain="" greek="σημ" strongnumberx="8035" unicode="שֵׁ֖ם" class="noun" lang="H" lemma="שֵׁם">שֵׁ֖ם</w>
+    <w xml:id="o130010040031" mandarin="含" english="Ham" morph="Np" pos="noun" after=" " type="proper" gloss="Ham" transliteration="ḥām" ref="1CH 1:4!3" sdbh="002326003001000" stronglemma="חָם" lexdomain="003001007" coredomain="" greek="ξαμ" strongnumberx="2526" unicode="חָ֥ם" class="noun" lang="H" lemma="חָם">חָ֥ם</w>
+    <w xml:id="o130010040041" english="and" morph="C" pos="conjunction" gloss="and" transliteration="wā" ref="1CH 1:4!4" stronglemma="וְ" strongnumberx="2050b" unicode="וָ" class="cj" lang="H" lemma="וְ">וָ</w>
+    <w xml:id="o130010040042" mandarin="雅弗" english="Japheth" morph="Np" pos="noun" after="׃ס" type="proper" gloss="Japheth" transliteration="yāp̄eṯ:" ref="1CH 1:4!4" sdbh="003032001001000" stronglemma="יֶפֶת" lexdomain="003001007" coredomain="" greek="ιαφεθ" strongnumberx="3315" unicode="יָֽפֶת" class="noun" lang="H" lemma="יֶפֶת">יָֽפֶת</w>
+   </wg>
+  </wg>
+ </sentence>
+ <sentence id="PSA 13:6">
+  <wg>
+   <w xml:id="o190130060011" mandarin="但" english="but" morph="C" pos="conjunction" gloss="and" transliteration="wa" ref="PSA 13:6!1" stronglemma="וְ" greek="δὲ" greekstrong="1161" strongnumberx="2050b" unicode="וַ" class="cj" lang="H" lemma="וְ">וַ</w>
+   <wg class="cl" rule="S-PP-V">
+    <w role="s" xml:id="o190130060012" mandarin="我" english="I" morph="Pp1cs" pos="pronoun" after="׀" type="personal" gloss="I" transliteration="ʾăniy" ref="PSA 13:6!1" stronglemma="אֲנִי" participantref="190130010032" greek="ἐγὼ" greekstrong="1473" strongnumberx="0589" unicode="אֲנִ֤י ׀" class="pron" lang="H" lemma="אֲנִי" gender="common" number="singular" person="first">אֲנִ֤י</w>
+    <wg role="pp" class="pp" rule="PrepNp" head="true">
+     <w xml:id="o190130060021" mandarin="于" english="in" morph="R" pos="preposition" gloss="in" transliteration="bə" ref="PSA 13:6!2" stronglemma="בְּ" strongnumberx="0871a" unicode="בְּ" class="prep" lang="H" lemma="בְּ">בְּ</w>
+     <wg class="np" rule="NPofNP" head="true">
+      <w xml:id="o190130060022" mandarin="慈爱" english="steadfast love" morph="Ncmsc" pos="noun" type="common" gloss="your.covenant" ref="PSA 13:6!2" sdbh="002411001001000" stronglemma="חֶסֶד" lexdomain="002001002008" coredomain="061" sensenumber="1" greek="ἐλέει" greekstrong="1656" strongnumberx="2617" unicode="חַסְדּ" class="noun" lang="H" lemma="חֶסֶד" gender="masculine" number="singular" state="construct">חַסְדְּ</w>
+      <w xml:id="o190130060023" mandarin="你" english="your" morph="Sp2ms" pos="suffix" after=" " type="pronominal" gloss="loyalty" ref="PSA 13:6!2" sdbh="002411001001000" stronglemma="הוּא" lexdomain="002001002008" coredomain="061" participantref="190130020031" greek="σου" greekstrong="4675" strongnumberx="3509b" unicode="ְךָ֣" class="pron" lang="H" lemma="הוּא" gender="masculine" number="singular" person="second">ךָ֣</w>
+     </wg>
+    </wg>
+    <w role="v" xml:id="o190130060031" mandarin="倚靠" english="trusted" morph="Vqp1cs" pos="verb" after=" " type="qatal" gloss="I.have.trusted" transliteration="ḇāṭaḥtî" ref="PSA 13:6!3" sdbh="000914001002000" stronglemma="בָּטַח" lexdomain="002001002003" coredomain="043 196" sensenumber="1" frame="A0:190130060012;" greek="ἤλπισα" greekstrong="1679" strongnumberx="0982" unicode="בָטַחְתִּי֮" class="verb" lang="H" lemma="בָּטַח" gender="common" number="singular" stem="qal" person="first">בָטַחְתִּי֮</w>
+   </wg>
+   <wg class="cl" rule="V-S-PP">
+    <w role="v" xml:id="o190130060041" mandarin="快乐" english="rejoice" morph="Vqi3ms" pos="verb" after=" " type="yiqtol" gloss="may.it.rejoice" transliteration="yāḡēl" ref="PSA 13:6!4" sdbh="001398001001000" stronglemma="גִּיל" lexdomain="002001002022" coredomain="093" sensenumber="1" frame="A0:190130060051;" greek="ἀγαλλιάσεται" greekstrong="21" strongnumberx="1523" unicode="יָ֤גֵ֥ל" class="verb" lang="H" lemma="גִּיל" gender="masculine" number="singular" stem="qal" person="third">יָ֤גֵ֥ל</w>
+    <wg role="s" class="np" rule="NPofNP" head="true">
+     <w xml:id="o190130060051" mandarin="心" english="heart" morph="Ncmsc" pos="noun" type="common" gloss="heart" ref="PSA 13:6!5" sdbh="003495001002000" stronglemma="לֵב" lexdomain="002004002014" coredomain="106" sensenumber="1" greek="καρδία" greekstrong="2588" strongnumberx="3820" unicode="לִבּ" class="noun" lang="H" lemma="לֵב" gender="masculine" number="singular" state="construct">לִבִּ֗</w>
+     <w xml:id="o190130060052" mandarin="我" english="my" morph="Sp1cs" pos="suffix" after=" " type="pronominal" gloss="my" ref="PSA 13:6!5" sdbh="003495001002000" stronglemma="הוּא" lexdomain="002004002014" coredomain="106" participantref="190130010032" greek="μου" greekstrong="3450" strongnumberx="2967a" unicode="ִ֗י" class="pron" lang="H" lemma="הוּא" gender="common" number="singular" person="first">י</w>
+    </wg>
+    <wg role="pp" class="pp" rule="PrepNp" head="true">
+     <w xml:id="o190130060061" mandarin="因" english="in" morph="R" pos="preposition" gloss="in" transliteration="bi" ref="PSA 13:6!6" stronglemma="בְּ" strongnumberx="0871a" unicode="בִּֽ" class="prep" lang="H" lemma="בְּ">בִּֽ</w>
+     <wg class="np" rule="NPofNP" head="true">
+      <w xml:id="o190130060062" mandarin="救恩" english="salvation" morph="Ncfsc" pos="noun" type="common" gloss="deliverance" ref="PSA 13:6!6" sdbh="003152001001000" stronglemma="יְשׁוּעָה" lexdomain="002003003018" coredomain="152 196" sensenumber="1" strongnumberx="3444" unicode="ישׁוּעָ֫ת" class="noun" lang="H" lemma="יְשׁוּעָה" gender="feminine" number="singular" state="construct">ישׁוּעָ֫תֶ֥</w>
+      <w xml:id="o190130060063" mandarin="你" english="your" morph="Sp2ms" pos="suffix" after="" type="pronominal" gloss="your" ref="PSA 13:6!6" sdbh="003152001001000" stronglemma="הוּא" lexdomain="002003003018" coredomain="152 196" participantref="190130020031" greek="σου" greekstrong="4675" strongnumberx="3509b" unicode="ֶ֥ךָ" class="pron" lang="H" lemma="הוּא" gender="masculine" number="singular" person="second">ךָ</w>
+     </wg>
+    </wg>
+   </wg>
+   <wg class="cl" rule="V-PP">
+    <w role="v" xml:id="o190130060071" mandarin="歌唱" english="sing" morph="Vqh1cs" pos="verb" after=" " type="cohortative" gloss="I.will.sing" transliteration="ʾāšiyrâ" ref="PSA 13:6!7" sdbh="007331001001000" stronglemma="שִׁיר" lexdomain="002004001009006" coredomain="041 111" sensenumber="1" frame="A0:190130010032;" subjref="190130010032" greek="ᾄσω" greekstrong="103" strongnumberx="7891" unicode="אָשִׁ֥ירָה" class="verb" lang="H" lemma="שִׁיר" gender="common" number="singular" stem="qal" person="first">אָשִׁ֥ירָה</w>
+    <wg role="pp" class="pp" rule="PrepNp" head="true">
+     <w xml:id="o190130060081" mandarin="向" english="to" morph="R" pos="preposition" gloss="to" transliteration="la" ref="PSA 13:6!8" stronglemma="לְ" greek="τῷ" greekstrong="3588" strongnumberx="3807a" unicode="לַ" class="prep" lang="H" lemma="לְ">לַ</w>
+     <w xml:id="o190130060082" mandarin="耶和华" english="LORD" morph="Np" pos="noun" after=" " type="proper" gloss="Yahweh" transliteration="yhwāh" ref="PSA 13:6!8" sdbh="002823001001000" stronglemma="יהוה" lexdomain="003001004" coredomain="" greek="κυρίῳ" greekstrong="2962" strongnumberx="3068" unicode="יהוָ֑ה" class="noun" lang="H" lemma="יהוה">יהוָ֑ה</w>
+    </wg>
+   </wg>
+   <w xml:id="o190130060091" mandarin="因" english="because" morph="C" pos="conjunction" after=" " gloss="(dm)" transliteration="kiy" ref="PSA 13:6!9" stronglemma="כִּי" strongnumberx="3588" unicode="כִּ֖י" class="cj" lang="H" lemma="כִּי">כִּ֖י</w>
+   <wg class="cl" rule="V-PP">
+    <w role="v" xml:id="o190130060101" mandarin="恩宠" english="dealt bountifully" morph="Vqp3ms" pos="verb" after=" " type="qatal" gloss="he.has.dealt.bountifully" transliteration="ḡāmal" ref="PSA 13:6!10" sdbh="001448002001000" stronglemma="גָּמַל" lexdomain="002002003003" coredomain="140" sensenumber="1" frame="A0:190130060082;" subjref="190130060082" strongnumberx="1580" unicode="גָמַ֣ל" class="verb" lang="H" lemma="גָּמַל" gender="masculine" number="singular" stem="qal" person="third">גָמַ֣ל</w>
+    <wg role="pp" class="pp" rule="PrepNp" head="true">
+     <w xml:id="o190130060111" mandarin="在~上" english="with" morph="R" pos="preposition" gloss="towards" ref="PSA 13:6!11" stronglemma="עַל" strongnumberx="5921" unicode="עָל" class="prep" lang="H" lemma="עַל">עָלָֽ</w>
+     <w xml:id="o190130060112" mandarin="我" english="me" morph="Sp1cs" pos="suffix" after="׃" type="pronominal" gloss="me" ref="PSA 13:6!11" stronglemma="הוּא" participantref="190130010032" greek="με" greekstrong="3165" strongnumberx="2967a" unicode="ָֽי" class="pron" lang="H" lemma="הוּא" gender="common" number="singular" person="first">י</w>
+    </wg>
+   </wg>
+  </wg>
+ </sentence>
+</chapter>

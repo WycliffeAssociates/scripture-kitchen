@@ -4,7 +4,7 @@ title: "recipe: next slices"
 kind: plan
 status: planned
 created: 2026-12-08
-updated: 2026-12-13
+updated: 2026-12-14
 sha: "2566ab9"
 tags: [recipe, pairing]
 related: [7a6073fc-21b5-4f86-aa7b-c5c320b71692, 95e28ffe-d3bd-43b8-a2ff-e329a8f77d1e]
@@ -20,10 +20,14 @@ sous read a pack through the one build Sefer vendors.</Followup>
 full sections in `nt.full.recipe` / `ot.full.recipe`, read through
 `Recipe::full()` (`text`, `after`, `gloss`, `verse_text`, `get(i, Field::…)`).</Followup>
 
-<Followup id="trees">Syntax trees for the strand pane and corpus queries: a node table
-(parent, kind, role, token span) per verse or sentence from MACULA's lowfat/nodes XML, keyed
-to tokens by `xml:id`. Needs its own pinned source in `sources.toml` (the TSVs carry no
-tree), and its own full sections.</Followup>
+<Followup id="trees" done>Syntax trees from MACULA's lowfat XML, pinned with per-file sha256:
+sentences, word groups (nested set plus a leaf array, exact for discontinuous groups) and
+resolved frame and referent edges, read through `nt.tree()` and the `Word` / `Node` /
+`Sentence` handles. Both full packs 14.66 MB gzipped.</Followup>
+
+<Followup id="strand-vtab">strand's read-only SQLite virtual tables over recipe (rusqlite,
+sqlite-wasm): the dense ids and range lookups are in place (`node_count`, `nodes_in`,
+`sentences_of`, `node_of`, `tokens_of_lemma`).</Followup>
 
 <Followup id="sparse-columns" done>Small full packs: column groups with tuple tables, 3-byte
 widths, sparse ids with a rank index, and values as ends. Both full packs 8.97 MB gzipped

@@ -23,3 +23,23 @@ awk -F' = ' '
   fi
   echo "ok $file"
 done
+awk -F' = ' '
+  /^\[/ { if (base != "") print base "\t" dir "\t" manifest; base = dir = manifest = "" }
+  $1 == "base" { base = substr($2, 2, length($2) - 2) }
+  $1 == "dir" { dir = substr($2, 2, length($2) - 2) }
+  $1 == "manifest" { manifest = substr($2, 2, length($2) - 2) }
+  END { if (base != "") print base "\t" dir "\t" manifest }
+' "$root/recipe/data/sources.toml" | while IFS="$(printf '\t')" read -r base dir manifest; do
+  mkdir -p "$out/$dir"
+  while read -r sha file; do
+    if [ ! -f "$out/$dir/$file" ] || [ "$(shasum -a 256 "$out/$dir/$file" | cut -d' ' -f1)" != "$sha" ]; then
+      curl -fsSL -o "$out/$dir/$file" "$base$file"
+    fi
+    got=$(shasum -a 256 "$out/$dir/$file" | cut -d' ' -f1)
+    if [ "$got" != "$sha" ]; then
+      echo "$dir/$file: sha256 $got, expected $sha" >&2
+      exit 1
+    fi
+  done < "$root/recipe/data/$manifest"
+  echo "ok $dir ($(wc -l < "$root/recipe/data/$manifest" | tr -d ' ') files)"
+done

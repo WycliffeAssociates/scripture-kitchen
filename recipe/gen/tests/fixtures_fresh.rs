@@ -43,6 +43,37 @@ fn fetch_sh_reads_every_source() {
             assert!(section.contains(field), "[{key}] has no {field}");
         }
     }
+    let manifests = [
+        (
+            "macula-greek-lowfat",
+            include_str!("../../data/lowfat-greek.sha256"),
+            27,
+        ),
+        (
+            "macula-hebrew-lowfat",
+            include_str!("../../data/lowfat-hebrew.sha256"),
+            929,
+        ),
+    ];
+    for (key, manifest, files) in manifests {
+        let at = toml.find(&format!("[{key}]")).unwrap();
+        let section = toml[at..].split("\n[").next().unwrap();
+        for field in [
+            "base = ",
+            "dir = ",
+            "manifest = ",
+            "attribution = ",
+            "commit = ",
+        ] {
+            assert!(section.contains(field), "[{key}] has no {field}");
+        }
+        assert_eq!(manifest.lines().count(), files, "{key}");
+        assert!(
+            manifest
+                .lines()
+                .all(|l| l.len() > 66 && l.as_bytes()[64] == b' ')
+        );
+    }
 }
 
 #[test]

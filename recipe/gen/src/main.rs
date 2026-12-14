@@ -7,11 +7,13 @@
 //! Every build reads each full pack back against the TSV, cell by cell, and its
 //! slim columns against the slim pack's.
 
+mod lowfat;
 mod pack;
 mod sources;
 mod tipnr;
 mod tsv;
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
@@ -56,18 +58,22 @@ struct Inputs {
     hebrew: PathBuf,
     tipnr: PathBuf,
     licences: [String; 3],
+    /// Lowfat XML files per testament, and the line full packs add to `licences`.
+    lowfat: [(Vec<PathBuf>, String); 2],
 }
 
 fn build(inputs: &Inputs, out: &Path, report: bool) -> Result<(), String> {
     let tipnr = tipnr::read(&read(&inputs.tipnr)?)?;
     let [greek, hebrew, tipnr_licence] = &inputs.licences;
-    for (testament, path, name, full_name, macula) in [
+    let [greek_lowfat, hebrew_lowfat] = &inputs.lowfat;
+    for (testament, path, name, full_name, macula, (lowfat_files, lowfat_licence)) in [
         (
             Testament::New,
             &inputs.greek,
             "nt.recipe",
             "nt.full.recipe",
             greek,
+            greek_lowfat,
         ),
         (
             Testament::Old,
@@ -75,20 +81,40 @@ fn build(inputs: &Inputs, out: &Path, report: bool) -> Result<(), String> {
             "ot.recipe",
             "ot.full.recipe",
             hebrew,
+            hebrew_lowfat,
         ),
     ] {
         let licences = [macula.clone(), tipnr_licence.clone()];
         let text = read(path)?;
         let cols = tsv::columns(testament);
         let rows = tsv::read(&text, cols)?;
-        let (bytes, stats) = pack::build(testament, cols, &rows, &tipnr, &licences, false)?;
+        let (bytes, stats) = pack::build(testament, cols, &rows, &tipnr, &licences, None)?;
         let pack = Recipe::open(&bytes).map_err(|e| format!("{name} does not open: {e}"))?;
-        let (full_bytes, full_stats) =
-            pack::build(testament, cols, &rows, &tipnr, &licences, true)?;
+        let ids: BTreeMap<&str, usize> =
+            rows.iter().enumerate().map(|(at, r)| (r.id, at)).collect();
+        let mut sentences = Vec::new();
+        for file in lowfat_files {
+            lowfat::read(&read(file)?, &ids, &mut sentences)
+                .map_err(|e| format!("{}: {e}", file.display()))?;
+        }
+        let full_licences = [
+            licences[0].clone(),
+            licences[1].clone(),
+            lowfat_licence.clone(),
+        ];
+        let (full_bytes, full_stats) = pack::build(
+            testament,
+            cols,
+            &rows,
+            &tipnr,
+            &full_licences,
+            Some(&sentences),
+        )?;
         let full =
             Recipe::open(&full_bytes).map_err(|e| format!("{full_name} does not open: {e}"))?;
         let cells = check_full(&pack, &full, cols, &rows, &full_stats.order)
             .map_err(|e| format!("{full_name}: {e}"))?;
+        check_trees(&full, &full_stats).map_err(|e| format!("{full_name}: {e}"))?;
         write(&out.join(name), &bytes)?;
         write(&out.join(full_name), &full_bytes)?;
         if report {
@@ -97,18 +123,31 @@ fn build(inputs: &Inputs, out: &Path, report: bool) -> Result<(), String> {
                 "{full_name}: {} bytes; {cells} cells read back equal to the TSV's NFC",
                 full_bytes.len()
             );
-            for (column, values, width, changed) in &full_stats.columns {
+            for (column, values, width, changed) in &full_stats.tokens.columns {
                 println!(
                     "  {column:>16}: {values:>6} values, {width} B in its tuple, {changed} rows changed by NFC"
                 );
             }
-            for (members, tuples, width, sparse, present) in &full_stats.groups {
+            for (members, tuples, width, sparse, present) in full_stats
+                .tokens
+                .groups
+                .iter()
+                .chain(&full_stats.nodes.groups)
+            {
                 let ids = if *sparse {
                     format!("sparse, {present} tokens")
                 } else {
                     "dense".to_owned()
                 };
                 println!("  group {members}: {tuples} tuples, {width} B ids, {ids}");
+            }
+            let t = &full_stats.trees;
+            println!(
+                "  trees: {} sentences, {} nodes ({} compounds, {} discontinuous), {} words right under a sentence; every sentence's bracketed tree equal to the XML's",
+                t.sentences, t.nodes, t.compounds, t.discontinuous, t.under_sentence
+            );
+            for (kind, (resolved, unresolved)) in &t.edges {
+                println!("  edges {kind}: {resolved} resolved, {unresolved} naming no token");
             }
             let view = full.full().expect("a full pack");
             for verse in ["JHN 1:1", "GEN 1:1"] {
@@ -150,7 +189,11 @@ fn check_full(
     if view.fields().ne(cols.full.iter().copied()) {
         return Err("columns out of order".to_owned());
     }
-    let (sm, fm) = (slim.meta(), full.meta());
+    let (sm, mut fm) = (slim.meta(), full.meta());
+    if !fm.licences.starts_with(&sm.licences) {
+        return Err("licences that do not start with the slim pack's".to_owned());
+    }
+    fm.licences.truncate(sm.licences.len());
     if sm != fm || slim.verse_ids().ne(full.verse_ids()) || slim.dimensions().ne(full.dimensions())
     {
         return Err("meta, verses or dimensions differ from the slim pack's".to_owned());
@@ -183,6 +226,30 @@ fn check_full(
         return Err("a cell past the last token".to_owned());
     }
     Ok(cells)
+}
+
+/// Every sentence's bracketed tree against the XML's, and the edge count.
+fn check_trees(full: &Recipe, stats: &pack::Stats) -> Result<(), String> {
+    let tree = full.tree().ok_or("no trees")?;
+    if tree.sentence_count() as usize != stats.brackets.len() {
+        return Err("a sentence count unlike the XML's".to_owned());
+    }
+    let differ = tree
+        .sentences()
+        .filter(|s| s.bracketed() != stats.brackets[s.index() as usize])
+        .count();
+    if differ != 0 {
+        return Err(format!("{differ} sentences read back unlike the XML"));
+    }
+    let edges: usize = (0..full.meta().tokens as u32)
+        .filter_map(|t| full.word(t))
+        .map(|w| w.edges().count())
+        .sum();
+    let parsed: usize = stats.trees.edges.values().map(|(a, b)| a + b).sum();
+    if edges != parsed {
+        return Err(format!("{edges} edges read back, {parsed} parsed"));
+    }
+    Ok(())
 }
 
 fn print_stats(name: &str, size: usize, pack: &Recipe, stats: &pack::Stats) {
@@ -229,6 +296,16 @@ fn fixtures(out: &Path) -> Result<(), String> {
             sources::find(&sources, "macula-hebrew")?.licence()?,
             "Synthetic records in TIPNR's format, written for these tests.".to_owned(),
         ],
+        lowfat: [
+            (
+                vec![dir.join("lowfat-greek.xml")],
+                sources::find(&sources, "macula-greek-lowfat")?.licence()?,
+            ),
+            (
+                vec![dir.join("lowfat-hebrew.xml")],
+                sources::find(&sources, "macula-hebrew-lowfat")?.licence()?,
+            ),
+        ],
     };
     build(&inputs, out, false)
 }
@@ -247,6 +324,27 @@ fn packs(src: &Path, out: &Path) -> Result<(), String> {
             sources::find(&sources, "macula-hebrew")?.licence()?,
             sources::find(&sources, "tipnr")?.licence()?,
         ],
+        lowfat: [
+            lowfat_inputs(src, &sources, "macula-greek-lowfat")?,
+            lowfat_inputs(src, &sources, "macula-hebrew-lowfat")?,
+        ],
     };
     build(&inputs, out, true)
+}
+
+/// The manifest's files under `<src>/<dir>`, in manifest order.
+fn lowfat_inputs(
+    src: &Path,
+    sources: &[sources::Source],
+    key: &str,
+) -> Result<(Vec<PathBuf>, String), String> {
+    let source = sources::find(sources, key)?;
+    let dir = src.join(source.get("dir")?);
+    let manifest = read(&Path::new(ROOT).join("data").join(source.get("manifest")?))?;
+    let files = manifest
+        .lines()
+        .filter_map(|l| l.split_whitespace().nth(1))
+        .map(|f| dir.join(f))
+        .collect();
+    Ok((files, source.licence()?))
 }

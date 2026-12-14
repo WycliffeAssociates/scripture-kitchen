@@ -128,3 +128,38 @@ gzipped (NT 2.14, OT 6.83), 7.35 MB brotli, down from 12.8 MB gzipped.
   17 ms OT). `recipe/examples/full_reads.rs` measures it.
 - **No hash map in recipe-gen.** The workspace disallows std's `HashMap` and `rustc_hash`
   would be a new dependency, so values are ranked through a `BTreeMap`; the build is 5.4 s.
+
+## Syntax trees (2026-12-14)
+
+- **Source: lowfat XML at the TSVs' commits.** Greek one file a book (27, 115 MB), Hebrew one
+  a chapter (929, 417 MB), from raw.githubusercontent.com; a manifest of sha256s per testament
+  in `data/`, fetched by `fetch.sh`. Every `<w>` is one TSV row and every row one `<w>` (NT
+  137,741, OT 475,911 counting `<c>` members); recipe-gen refuses otherwise. Read by a small
+  parser in recipe-gen, no new dependency.
+- **Exact trees: nested set plus a leaf array.** Nodes in preorder with `parent` and `end`
+  deltas; each node's words as a range of a per-sentence leaf array in XML order, so a
+  discontinuous node (NT 9,461, OT 1,050) lists exactly its words; `first`/`last` in text
+  order; `node_of` per token. Children, descendants, contains, node_of and words are O(1) or
+  O(output); no per-node lists.
+- **Verified both ways.** Open checks nesting, the leaf permutation, that leaf ranges nest
+  like the subtree and each leaf's deepest range is its own node, word counts, spans and the
+  discontinuous flag, in O(nodes + tokens). Every build compares each sentence's bracketed
+  tree from the pack against one from the XML.
+- **Node attributes reuse the column groups.** NT class…predication in one group (2,335
+  tuples) and `Rule+nodeId` sparse; OT all six in one (2,184).
+- **Edges resolved at build time.** `frame` arguments, `subjref`, `referent` and
+  `participantref` become (from, kind, to + 1) with to 0 for an id naming no token (NT 1,901,
+  OT 3,776: `n00000000000` and Hebrew morphemes the TSV lacks). The string columns stay.
+- **Anchors are (verse, MACULA id) pairs.** A MACULA id is per verse and Greek sentences cross
+  verses (1,193 do), so `anchor()` and `node_for` take pairs, not bare ids: a change from the
+  approved `&[MaculaId]`. A unary chain (OT 10,335 nodes, NT none) shares its child's words;
+  `node_for` returns the child.
+- **`head()` only where lowfat says.** Hebrew marks 0–5 head children a group; `head()` follows
+  a single mark down to a one-word group (13,215 OT nodes) and is `None` otherwise. Greek has
+  no marks. Not inferred.
+- **Handles borrow the pack.** `Word`, `Node`, `Sentence`, `Tree` are `&Recipe` plus an index
+  (16 bytes), not a pack copy (about 560): attribute reads went from 368 to 135 ns a node. The
+  named attributes' column indices and the tree columns' widths are cached on open.
+- **No postings for lemmas.** `tokens_of_lemma` scans the lemma column: 22 µs a lemma NT, 74 OT.
+- **Cost.** Both full packs 23.9 → 35.9 MB raw, 8.97 → 14.66 MB gzipped (budget relaxed by
+  Will). Open 15 ms NT, 51 OT, on a loaded machine.

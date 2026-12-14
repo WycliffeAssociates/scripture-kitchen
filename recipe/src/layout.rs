@@ -3,9 +3,10 @@
 //! 64    section table  16 × (offset u32, length u32)
 //! 192   sections       in `Section` order, each at a multiple of 4, zero-padded between
 //!
-//! a full pack: header word 48 = 5, the table grows by `Section::FULL`
-//! 64    section table  21 × (offset u32, length u32)
-//! 232   sections       the slim sixteen, then fields, groups, tuples, cells, values
+//! a full pack: header word 48 = 12, the table grows by `Section::FULL`
+//! 64    section table  28 × (offset u32, length u32)
+//! 288   sections       the slim sixteen, then the token columns, the tree, the node
+//!                      columns and the edges
 //! ```
 
 pub const MAGIC: [u8; 8] = *b"RECIPE\0\0";
@@ -48,6 +49,58 @@ pub const GROUP_BYTES: usize = 40;
 /// A sparse group's rank section holds the present tokens before every block of
 /// this many tokens, then the total.
 pub const RANK_BLOCK: usize = 512;
+
+/// The tree section starts with nodes u32, sentences u32, then (width u32, offset u32)
+/// per `TreeColumn`, offsets from the section's start.
+pub const TREE_HEAD_BYTES: usize = 8 + 8 * TreeColumn::ALL.len();
+pub const NODE_COMPOUND: usize = 1;
+pub const NODE_DISCONTINUOUS: usize = 2;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TreeColumn {
+    /// Sentences + 1: each sentence's first token, then the token count.
+    SentenceToken,
+    /// Sentences + 1: each sentence's first node, then the node count.
+    SentenceNode,
+    /// Per node: the node less its parent; 0 for a sentence's root.
+    Parent,
+    /// Per node: one past its last descendant, less the node.
+    End,
+    /// Per node: its first token in text order.
+    First,
+    /// Per node: its last token less its first.
+    Last,
+    /// Per node: where its words start in `Leaves`.
+    LeafStart,
+    /// Per node: how many words it holds, at any depth.
+    LeafCount,
+    /// Per node: `NODE_COMPOUND` (a `<c>`), `NODE_DISCONTINUOUS`.
+    Flags,
+    /// Per token: its word group, plus 1; 0 when it sits right under the sentence.
+    NodeOf,
+    /// Per token: the tokens in tree order, each sentence's within its own range.
+    Leaves,
+}
+
+impl TreeColumn {
+    pub const ALL: [TreeColumn; 11] = [
+        TreeColumn::SentenceToken,
+        TreeColumn::SentenceNode,
+        TreeColumn::Parent,
+        TreeColumn::End,
+        TreeColumn::First,
+        TreeColumn::Last,
+        TreeColumn::LeafStart,
+        TreeColumn::LeafCount,
+        TreeColumn::Flags,
+        TreeColumn::NodeOf,
+        TreeColumn::Leaves,
+    ];
+}
+
+/// The edges section: edges u32, kinds u32, (width u32, offset u32) for from, kind
+/// and to + 1 (0 when the id names no token), then the kinds as `Str`s.
+pub const EDGE_HEAD_BYTES: usize = 8 + 8 * 3;
 
 /// The tag, then one code per dimension, padded to 4.
 pub const fn morph_bytes(dims: usize) -> usize {
@@ -98,6 +151,13 @@ pub enum Section {
     Tuples,
     Cells,
     Values,
+    Tree,
+    NodeFields,
+    NodeGroups,
+    NodeTuples,
+    NodeCells,
+    NodeValues,
+    Edges,
 }
 
 impl Section {
@@ -120,12 +180,19 @@ impl Section {
         Section::Dstrongs,
     ];
 
-    pub const FULL: [Section; 5] = [
+    pub const FULL: [Section; 12] = [
         Section::Fields,
         Section::Groups,
         Section::Tuples,
         Section::Cells,
         Section::Values,
+        Section::Tree,
+        Section::NodeFields,
+        Section::NodeGroups,
+        Section::NodeTuples,
+        Section::NodeCells,
+        Section::NodeValues,
+        Section::Edges,
     ];
 
     pub const fn name(self) -> &'static str {
@@ -151,9 +218,42 @@ impl Section {
             Section::Tuples => "tuples",
             Section::Cells => "cells",
             Section::Values => "values",
+            Section::Tree => "tree",
+            Section::NodeFields => "node fields",
+            Section::NodeGroups => "node groups",
+            Section::NodeTuples => "node tuples",
+            Section::NodeCells => "node cells",
+            Section::NodeValues => "node values",
+            Section::Edges => "edges",
         }
     }
 }
+
+/// The five sections one table of string columns uses: token columns or node columns.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ColumnSet {
+    pub fields: Section,
+    pub groups: Section,
+    pub tuples: Section,
+    pub cells: Section,
+    pub values: Section,
+}
+
+pub const TOKEN_COLUMNS: ColumnSet = ColumnSet {
+    fields: Section::Fields,
+    groups: Section::Groups,
+    tuples: Section::Tuples,
+    cells: Section::Cells,
+    values: Section::Values,
+};
+
+pub const NODE_COLUMNS: ColumnSet = ColumnSet {
+    fields: Section::NodeFields,
+    groups: Section::NodeGroups,
+    tuples: Section::NodeTuples,
+    cells: Section::NodeCells,
+    values: Section::NodeValues,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Testament {

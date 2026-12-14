@@ -13,6 +13,7 @@
 
 mod full;
 pub mod layout;
+mod tree;
 mod verse;
 
 use core::fmt;
@@ -21,6 +22,7 @@ use full::NO_FIELD;
 pub use full::{Field, Full};
 pub use layout::Testament;
 use layout::*;
+pub use tree::{Arg, Node, Sentence, Tree, Word};
 pub use verse::VerseId;
 
 /// A pack, borrowed: opening checks every bound and code once, and nothing is
@@ -32,7 +34,13 @@ pub struct Recipe<'a> {
     full: bool,
     fields: usize,
     groups: usize,
+    nodes: usize,
+    sentences: usize,
+    node_fields: usize,
+    edges: usize,
     field_at: [u8; Field::ALL.len()],
+    tree_at: [(u8, u32); TreeColumn::ALL.len()],
+    named: [u8; tree::NodeAttr::ALL.len()],
     testament: Testament,
     versification: &'a str,
     dims: usize,
@@ -56,6 +64,26 @@ pub struct Meta<'a> {
     pub lemmas: usize,
     pub morphs: usize,
     pub entities: usize,
+}
+
+/// A verse's tokens: an iterator, and `sentences()` on a pack with trees.
+#[derive(Debug, Clone)]
+pub struct Verse<'a> {
+    pack: &'a Recipe<'a>,
+    pub id: VerseId,
+    pub tokens: core::ops::Range<u32>,
+    next: u32,
+}
+
+impl<'a> Iterator for Verse<'a> {
+    type Item = Token<'a>;
+
+    fn next(&mut self) -> Option<Token<'a>> {
+        (self.next < self.tokens.end).then(|| {
+            self.next += 1;
+            self.pack.token_at(self.next as usize - 1)
+        })
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -251,7 +279,13 @@ impl<'a> Recipe<'a> {
             full,
             fields: 0,
             groups: 0,
+            nodes: 0,
+            sentences: 0,
+            node_fields: 0,
+            edges: 0,
             field_at: [NO_FIELD; Field::ALL.len()],
+            tree_at: [(0, 0); TreeColumn::ALL.len()],
+            named: [u8::MAX; tree::NodeAttr::ALL.len()],
             testament,
             versification,
             dims: usize::from(bytes[AT_DIMS]),
@@ -270,7 +304,7 @@ impl<'a> Recipe<'a> {
         Ok(pack)
     }
 
-    fn section(&self, section: Section) -> &'a [u8] {
+    pub(crate) fn section(&self, section: Section) -> &'a [u8] {
         let (offset, len) = self.sections[section as usize];
         &self.bytes[offset..offset + len]
     }
@@ -483,36 +517,36 @@ impl<'a> Recipe<'a> {
             .is_some_and(|s| core::str::from_utf8(s).is_ok())
     }
 
-    fn validate_full(&mut self) -> Result<(), OpenError> {
+    /// The column set's field and group counts, every record and value checked.
+    fn validate_columns(&self, set: ColumnSet, rows: usize) -> Result<(usize, usize), OpenError> {
         let bad = |section: Section, problem| OpenError::Section {
             section: section.name(),
             problem,
         };
         let (fields, groups, tuples, cells, ends) = (
-            self.section(Section::Fields),
-            self.section(Section::Groups),
-            self.section(Section::Tuples),
-            self.section(Section::Cells),
-            self.section(Section::Values),
+            self.section(set.fields),
+            self.section(set.groups),
+            self.section(set.tuples),
+            self.section(set.cells),
+            self.section(set.values),
         );
         if !fields.len().is_multiple_of(FIELD_BYTES)
             || !groups.len().is_multiple_of(GROUP_BYTES)
             || !ends.len().is_multiple_of(4)
         {
-            return Err(bad(Section::Fields, "a partial record"));
+            return Err(bad(set.fields, "a partial record"));
         }
-        self.fields = fields.len() / FIELD_BYTES;
-        self.groups = groups.len() / GROUP_BYTES;
-        if self.fields >= usize::from(NO_FIELD) {
-            return Err(bad(Section::Fields, "over 254 columns"));
+        let (nfields, ngroups) = (fields.len() / FIELD_BYTES, groups.len() / GROUP_BYTES);
+        if nfields >= usize::from(NO_FIELD) {
+            return Err(bad(set.fields, "over 254 columns"));
         }
         let fits = |width: usize, count: usize| {
             width <= 4 && count >= 1 && (width == 4 || count <= 1 << (8 * width))
         };
         let (mut at_tuples, mut at_cells) = (0, 0);
-        for g in 0..self.groups {
-            let group = self.group(g);
-            let bad_group = Err(bad(Section::Groups, "a group out of order or out of range"));
+        for g in 0..ngroups {
+            let group = self.group(set, g);
+            let bad_group = Err(bad(set.groups, "a group out of order or out of range"));
             let tuples_end = group
                 .tuples
                 .checked_mul(group.stride)
@@ -527,14 +561,11 @@ impl<'a> Recipe<'a> {
                 return bad_group;
             }
             if tuples[at_tuples..group.tuples_at].iter().any(|b| *b != 0) {
-                return Err(bad(Section::Tuples, "padding that is not zero"));
+                return Err(bad(set.tuples, "padding that is not zero"));
             }
             at_tuples = tuples_end.unwrap_or(0);
             let (bitmap, rank) = if group.sparse {
-                (
-                    8 * self.tokens.div_ceil(64),
-                    4 * (self.tokens.div_ceil(RANK_BLOCK) + 1),
-                )
+                (8 * rows.div_ceil(64), 4 * (rows.div_ceil(RANK_BLOCK) + 1))
             } else {
                 (0, 0)
             };
@@ -546,34 +577,34 @@ impl<'a> Recipe<'a> {
             if group.bitmap_at != align(at_cells)
                 || group.rank_at != group.bitmap_at + bitmap
                 || group.ids_at != group.rank_at + rank
-                || group.present > self.tokens
-                || (!group.sparse && group.present != self.tokens)
+                || group.present > rows
+                || (!group.sparse && group.present != rows)
                 || ids_end.is_none()
             {
                 return bad_group;
             }
             if cells[at_cells..group.bitmap_at].iter().any(|b| *b != 0) {
-                return Err(bad(Section::Cells, "padding that is not zero"));
+                return Err(bad(set.cells, "padding that is not zero"));
             }
             at_cells = ids_end.unwrap_or(0);
             if group.sparse {
                 let word = |w: usize| full::word(cells, group.bitmap_at, w);
-                let words = self.tokens.div_ceil(64);
-                let tail = self.tokens % 64;
+                let words = rows.div_ceil(64);
+                let tail = rows % 64;
                 if tail != 0 && word(words - 1) >> tail != 0 {
-                    return Err(bad(Section::Cells, "a bitmap bit past the last token"));
+                    return Err(bad(set.cells, "a bitmap bit past the last token"));
                 }
                 let mut before = 0;
-                for block in 0..=self.tokens.div_ceil(RANK_BLOCK) {
+                for block in 0..=rows.div_ceil(RANK_BLOCK) {
                     if u32_at(cells, group.rank_at + 4 * block) != before {
-                        return Err(bad(Section::Cells, "a rank its bitmap does not give"));
+                        return Err(bad(set.cells, "a rank its bitmap does not give"));
                     }
                     let blocks =
                         block * RANK_BLOCK / 64..((block + 1) * RANK_BLOCK / 64).min(words);
                     before += blocks.map(|w| word(w).count_ones() as usize).sum::<usize>();
                 }
                 if before != group.present {
-                    return Err(bad(Section::Cells, "a rank its bitmap does not give"));
+                    return Err(bad(set.cells, "a rank its bitmap does not give"));
                 }
             }
             let floor = usize::from(group.sparse);
@@ -581,25 +612,22 @@ impl<'a> Recipe<'a> {
                 let id = full::uint(cells, group.ids_at + i * group.width, group.width);
                 id < floor || id >= group.tuples
             }) {
-                return Err(bad(Section::Cells, "an id outside its group"));
+                return Err(bad(set.cells, "an id outside its group"));
             }
         }
         if at_tuples != tuples.len() || at_cells != cells.len() {
-            return Err(bad(
-                Section::Groups,
-                "groups that do not cover their sections",
-            ));
+            return Err(bad(set.groups, "groups that do not cover their sections"));
         }
 
         let strings = self.section(Section::Strings);
         let mut next_value = 0;
-        let mut members = vec![(0, 0); self.groups];
-        for f in 0..self.fields {
+        let mut members = vec![(0, 0); ngroups];
+        for f in 0..nfields {
             if !self.str_ok(fields, f * FIELD_BYTES) {
-                return Err(bad(Section::Fields, "a string outside the strings section"));
+                return Err(bad(set.fields, "a string outside the strings section"));
             }
-            let field = self.field(f);
-            let in_range = field.group < self.groups
+            let field = self.field(set, f);
+            let in_range = field.group < ngroups
                 && field.first == next_value
                 && field.count >= 1
                 && field
@@ -607,13 +635,10 @@ impl<'a> Recipe<'a> {
                     .checked_add(field.count)
                     .is_some_and(|n| n <= ends.len() / 4);
             if !in_range {
-                return Err(bad(
-                    Section::Fields,
-                    "a column out of order or out of range",
-                ));
+                return Err(bad(set.fields, "a column out of order or out of range"));
             }
             next_value = field.first + field.count;
-            let group = self.group(field.group);
+            let group = self.group(set, field.group);
             let (count, offset) = &mut members[field.group];
             let placed = if group.stride == 0 {
                 field.width == 0 && field.offset == 0 && group.tuples == field.count
@@ -621,7 +646,7 @@ impl<'a> Recipe<'a> {
                 field.offset == *offset && fits(field.width, field.count)
             };
             if !placed {
-                return Err(bad(Section::Fields, "a column out of place in its group"));
+                return Err(bad(set.fields, "a column out of place in its group"));
             }
             *count += 1;
             *offset += field.width;
@@ -648,7 +673,7 @@ impl<'a> Recipe<'a> {
                 };
                 if !ordered {
                     return Err(bad(
-                        Section::Values,
+                        set.values,
                         "a column's values not \"\" then strictly ascending",
                     ));
                 }
@@ -663,28 +688,35 @@ impl<'a> Recipe<'a> {
                     )
                 };
                 if member(0) != 0 || (0..group.tuples).any(|id| member(id) >= field.count) {
-                    return Err(bad(Section::Tuples, "a member outside its values"));
+                    return Err(bad(set.tuples, "a member outside its values"));
                 }
             }
-            let name = self.str_in(Section::Fields, f * FIELD_BYTES);
-            if (0..f).any(|g| self.str_in(Section::Fields, g * FIELD_BYTES) == name) {
-                return Err(bad(Section::Fields, "a column named twice"));
-            }
-            if let Some(known) = Field::from_name(name) {
-                self.field_at[known as usize] = f as u8;
+            let name = self.str_in(set.fields, f * FIELD_BYTES);
+            if (0..f).any(|g| self.str_in(set.fields, g * FIELD_BYTES) == name) {
+                return Err(bad(set.fields, "a column named twice"));
             }
         }
-        let covered = (0..self.groups).all(|g| {
-            let group = self.group(g);
+        let covered = (0..ngroups).all(|g| {
+            let group = self.group(set, g);
             members[g] == (group.columns, group.stride)
         });
         if next_value != ends.len() / 4 || !covered {
-            return Err(bad(
-                Section::Fields,
-                "columns that do not cover their groups",
-            ));
+            return Err(bad(set.fields, "columns that do not cover their groups"));
         }
-        Ok(())
+        Ok((nfields, ngroups))
+    }
+
+    fn validate_full(&mut self) -> Result<(), OpenError> {
+        (self.fields, self.groups) = self.validate_columns(TOKEN_COLUMNS, self.tokens)?;
+        for f in 0..self.fields {
+            if let Some(known) = Field::from_name(self.str_in(Section::Fields, f * FIELD_BYTES)) {
+                self.field_at[known as usize] = f as u8;
+            }
+        }
+        self.validate_tree()?;
+        (self.node_fields, _) = self.validate_columns(NODE_COLUMNS, self.nodes)?;
+        self.name_node_attrs();
+        self.validate_edges()
     }
 
     /// The full columns; `None` on a slim pack.
@@ -735,7 +767,7 @@ impl<'a> Recipe<'a> {
     }
 
     /// The verse's tokens in text order; `None` if the pack has no such verse.
-    pub fn verse(&self, id: VerseId) -> Option<impl Iterator<Item = Token<'a>> + 'a> {
+    pub fn verse(&self, id: VerseId) -> Option<Verse<'_>> {
         let ids = self.section(Section::Verses);
         let want = id.0 as usize;
         let (mut lo, mut hi) = (0, self.verses);
@@ -750,10 +782,22 @@ impl<'a> Recipe<'a> {
         if lo == self.verses || u32_at(ids, 4 * lo) != want {
             return None;
         }
-        let at = lo;
         let starts = self.section(Section::Starts);
-        let pack = *self;
-        Some((u32_at(starts, 4 * at)..u32_at(starts, 4 * at + 4)).map(move |t| pack.token_at(t)))
+        let tokens = u32_at(starts, 4 * lo) as u32..u32_at(starts, 4 * lo + 4) as u32;
+        Some(Verse {
+            pack: self,
+            id,
+            next: tokens.start,
+            tokens,
+        })
+    }
+
+    /// The morph's value for a dimension, `None` when it has none or no such dimension.
+    pub fn morph_dim(&self, morph: u16, dimension: &str) -> Option<&'a str> {
+        let d = self.dimensions().position(|d| d == dimension)?;
+        let at = usize::from(morph) * morph_bytes(self.dims) + STR_BYTES + d;
+        let code = *self.section(Section::Morphs).get(at)?;
+        Some(self.code(TABLE_FIRST_DIM + d, usize::from(code))).filter(|v| !v.is_empty())
     }
 
     /// The token MACULA names `id` in `verse`, as a link's source is checked.
@@ -764,6 +808,25 @@ impl<'a> Recipe<'a> {
     }
 
     pub fn verse_of(&self, index: u32) -> Option<VerseId> {
+        let row = self.verse_row(index)?;
+        Some(VerseId(
+            u32_at(self.section(Section::Verses), 4 * row) as u32
+        ))
+    }
+
+    /// The token indices with this lemma id, ascending: a scan of the lemma column.
+    pub fn tokens_of_lemma(&self, id: u16) -> impl Iterator<Item = u32> + 'a {
+        let column = self.section(Section::LemmaColumn);
+        let tokens = self.tokens;
+        let want = id.to_le_bytes();
+        column[..2 * tokens]
+            .chunks_exact(2)
+            .enumerate()
+            .filter(move |(_, c)| *c == want)
+            .map(|(t, _)| t as u32)
+    }
+
+    pub(crate) fn verse_row(&self, index: u32) -> Option<usize> {
         let index = index as usize;
         if index >= self.tokens {
             return None;
@@ -778,7 +841,7 @@ impl<'a> Recipe<'a> {
                 hi = mid;
             }
         }
-        Some(VerseId(u32_at(self.section(Section::Verses), 4 * lo) as u32))
+        Some(lo)
     }
 
     pub fn token(&self, index: u32) -> Option<Token<'a>> {

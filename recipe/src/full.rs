@@ -142,8 +142,8 @@ pub(crate) struct FieldRecord {
 }
 
 impl<'a> Recipe<'a> {
-    pub(crate) fn group(&self, g: usize) -> GroupRecord {
-        let r = &self.section(Section::Groups)[g * GROUP_BYTES..];
+    pub(crate) fn group(&self, set: ColumnSet, g: usize) -> GroupRecord {
+        let r = &self.section(set.groups)[g * GROUP_BYTES..];
         let at = |i: usize| u32_at(r, 4 * i);
         GroupRecord {
             columns: at(0),
@@ -159,8 +159,8 @@ impl<'a> Recipe<'a> {
         }
     }
 
-    pub(crate) fn field(&self, f: usize) -> FieldRecord {
-        let r = &self.section(Section::Fields)[f * FIELD_BYTES + STR_BYTES..];
+    pub(crate) fn field(&self, set: ColumnSet, f: usize) -> FieldRecord {
+        let r = &self.section(set.fields)[f * FIELD_BYTES + STR_BYTES..];
         let at = |i: usize| u32_at(r, 4 * i);
         FieldRecord {
             group: at(0),
@@ -174,8 +174,8 @@ impl<'a> Recipe<'a> {
 
     /// The group's tuple id for token `t`: 0, the all-empty tuple, where a sparse
     /// group's bitmap has no bit; otherwise the id at the token's rank.
-    fn tuple_of(&self, group: &GroupRecord, t: usize) -> usize {
-        let cells = self.section(Section::Cells);
+    fn tuple_of(&self, set: ColumnSet, group: &GroupRecord, t: usize) -> usize {
+        let cells = self.section(set.cells);
         let at = if group.sparse {
             let (w, bit) = (t / 64, 1u64 << (t % 64));
             let here = word(cells, group.bitmap_at, w);
@@ -195,8 +195,8 @@ impl<'a> Recipe<'a> {
         uint(cells, group.ids_at + at * group.width, group.width)
     }
 
-    fn value(&self, field: &FieldRecord, v: usize) -> &'a str {
-        let ends = self.section(Section::Values);
+    fn value(&self, set: ColumnSet, field: &FieldRecord, v: usize) -> &'a str {
+        let ends = self.section(set.values);
         let from = if v == 0 {
             0
         } else {
@@ -206,6 +206,24 @@ impl<'a> Recipe<'a> {
         let strings = self.section(Section::Strings);
         core::str::from_utf8(&strings[field.region + from..field.region + to])
             .expect("checked on open")
+    }
+
+    /// Row `row`'s value in column `f` of a column set.
+    pub(crate) fn cell(&self, set: ColumnSet, f: usize, row: usize) -> &'a str {
+        let record = self.field(set, f);
+        let group = self.group(set, record.group);
+        let id = self.tuple_of(set, &group, row);
+        let v = if group.stride == 0 {
+            id
+        } else {
+            let tuples = self.section(set.tuples);
+            uint(
+                tuples,
+                group.tuples_at + id * group.stride + record.offset,
+                record.width,
+            )
+        };
+        self.value(set, &record, v)
     }
 }
 
@@ -225,34 +243,14 @@ impl<'a> Full<'a> {
             return None;
         }
         if field == Field::Type && self.pack.testament == Testament::Old {
-            return self.dimension(t, "type");
+            let morph = u16_at(self.pack.section(Section::MorphColumn), 2 * t);
+            return Some(self.pack.morph_dim(morph, "type").unwrap_or(""));
         }
         let f = usize::from(self.pack.field_at[field as usize]);
         if f == usize::from(NO_FIELD) {
             return None;
         }
-        let record = self.pack.field(f);
-        let group = self.pack.group(record.group);
-        let id = self.pack.tuple_of(&group, t);
-        let v = if group.stride == 0 {
-            id
-        } else {
-            let tuples = self.pack.section(Section::Tuples);
-            uint(
-                tuples,
-                group.tuples_at + id * group.stride + record.offset,
-                record.width,
-            )
-        };
-        Some(self.pack.value(&record, v))
-    }
-
-    fn dimension(&self, t: usize, name: &str) -> Option<&'a str> {
-        let d = self.pack.dimensions().position(|d| d == name)?;
-        let morph = usize::from(u16_at(self.pack.section(Section::MorphColumn), 2 * t));
-        let code =
-            self.pack.section(Section::Morphs)[morph * morph_bytes(self.pack.dims) + STR_BYTES + d];
-        Some(self.pack.code(TABLE_FIRST_DIM + d, usize::from(code)))
+        Some(self.pack.cell(TOKEN_COLUMNS, f, t))
     }
 
     /// The word as written, NFC; an implied article is `""`.

@@ -10,8 +10,28 @@ use unicode_normalization::UnicodeNormalization;
 use recipe::layout::*;
 use recipe::{Testament, VerseId};
 
+use crate::lowfat::{Item, Sentence, XNode};
 use crate::tipnr::Tipnr;
 use crate::tsv::{Columns, Row, strong_key};
+
+#[derive(Default)]
+pub struct ColumnStats {
+    /// Per column: distinct values, width in its tuple, rows NFC changed.
+    pub columns: Vec<(&'static str, usize, usize, usize)>,
+    /// Per group: members, tuples, id width, sparse, rows with an id stored.
+    pub groups: Vec<(String, usize, usize, bool, usize)>,
+}
+
+#[derive(Default)]
+pub struct TreeStats {
+    pub sentences: usize,
+    pub nodes: usize,
+    pub compounds: usize,
+    pub discontinuous: usize,
+    pub under_sentence: usize,
+    /// Per edge kind: resolved, unresolved.
+    pub edges: BTreeMap<String, (usize, usize)>,
+}
 
 #[derive(Default)]
 pub struct Stats {
@@ -23,16 +43,17 @@ pub struct Stats {
     /// Per lemma id, the name tokens no entity claimed.
     pub unmatched: BTreeMap<u16, usize>,
     pub reordered: bool,
+    /// Each sentence as `Trees::bracketed` should write it, built from the XML.
+    pub brackets: Vec<String>,
     /// The TSV row of each token.
     pub order: Vec<usize>,
-    /// Per full column: distinct values, width in its tuple, rows NFC changed.
-    pub columns: Vec<(&'static str, usize, usize, usize)>,
-    /// Per group: members, tuples, id width, sparse, tokens with an id stored.
-    pub groups: Vec<(String, usize, usize, bool, usize)>,
+    pub tokens: ColumnStats,
+    pub nodes: ColumnStats,
+    pub trees: TreeStats,
 }
 
 #[derive(Default)]
-struct Strings {
+pub struct Strings {
     blob: Vec<u8>,
     seen: BTreeMap<String, (u32, u32)>,
 }
@@ -83,15 +104,15 @@ fn push_uint(out: &mut Vec<u8>, n: usize, width: usize) {
 const SPARSE_EMPTY: (usize, usize) = (2, 5);
 
 /// Each column's NFC values, sorted with `""` first, and each token's index.
-fn column(rows: &[Row], order: &[usize], c: usize) -> (Vec<String>, Vec<u32>, usize) {
+fn column<'v>(rows: usize, raw: impl Fn(usize) -> &'v str) -> (Vec<String>, Vec<u32>, usize) {
     let mut first: BTreeMap<String, u32> = BTreeMap::new();
     let mut changed = 0;
     first.insert(String::new(), 0);
-    let ids: Vec<u32> = order
-        .iter()
-        .map(|&at| {
-            let value = nfc(rows[at].full[c]);
-            changed += usize::from(value != rows[at].full[c]);
+    let ids: Vec<u32> = (0..rows)
+        .map(|r| {
+            let raw = raw(r);
+            let value = nfc(raw);
+            changed += usize::from(value != raw);
             let next = first.len() as u32;
             *first.entry(value).or_insert(next)
         })
@@ -106,32 +127,36 @@ fn column(rows: &[Row], order: &[usize], c: usize) -> (Vec<String>, Vec<u32>, us
     (values.into_iter().map(|(v, _)| v).collect(), ids, changed)
 }
 
-fn full_sections(
-    cols: &Columns,
-    rows: &[Row],
-    order: &[usize],
+/// One column set's sections: `names` in field order, stored in `groups`, with row
+/// `r`'s raw value of column `c` from `raw(c, r)`.
+#[allow(clippy::too_many_arguments)]
+pub fn column_sections<'v>(
+    set: ColumnSet,
+    names: &[&'static str],
+    groups: &[&[&str]],
+    tokens: usize,
+    raw: impl Fn(usize, usize) -> &'v str,
     s: &mut Strings,
     sections: &mut [Vec<u8>],
-    stats: &mut Stats,
+    stats: &mut ColumnStats,
 ) -> Result<(), String> {
-    let mut grouped: Vec<&str> = cols.groups.iter().flat_map(|g| g.iter().copied()).collect();
+    let mut grouped: Vec<&str> = groups.iter().flat_map(|g| g.iter().copied()).collect();
     grouped.sort_unstable();
-    let mut listed = cols.full.to_vec();
+    let mut listed = names.to_vec();
     listed.sort_unstable();
     if grouped != listed {
-        return Err("the groups do not hold each full column once".to_owned());
+        return Err("the groups do not hold each column once".to_owned());
     }
-    let tokens = order.len();
-    let columns: Vec<(Vec<String>, Vec<u32>, usize)> = (0..cols.full.len())
-        .map(|c| column(rows, order, c))
+    let columns: Vec<(Vec<String>, Vec<u32>, usize)> = (0..names.len())
+        .map(|c| column(tokens, |r| raw(c, r)))
         .collect();
-    let at = |name: &str| cols.full.iter().position(|f| *f == name).expect("grouped");
-    let mut placed = vec![(0usize, 0usize, 0usize); cols.full.len()];
-    for (g, members) in cols.groups.iter().enumerate() {
+    let at = |name: &str| names.iter().position(|f| *f == name).expect("grouped");
+    let mut placed = vec![(0usize, 0usize, 0usize); names.len()];
+    for (g, members) in groups.iter().enumerate() {
         let mut cs: Vec<usize> = members.iter().map(|m| at(m)).collect();
         cs.sort_unstable();
-        let tuples_at = align(sections[Section::Tuples as usize].len());
-        sections[Section::Tuples as usize].resize(tuples_at, 0);
+        let tuples_at = align(sections[set.tuples as usize].len());
+        sections[set.tuples as usize].resize(tuples_at, 0);
         let (tuples, ids, stride) = if let [c] = cs[..] {
             placed[c] = (g, 0, 0);
             (columns[c].0.len(), columns[c].1.clone(), 0)
@@ -153,7 +178,7 @@ fn full_sections(
                 placed[c] = (g, offset, w);
                 offset += w;
             }
-            let out = &mut sections[Section::Tuples as usize];
+            let out = &mut sections[set.tuples as usize];
             for tuple in table.keys() {
                 for (m, &c) in cs.iter().enumerate() {
                     push_uint(out, tuple[m] as usize, placed[c].2);
@@ -164,7 +189,7 @@ fn full_sections(
         let empty = ids.iter().filter(|id| **id == 0).count();
         let sparse = empty < tokens && empty * SPARSE_EMPTY.1 >= tokens * SPARSE_EMPTY.0;
         let id_width = width(tuples);
-        let out = &mut sections[Section::Cells as usize];
+        let out = &mut sections[set.cells as usize];
         out.resize(align(out.len()), 0);
         let bitmap_at = out.len();
         let present: Vec<u32> = if sparse {
@@ -215,16 +240,16 @@ fn full_sections(
         ] {
             rec.extend_from_slice(&(n as u32).to_le_bytes());
         }
-        sections[Section::Groups as usize].extend_from_slice(&rec);
+        sections[set.groups as usize].extend_from_slice(&rec);
         stats
             .groups
             .push((members.join("+"), tuples, id_width, sparse, present.len()));
     }
     let mut first = 0;
-    for (c, name) in cols.full.iter().enumerate() {
+    for (c, name) in names.iter().enumerate() {
         let (values, _, changed) = &columns[c];
         let region = s.blob.len();
-        let ends = &mut sections[Section::Values as usize];
+        let ends = &mut sections[set.values as usize];
         for value in values {
             s.blob.extend_from_slice(value.as_bytes());
             ends.extend_from_slice(&((s.blob.len() - region) as u32).to_le_bytes());
@@ -235,7 +260,7 @@ fn full_sections(
         for n in [group, offset, first, values.len(), member_width, region] {
             rec.extend_from_slice(&(n as u32).to_le_bytes());
         }
-        sections[Section::Fields as usize].extend_from_slice(&rec);
+        sections[set.fields as usize].extend_from_slice(&rec);
         stats
             .columns
             .push((*name, values.len(), member_width, *changed));
@@ -317,8 +342,9 @@ pub fn build(
     rows: &[Row],
     tipnr: &Tipnr,
     licences: &[String],
-    full: bool,
+    full: Option<&[Sentence]>,
 ) -> Result<(Vec<u8>, Stats), String> {
+    let full_pack = full.is_some();
     let mut stats = Stats::default();
 
     let mut runs: Vec<(VerseId, Vec<usize>)> = Vec::new();
@@ -439,7 +465,7 @@ pub fn build(
     }
 
     let mut s = Strings::default();
-    let count = SECTION_COUNT + if full { FULL_SECTION_COUNT } else { 0 };
+    let count = SECTION_COUNT + if full_pack { FULL_SECTION_COUNT } else { 0 };
     let mut sections: Vec<Vec<u8>> = vec![Vec::new(); count];
     let put = |s: &mut Strings, section: &mut Vec<u8>, text: &str| s.put(text, section);
 
@@ -532,13 +558,38 @@ pub fn build(
         }
         dstrong_at += entity.dstrongs.len() as u32;
     }
-    if full {
-        full_sections(cols, rows, &order, &mut s, &mut sections, &mut stats)?;
+    if let Some(sentences) = full {
+        column_sections(
+            TOKEN_COLUMNS,
+            cols.full,
+            cols.groups,
+            order.len(),
+            |c, r| rows[order[r]].full[c],
+            &mut s,
+            &mut sections,
+            &mut stats.tokens,
+        )?;
+        tree_sections(
+            cols,
+            rows,
+            &order,
+            sentences,
+            &mut s,
+            &mut sections,
+            &mut stats,
+        )?;
     }
     sections[Section::Strings as usize] = s.blob;
     stats.order = order;
 
-    let mut out = vec![0u8; if full { FULL_BODY_START } else { BODY_START }];
+    let mut out = vec![
+        0u8;
+        if full_pack {
+            FULL_BODY_START
+        } else {
+            BODY_START
+        }
+    ];
     for (at, section) in sections.iter().enumerate() {
         out.resize(align(out.len()), 0);
         let offset = out.len() as u32;
@@ -549,7 +600,7 @@ pub fn build(
         out.extend_from_slice(section);
     }
     let total = out.len() as u32;
-    if full {
+    if full_pack {
         out[AT_FULL_SECTIONS..AT_FULL_SECTIONS + 4]
             .copy_from_slice(&(FULL_SECTION_COUNT as u32).to_le_bytes());
     }
@@ -571,6 +622,305 @@ pub fn build(
         out[at..at + 4].copy_from_slice(&(n as u32).to_le_bytes());
     }
     Ok((out, stats))
+}
+
+fn int_column(section: &mut Vec<u8>, head: usize, values: &[usize]) {
+    let w = width(values.iter().max().map_or(0, |m| m + 1));
+    section.resize(align(section.len()), 0);
+    let at = section.len();
+    section[head..head + 4].copy_from_slice(&(w as u32).to_le_bytes());
+    section[head + 4..head + 8].copy_from_slice(&(at as u32).to_le_bytes());
+    for v in values {
+        push_uint(section, *v, w);
+    }
+}
+
+struct Flat {
+    parent: Vec<usize>,
+    end: Vec<usize>,
+    first: Vec<usize>,
+    last: Vec<usize>,
+    leaf_start: Vec<usize>,
+    leaf_count: Vec<usize>,
+    flags: Vec<usize>,
+    attrs: Vec<Vec<(usize, String)>>,
+    node_of: Vec<usize>,
+    leaves: Vec<usize>,
+}
+
+fn flatten(
+    node: &XNode,
+    parent: Option<usize>,
+    token: &[u32],
+    names: &[&str],
+    flat: &mut Flat,
+) -> Result<(), String> {
+    let n = flat.parent.len();
+    flat.parent.push(parent.map_or(0, |p| n - p));
+    let mut attrs = Vec::new();
+    for (name, value) in &node.attrs {
+        let c = names
+            .iter()
+            .position(|a| a == name)
+            .ok_or_else(|| format!("a word group attribute {name} the trees do not place"))?;
+        attrs.push((c, value.clone()));
+    }
+    flat.attrs.push(attrs);
+    for v in [
+        &mut flat.end,
+        &mut flat.first,
+        &mut flat.last,
+        &mut flat.leaf_start,
+        &mut flat.leaf_count,
+        &mut flat.flags,
+    ] {
+        v.push(0);
+    }
+    let start = flat.leaves.len();
+    for item in &node.items {
+        match item {
+            Item::Word(row) => {
+                let t = token[*row] as usize;
+                flat.node_of[t] = n + 1;
+                flat.leaves.push(t);
+            }
+            Item::Node(child) => flatten(child, Some(n), token, names, flat)?,
+        }
+    }
+    let words = &flat.leaves[start..];
+    let (low, high) = (words.iter().min(), words.iter().max());
+    let (Some(&low), Some(&high)) = (low, high) else {
+        return Err("a word group with no words".to_owned());
+    };
+    flat.end[n] = flat.parent.len() - n;
+    flat.first[n] = low;
+    flat.last[n] = high - low;
+    flat.leaf_start[n] = start;
+    flat.leaf_count[n] = words.len();
+    flat.flags[n] = if node.compound { NODE_COMPOUND } else { 0 }
+        | if high - low + 1 != words.len() {
+            NODE_DISCONTINUOUS
+        } else {
+            0
+        };
+    Ok(())
+}
+
+/// `A0:n40001002001 A1:n40001002004;n40001002005` → (A0, id), (A1, id), (A1, id);
+/// a referent column is its ids, kind the column's name.
+fn edge_targets<'v>(
+    column: &'static str,
+    frame: bool,
+    value: &'v str,
+) -> Result<Vec<(&'v str, &'v str)>, String> {
+    let mut out = Vec::new();
+    for item in value.split_whitespace() {
+        let (kind, targets) = if frame {
+            item.split_once(':')
+                .ok_or_else(|| format!("a frame item without a kind: {item:?}"))?
+        } else {
+            (column, item)
+        };
+        out.extend(
+            targets
+                .split(';')
+                .filter(|t| !t.is_empty())
+                .map(|t| (kind, t)),
+        );
+    }
+    Ok(out)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn tree_sections(
+    cols: &Columns,
+    rows: &[Row],
+    order: &[usize],
+    sentences: &[Sentence],
+    s: &mut Strings,
+    sections: &mut [Vec<u8>],
+    stats: &mut Stats,
+) -> Result<(), String> {
+    let tokens = order.len();
+    let mut token = vec![u32::MAX; rows.len()];
+    for (t, &at) in order.iter().enumerate() {
+        token[at] = t as u32;
+    }
+    fn words(items: &[Item], token: &[u32], out: &mut Vec<u32>) {
+        for item in items {
+            match item {
+                Item::Word(row) => out.push(token[*row]),
+                Item::Node(node) => words(&node.items, token, out),
+            }
+        }
+    }
+    let mut keyed: Vec<(u32, u32, &Sentence)> = Vec::new();
+    let mut seen = vec![false; tokens];
+    for sentence in sentences {
+        let mut ws = Vec::new();
+        words(&sentence.items, &token, &mut ws);
+        for t in &ws {
+            if std::mem::replace(&mut seen[*t as usize], true) {
+                return Err(format!("token {t} is in the trees twice"));
+            }
+        }
+        let (Some(&low), Some(&high)) = (ws.iter().min(), ws.iter().max()) else {
+            return Err("a sentence with no words".to_owned());
+        };
+        if (high - low + 1) as usize != ws.len() {
+            return Err(format!(
+                "the sentence at token {low} is not one run of tokens"
+            ));
+        }
+        keyed.push((low, high, sentence));
+    }
+    keyed.sort_by_key(|k| k.0);
+    let tiles = keyed.windows(2).all(|p| p[1].0 == p[0].1 + 1);
+    if !tiles
+        || keyed.first().map(|k| k.0) != Some(0)
+        || keyed.last().map(|k| k.1 as usize + 1) != Some(tokens)
+    {
+        let missing = seen.iter().filter(|s| !**s).count();
+        return Err(format!(
+            "the sentences do not tile the tokens: {missing} tokens in no sentence"
+        ));
+    }
+    let names = cols.node_attrs;
+    let mut flat = Flat {
+        parent: Vec::new(),
+        end: Vec::new(),
+        first: Vec::new(),
+        last: Vec::new(),
+        leaf_start: Vec::new(),
+        leaf_count: Vec::new(),
+        flags: Vec::new(),
+        attrs: Vec::new(),
+        node_of: vec![0; tokens],
+        leaves: Vec::new(),
+    };
+    let (mut sentence_token, mut sentence_node) = (Vec::new(), Vec::new());
+    for (low, _, sentence) in &keyed {
+        sentence_token.push(*low as usize);
+        sentence_node.push(flat.parent.len());
+        for item in &sentence.items {
+            match item {
+                Item::Word(row) => {
+                    flat.leaves.push(token[*row] as usize);
+                    stats.trees.under_sentence += 1;
+                }
+                Item::Node(node) => flatten(node, None, &token, names, &mut flat)?,
+            }
+        }
+        stats
+            .brackets
+            .push(crate::lowfat::bracketed(sentence, &token));
+    }
+    sentence_token.push(tokens);
+    sentence_node.push(flat.parent.len());
+    let nodes = flat.parent.len();
+    stats.trees.sentences = keyed.len();
+    stats.trees.nodes = nodes;
+    stats.trees.compounds = flat
+        .flags
+        .iter()
+        .filter(|f| **f & NODE_COMPOUND != 0)
+        .count();
+    stats.trees.discontinuous = flat
+        .flags
+        .iter()
+        .filter(|f| **f & NODE_DISCONTINUOUS != 0)
+        .count();
+
+    let tree = &mut sections[Section::Tree as usize];
+    tree.resize(TREE_HEAD_BYTES, 0);
+    tree[..4].copy_from_slice(&(nodes as u32).to_le_bytes());
+    tree[4..8].copy_from_slice(&(keyed.len() as u32).to_le_bytes());
+    for (c, values) in [
+        &sentence_token,
+        &sentence_node,
+        &flat.parent,
+        &flat.end,
+        &flat.first,
+        &flat.last,
+        &flat.leaf_start,
+        &flat.leaf_count,
+        &flat.flags,
+        &flat.node_of,
+        &flat.leaves,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        int_column(tree, 8 + 8 * c, values);
+    }
+
+    let attrs = &flat.attrs;
+    column_sections(
+        NODE_COLUMNS,
+        names,
+        cols.node_groups,
+        nodes,
+        |c, n| {
+            attrs[n]
+                .iter()
+                .find(|(a, _)| *a == c)
+                .map_or("", |(_, v)| v.as_str())
+        },
+        s,
+        sections,
+        &mut stats.nodes,
+    )?;
+
+    let prefix = if rows.first().is_some_and(|r| r.id.starts_with('o')) {
+        "o"
+    } else {
+        ""
+    };
+    let ids: BTreeMap<&str, usize> = order
+        .iter()
+        .enumerate()
+        .map(|(t, &at)| (rows[at].id, t))
+        .collect();
+    let mut edges: Vec<(usize, &str, usize)> = Vec::new();
+    for (t, &at) in order.iter().enumerate() {
+        for (column, frame) in cols.edges {
+            let c = cols
+                .full
+                .iter()
+                .position(|f| f == column)
+                .ok_or("an edge column that is not full")?;
+            for (kind, target) in edge_targets(column, *frame, rows[at].full[c])? {
+                let id = if target.starts_with(['n', 'o']) {
+                    target.to_owned()
+                } else {
+                    format!("{prefix}{target}")
+                };
+                let to = ids.get(id.as_str()).map_or(0, |to| to + 1);
+                let count = stats.trees.edges.entry(kind.to_owned()).or_default();
+                if to == 0 {
+                    count.1 += 1
+                } else {
+                    count.0 += 1
+                }
+                edges.push((t, kind, to));
+            }
+        }
+    }
+    let kinds = table(edges.iter().map(|e| e.1));
+    let section = &mut sections[Section::Edges as usize];
+    section.resize(EDGE_HEAD_BYTES, 0);
+    section[..4].copy_from_slice(&(edges.len() as u32).to_le_bytes());
+    section[4..8].copy_from_slice(&(kinds.len() as u32).to_le_bytes());
+    for kind in &kinds {
+        s.put(kind, section);
+    }
+    let from: Vec<usize> = edges.iter().map(|e| e.0).collect();
+    let kind: Vec<usize> = edges.iter().map(|e| index_of(&kinds, e.1)).collect();
+    let to: Vec<usize> = edges.iter().map(|e| e.2).collect();
+    for (c, values) in [&from, &kind, &to].into_iter().enumerate() {
+        int_column(section, 8 + 8 * c, values);
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -597,7 +947,7 @@ mod tests {
                 &rows,
                 &Tipnr::default(),
                 &[],
-                false,
+                None,
             )
             .unwrap()
         };
@@ -683,7 +1033,7 @@ mod tests {
             &rows,
             &Tipnr::default(),
             &[],
-            false,
+            None,
         )
         .unwrap();
         let pack = recipe::Recipe::open(&bytes).unwrap();
@@ -707,7 +1057,7 @@ mod tests {
         };
         let rows = crate::tsv::read(GREEK, &seven).unwrap();
         let (mut bytes, _) =
-            build(Testament::New, &seven, &rows, &Tipnr::default(), &[], false).unwrap();
+            build(Testament::New, &seven, &rows, &Tipnr::default(), &[], None).unwrap();
         recipe::Recipe::open(&bytes).unwrap();
         let at = HEADER_BYTES + 8 * Section::Morphs as usize;
         let offset = u32::from_le_bytes(bytes[at..at + 4].try_into().unwrap()) as usize;

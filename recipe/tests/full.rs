@@ -31,7 +31,10 @@ fn a_slim_pack_has_no_full_columns_and_reads_as_the_full_packs_slim_columns() {
         assert!(!slim.has_full() && slim.full().is_none());
         assert!(full.has_full());
         let m = slim.meta();
-        assert_eq!(m, full.meta());
+        let mut fm = full.meta();
+        assert!(fm.licences.starts_with(&m.licences) && fm.licences.len() == m.licences.len() + 1);
+        fm.licences.truncate(m.licences.len());
+        assert_eq!(m, fm);
         assert!(slim.verse_ids().eq(full.verse_ids()));
         assert!(slim.dimensions().eq(full.dimensions()));
         for t in 0..=m.tokens as u32 {

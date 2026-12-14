@@ -22,6 +22,11 @@ pub struct Columns {
     pub groups: &'static [&'static [&'static str]],
     /// In the TSV, in neither pack.
     pub skipped: &'static [&'static str],
+    /// Every lowfat `<wg>` and `<c>` attribute, and how they are stored.
+    pub node_attrs: &'static [&'static str],
+    pub node_groups: &'static [&'static [&'static str]],
+    /// Full columns of MACULA ids resolved into edges, and whether each is a frame.
+    pub edges: &'static [(&'static str, bool)],
     /// (column, the column it equals in every row).
     pub copies: &'static [(&'static str, &'static str)],
 }
@@ -59,6 +64,32 @@ pub const GREEK: Columns = Columns {
         &["referent"],
     ],
     skipped: &["mandarin"],
+    node_attrs: &[
+        "class",
+        "role",
+        "rule",
+        "type",
+        "articular",
+        "clauseType",
+        "junction",
+        "predication",
+        "Rule",
+        "nodeId",
+    ],
+    node_groups: &[
+        &[
+            "class",
+            "role",
+            "rule",
+            "type",
+            "articular",
+            "clauseType",
+            "junction",
+            "predication",
+        ],
+        &["Rule", "nodeId"],
+    ],
+    edges: &[("frame", true), ("subjref", false), ("referent", false)],
     copies: &[],
 };
 
@@ -109,6 +140,13 @@ pub const HEBREW: Columns = Columns {
         &["participantref"],
     ],
     skipped: &["mandarin"],
+    node_attrs: &["class", "role", "rule", "head", "clausetype", "articular"],
+    node_groups: &[&["class", "role", "rule", "head", "clausetype", "articular"]],
+    edges: &[
+        ("frame", true),
+        ("subjref", false),
+        ("participantref", false),
+    ],
     copies: &[("stronglemma", "lemma")],
 };
 
