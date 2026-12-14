@@ -1041,6 +1041,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "recipe"
+version = "0.1.28"
+dependencies = [
+ "canon",
+ "mise",
+]
+
+[[package]]
+name = "recipe-gen"
+version = "0.1.28"
+dependencies = [
+ "canon",
+ "recipe",
+ "unicode-normalization",
+]
+
+[[package]]
 name = "redox_syscall"
 version = "0.5.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"

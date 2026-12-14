@@ -1,0 +1,165 @@
+---
+id: 95e28ffe-d3bd-43b8-a2ff-e329a8f77d1e
+title: "recipe: the original-language packs (choices)"
+kind: note
+status: done
+created: 2026-12-08
+updated: 2026-12-13
+sha: "2566ab9"
+priority: 3
+tags: [choices, recipe]
+related: [7a6073fc-21b5-4f86-aa7b-c5c320b71692, 9b00756f-38b4-4a28-8113-750ac65b2aee]
+---
+
+The pass that built `recipe` and `recipe-gen` (`recipe/README.md`).
+
+- **The name is "recipe"**, the original recipe every translation is cooked from. Not
+  "source" (every crate has sources), not "macula" (one input, not the thing), not "roux".
+  Will's call.
+- **Inputs are a pinned fetch, not submodules.** `recipe/data/sources.toml` pins repo, commit,
+  path and sha256; `recipe/gen/fetch.sh` downloads into `target/recipe-src` and refuses a
+  mismatch. Tests never fetch.
+- **Packs are not in git.** They build into `target/recipe`; only the small fixture packs are
+  committed, with a test that they match a fresh build. TIPNR is never committed or shipped.
+- **Token order and lemma ids are PSRC0001's**, assigned in token order. A
+  `recipe-gen psrc` check against the lab's `greek_nt.src` agreed through schema 2 (only the
+  1,916 negation tokens differed, on purpose) and was removed on 2026-12-09 with Will's ok:
+  pairing no longer needs it.
+- **Strong's letter dropped when matching TIPNR.** MACULA and STEPBible letter homographs
+  differently (MACULA's Laban is `3837`, TIPNR's `H3837a`); dropping it took OT matches from
+  24,558 to 26,585.
+- **A doubly claimed token gets no entity.** A token's candidates are the lettered claims for
+  its occurrence and every unlettered claim for its verse and number; more than one entity
+  means none (OT: 7 tokens).
+- **Lettered refs lose their letter across merged or split verses.** A letter counts in the
+  English verse, so it survives only `Same` and a one-to-one `Moved`.
+- **Entity ids are TIPNR record order, shared by both packs**, so Noah is one id in Genesis
+  and Luke.
+- **Lookups scan.** `occurrences_of_lemma` and `occurrences_of_entity` scan a column; no index
+  section.
+- **No wasm and no serde in recipe.** Its dependencies are mise and canon; `recipe-gen` is
+  never published.
+
+## Full layer: token fields (2026-12-13)
+
+- **Full packs are separate files**, `nt.full.recipe` and `ot.full.recipe`, not a flag on
+  one file: the slim packs and their fixtures stay byte-identical, and a pane that wants text
+  loads the bigger file only when it has to.
+- **Still schema 3.** Header word 48 (reserved until now) is the count of full sections, 0 or
+  5 (3 before the small-packs pass below). A slim pack opens exactly as before; a reader
+  from before full packs refuses a full one ("reserved bytes are not zero") instead of
+  misreading it.
+- **Same strings section, slim strings first.** The full values are appended, so every slim
+  section holds the same values as in the slim pack and every slim read agrees, which
+  recipe-gen checks on every build.
+- **Columns are generic.** The pack records each column's name, group and value table, so
+  the reader knows no testament's column list. `Field` names the MACULA columns; an unknown
+  name is skipped, not refused. Storage became groups in the small-packs pass below.
+- **Every TSV column is in one of the two packs or a checked copy.** recipe-gen refuses a TSV
+  with a column it does not place, or where Hebrew `stronglemma` differs from `lemma` or
+  `ref`'s `!n` from the `xml:id` word. Both hold in every row at this pin.
+- **No Strong's column.** The lemma table is keyed by the TSV's own `strong` /
+  `strongnumberx` string, so a token's Strong's never differs from its lemma id's.
+- **`lemma` is per token in full**: 307 Greek and 6,355 Hebrew tokens spell it otherwise
+  than their lemma id (unpointed `הלך` under `הָלַךְ`, `Μαριάμ` under `Μαρία`).
+- **Hebrew `type` stays a morph dimension**; `Full::get(i, Field::Type)` reads it there, so
+  one call serves both testaments.
+- **Everything NFC, as slim.** NFC changes Greek `after` in 963 rows (U+037E becomes `;`,
+  U+0387 becomes U+00B7) and Hebrew `text` in 148,765 (point order). The read-back
+  compares with the TSV's NFC.
+- **`verse_text` spaces MACULA words, never edits `after`.** A space goes between two words
+  whose after ends in neither whitespace nor a maqaf. MACULA Greek writes `,` where the text
+  has `, `, and 831 Hebrew words end in `""` (PSA 13:6 `בִּֽישׁוּעָ֫תֶ֥ךָ` then `אָשִׁ֥ירָה`).
+- **Empty columns kept.** Hebrew `contextualdomain` and `extends` are `""` in every row; as
+  width-0 columns they cost a field record and nothing a token.
+- **Dense at first.** OT full was 28.3 MB (9.9 gzipped) with every column 2 bytes a token;
+  the small-packs pass below replaced that.
+- **Fixture verses unchanged.** JHN 1:1 and GEN 1:1 are not in the fixture TSVs, and adding
+  them would change the slim fixtures, so reader tests use MAT 1:1–2, LUK 3:36, GEN 5:28,
+  GEN 32:1 (implied article) and PSA 13:6; `recipe-gen packs` prints JHN 1:1 and GEN 1:1
+  from the real sources.
+
+## Small full packs (2026-12-13)
+
+Goal: complete MACULA in a compact binary, both Bibles in about 10 MB shipped. Result: 8.97 MB
+gzipped (NT 2.14, OT 6.83), 7.35 MB brotli, down from 12.8 MB gzipped.
+
+- **`mandarin` dropped from both testaments**: not needed for our uses; Will, 2026-12-13.
+  recipe-gen names it in a skip list, so the "refuse a column it cannot place" rule still
+  catches new columns. `Field::Mandarin` is gone.
+- **Column groups.** A group stores each distinct tuple of its columns' value indices once
+  and one id a token; a one-column group's ids are value indices. The grouping is a fixed list
+  per testament in recipe-gen and recorded in the pack, so the reader stays generic. Members
+  sit in a tuple in field order. Tuple 0 is always the all-empty tuple.
+- **Groupings tried, gzip -9 of the pack** (NT with the OT's first grouping and vice versa):
+
+  | OT grouping | gzip | | NT grouping | gzip |
+  |---|---:|---|---|---:|
+  | H1 {text,translit,lemma} {after} {english,gloss} {senses,greekstrong,greek} {frame,subjref,participantref} | 7,080,333 | | G1 {text,normalized,lemma} {after} {english,gloss} {type} {domain,ln} {frames} | 2,221,002 |
+  | H2 H1 with greek alone | 7,322,660 | | G2 G1, english and gloss apart | 2,296,859 |
+  | H3 H1 with {greek,greekstrong} apart from senses | 7,100,846 | | G3 G1, lemma with domains | 2,206,160 |
+  | H4 H2, english and gloss apart | 7,546,990 | | G4 G1, type with domains | 2,196,049 |
+  | H5 H2, lemma with senses | 7,319,423 | | G5 G1, frames apart | 2,184,267 |
+  | H6 H2, frames apart | 7,194,794 | | G6 {text,normalized,lemma,type} {after} … | 2,192,374 |
+  | H7 H2, after with text | 7,218,136 | | G8 every column alone | 2,658,332 |
+  | H8 every column alone | 8,717,746 | | Gc1 G4 + G5 | 2,160,709 |
+  | Hc1 H1, frames apart | 6,951,777 | | **Gc2 Gc1, lemma with domains** | **2,141,007** |
+  | Hc2 Hc1, after with text | 6,846,834 | | Gc3 Gc1, after with text | 2,168,828 |
+  | **Hc3 Hc2, lemma with senses** | **6,825,371** | | Gc4 Gc3, lemma with domains | 2,184,820 |
+  | Hc4 Hc2, subjref with participantref | 6,900,102 | | | |
+
+  Kept: OT {text, transliteration, after} {english, gloss} {lemma, sensenumber, lexdomain,
+  coredomain, sdbh, greekstrong, greek} {contextualdomain} {extends} {frame} {subjref}
+  {participantref}; NT {text, normalized} {after} {english, gloss} {lemma, type, domain, ln}
+  {frame} {subjref} {referent}. greek belongs with the senses (H1 against H2): alone, its
+  31,911 values cost more than the tuples it adds. The frame columns do better apart, each
+  sparse on its own tokens, than as one sparse tuple.
+- **Widths 0–4 bytes**, 3 added: OT tuple ids (70,000–93,000 tuples) take 3 bytes, not 4.
+- **Sparse ids at 2 in 5 empty.** A group whose all-empty tuple covers at least 40 % of tokens,
+  but not all, stores a bitmap, a u32 rank every 512 tokens (plus the total) and ids for its
+  present tokens. A read is the block rank plus at most 8 popcounts: O(1). A group that is
+  empty everywhere (Hebrew `contextualdomain`, `extends`) stays dense at width 0, no bytes.
+- **Values as ends, no cross-column interning.** A column's values sit contiguously in the
+  strings section with u32 ends: OT value records 2.83 MB → 1.34, strings +0.18 MB; NT
+  1.00 → 0.46, strings +0.48 (normalized and text, english and gloss overlap). Net smaller in
+  both, and simpler than an offset per value into interned strings.
+- **Reads got slower, still O(1).** `get` went from about 21 to 38 ns a cell (one group record,
+  one tuple read more); `verse_text` over the whole OT from 45 to 62 ms; open halved (37 →
+  17 ms OT). `recipe/examples/full_reads.rs` measures it.
+- **No hash map in recipe-gen.** The workspace disallows std's `HashMap` and `rustc_hash`
+  would be a new dependency, so values are ranked through a `BTreeMap`; the build is 5.4 s.
+
+## Syntax trees (2026-12-14)
+
+- **Source: lowfat XML at the TSVs' commits.** Greek one file a book (27, 115 MB), Hebrew one
+  a chapter (929, 417 MB), from raw.githubusercontent.com; a manifest of sha256s per testament
+  in `data/`, fetched by `fetch.sh`. Every `<w>` is one TSV row and every row one `<w>` (NT
+  137,741, OT 475,911 counting `<c>` members); recipe-gen refuses otherwise. Read by a small
+  parser in recipe-gen, no new dependency.
+- **Exact trees: nested set plus a leaf array.** Nodes in preorder with `parent` and `end`
+  deltas; each node's words as a range of a per-sentence leaf array in XML order, so a
+  discontinuous node (NT 9,461, OT 1,050) lists exactly its words; `first`/`last` in text
+  order; `node_of` per token. Children, descendants, contains, node_of and words are O(1) or
+  O(output); no per-node lists.
+- **Verified both ways.** Open checks nesting, the leaf permutation, that leaf ranges nest
+  like the subtree and each leaf's deepest range is its own node, word counts, spans and the
+  discontinuous flag, in O(nodes + tokens). Every build compares each sentence's bracketed
+  tree from the pack against one from the XML.
+- **Node attributes reuse the column groups.** NT class…predication in one group (2,335
+  tuples) and `Rule+nodeId` sparse; OT all six in one (2,184).
+- **Edges resolved at build time.** `frame` arguments, `subjref`, `referent` and
+  `participantref` become (from, kind, to + 1) with to 0 for an id naming no token (NT 1,901,
+  OT 3,776: `n00000000000` and Hebrew morphemes the TSV lacks). The string columns stay.
+- **Anchors are (verse, MACULA id) pairs.** A MACULA id is per verse and Greek sentences cross
+  verses (1,193 do), so `anchor()` and `node_for` take pairs, not bare ids: a change from the
+  approved `&[MaculaId]`. A unary chain (OT 10,335 nodes, NT none) shares its child's words;
+  `node_for` returns the child.
+- **`head()` only where lowfat says.** Hebrew marks 0–5 head children a group; `head()` follows
+  a single mark down to a one-word group (13,215 OT nodes) and is `None` otherwise. Greek has
+  no marks. Not inferred.
+- **Handles borrow the pack.** `Word`, `Node`, `Sentence`, `Tree` are `&Recipe` plus an index
+  (16 bytes), not a pack copy (about 560): attribute reads went from 368 to 135 ns a node. The
+  named attributes' column indices and the tree columns' widths are cached on open.
+- **No postings for lemmas.** `tokens_of_lemma` scans the lemma column: 22 µs a lemma NT, 74 OT.
+- **Cost.** Both full packs 23.9 → 35.9 MB raw, 8.97 → 14.66 MB gzipped (budget relaxed by
+  Will). Open 15 ms NT, 51 OT, on a loaded machine.
