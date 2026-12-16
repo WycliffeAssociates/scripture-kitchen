@@ -311,14 +311,23 @@
       "assumed": []
     },
     {
+      "text": "phile",
+      "grammar": "navigation",
+      "refs": [
+        "PHM"
+      ],
+      "assumed": [
+        "prefix:PHM"
+      ]
+    },
+    {
       "text": "phil",
       "grammar": "navigation",
       "refs": [
         "PHP"
       ],
-      "assumed": [
-        "prefix:PHP"
-      ]
+      "assumed": [],
+      "note": "ours: canon has SBL's Phil as Philippians, so it is a name, not a prefix"
     },
     {
       "text": "mar 3",
@@ -331,7 +340,7 @@
       ]
     },
     {
-      "text": "phil",
+      "text": "phi",
       "grammar": "navigation",
       "held": [
         "PHM"
@@ -357,10 +366,50 @@
       ]
     },
     {
-      "text": "phil 2:3",
+      "text": "phile 2",
       "grammar": "prose",
       "problem": "unknown-book",
-      "word": "phil"
+      "word": "phile"
+    },
+    {
+      "text": "Mt 5:3",
+      "grammar": "prose",
+      "refs": [
+        "MAT 5:3"
+      ],
+      "note": "ours: SBL's short forms, from canon"
+    },
+    {
+      "text": "1 Cor 13:4",
+      "grammar": "prose",
+      "refs": [
+        "1CO 13:4"
+      ],
+      "note": "ours: SBL's short forms, from canon"
+    },
+    {
+      "text": "Phil 2:5",
+      "grammar": "prose",
+      "refs": [
+        "PHP 2:5"
+      ],
+      "note": "ours: SBL's short forms, from canon"
+    },
+    {
+      "text": "2 Tim 1:1-2",
+      "grammar": "prose",
+      "refs": [
+        "2TI 1:1-2"
+      ],
+      "note": "ours: SBL's short forms, from canon"
+    },
+    {
+      "text": "Ps 23",
+      "grammar": "prose",
+      "refs": [
+        "PSA 23"
+      ],
+      "note": "ours: SBL's short forms, from canon"
     },
     {
       "text": "Matt 5:3",

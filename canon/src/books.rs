@@ -22,7 +22,7 @@ pub struct Book {
     pub canonical_index: Option<u8>,
     /// The English name an app shows: `"Song of Songs"`, `"1 Samuel"`.
     pub english: &'static str,
-    /// Other English names `parse_book` accepts: `"Song of Solomon"`.
+    /// Other English names `parse_book` accepts: `"Song of Solomon"`, `"Song"`.
     pub aliases: &'static [&'static str],
 }
 
@@ -114,7 +114,7 @@ pub fn books(canon: Canon) -> impl Iterator<Item = &'static Book> {
 
 /// The book a word names, or `None`.
 ///
-/// Tried in order, and only exactly — prefix matching ("phil") is a
+/// Tried in order, and only exactly — prefix matching ("phile") is a
 /// navigation box's policy, not the table's:
 ///
 /// 1. a book code in any case: `MAT`, `mat`, `1jn`;

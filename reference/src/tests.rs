@@ -376,3 +376,37 @@ fn the_hubs_cases_agree_or_differ_on_purpose() {
         "every case in the four groups ran"
     );
 }
+
+#[test]
+fn a_helps_reference_names_the_introductions() {
+    let mrk = key("MRK");
+    for (text, written) in [
+        ("front:intro", "MRK 0"),
+        ("1:intro", "MRK 1:0"),
+        (" 16:intro ", "MRK 16:0"),
+        ("1:3", "MRK 1:3"),
+        ("1:3-5", "MRK 1:3-5"),
+        ("1:3,5", "MRK 1:3; MRK 1:5"),
+    ] {
+        let refs = parse_helps(mrk, text).unwrap_or_else(|e| panic!("{text}: {e}"));
+        assert_eq!(format(&refs), written, "{text}");
+        assert_eq!(parse(written).unwrap(), refs, "{written}");
+    }
+    for (text, kind, at) in [
+        ("front:3", ErrorKind::ExpectedBook, 0),
+        ("front", ErrorKind::ExpectedBook, 0),
+        ("intro", ErrorKind::ExpectedBook, 0),
+        (":intro", ErrorKind::ExpectedBook, 0),
+        ("back:intro", ErrorKind::ExpectedBook, 0),
+        ("1:3:intro", ErrorKind::Unexpected, 3),
+        (" 0:intro", ErrorKind::IntroHasNoVerses, 1),
+        ("99999:intro", ErrorKind::Unexpected, 0),
+        ("", ErrorKind::Empty, 0),
+    ] {
+        assert_eq!(parse_helps(mrk, text), Err(Error { kind, at }), "{text:?}");
+    }
+    assert_eq!(
+        parse_in(mrk, "1:intro").map_err(|e| e.kind),
+        Err(ErrorKind::ExpectedVerse)
+    );
+}

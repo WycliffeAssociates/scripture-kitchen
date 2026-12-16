@@ -21,7 +21,7 @@
   UCD extracts and writes across. Scope rule and exclusions: `mise/README.md`.
 - `canon/` is book identity and numbering: the USFM book table (codes, both
   of Matthew's numbers, English names, `parse_book`, `usfm_file_name`), book
-  names in 32 gateway languages (`name`, `parse_book_in`), versification
+  names in 32 gateway languages, Hebrew and Greek (`name`, `parse_book_in`), versification
   schemes' chapter and verse counts, mapping through `org` (`map`, `pairs`,
   `counterparts`) and sniffing. It depends on `mise` only and has no runtime
   parsing: `canon-gen` (`canon/gen/`, its own crate because it reads JSON with

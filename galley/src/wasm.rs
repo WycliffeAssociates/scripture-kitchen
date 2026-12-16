@@ -274,7 +274,7 @@ export interface CitationNames {
 export interface CiteOptions {
   /** `"navigation"` (default): prefixes, `3,1` as `3:1`. `"prose"`: whole names, a comma is a list. */
   grammar?: "navigation" | "prose";
-  /** The project's books, which win a prefix tie (`phil` is PHM when only PHM is held). */
+  /** The project's books, which win a prefix tie (`phi` is PHM when only PHM is held). */
   held?: string[];
 }
 

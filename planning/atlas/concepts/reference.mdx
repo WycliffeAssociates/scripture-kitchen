@@ -27,7 +27,7 @@ The USFM committee's Scripture Referencing Standard (version 1.0, released 2026)
 
 ## Trade-offs
 
-- **Two readers.** `parse` is strict: `rom 9:1` is "expected a book code". `cite` is the lenient one for what a person types: `rom 9:1`, `Mateo 5:3-7; 6:1`, `phil` in a go-to box. It reports each guess it made (a book by prefix, a comma read as a colon).
+- **Two readers.** `parse` is strict: `rom 9:1` is "expected a book code". `cite` is the lenient one for what a person types: `rom 9:1`, `Mateo 5:3-7; 6:1`, `phi` in a go-to box. It reports each guess it made (a book by prefix, a comma read as a colon).
 - **Only the basic reference.** Translation prefixes (`en+ulb.`) and word, character and marker references (`!3`, `!s`) are their own address space. They are refused by name, to be handled by a later `srs` crate.
 - **One-chapter books are written with their chapter** (`JUD 1:3`). The standard reads a bare `JUD 3` as verse 3, and so does this crate, but writing `JUD 1:3` reads the same in any reader.
 - **`end`, and range checks, need a versification.** Pass a canon scheme. Without one, `end` is refused and numbers aren't checked.
@@ -44,7 +44,9 @@ parse("MRK 1:14!s");                           // Err(NotBasic at 8): srs's
 
 let names = Catalogue::new(&["es-419"]);       // canon's Spanish names, English, codes
 cite("Mateo 5:3-7; 6:1", &names, Grammar::Prose, &[])?;   // MAT 5:3-7, MAT 6:1
-cite("phil", &names, Grammar::Navigation, &held)?;        // PHP (PHM if held), assumed: prefix
+cite("phi", &names, Grammar::Navigation, &held)?;         // PHP (PHM if held), assumed: prefix
+find_citations("see Rom 1:1, cf. 2 Tim 1:1-2", &names);   // (4..11, ROM 1:1), (17..28, 2TI 1:1-2)
+parse_helps(mrk, "4:intro")?;                             // MRK 4:0: a translationNotes Reference cell
 show(&refs[0], "Mateo", "introducción");                  // "Mateo 5:3-7"
 ```
 
@@ -58,7 +60,7 @@ show(&refs[0], "Mateo", "introducción");                  // "Mateo 5:3-7"
 - **The result is mise's `Address`**: `Book`, `Intro`, `Chapters` or `Verses` of `Point`s. A `Point`'s segment is one lowercase letter (`mise::Segment`), so an `Address` holds no heap and is `Copy`.
 - **The TOC's answer converts too.** onion's `Sid::address` gives `(BookKey, Address)`, so nothing outside onion needs `Sid`.
 - **Fixtures.** The tests run the standard's examples and the Kotlin hub's 52 parse, list and invalid cases. Each of the 19 the crate answers differently on purpose (strictness, srs parts, one-chapter books) is listed with its reason.
-- **`cite` is Sefer's `citation.ts` and `names.ts`, ported.** Its 67 cases are `fixtures/cite.json`, data Sefer's tests can run too. It departs from Sefer in two places, to match the machine spelling: `Luke 3:0` is the chapter's title, and `Jude 3` is verse 3.
+- **`cite` is Sefer's `citation.ts` and `names.ts`, ported.** Its 73 cases are `fixtures/cite.json`, data Sefer's tests can run too. It departs from Sefer in two places, to match the machine spelling: `Luke 3:0` is the chapter's title, and `Jude 3` is verse 3.
 - **`books_matching` offers what a person would go to.** The 66 and the deuterocanon, plus books the host lists (`Catalogue::book`: a held `FRT`, a `\z` book), or everything after `offer_all`. Reading a citation still knows every book.
 
 ## Composes with
@@ -69,6 +71,7 @@ Depends on [[mise]] (`Address`, `Point`, `Segment`, `BookKey`) and [[canon]] (wh
 
 - [[code:reference/src/lib.rs]] · `parse`, `parse_in`, `parse_with`, `format`, the rules
 - [[code:reference/src/cite.rs]] · `cite`, `Catalogue`, `show`
+- [[code:reference/src/cite/find.md]] · `find_citations`, and what it leaves out
 - [[code:reference/src/tests.rs]] · the standard's examples and the hub's cases
 - [[code:mise/src/address.rs#Segment]] · one letter
 - [[code:onion/src/toc.rs#Sid::address]] · the TOC's answer as an `Address`
