@@ -58,6 +58,7 @@ number" is. Here both are named, and neither is "the" number.
 | `src/books.rs`, `src/scheme.rs` | the Rust lookups | by hand |
 | `ts/canon.ts`, `ts/versification.ts` | the TypeScript lookups | by hand |
 | `src/map.rs` | `map`, `pairs`, `to_org`, `from_org`, `moves` (Rust only) | by hand |
+| `src/shelf.rs` | `Shelf`: several texts, each under its own scheme (Rust only) | by hand |
 | `fixtures/books.json`, `fixtures/schemes.json` | the cases both lookups must pass | by hand |
 | `fixtures/map.json` | mapping cases (`tests/map.rs`) | from a prototype, then reviewed |
 | `data/sniff/rules.json` | the TVTMS sniffing rules (see its README) | vendored |
@@ -224,6 +225,45 @@ Hebrew lacks, lands on `org`'s 7:68 beside `eng`'s 7:69, and comes back
   in exactly one unit; a test checks that for every pair of schemes and every
   book.
 - **No guessing.** A verse with no counterpart is `Absent`, never "nearest".
+
+## A shelf of texts
+
+Each text names its own scheme: a SWORD module's `.conf` has `Versification=`,
+a Paratext project has a versification setting, and a person can choose
+another, built in or reviewed (`SchemeBuilder`). `Shelf` puts such texts side
+by side:
+
+```rust
+let shelf = Shelf::new([("mine", eng), ("ohb", org), ("lxx", lxx)])?;
+
+shelf.at("mine", GEN 31:55)  // ohb [GEN 32:1]    lxx [GEN 32:1]
+shelf.at("lxx", EXO 36:30)   // mine [EXO 39:23]  ohb [EXO 39:23]: the robe's collar
+shelf.at("lxx", 1KI 20:5)    // mine [1KI 21:5]   ohb [1KI 21:5]: the LXX swaps 20 and 21
+shelf.at("ohb", NUM 25:19)   // mine []           lxx [NUM 26:1]: eng has no such verse
+shelf.at("nope", GEN 1:1)    // None: no such text
+```
+
+`verses(book)` is what a reader can step through, one row per passage:
+
+```text
+shelf.verses(GEN)   mine         ohb          lxx
+                    GEN 31:54    GEN 31:54    GEN 31:54
+                    GEN 31:55    GEN 32:1     GEN 32:1
+                    GEN 32:1     GEN 32:2     GEN 32:2
+
+with mine and ohb only:
+shelf.verses(NUM)   NUM 25:18    NUM 25:18
+                    -            NUM 25:19
+                    NUM 26:1     NUM 26:1
+```
+
+Rows follow the first text's order, so put the text being read first. A row
+only other texts have follows the verse before it in its own text. Both calls
+return `Passage`s: each text's name with its verses, empty where it has none.
+
+A shelf holds schemes and no texts, so "has" means the scheme numbers the
+verse. Two texts with one name, or two different schemes with one name, are
+refused.
 
 ## Sniffing
 

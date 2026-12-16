@@ -94,8 +94,9 @@ fn a_module_reads_as_usfm_numbered_by_its_headings() {
 \toc1 Genesis
 \toc2 Genesis
 \toc3 GEN
-\mt1 Genesis
+\mt1 GENESIS
 \c 1
+\cl CHAPTER 1.
 \p
 \v 1 \w ἀρχῇ|lemma="αρχη" strong="G746" x-morph="N1-DSF"\w*, \add is\add*\f + \ft Or, \+w x\+w*\f*
 \v 2 \w one|strong="H853,H1254"\w* &
@@ -239,11 +240,11 @@ fn damaged_files_are_errors() {
     }
 }
 
-/// What Genesis 1 becomes after its `\\c 1` line, the book linted clean.
+/// Genesis from slots that start with its heading, linted clean.
 #[track_caller]
-fn chapter_one(verses: &[&str]) -> String {
-    let mut slots = strings(&HEAD);
-    slots.extend(strings(verses));
+fn genesis(from_heading: &[&str]) -> String {
+    let mut slots = strings(&HEAD[..2]);
+    slots.extend(strings(from_heading));
     let root = install(CONF, &slots, 100);
     let books = open(&root)
         .testament(Side::Ot)
@@ -254,7 +255,22 @@ fn chapter_one(verses: &[&str]) -> String {
     let cst = usfm_onion::cst::build(&tokens);
     let report = usfm_onion::lint::lint(usfm.as_bytes(), &tokens, &cst);
     assert_eq!(report.observations, vec![], "{usfm}");
-    usfm.split_once("\\c 1\n").unwrap().1.to_owned()
+    usfm.clone()
+}
+
+/// What Genesis 1 becomes after its label.
+#[track_caller]
+fn chapter_one(verses: &[&str]) -> String {
+    let usfm = genesis(&[&HEAD[2..], verses].concat());
+    usfm.split_once("\\cl CHAPTER 1.\n").unwrap().1.to_owned()
+}
+
+/// What follows `\\toc3` when Genesis opens with these slots and has one verse more.
+#[track_caller]
+fn opens(slots: &[&str], usfm: &str) {
+    let book = genesis(&[slots, &["<w>v</w>"]].concat());
+    let (_, after) = book.split_once("\\toc3 GEN\n").unwrap();
+    assert_eq!(after, format!("{usfm}\\p\n\\v 1 \\w v\\w*\n"));
 }
 
 #[track_caller]
@@ -351,13 +367,158 @@ fn titles_and_colophons_keep_their_markup() {
         )]),
         format!("\\d {written}\n\\qa {written}\n\\p\n\\v 1 \\wj v\\wj*\n\\cls {written}\n")
     );
-    becomes(r#"<title type="section">A heading</title>a"#, "a");
+    becomes(r#"<title type="parallel">(Jn 1:1)</title>a"#, "a");
+}
+
+const BOOK: &str = r#"<div osisID="Gen" sID="g" type="book"/>"#;
+const CHAPTER: &str = r#"<chapter osisID="Gen.1" sID="c1"/>"#;
+
+#[test]
+fn foreign_words_are_tl() {
+    becomes(
+        r#"<foreign xml:lang="arc">Talitha <w lemma="strong:G2891">cum</w></foreign>, <q who="Jesus">a <foreign>b</foreign></q><note>Or, <foreign>c</foreign></note>"#,
+        r#"\tl Talitha \+w cum|strong="G2891"\+w*\tl*, \wj a \+tl b\+tl*\wj*\f + \ft Or, \+tl c\+tl*\f*"#,
+    );
+    assert_eq!(
+        chapter_one(&[
+            r#"<title type="acrostic" canonical="true"><foreign xml:lang="hbo">א ALEPH.</foreign></title>a"#
+        ]),
+        "\\qa \\tl א ALEPH.\\tl*\n\\p\n\\v 1 a\n"
+    );
+}
+
+#[test]
+fn inscriptions_are_sc() {
+    becomes(
+        r#"<inscription><w lemma="strong:H06944">HOLINESS</w> <w>TO THE <divineName>LORD</divineName></w></inscription>."#,
+        r#"\sc \+w HOLINESS|strong="H6944"\+w* \+w TO THE \+nd LORD\+nd*\+w*\sc*."#,
+    );
+    becomes(
+        "<foreign><inscription>Mene</inscription></foreign>",
+        r"\tl \+sc Mene\+sc*\tl*",
+    );
+}
+
+#[test]
+fn the_printed_book_title_is_mt1() {
+    let title = |osis: &str| format!("{BOOK}{osis}");
+    opens(
+        &[
+            &title(
+                r#"<title type="main">THE GOSPEL OF <abbr expansion="Saint">ST.</abbr> X<note>y</note></title>"#,
+            ),
+            CHAPTER,
+        ],
+        "\\mt1 THE GOSPEL OF ST. X\\f + \\ft y\\f*\n\\c 1\n",
+    );
+    opens(
+        &[&title("<title>The First Book</title>"), CHAPTER],
+        "\\mt1 The First Book\n\\c 1\n",
+    );
+    opens(
+        &[
+            &title(
+                r#"<title type="main"><title level="1">THE BOOK</title><title level="2">OF MOSES</title></title>"#,
+            ),
+            CHAPTER,
+        ],
+        "\\mt1 THE BOOK OF MOSES\n\\c 1\n",
+    );
+    opens(&[BOOK, CHAPTER], "\\mt1 Genesis\n\\c 1\n");
+}
+
+#[test]
+fn a_second_text_keeps_its_label_after_the_printed_title() {
+    let slots = strings(&[
+        "",
+        "",
+        r#"<div osisID="Dan" sID="d" type="book"/><title type="main">DANIEL</title>"#,
+        r#"<chapter osisID="Dan.1" sID="c"/>"#,
+        r#"<seg type="x-variant" subType="x-1">old</seg><seg type="x-variant" subType="x-2">new</seg>"#,
+    ]);
+    let root = install(CONF, &slots, 100);
+    let books = open(&root)
+        .testament(Side::Ot)
+        .unwrap()
+        .books("Tiny", |_, text| Some(format!("text {text}")));
+    assert!(books[0].usfm.contains("\n\\mt1 DANIEL (text 1)\n"));
+    assert!(books[1].usfm.contains("\n\\mt1 DANIEL (text 2)\n"));
+}
+
+#[test]
+fn a_chapters_label_is_cl_and_its_other_titles_are_headings() {
+    let top = |titles: &str, usfm: &str| {
+        opens(
+            &[BOOK, &format!("{CHAPTER}{titles}")],
+            &format!("\\mt1 Genesis\n\\c 1\n{usfm}"),
+        );
+    };
+    top(
+        r#"<title type="chapter">THE BEGINNING</title>"#,
+        "\\cl THE BEGINNING\n",
+    );
+    top(
+        "<title>Genesis Chapter 1.</title>",
+        "\\cl Genesis Chapter 1.\n",
+    );
+    top("<title>The Creation</title>", "\\s1 The Creation\n");
+    top("<title>The 12 Tribes</title>", "\\s1 The 12 Tribes\n");
+    top(
+        r#"<title type="chapter"><w>ψαλμὸς</w></title>"#,
+        "\\d \\w ψαλμὸς\\w*\n",
+    );
+}
+
+#[test]
+fn a_heading_stands_where_it_is() {
+    assert_eq!(
+        chapter_one(&[
+            r#"<title>One</title><title>Two</title><title type="psalm" canonical="true">A Psalm</title><q who="Jesus">a <title>Three</title> b</q>"#,
+            r#"<milestone type="x-p"/><title>Four</title>c<title>Five</title>"#,
+            "d",
+        ]),
+        "\\s1 One\n\\s1 Two\n\\d A Psalm\n\\p\n\\v 1 \\wj a\\wj*\n\\s1 Three\n\\p \\wj b\\wj*\n\\s1 Four\n\\p\n\\v 2 c\n\\s1 Five\n\\p\n\\v 3 d\n"
+    );
+}
+
+#[test]
+fn a_heading_in_an_introduction_is_is1() {
+    opens(
+        &[
+            &format!(
+                r#"{BOOK}<title type="main">GENESIS</title><div type="introduction"><title>Author</title>Moses.<title>Date</title>Early.</div>"#
+            ),
+            CHAPTER,
+        ],
+        "\\mt1 GENESIS\n\\is1 Author\n\\ip Moses.\n\\is1 Date\n\\ip Early.\n\\c 1\n",
+    );
+}
+
+#[test]
+fn printed_titles_alone_make_no_verse_chapter_or_book() {
+    let slots = strings(&[
+        "",
+        "",
+        HEAD[2],
+        HEAD[3],
+        "<title>One</title>a",
+        "<title>Two</title>",
+        r#"<chapter osisID="Gen.2" sID="c2"/><title type="chapter">CHAPTER 2.</title>"#,
+        r#"<div osisID="Exod" sID="e" type="book"/><title type="main">EXODUS</title>"#,
+    ]);
+    let root = install(CONF, &slots, 100);
+    let ot = open(&root).testament(Side::Ot).unwrap();
+    assert_eq!(ot.verse(GEN, 1, 1).as_deref(), Some("\\v 1 a"));
+    assert_eq!(ot.verse(GEN, 1, 2), None);
+    let books = ot.books("Tiny", |_, _| None);
+    assert_eq!(books.len(), 1);
+    assert!(!books[0].usfm.contains("\\c 2"));
 }
 
 #[test]
 fn what_usfm_has_no_marker_for_is_plain_text() {
     becomes(
-        r#"<inscription><w>HOLINESS</w></inscription> <foreign xml:lang="hbo">א</foreign> a|b <w lemma="strong:G1"/>c"#,
-        r"\w HOLINESS\w* א a\|b c",
+        r#"<hi type="italic"><w>one</w></hi> a|b <w lemma="strong:G1"/>c"#,
+        r"\w one\w* a\|b c",
     );
 }

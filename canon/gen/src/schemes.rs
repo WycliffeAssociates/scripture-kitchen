@@ -78,12 +78,33 @@ const ERRATA: [(&str, &str, &str, &str); 4] = [
     ("rso", "PSA 89:2-6", "PSA 89:2-6", "PSA 90:2-6"),
 ];
 
-/// Rows dropped by name, each with why. `vul.json` counts Jonah as `org`
-/// does (1 has 16 verses, 2 has 11), as the Vulgate does, but carries
-/// `eng.json`'s two Jonah rows, which assume `eng`'s 17 and 10: read as
-/// written, every verse of vul's Jonah 2 would be one off. `gen-canon` fails
-/// if one is no longer there to drop.
-const DROPPED: [(&str, &str); 2] = [("vul", "JON 1:17"), ("vul", "JON 2:1-10")];
+/// Rows dropped by name, each with why. `gen-canon` fails if one is no longer
+/// there to drop.
+///
+/// - `vul` Jonah: `vul.json` counts it as `org` does (1 has 16 verses, 2 has
+///   11), as the Vulgate does, but carries `eng.json`'s two rows, which assume
+///   `eng`'s 17 and 10: read as written, every verse of vul's Jonah 2 would
+///   be one off.
+/// - `lxx` EXO 36:25-38: numbered as Brenton, who cuts 36:23 in two; `lxx` is
+///   Rahlfs, who doesn't, so each is one verse short. `ADDED` has Rahlfs's.
+const DROPPED: [(&str, &str); 16] = [
+    ("vul", "JON 1:17"),
+    ("vul", "JON 2:1-10"),
+    ("lxx", "EXO 36:25"),
+    ("lxx", "EXO 36:26"),
+    ("lxx", "EXO 36:27"),
+    ("lxx", "EXO 36:28"),
+    ("lxx", "EXO 36:29"),
+    ("lxx", "EXO 36:30"),
+    ("lxx", "EXO 36:31"),
+    ("lxx", "EXO 36:32"),
+    ("lxx", "EXO 36:33"),
+    ("lxx", "EXO 36:34"),
+    ("lxx", "EXO 36:35"),
+    ("lxx", "EXO 36:36"),
+    ("lxx", "EXO 36:37"),
+    ("lxx", "EXO 36:38"),
+];
 
 /// Rows the files lost, by scheme and source verse, each with every target
 /// Paratext's `.vrs` lists, in order. A `.vrs` maps one verse to several with
@@ -203,7 +224,7 @@ struct Addition {
 /// `gen-canon` fails if the file has a row for any verse an added row covers,
 /// on either side: upstream has then mapped the passage itself. How the `lxx`
 /// passages were checked is in data/schemes/README.md.
-const ADDED: [Addition; 9] = [
+const ADDED: [Addition; 10] = [
     Addition {
         scheme: "eng",
         why: "NA's 19:40 ends with eng's 19:41 (καὶ ταῦτα εἰπὼν ἀπέλυσεν τὴν ἐκκλησίαν)",
@@ -273,6 +294,12 @@ const ADDED: [Addition; 9] = [
     },
     Addition {
         scheme: "lxx",
+        why: "Rahlfs's numbering, for the file's Brenton rows in DROPPED",
+        upstream: None,
+        rows: &[("EXO 36:24-38", "EXO 39:17-31")],
+    },
+    Addition {
+        scheme: "lxx",
         why: "the LXX tells the tabernacle's making in its own order",
         upstream: None,
         rows: &[
@@ -290,7 +317,16 @@ const ADDED: [Addition; 9] = [
             ("EXO 38:25", "EXO 37:29"),
             ("EXO 38:26", "EXO 38:8"),
             ("EXO 38:27", "EXO 40:31-32"),
-            ("EXO 39:1-4", "EXO 38:24-27"),
+            ("EXO 39:1-8", "EXO 38:24-31"),
+            ("EXO 39:10", "EXO 39:32"),
+            ("EXO 39:12", "EXO 39:1"),
+            ("EXO 39:13", "EXO 39:33"),
+            ("EXO 39:14", "EXO 39:35"),
+            ("EXO 39:16", "EXO 39:37"),
+            ("EXO 39:17", "EXO 39:36"),
+            ("EXO 39:18", "EXO 39:41"),
+            ("EXO 39:19", "EXO 39:40"),
+            ("EXO 39:20", "EXO 39:34"),
             ("EXO 39:22-23", "EXO 39:42-43"),
         ],
     },

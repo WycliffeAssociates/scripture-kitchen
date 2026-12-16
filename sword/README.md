@@ -61,6 +61,8 @@ stands can't be written.
 | two Strong's numbers on a word | `strong="H853,H1254"` |
 | `<transChange type="added">`, `"amplified"` | `\add` |
 | `<divineName>` | `\nd`; in a word, `\w the \+nd Lord\+nd*\|strong="H3068"\w*` |
+| `<foreign>` | `\tl` |
+| `<inscription>` | `\sc` |
 | `<q who="Jesus">`, or the pair `<q who="Jesus" sID="1"/>` … `<q eID="1"/>` | `\wj`, closed and opened again at each verse and paragraph |
 | `marker="“"` on any `q` tag | the mark, where the tag stands; `marker=""` prints nothing |
 | `<note>` | `\f + \ft …\f*`; its `n` is the caller when it is three bytes or less |
@@ -69,25 +71,37 @@ stands can't be written.
 | `<milestone type="x-p" marker="¶"/>` | `\p`, before the verse it opens |
 | `<milestone type="x-p" marker="(46.a)"/>` in a joined verse | `\v 46a` |
 | `<seg type="x-variant" subType="x-2">` | the book's second text (`Book::text` 2); a verse with no variants is in both |
-| a title in or before verse 1 | `\d`; an acrostic letter `\qa` |
+| `<title type="main">` in a book's heading, or the first title there with no type | `\mt1`, instead of canon's name for the book |
+| `<title type="chapter">`, or a title with no type above verse 1 that ends in the chapter's number ("Mark Chapter 10") | `\cl` |
+| any other title with no type | `\s1` where it stands, and a `\p` after it; `\is1` in a book's introduction |
+| a title that is the text's own (below) | `\d`; an acrostic letter `\qa` |
 | `<div type="colophon">` | `\cls` |
 | words in a book's heading, or before chapter 1 | `\ip` |
+
+A title is the text's own when it is marked `canonical="true"`, as psalm titles
+are, or its words are tagged with `<w>`. That comes before every title type but
+`main`: the LXX module gives `type="chapter"` to Greek text, such as the
+superscriptions of the Odes and the Psalms of Solomon, and it is `\d`. All other titles are the
+printer's (OSIS's default for `canonical` on a title is false). A book or
+chapter with no text but the printer's titles is not written, and `verse`
+leaves headings out.
 
 `strong:`, `packard:`, `robinson:` and other prefixes are dropped: they name a
 scheme once per module, and the caller knows the module.
 
 Dropped:
 
-- titles that are neither `canonical` nor tagged word by word ("CHAPTER 1.",
-  section headings), with any `<abbr>` in them
+- the printer's titles of any other type (`sub`, `parallel`, `scope`,
+  `runningHead`, `x-…`), or inside a note
+- the language of a `<foreign>` (`xml:lang`)
 - a `<w/>` with no text, which the KJV uses for Greek words it leaves
   untranslated
 - transliterations (`xlit`) and word positions (`src`)
 - alternate verse numbers (`<milestone type="x-alt-v11n">`, the LXX's Sirach 1)
 
-Kept as plain text, their markup lost: `<inscription>`, `<foreign>`, `<hi>`,
-other kinds of `transChange`, quotations by anyone else, and every element not
-named here. Poetry lines (`<l>`, `<lg>`) run together.
+Kept as plain text, their markup lost: `<hi>`, `<abbr>`, other kinds
+of `transChange`, quotations by anyone else, and every element not named here.
+Poetry lines (`<l>`, `<lg>`) run together.
 
 Measured on CrossWire's own modules:
 
@@ -95,6 +109,11 @@ Measured on CrossWire's own modules:
 |---|---|---|
 | KJV 3.1 | 66 | none |
 | LXX 3.2 | 60 | 166, all gaps in the module's own numbering: 141 `verse-gap`, 24 `missing-verse-one`, 1 `chapter-gap` |
+
+The KJV has 66 `\mt1`, 1,184 `\cl`, 22 `\tl` (Psalm 119's letters) and 14
+`\sc`, and no heading for `\s1`. The LXX has no book titles, `<foreign>` or
+`<inscription>`, and its 33 titles are all tagged text, so its `\mt1` is canon's
+name and the other four don't occur.
 
 With `Versification=LXX`, `Esth` and `Dan` are the Greek books, ESG and DAG.
 

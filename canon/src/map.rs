@@ -468,7 +468,7 @@ pub fn pairs(from: &Scheme, to: &Scheme, book: BookKey) -> Vec<Paired> {
 
 /// The verses of a book a scheme numbers, in order: 1 to the last of each
 /// chapter, with verse 0 first wherever the scheme's rows mention it.
-fn book_verses(scheme: &Scheme, book: BookKey) -> Vec<Verse> {
+pub(crate) fn book_verses(scheme: &Scheme, book: BookKey) -> Vec<Verse> {
     let Some(counts) = scheme.verse_counts(book) else {
         return Vec::new();
     };
@@ -484,7 +484,7 @@ fn book_verses(scheme: &Scheme, book: BookKey) -> Vec<Verse> {
     out
 }
 
-fn sort_canonical(verses: &mut [Verse]) {
+pub(crate) fn sort_canonical(verses: &mut [Verse]) {
     verses.sort_by_key(|v| (canonical_rank(v.book), v.chapter, v.verse, v.part));
 }
 

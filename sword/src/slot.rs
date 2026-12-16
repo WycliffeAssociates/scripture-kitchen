@@ -8,11 +8,14 @@
 //! <seg type="x-variant" subType="x-2">…</seg>      the same, in text 2 only
 //! <milestone type="x-p" marker="(46.a)"/>           Part('a')
 //! <milestone type="x-p" marker="¶"/>                Break
+//! <title type="main">GENESIS</title>                "GENESIS" as the book's title
+//! <title>The Creation</title>                       "The Creation" as a heading
 //! ```
 
 use std::sync::Arc;
 
 use crate::osis::{Piece, pieces};
+use crate::places::Place;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct Word {
@@ -31,7 +34,7 @@ pub(crate) struct Mark {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Kind {
     Word(Arc<Word>),
-    /// `add`, `wj`, `nd`.
+    /// `add`, `wj`, `nd`, `tl`, `sc`.
     Span(&'static str),
 }
 
@@ -55,7 +58,7 @@ pub(crate) enum Leaf {
     Break,
 }
 
-/// Where in its slot a piece is printed.
+/// Where in its slot a piece is printed. An id tells two titles in a row apart.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Role {
     Body,
@@ -65,6 +68,19 @@ pub(crate) enum Role {
     Acrostic,
     /// An epistle's subscription.
     Colophon,
+    /// The printer's title of the book.
+    BookTitle(u32),
+    /// The printer's label on a chapter: "CHAPTER 1.".
+    Label,
+    /// The printer's heading over what follows.
+    Heading(u32),
+}
+
+impl Role {
+    /// Whether the printer added it to the text.
+    fn is_printed(self) -> bool {
+        matches!(self, Role::BookTitle(_) | Role::Label | Role::Heading(_))
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -103,8 +119,11 @@ enum Effect {
     Role(Role),
     Title {
         from: usize,
+        /// Its role when its words are the text's own.
         role: Role,
         canonical: bool,
+        /// Its role when they are the printer's; `None` drops it.
+        printed: Option<Role>,
     },
 }
 
@@ -121,6 +140,10 @@ struct Open {
 pub(crate) struct Reader {
     open: Vec<Open>,
     ids: u32,
+    /// The slot's place, when it has one.
+    place: Option<Place>,
+    /// Directly in a book's division, before its first chapter.
+    heads_book: bool,
 }
 
 impl Reader {
@@ -129,15 +152,26 @@ impl Reader {
         self.open.clear();
     }
 
-    pub fn slot(&mut self, fragment: &str) -> Slot {
+    pub fn slot(&mut self, place: Place, fragment: &str) -> Slot {
         let mut slot = Slot::default();
+        self.place = Some(place);
+        self.heads_book = place.chapter == 0;
         for piece in pieces(fragment) {
+            if let Piece::Open { name, .. } = &piece
+                && matches!(name.as_str(), "div" | "chapter")
+                && piece.attr("eID").is_none()
+            {
+                self.heads_book = name == "div" && piece.attr("type") == Some("book");
+            }
             match &piece {
                 Piece::Text(text) => self.leaf(&mut slot, Leaf::Text(text.clone())),
                 Piece::Open {
                     name, empty: true, ..
                 } => self.point(&mut slot, name, &piece),
                 Piece::Open { name, .. } => {
+                    if name == "title" && self.in_title() {
+                        self.leaf(&mut slot, Leaf::Text(" ".to_owned()));
+                    }
                     let effect = self.effect(&slot, name, &piece);
                     self.open.push(Open {
                         name: name.clone(),
@@ -154,10 +188,11 @@ impl Reader {
                     if let Some(Effect::Title {
                         from,
                         canonical: false,
+                        printed,
                         ..
                     }) = at.map(|at| self.open.remove(at).effect)
                     {
-                        slot.drop_untagged(from);
+                        slot.end_untagged(from, printed, place);
                     }
                 }
             }
@@ -223,6 +258,8 @@ impl Reader {
             }),
             ("transChange", Some("added" | "amplified")) => span("add"),
             ("divineName", _) => span("nd"),
+            ("foreign", _) => span("tl"),
+            ("inscription", _) => span("sc"),
             ("q", _) if piece.attr("who") == Some("Jesus") => span("wj"),
             ("note", _) => Effect::Note {
                 id,
@@ -245,15 +282,49 @@ impl Reader {
                 Effect::Variant(if second { 2 } else { 1 })
             }
             ("div", Some("colophon")) => Effect::Role(Role::Colophon),
-            ("title", _) => Effect::Title {
-                from: slot.entries.len(),
-                role: match kind {
-                    Some("acrostic") => Role::Acrostic,
-                    _ => Role::Title,
-                },
-                canonical: piece.attr("canonical") == Some("true"),
-            },
+            // A title's own lines are part of it.
+            ("title", None) if self.in_title() => Effect::Nothing,
+            ("title", _) => {
+                let printed = self.printed(slot, id, kind);
+                Effect::Title {
+                    from: slot.entries.len(),
+                    role: match (kind, printed) {
+                        (Some("acrostic"), _) => Role::Acrostic,
+                        (_, Some(title @ Role::BookTitle(_))) => title,
+                        _ => Role::Title,
+                    },
+                    canonical: piece.attr("canonical") == Some("true"),
+                    printed,
+                }
+            }
             _ => Effect::Nothing,
+        }
+    }
+
+    fn in_title(&self) -> bool {
+        self.open
+            .iter()
+            .any(|open| matches!(open.effect, Effect::Title { .. }))
+    }
+
+    /// What a title opening here is if the printer added it.
+    fn printed(&self, slot: &Slot, id: u32, kind: Option<&str>) -> Option<Role> {
+        let place = self.place?;
+        let inside =
+            |open: &Open| matches!(open.effect, Effect::Note { .. } | Effect::Title { .. });
+        if self.open.iter().any(inside) {
+            return None;
+        }
+        let titled = || {
+            let mut roles = slot.entries.iter().map(|e| e.role);
+            roles.any(|role| matches!(role, Role::BookTitle(_)))
+        };
+        match kind {
+            Some("main") if self.heads_book => Some(Role::BookTitle(id)),
+            None if self.heads_book && !titled() => Some(Role::BookTitle(id)),
+            Some("chapter") if opens_chapter(&slot.entries, place) => Some(Role::Label),
+            None => Some(Role::Heading(id)),
+            _ => None,
         }
     }
 
@@ -287,7 +358,12 @@ impl Reader {
                     }
                 }
                 Effect::Variant(text) => entry.variant = Some(*text),
-                Effect::Role(role) | Effect::Title { role, .. } => entry.role = *role,
+                Effect::Role(role) => entry.role = *role,
+                // A title in the middle of a quotation is no part of it.
+                Effect::Title { role, .. } => {
+                    entry.role = *role;
+                    entry.marks.clear();
+                }
             }
         }
         slot.entries.push(entry);
@@ -305,6 +381,13 @@ impl Slot {
             .entries
             .iter()
             .any(|e| e.is_content() || matches!(e.leaf, Leaf::Part(_)))
+    }
+
+    /// Whether it holds more than the printer's titles.
+    pub fn has_text(&self) -> bool {
+        self.entries
+            .iter()
+            .any(|e| !e.role.is_printed() && (e.is_content() || matches!(e.leaf, Leaf::Part(_))))
     }
 
     pub fn has_variant(&self, text: u8) -> bool {
@@ -325,15 +408,51 @@ impl Slot {
         )
     }
 
-    /// "CHAPTER 1." is the printer's; a title with tagged words is the text's.
-    fn drop_untagged(&mut self, from: usize) {
-        let tagged = self.entries[from..]
+    /// Ends a title not marked canonical. "CHAPTER 1." is the printer's; one with tagged words
+    /// is the text's.
+    fn end_untagged(&mut self, from: usize, printed: Option<Role>, place: Place) {
+        let title = &self.entries[from..];
+        let tagged = title
             .iter()
             .any(|e| e.marks.iter().any(|m| matches!(m.kind, Kind::Word(_))));
-        if !tagged {
+        if tagged {
+            return;
+        }
+        let Some(mut role) = printed else {
             self.entries.truncate(from);
+            return;
+        };
+        if matches!(role, Role::Heading(_))
+            && ends_in(title, place.chapter)
+            && opens_chapter(&self.entries[..from], place)
+        {
+            role = Role::Label;
+        }
+        for entry in &mut self.entries[from..] {
+            entry.role = role;
         }
     }
+}
+
+/// Whether a title after these entries is still above its chapter's text.
+fn opens_chapter(before: &[Entry], place: Place) -> bool {
+    let body = |e: &Entry| e.role == Role::Body && e.is_content();
+    place.chapter > 0 && place.verse <= 1 && !before.iter().any(body)
+}
+
+/// Whether a title's last word is the chapter's number: "Mark Chapter 10", "PSALM 3.".
+fn ends_in(title: &[Entry], chapter: u16) -> bool {
+    let text: String = title
+        .iter()
+        .filter(|e| e.note.is_none())
+        .filter_map(|e| match &e.leaf {
+            Leaf::Text(text) => Some(text.as_str()),
+            _ => None,
+        })
+        .collect();
+    text.split_whitespace().next_back().is_some_and(|word| {
+        word.trim_matches(|c: char| !c.is_alphanumeric()) == chapter.to_string()
+    })
 }
 
 impl Word {

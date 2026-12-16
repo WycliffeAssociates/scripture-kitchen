@@ -105,9 +105,15 @@ fn lxx_reorderings_reach_the_hebrew_verse() {
         ("NUM 1:36", "NUM 1:24"),   // Gad
         ("NUM 26:24", "NUM 26:15"), // Gad
         ("NUM 26:28", "NUM 26:44"), // Asher
+        ("EXO 36:24", "EXO 39:17"), // the cords go on the breastpiece's rings
+        ("EXO 36:30", "EXO 39:23"), // the robe's collar
+        ("EXO 36:38", "EXO 39:31"), // the plate's blue cord
         ("EXO 37:3", "EXO 36:35"),  // the veil
         ("EXO 37:7", "EXO 38:9"),   // the court
         ("EXO 38:25", "EXO 37:29"), // the anointing oil
+        ("EXO 39:5", "EXO 38:28"),  // the silver hooks
+        ("EXO 39:12", "EXO 39:1"),  // garments of the blue and purple left over
+        ("EXO 39:16", "EXO 39:37"), // the lampstand is brought
         ("EXO 39:23", "EXO 39:43"), // Moses blesses them
         ("EZK 7:3", "EZK 7:6"),     // the end has come
         ("EZK 7:7", "EZK 7:3"),     // now the end is upon you
@@ -154,6 +160,20 @@ fn lxx_reorderings_cover_the_chapters() {
             .map(Verse::to_string)
             .collect();
         assert_eq!(alone, missing);
+    }
+}
+
+/// The `lxx` rows over Exodus 36-39 send no two verses to one Hebrew verse,
+/// and none past its chapter's end.
+#[test]
+fn lxx_exodus_rows_are_one_to_one() {
+    let org = scheme("org").unwrap();
+    let mut seen = std::collections::BTreeSet::new();
+    for (from, to) in scheme("lxx").unwrap().moves() {
+        if from.book == BookKey::new(*b"EXO") && (36..=39).contains(&from.chapter) {
+            assert!(org.has_verse(to), "{from} goes to {to}");
+            assert!(seen.insert(to.to_string()), "{from} shares {to}");
+        }
     }
 }
 

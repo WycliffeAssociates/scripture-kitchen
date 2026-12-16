@@ -8,6 +8,9 @@ verses into: a mapping row that names a part carries its letter itself.
 because `org` is the pivot and every `org` verse is itself. Licence and
 attribution: `../../NOTICE`.
 
+canon's `lxx` is Rahlfs's edition: its counts, and its rows wherever editions
+number differently.
+
 ## The six vendored files
 
 `org`, `eng`, `lxx`, `vul`, `rsc` and `rso` are copied unchanged from
@@ -32,12 +35,19 @@ rows as it reads them, and fails if one is no longer there to correct.
 | `vul` | `DAG 14:1-42` → `BEL 1:42` | `BEL 1:1-42` | likewise, Bel |
 | `rso` | `PSA 89:2-6` → `PSA 90:1-6` | `PSA 90:2-6` | five verses onto six; the row before already sends 89:0-1 to 90:0-1 |
 
-Two rows are dropped instead (`gen-canon`'s `DROPPED`). `vul.json` counts
+Other rows are dropped (`gen-canon`'s `DROPPED`). `vul.json` counts
 Jonah as the Vulgate and `org` do (chapter 1 has 16 verses, chapter 2 has
 11), but carries `eng.json`'s Jonah rows (`JON 1:17` → `JON 2:1` and
 `JON 2:1-10` → `JON 2:2-11`), which assume `eng`'s 17 and 10. Read as written,
 vul's JON 1:17 does not exist and every verse of its Jonah 2 maps one off.
 Without them vul's Jonah is `org`'s, verse for verse.
+
+`lxx.json`'s fourteen rows for EXO 36:25-38 (onto MT 39:17-30) follow Brenton,
+who cuts 36:23 in two. Rahlfs doesn't, so under his numbers each is one verse
+short. They are dropped, and `ADDED` has 36:24-38 onto MT 39:17-31.
+The rows are Paratext's own, not a conversion error: its `lxx.vrs` (1.6, in
+sillsdev/libpalaso) has the same fourteen, also without 36:24, and names no
+edition.
 
 Rows that send one verse to several are restored (`gen-canon`'s `RESTORED`).
 A `.vrs` writes those as several `X = A` lines, but `mappedVerses` is a JSON
@@ -65,7 +75,8 @@ passage upstream has mapped itself.
 | `lxx` | `NUM 1:24-35` → 1:26-37, `NUM 1:36-37` → 1:24-25 | Gad is counted after Benjamin | |
 | `lxx` | NUM 26:15-47, and `NUM 26:1` → 25:19, 26:1 | another order of tribes; 26:1 holds MT 25:19 | |
 | `lxx` | `EXO 36:18-19` → `EXO 39:11-12` | the file skips two rows of the breastpiece's stones | |
-| `lxx` | EXO 37, most of 38, and 39:1-4, 22-23 | the tabernacle's making is told in another order | |
+| `lxx` | `EXO 36:24-38` → `EXO 39:17-31` | Rahlfs's numbering, for the Brenton rows dropped above | |
+| `lxx` | EXO 37, and most of 38 and 39 | the tabernacle's making is told in another order | |
 | `lxx` | `EZK 7:3-6` → 7:6-9, `EZK 7:7-9` → 7:3-5 | MT 7:6-9 comes first | |
 
 `ulb` numbers both `eng` chapters as `org` does.
@@ -93,25 +104,28 @@ with before.
 | NUM 1 | 14 | 7 | 0.65 | 0.60 | 0.47 |
 | NUM 26 (pairs) | 35 | 35 | 0.80 | 0.36 | 0.16 |
 | EXO 36:18-19 | 2 | 2 | 0.66 | 0.06 | 0.00 |
+| EXO 36:24-38 | 15 | 15 | 0.77 | 0.36 | 0.00 |
 | EXO 37 | 21 | 21 | 0.75 | 0.41 | 0.00 |
 | EXO 38 (pairs) | 20 | 20 | 0.52 | 0.36 | 0.00 |
-| EXO 39 | 6 | 6 | 0.78 | 0.33 | 0.00 |
+| EXO 39 | 19 | 19 | 0.70 | 0.42 | 0.00 |
 | EZK 7 | 7 | 6 | 0.69 | 0.48 | 0.10 |
 
 NUM 1's other seven are its "of the sons of X" verses, one formula twelve
 times over: the tribe named decides them, and each tribe's total, the verse
 after, scores best. EZK 7:9 ("for thus says the Lord") ties with 11:12 and is
-MT 7:5 by its place.
+MT 7:5 by its place. EXO 39:7, the bases of the tent's door, is the closest of
+its chapter (0.43 against 0.38): MT 38:30 is the one verse that casts them.
 
 Left out, so these still map to their own number:
 
 - EXO 36:8 (half MT 36:8, half 39:1).
 - EXO 38:10-11, 14-16 and 18-21: condensed or composite, with no one Hebrew
   verse clearly ahead.
-- EXO 39:5-21: editions number it differently (Brenton cuts 39:4 in two).
-- EXO 36:25-38 is mapped by the file as Brenton numbers it (36:30 is MT
-  39:22). Rahlfs doesn't cut 36:23, so there each is the next verse on (36:30
-  is MT 39:23). An edition difference, kept as the file has it.
+- EXO 39:9 (reads as the rest of MT 38:30) and 39:15 (as MT 39:38): each
+  scores higher on the list of things to make in MT 35 (0.59 against 0.44,
+  0.61 against 0.52).
+- EXO 39:11 (the leftover gold) has no Hebrew verse, and 39:21 (the pegs and
+  tools) ties between MT 39:40 and 38:20.
 
 Separately, a few rows start past their own scheme's counts (`rso`'s
 `2ES 7:106-140`, `eng`'s `ESG 8:37-41`, `lxx`'s `EZR 13:1-38`). They are kept,

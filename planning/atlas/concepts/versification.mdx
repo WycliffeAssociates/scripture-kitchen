@@ -4,7 +4,7 @@ slug: versification
 aliases: [scheme, org, sniff, crosswalk, verse mapping]
 kind: concept
 crate: canon
-files: [canon/src/scheme.rs, canon/src/map.rs, canon/src/sniff.rs, onion/src/lint/versification.rs, galley/src/versification.rs, sous-chef/core/src/presence.md]
+files: [canon/src/scheme.rs, canon/src/map.rs, canon/src/shelf.rs, canon/src/sniff.rs, onion/src/lint/versification.rs, galley/src/versification.rs, sous-chef/core/src/presence.md]
 related: [canon, galley, expediter, lint, toc, sous-core, overlay]
 level: 2
 summary: "Which verses a book should have under a numbering tradition, where a verse is under another, and pairing a target and its source across two of them."
@@ -32,6 +32,7 @@ canon::map(eng, org, GEN 31:55)   // Moved(GEN 32:1)
 canon::map(eng, org, PSA 3:0)     // Moved(PSA 3:1): eng's title slot is org's verse 1
 canon::map(org, eng, PSA 13:6)    // Split([PSA 13:5, PSA 13:6])
 canon::pairs(ulb, org, PSA)       // [PSA 3:0] ↔ [PSA 3:1], [PSA 3:1] ↔ [PSA 3:2], …
+canon::Shelf::new([("mine", eng), ("ohb", org)])?.at("mine", GEN 31:55)  // ohb [GEN 32:1]
 canon::sniff(&inventory)          // ulb, Decided, on 250 votes (en_ulb)
 ```
 
