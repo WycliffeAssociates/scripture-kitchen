@@ -1548,6 +1548,7 @@ dependencies = [
  "serde_json",
  "sha2",
  "tiffin",
+ "usage-rs",
  "usfm_onion",
 ]
 

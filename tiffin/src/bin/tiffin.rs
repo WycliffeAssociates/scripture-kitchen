@@ -1,69 +1,131 @@
 //! ```text
-//! tiffin install <library> <path> --id <id> [--sha <hex>]
-//! tiffin passage <library> <id> "<refs>" --usfm|--text|--html|--blocks|--usj [--no-verses] [--no-notes] [--no-headings]
-//! tiffin sql <library> "<select …>"
+//! tiffin install lib.sqlite eng-asv_usfm.zip --id en_asv
+//! tiffin passage lib.sqlite en_asv "MAT 4:1-11; MRK 1:12-13; LUK 4:1-13" --html
+//! tiffin sql lib.sqlite "SELECT book, chapter, verse FROM v1_verses WHERE text MATCH 'Melchizedek'"
 //! ```
-//!
-//! Without `--sha`: a zip's sha256, or a folder's over its sorted files (path, NUL, length, bytes).
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use sha2::{Digest, Sha256};
 use tiffin::{Container, Filter, Found, Library, Show, Value};
+use usage::{Cli, Subcommands};
 
-const USAGE: &str = "usage:
-  tiffin install <library> <path> --id <id> [--sha <hex>]
-  tiffin passage <library> <id> \"<refs>\" --usfm|--text|--html|--blocks|--usj [--no-verses] [--no-notes] [--no-headings]
-  tiffin sql <library> \"<select ...>\"";
+const EXAMPLES: &str = "Examples:
+  tiffin install lib.sqlite eng-asv_usfm.zip --id en_asv
+  tiffin passage lib.sqlite en_asv \"MAT 4:1-11; MRK 1:12-13; LUK 4:1-13\" --html
+  tiffin passage lib.sqlite en_asv \"PSA 23\" --text
+  tiffin sql lib.sqlite \"SELECT * FROM v1_verses WHERE text MATCH 'Melchizedek'\"";
+
+/// Bibles in an app's SQLite library: install them, read passages, query the v1_ views.
+#[derive(Cli)]
+#[usage(bin = "tiffin", version = "0.1.0", after_help = EXAMPLES)]
+struct Args {
+    #[usage(subcommand)]
+    command: Command,
+}
+
+#[derive(Subcommands)]
+enum Command {
+    /// Add a resource to the library, or replace it: a Burrito folder or zip,
+    /// or a folder of USFM books.
+    #[usage(
+        after_long_help = "Without --sha, a zip's sha256 is its file's; a folder's is over its sorted files (path, NUL, length, bytes).\n\nExample:\n  tiffin install lib.sqlite examples.bsb --id en_bsb"
+    )]
+    Install {
+        /// The library file; created if missing.
+        library: PathBuf,
+        /// A folder or a zip.
+        path: PathBuf,
+        /// The resource id readers ask for: en_asv.
+        #[usage(long)]
+        id: String,
+        /// The original's sha256, in hex.
+        #[usage(long)]
+        sha: Option<String>,
+    },
+    /// Print the passages a reference list names, one piece per reference
+    /// (USFM unless another format is asked for).
+    #[usage(
+        after_long_help = "References are the machine spelling (reference::parse): MAT 4:1-11; MRK 1:12-13.\nA piece this Bible lacks is reported on stderr.\n\nExample:\n  tiffin passage lib.sqlite en_asv \"MAT 4:1-11; LUK 4:1-13\" --html --no-notes"
+    )]
+    Passage {
+        library: PathBuf,
+        /// The resource id.
+        id: String,
+        /// MAT 4:1-11; LUK 4:1-13
+        references: String,
+        /// The standalone USFM fragment (the default).
+        #[usage(long)]
+        usfm: bool,
+        /// Verse text through onion's mask: no notes, headings or verse numbers.
+        #[usage(long)]
+        text: bool,
+        /// An HTML fragment.
+        #[usage(long)]
+        html: bool,
+        /// onion's blocks, as JSON.
+        #[usage(long)]
+        blocks: bool,
+        /// USJ.
+        #[usage(long)]
+        usj: bool,
+        /// Hide verse numbers (html, blocks).
+        #[usage(long)]
+        no_verses: bool,
+        /// Hide footnotes (html, blocks).
+        #[usage(long)]
+        no_notes: bool,
+        /// Hide headings (html, blocks).
+        #[usage(long)]
+        no_headings: bool,
+    },
+    /// Run one statement that reads, tab-separated with a header row.
+    #[usage(
+        after_long_help = "Readers use the v1_ views: v1_resources, v1_verses, v1_files.\n\nExample:\n  tiffin sql lib.sqlite \"SELECT * FROM v1_verses WHERE text MATCH 'Melchizedek'\""
+    )]
+    Sql {
+        library: PathBuf,
+        /// A SELECT; a statement that writes is refused.
+        select: String,
+    },
+}
 
 fn main() -> ExitCode {
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    match run(&args) {
+    match run(Args::parse().command) {
         Ok(()) => ExitCode::SUCCESS,
-        Err(message) => {
-            eprintln!("{message}");
+        Err(error) => {
+            eprintln!("tiffin: {error}");
             ExitCode::FAILURE
         }
     }
 }
 
-fn run(args: &[String]) -> Result<(), String> {
-    let (flags, positional): (Vec<&String>, Vec<&String>) =
-        args.iter().partition(|arg| arg.starts_with("--"));
-    let value = |name: &str| {
-        args.iter()
-            .position(|arg| arg == name)
-            .and_then(|at| args.get(at + 1))
-            .cloned()
-    };
-    let flagged = |name: &str| flags.iter().any(|flag| *flag == name);
-    let positional: Vec<&str> = positional
-        .iter()
-        .map(|arg| arg.as_str())
-        .filter(|arg| {
-            Some(*arg) != value("--id").as_deref() && Some(*arg) != value("--sha").as_deref()
-        })
-        .collect();
-    let open = |path: &str, create: bool| {
-        use rusqlite::OpenFlags;
-        let mut flags = OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NO_MUTEX;
-        if create {
-            flags |= OpenFlags::SQLITE_OPEN_CREATE;
-        }
-        let conn = rusqlite::Connection::open_with_flags(path, flags)
-            .map_err(|e| format!("{path}: {e}"))?;
-        Library::open(conn).map_err(|e| e.to_string())
-    };
-    match positional.as_slice() {
-        ["install", library, path] => {
-            let id = value("--id").ok_or("install needs --id")?;
-            let container = Container::read(Path::new(path)).map_err(|e| e.to_string())?;
-            let sha = match value("--sha") {
+fn open(path: &Path, create: bool) -> Result<Library, String> {
+    use rusqlite::OpenFlags;
+    let mut flags = OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NO_MUTEX;
+    if create {
+        flags |= OpenFlags::SQLITE_OPEN_CREATE;
+    }
+    let conn = rusqlite::Connection::open_with_flags(path, flags)
+        .map_err(|e| format!("{}: {e}", path.display()))?;
+    Library::open(conn).map_err(|e| e.to_string())
+}
+
+fn run(command: Command) -> Result<(), String> {
+    match command {
+        Command::Install {
+            library,
+            path,
+            id,
+            sha,
+        } => {
+            let container = Container::read(&path).map_err(|e| e.to_string())?;
+            let sha = match sha {
                 Some(sha) => sha,
-                None => sha256(Path::new(path), &container)?,
+                None => sha256(&path, &container)?,
             };
-            let installed = open(library, true)?
+            let installed = open(&library, true)?
                 .install(&id, &container, &sha)
                 .map_err(|e| e.to_string())?;
             println!(
@@ -74,41 +136,62 @@ fn run(args: &[String]) -> Result<(), String> {
             for skipped in installed.skipped {
                 eprintln!("skipped {skipped}: no book code in its \\id");
             }
-            Ok(())
         }
-        ["passage", library, id, refs] => {
-            let library = open(library, false)?;
-            let bible = library.bible(id).map_err(|e| e.to_string())?;
-            let passage = bible.passage_str(refs).map_err(|e| e.to_string())?;
+        Command::Passage {
+            library,
+            id,
+            references,
+            usfm,
+            text,
+            html,
+            blocks,
+            usj,
+            no_verses,
+            no_notes,
+            no_headings,
+        } => {
+            if [usfm, text, html, blocks, usj]
+                .iter()
+                .filter(|on| **on)
+                .count()
+                > 1
+            {
+                return Err("pick one of --usfm, --text, --html, --blocks, --usj".into());
+            }
+            let library = open(&library, false)?;
+            let bible = library.bible(&id).map_err(|e| e.to_string())?;
+            let passage = bible.passage_str(&references).map_err(|e| e.to_string())?;
             let show = Show {
-                verses: !flagged("--no-verses"),
-                notes: !flagged("--no-notes"),
-                headings: !flagged("--no-headings"),
+                verses: !no_verses,
+                notes: !no_notes,
+                headings: !no_headings,
                 ..Show::default()
             };
             for piece in &passage.pieces {
-                let label = reference::format(&[piece.reference]);
                 if piece.found != Found::Whole {
-                    eprintln!("{label}: {:?}", piece.found);
+                    eprintln!(
+                        "{}: {:?}",
+                        reference::format(&[piece.reference]),
+                        piece.found
+                    );
                 }
-                let out = if flagged("--text") {
+                let out = if text {
                     piece.text(&Filter::verse_text())
-                } else if flagged("--html") {
+                } else if html {
                     piece.html(&show)
-                } else if flagged("--blocks") {
+                } else if blocks {
                     serde_json::to_string_pretty(&piece.blocks(&show)).map_err(|e| e.to_string())?
-                } else if flagged("--usj") {
+                } else if usj {
                     piece.usj()
                 } else {
                     piece.usfm().to_owned()
                 };
                 println!("{out}");
             }
-            Ok(())
         }
-        ["sql", library, select] => {
-            let (columns, rows) = open(library, false)?
-                .select(select)
+        Command::Sql { library, select } => {
+            let (columns, rows) = open(&library, false)?
+                .select(&select)
                 .map_err(|e| e.to_string())?;
             println!("{}", columns.join("\t"));
             for row in rows {
@@ -124,10 +207,9 @@ fn run(args: &[String]) -> Result<(), String> {
                     .collect();
                 println!("{}", cells.join("\t"));
             }
-            Ok(())
         }
-        _ => Err(USAGE.into()),
     }
+    Ok(())
 }
 
 fn sha256(path: &Path, container: &Container) -> Result<String, String> {

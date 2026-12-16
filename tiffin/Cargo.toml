@@ -19,10 +19,11 @@ miniz_oxide.workspace = true
 rusqlite = { version = "0.37", features = ["bundled"], optional = true }
 sha2 = { version = "0.10", optional = true }
 serde_json = { version = "1", optional = true }
+usage = { workspace = true, optional = true }
 
 [features]
 sqlite = ["dep:rusqlite"]
-cli = ["sqlite", "dep:sha2", "dep:serde_json", "usfm_onion/serde"]
+cli = ["sqlite", "dep:sha2", "dep:serde_json", "dep:usage", "usfm_onion/serde"]
 
 [dev-dependencies]
 tiffin = { path = ".", features = ["cli"] }
