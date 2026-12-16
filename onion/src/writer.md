@@ -1,6 +1,6 @@
 # Writer
 
-USFM from words and their attributes. The writer knows no source format: a
+USFM from words, their attributes and markers by name. The writer knows no source format: a
 caller reading MACULA, OSIS or anything else hands over plain strings, and the
 writer escapes them.
 
@@ -31,6 +31,55 @@ book.finish()
     \v 2a a\|b
 ```
 
+## Markers by name
+
+```text
+book.paragraph_as("q1")?;
+book.verse("3");
+book.open("wj")?;
+book.word("Suffer", &[("strong", "G863")])?;
+book.note("f", "+", "fr")?;
+book.text("3:15 ");
+book.part("ft")?;
+book.text("Or, ");
+book.open("nd")?;
+book.text("Lord");
+book.end_note();
+book.text(" it");
+book.close();
+
+→   \q1
+    \v 3 \wj \+w Suffer|strong="G863"\+w*\f + \fr 3:15 \ft Or, \+nd Lord\+nd*\f* it\wj*
+```
+
+| Call | Takes | From the marker table |
+|---|---|---|
+| `paragraph_as` | `q1`, `d`, `s1`, `ip` | paragraph markers, at a point in the book they are allowed |
+| `open` … `close` | `add`, `wj`, `nd` | character markers the open paragraph or note allows |
+| `open_word` … `close` | attributes | a `\w` with markers inside it: `\w the \+nd Lord\+nd*\|strong="H3068"\w*` |
+| `note` … `part` … `end_note` | `f`, its caller, `fr` | note markers, and the markers that start a part of one |
+
+A marker the table doesn't allow there is a `Refused` error, and nothing is
+written. Deprecated markers are refused, and so are the character markers with
+a number for content (`\va`, `\ca`) or a required attribute.
+
+Text in a note is always in a part, so `note` takes the first one. A new
+paragraph, verse or chapter closes every open marker, because USFM allows none
+of them to cross one; open them again after it.
+
+### `\+`
+
+A character marker inside another, or inside a note's part, is written `\+nd`.
+USFM 3.1 allows `\nd` there too and calls `\+` deprecated. Readers of USFM 3.0
+take a plain `\nd` as the end of the marker around it; every version reads
+`\+nd`, and onion reads both alike.
+
+### Spaces and empty markers
+
+A marker is written when its first text is. A space that text starts with goes
+before the marker (`open("add") text(" b")` → ` \add b`), since one after it
+would be surplus, and a marker that gets no text is not written.
+
 ## Attribute names
 
 `lemma`, `strong` and `srcloc` (the marker table's list for `\w`) and any `x-`
@@ -53,5 +102,6 @@ the string the caller gave.
 
 ## What it does not check
 
-A verse designator is written as given; `\v 1-` is lint's to report. An empty
-name gets no line.
+A verse designator is written as given; `\v 1-` is lint's to report, and so is a
+book that writes both `\q` and `\q1`. An empty
+name gets no line, and a paragraph given no text is written empty.

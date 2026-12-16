@@ -28,7 +28,7 @@
 //!   and note interiors are projections a consumer makes for itself.
 //! - [`format`](mod@crate::format) — the OPT-IN prettifier: lint's formatter-bit
 //!   fixes plus the Form-channel rows, merged into one transaction of `Edit`s.
-//! - [`writer`] — a new book from words and their attributes.
+//! - [`writer`] — a new book from words, their attributes and markers by name.
 //!
 //! The load-bearing contract (see scanner.rs): boundary finding and
 //! classification stay strictly apart, and payload interiors belong to
@@ -80,4 +80,4 @@ pub use utf16::{Utf16Index, utf16_index};
 // Only the iterator: `keys`/`lines`/`joined` are names a crate root should not
 // own, and they read better qualified (`vref::lines(…)`).
 pub use vref::{Verses, verses};
-pub use writer::{Names, UnknownAttribute, UsfmWriter};
+pub use writer::{Names, Refused, UnknownAttribute, UsfmWriter};
