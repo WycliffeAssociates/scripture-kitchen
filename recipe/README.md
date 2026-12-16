@@ -26,7 +26,8 @@ nt.entity(2195) → Entity { ustrong: "H5146", name: "Noah", dstrongs: ["H5146",
 nt.occurrences_of_lemma(1546)  → [MAT 24:37, MAT 24:38, LUK 3:36, …, 2PE 2:5]  verse ids, ascending; scans the lemma column
 nt.occurrences_of_group(id)    → every verse of any lemma in the group; scans the lemma column
 nt.occurrences_of_entity(2195) → the same eight; scans the names
-nt.verse_ids() / nt.token(i) / nt.verse_of(i) / nt.dimensions()
+nt.verse_ids() / nt.token(i) / nt.verse_of(i)
+nt.dimensions()                the sorted code table, not a Morph's `dims` order (Hebrew `type` is last there): look one up by name, word.is("mood", "indicative") or the `dims` pairs
 
 let full = nt.full()?;                   // None on a slim pack; nt.has_full() → bool
 full.verse_text(VerseId::parse("JHN 1:1")?)
@@ -95,6 +96,12 @@ nt.word(50594)?.referent() → Some(υἱὸν)    αὐτὸν; Hebrew reads pa
 gave.edges()      → [("A0", Some(θεὸς)), ("A1", Some(υἱὸν)), ("subjref", Some(θεὸς))]  None: an id naming no token
 gave.lemma_is("δίδωμι") / gave.is("mood", "indicative") / gave.text() / gave.token() / gave.verse() / gave.macula()
 
+let theos = nt.word(50580)?;               // θεὸς
+theos.arg_of()     → [(Arg::A0, ἠγάπησεν), (Arg::A0, ἔδωκεν)]   inverse of args(): hover a noun, see what it does
+theos.subject_of() → [ἔδωκεν]              inverse of subject(): the verbs whose subject is this word
+nt.word(50594)?.mentions() → [υἱὸν, αὐτὸν]   the root of its referent() chain and every word that leads there: follow a participant
+theos.incoming()   → [("A0", ἠγάπησεν), ("A0", ἔδωκεν), ("subjref", ἔδωκεν)]   every edge naming it, text order
+
 nt.verse(VerseId::parse("MAT 1:2")?)?.sentences()  → one sentence, MAT 1:2–6
 sentence.verses()  → MAT 1:2, MAT 1:3, …, MAT 1:6    sentence.tokens() → 8..90 (fixture)
 sentence.words() / .nodes() / .roots() / .bracketed()
@@ -127,10 +134,18 @@ nt.tokens_of_lemma(id)   → token indices, ascending; a scan of the lemma colum
   13,215 OT nodes resolve. Greek marks no heads. `is_head()` reads the mark.
 - Edges are resolved at build time: MACULA's ids become token indices. An id naming no token
   stays an edge with no target (`n00000000000`, a Hebrew morpheme the TSV lacks): NT 1,901,
-  OT 3,776. `args`, `subject` and `referent` leave them out; the `frame`, `subjref`,
+  OT 3,776. `args`, `subject`, `referent` and the incoming calls leave them out; the `frame`, `subjref`,
   `referent` and `participantref` columns keep the strings as MACULA wrote them.
+- The first incoming call (`incoming`, `arg_of`, `subject_of`, `mentions`) on a `Recipe` indexes
+  every edge by its target and keeps the index in that handle; the pack stores none. So `Recipe`
+  and `Full` are `Clone`, not `Copy`.
+- A word can name several subjects or referents. `subject` and `referent` give the first;
+  `subject_of` and `mentions` count them all, so a "they" naming two people is in both's mentions.
+- MACULA starts a new chain at most names: MRK 5:21 Ἰησοῦ has 7 mentions, to 5:24, and 5:27,
+  5:30 and 5:36 each have their own. Following Jesus through MRK 5 joins the mentions of every
+  Ἰησοῦς in it (by lemma or entity).
 - Every handle (`Tree`, `Sentence`, `Node`, `Word`) is a `Copy` reference and an index.
-  Field reads do not allocate; `anchor`, `args` and a discontinuous node's `pieces` do.
+  Field reads do not allocate; `anchor`, `args`, `arg_of`, `subject_of`, `mentions` and a discontinuous node's `pieces` do.
 
 - `VerseId` is PSRC0001's `u32`: `canonical_rank(book) << 16 | chapter << 8 | verse`, with
   `TryFrom<canon::Verse>`, `From<VerseId> for canon::Verse`, `from_u32` and `get`. Only a
@@ -402,7 +417,7 @@ participle clauses before their clause's main verb
   MAT 1:24  ἐγερθεὶς ἀπὸ τοῦ ὕπνου … ἐποίησεν
 ```
 
-Tests never fetch. They read `fixtures/`: MACULA excerpts (MAT 1:1–6, LUK 3:36; GEN 5:28–32,
+Tests never fetch. They read `fixtures/`: MACULA excerpts (MAT 1:1–6, LUK 3:36, JHN 3:16; GEN 5:28–32,
 GEN 32:1, NUM 26:33, 1CH 1:4, PSA 13:6), the same verses' lowfat trees
 (`lowfat-greek.xml`, `lowfat-hebrew.xml`, pruned from the pinned files), and `tipnr.txt`, synthetic records in TIPNR's format written
 for the tests, never STEPBible text. A test fails when the committed fixture packs, slim and

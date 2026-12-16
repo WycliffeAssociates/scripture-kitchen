@@ -21,8 +21,8 @@
 use crate::lenient::Reader;
 use crate::tree::{Node, pointer};
 use crate::{
-    BookEntry, Declared, Direction, Domain, Format, Kind, Language, LocalizedText, Manifest, kind,
-    related,
+    BookEntry, Declared, Direction, Domain, Format, IngredientEntry, Kind, Language, LocalizedText,
+    Manifest, kind, related,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -617,13 +617,20 @@ impl BurritoMetadata {
             .and_then(Domain::of_flavor_type)
             .or_else(|| subject.as_deref().and_then(Domain::of_subject));
 
+        let ingredients: Vec<IngredientEntry> = self
+            .ingredients
+            .iter()
+            .map(|(path, ingredient)| IngredientEntry {
+                path: path.clone(),
+                book: ingredient
+                    .scope
+                    .iter()
+                    .find_map(|(code, _)| crate::book_of(code)),
+            })
+            .collect();
         let mut books: Vec<BookEntry> = Vec::new();
-        for (path, ingredient) in &self.ingredients {
-            let Some(book) = ingredient
-                .scope
-                .iter()
-                .find_map(|(code, _)| crate::book_of(code))
-            else {
+        for IngredientEntry { path, book } in &ingredients {
+            let Some(book) = *book else {
                 continue;
             };
             if books.iter().any(|b| b.book == book) {
@@ -672,6 +679,7 @@ impl BurritoMetadata {
                 },
             },
             books,
+            ingredients,
             sources: self
                 .relationships
                 .iter()

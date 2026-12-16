@@ -1,9 +1,9 @@
-//! The lowfat trees in the committed full fixture packs: MAT 1:1–6 and LUK 3:36 from
-//! fixtures/lowfat-greek.xml, GEN 5:28–32, GEN 32:1, NUM 26:33, 1CH 1:4 and PSA 13:6
+//! The lowfat trees in the committed full fixture packs: MAT 1:1–6, LUK 3:36 and JHN 3:16
+//! from fixtures/lowfat-greek.xml, GEN 5:28–32, GEN 32:1, NUM 26:33, 1CH 1:4 and PSA 13:6
 //! from fixtures/lowfat-hebrew.xml.
 
 use recipe::layout::{GROUP_BYTES, HEADER_BYTES, STR_BYTES, Section, TreeColumn};
-use recipe::{Arg, OpenError, Recipe, VerseId};
+use recipe::{Arg, MaculaId, OpenError, Recipe, VerseId};
 
 const NT: &[u8] = include_bytes!("../fixtures/nt.recipe");
 const NT_FULL: &[u8] = include_bytes!("../fixtures/nt.full.recipe");
@@ -25,7 +25,7 @@ fn indices<'a>(words: impl Iterator<Item = recipe::Word<'a>>) -> Vec<u32> {
 fn mat_1_2_to_6_is_one_sentence_of_clauses_that_leave_out_their_de() {
     let nt = open(NT_FULL);
     let tree = nt.tree().unwrap();
-    assert_eq!((tree.sentence_count(), tree.node_count()), (4, 207));
+    assert_eq!((tree.sentence_count(), tree.node_count()), (5, 226));
     let s = nt
         .verse(v("MAT 1:2"))
         .unwrap()
@@ -100,6 +100,120 @@ fn frames_and_referents_resolve_to_words() {
         [("participantref", false)]
     );
     assert_eq!(ani.referent(), None);
+}
+
+#[test]
+fn theos_is_the_giver_and_the_lover_in_jhn_3_16() {
+    let nt = open(NT_FULL);
+    let word = |n| {
+        let id = MaculaId {
+            word: n,
+            morpheme: 0,
+            implied: false,
+        };
+        nt.word(nt.find(v("JHN 3:16"), id).unwrap()).unwrap()
+    };
+    let (loved, theos, son, gave, him) = (word(3), word(5), word(10), word(13), word(19));
+    assert_eq!(theos.text(), Some("θεὸς"));
+    assert_eq!(theos.arg_of(), [(Arg::A0, loved), (Arg::A0, gave)]);
+    assert_eq!(theos.subject_of(), [gave]);
+    assert_eq!(
+        theos.incoming().collect::<Vec<_>>(),
+        [("A0", loved), ("A0", gave), ("subjref", gave)]
+    );
+    assert_eq!(him.mentions(), [son, him]);
+    assert_eq!(son.mentions(), [son, him]);
+    assert_eq!(gave.mentions(), [gave]);
+}
+
+#[test]
+fn hebrew_mentions_gather_every_pronoun_for_lemech() {
+    let ot = open(OT_FULL);
+    for from in [2, 23, 26, 31] {
+        let mentions = ot.word(from).unwrap().mentions();
+        assert_eq!(indices(mentions.into_iter()), [2, 23, 26, 31]);
+    }
+}
+
+/// The NT fixture with its two `referent`s naming each other, and their tokens.
+fn referents_in_a_loop() -> (Vec<u8>, [u32; 2]) {
+    let nt = open(NT_FULL);
+    let edges = section_at(NT_FULL, Section::Edges);
+    let column = |c: usize| {
+        (
+            word_at(NT_FULL, edges + 8 + 8 * c),
+            edges + word_at(NT_FULL, edges + 12 + 8 * c),
+        )
+    };
+    let mut at = 0;
+    let mut referents = Vec::new();
+    for t in 0..nt.meta().tokens as u32 {
+        for (kind, _) in nt.word(t).unwrap().edges() {
+            if kind == "referent" {
+                referents.push((at, t));
+            }
+            at += 1;
+        }
+    }
+    let [(i, a), (j, b)] = referents[..] else {
+        panic!("{referents:?}")
+    };
+    let mut bytes = NT_FULL.to_vec();
+    let (width, to) = column(2);
+    for (edge, target) in [(i, b), (j, a)] {
+        let cell = to + edge * width;
+        bytes[cell..cell + width].copy_from_slice(&(target + 1).to_le_bytes()[..width]);
+    }
+    (bytes, [a, b])
+}
+
+#[test]
+fn mentions_end_on_a_loop_of_referents() {
+    let (bytes, pair) = referents_in_a_loop();
+    let nt = open(&bytes);
+    for t in pair {
+        assert_eq!(
+            indices(nt.word(t).unwrap().mentions().into_iter()),
+            pair.to_vec()
+        );
+    }
+}
+
+#[test]
+fn incoming_edges_are_the_outgoing_ones_turned_round() {
+    for pack in [open(NT_FULL), open(OT_FULL)] {
+        let words = || (0..pack.meta().tokens as u32).map(|t| pack.word(t).unwrap());
+        let mut total = 0;
+        for word in words() {
+            let mut scan = Vec::new();
+            for from in words() {
+                for (kind, to) in from.edges() {
+                    if to == Some(word) {
+                        scan.push((kind, from));
+                    }
+                }
+            }
+            total += scan.len();
+            assert_eq!(word.incoming().collect::<Vec<_>>(), scan);
+            let args = words()
+                .flat_map(|from| {
+                    from.args()
+                        .into_iter()
+                        .map(move |(arg, to)| (arg, from, to))
+                })
+                .filter(|(_, _, to)| *to == word)
+                .map(|(arg, from, _)| (arg, from));
+            assert!(word.arg_of().into_iter().eq(args));
+            for from in words().filter(|w| w.subject() == Some(word)) {
+                assert!(word.subject_of().contains(&from));
+            }
+            if let Some(antecedent) = word.referent() {
+                assert!(word.mentions().contains(&antecedent));
+            }
+            assert!(word.mentions().contains(&word));
+        }
+        assert!(total > 20, "{total} edges");
+    }
 }
 
 #[test]
@@ -196,6 +310,8 @@ fn node_for_is_none_across_sentences_and_a_slim_pack_has_no_trees() {
     assert!(slim.tree().is_none());
     let word = slim.word(9).unwrap();
     assert!(word.node().is_none() && word.sentence().is_none() && word.args().is_empty());
+    assert_eq!(word.incoming().count(), 0);
+    assert_eq!(word.mentions(), [word]);
     assert_eq!(slim.verse(v("MAT 1:2")).unwrap().sentences().count(), 0);
     assert_eq!(word.lemma(), "γεννάω");
 }
