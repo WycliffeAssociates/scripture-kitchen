@@ -15,8 +15,9 @@ Versification schemes
   The files are unchanged. The generated tables keep their chapter and verse
   counts, exclusions and verse mappings; drop six Paratext-only book codes
   (BLT, DNT, JDB, JSA, SST, TBS) and org.json's own mappings; and correct
-  four mapping rows that are evident typos and drop vul's two Jonah rows,
-  which contradict its own counts; restore rows the JSON form lost; add rows
+  four mapping rows that are evident typos; drop vul's two Jonah rows, which
+  contradict its own counts, and lxx's fourteen for EXO 36:25-38, which number
+  it as Brenton, not Rahlfs; restore rows the JSON form lost; add rows
   the files lack; and correct two of lxx's chapter counts (listed in
   gen-canon's ERRATA, DROPPED, RESTORED, ADDED and COUNTS and
   data/schemes/README.md). Those tables are a CC BY-SA 4.0 adaptation.
