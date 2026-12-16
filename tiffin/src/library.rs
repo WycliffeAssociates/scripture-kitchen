@@ -97,7 +97,7 @@ impl Library {
         self.db.select(sql)
     }
 
-    /// Adds the resource, or replaces it: each book in one transaction, and
+    /// Adds the resource, or replaces it, in one transaction;
     /// books it no longer has are deleted.
     pub fn install(
         &self,
@@ -167,11 +167,11 @@ impl Library {
             for gone in installed.iter().filter(|code| !books.iter().any(|book| book.code_str() == **code)) {
                 delete_book(db, id, gone)?;
             }
+            for book in &books {
+                book.write(db, id)?;
+            }
             Ok(())
         })?;
-        for book in &books {
-            self.transaction(|db| book.write(db, id))?;
-        }
         Ok(Installed {
             books: books.iter().map(|book| book.code).collect(),
             files: files.iter().map(|(path, _)| path.clone()).collect(),
@@ -211,13 +211,11 @@ impl Library {
         work: impl FnOnce(&dyn Driver) -> Result<(), Error>,
     ) -> Result<(), Error> {
         self.db.script("BEGIN IMMEDIATE")?;
-        match work(self.db.as_ref()) {
-            Ok(()) => self.db.script("COMMIT"),
-            Err(error) => {
-                self.db.script("ROLLBACK")?;
-                Err(error)
-            }
+        let done = work(self.db.as_ref()).and_then(|()| self.db.script("COMMIT"));
+        if done.is_err() {
+            let _ = self.db.script("ROLLBACK");
         }
+        done
     }
 }
 

@@ -22,7 +22,7 @@ library.remove("en_asv")?;
 
 ```text
 install("en_bsb", examples.bsb/, sha)   → 66 books, 7 files     21ECCBSB.usfm has no \id: its name says ECC
-install("en_bsb", examples.bsb/, sha)   → the same rows again   each book replaced in its own transaction
+install("en_bsb", examples.bsb/, sha)   → the same rows again   one transaction: all of it or none
 install("en_bsb", only MAT, sha)        → MRK's rows are gone   a book the resource no longer has is deleted
 ```
 
