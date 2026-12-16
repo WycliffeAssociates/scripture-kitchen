@@ -9,6 +9,8 @@ canon::book(MAT)                  // Book { usfm_number: "41", canonical_index: 
 canon::parse_book("1samuel")      // Some(1SA): a code in any case, an English name or alias
 canon::books(Canon::Protestant66) // GEN .. REV, in canonical order
 canon::usfm_file_name(MAT)        // "41-MAT.usfm"
+canon::osis(ESG)                  // Some("EsthGr"); osis(FRT) is None
+canon::book_from_osis("1Sam")     // Some(1SA), case-sensitively
 canon::name(MAT, &["fr"], Form::Long)   // Some(Named { text: "Matthieu", locale: "fr", .. })
 canon::parse_book_in("Éxodo", &["es"])  // Some(EXO): es is es-419; accents fold
 
@@ -135,6 +137,18 @@ The versification schemes other than `ulb` are the Copenhagen Alliance files
 `data/schemes/README.md` says where each came from and how `ulb` was measured.
 The sniffing rules (TVTMS-derived) and the gateway-language book names (from
 the org's CC BY-SA texts) are attributed there too.
+
+## OSIS ids
+
+The 66 and most of the deuterocanon use the OSIS 2.1.1 manual's ids (its
+Appendix C). The manual has none for Greek Esther, Greek Daniel, Psalm 151,
+the Odes, the Psalms of Solomon or the additional books, so those are
+CrossWire's, as SWORD modules spell them. `AddEsth`, `SgThree` and `Ps151` are
+read but never written. `AddDan` names no book: USFM has the additions as S3Y,
+SUS and BEL. PS3 (Psalms 152-155) has no id of its own.
+
+`Esth` and `Dan` are EST and DAN. A Septuagint module also writes `Esth` and
+`Dan`, for the Greek books; its reader decides that, not this table.
 
 ## Schemes
 

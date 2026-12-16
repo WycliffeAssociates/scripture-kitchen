@@ -8,6 +8,7 @@ import {
   NAME_LOCALES,
   SCHEME_NAMES,
   book,
+  bookFromOsis,
   books,
   chapters,
   excluded,
@@ -16,6 +17,7 @@ import {
   lastVerse,
   localeFor,
   name,
+  osis,
   parseBook,
   slug,
   usfmFileName,
@@ -52,6 +54,18 @@ test("book", () => {
     assert.equal(found.division, row.division, `${row.code} division`);
     assert.equal(found.canonicalIndex, row.canonical_index, `${row.code} canonicalIndex`);
     assert.equal(found.english, row.english, `${row.code} english`);
+  }
+});
+
+test("osis", () => {
+  for (const row of fixtures.osis) {
+    assert.equal(osis(row.code), row.osis ?? undefined, `osis(${row.code})`);
+  }
+});
+
+test("book_from_osis", () => {
+  for (const row of fixtures.book_from_osis) {
+    assert.equal(bookFromOsis(row.osis), row.book ?? undefined, `bookFromOsis(${row.osis})`);
   }
 });
 

@@ -6,6 +6,7 @@ export interface Book {
     readonly canonicalIndex: number | null;
     readonly english: string;
     readonly aliases: readonly string[];
+    readonly osis: readonly string[];
 }
 export declare const BOOKS: readonly Book[];
 /** Every English name and alias, folded, to the code it names. */

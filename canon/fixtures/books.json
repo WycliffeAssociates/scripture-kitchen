@@ -69,6 +69,34 @@
     { "code": "XXG", "name": "100-XXG.usfm" },
     { "code": "ZZZ", "name": null }
   ],
+  "osis": [
+    { "code": "GEN", "osis": "Gen" },
+    { "code": "1SA", "osis": "1Sam" },
+    { "code": "PHP", "osis": "Phil" },
+    { "code": "PHM", "osis": "Phlm" },
+    { "code": "REV", "osis": "Rev" },
+    { "code": "LJE", "osis": "EpJer" },
+    { "code": "EST", "osis": "Esth" },
+    { "code": "ESG", "osis": "EsthGr", "why": "CrossWire's: the manual has only the additions" },
+    { "code": "DAG", "osis": "DanGr" },
+    { "code": "PS2", "osis": "AddPs", "why": "SWORD refuses SBL's Ps151" },
+    { "code": "PS3", "osis": null },
+    { "code": "FRT", "osis": null },
+    { "code": "ZZZ", "osis": null }
+  ],
+  "book_from_osis": [
+    { "osis": "Gen", "book": "GEN" },
+    { "osis": "Jude", "book": "JUD" },
+    { "osis": "Judg", "book": "JDG" },
+    { "osis": "1En", "book": "ENO" },
+    { "osis": "AddEsth", "book": "ESG", "why": "read, never written" },
+    { "osis": "SgThree", "book": "S3Y" },
+    { "osis": "Ps151", "book": "PS2" },
+    { "osis": "AddDan", "book": null, "why": "USFM splits the additions into S3Y, SUS and BEL" },
+    { "osis": "gen", "book": null, "why": "OSIS ids are case-sensitive" },
+    { "osis": "GEN", "book": null },
+    { "osis": "", "book": null }
+  ],
   "books": [
     { "canon": "protestant66", "count": 66, "first": "GEN", "last": "REV" },
     { "canon": "with_deuterocanon", "count": 86, "first": "GEN", "last": "PSS" },

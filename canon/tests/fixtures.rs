@@ -3,8 +3,8 @@
 //! the row.
 
 use canon::{
-    BookKey, Canon, Form, book, books, fold, locale_for, locales, name, parse_book, parse_book_in,
-    scheme, schemes, usfm_file_name,
+    BookKey, Canon, Form, book, book_from_osis, books, fold, locale_for, locales, name, osis,
+    parse_book, parse_book_in, scheme, schemes, usfm_file_name,
 };
 use serde_json::Value;
 
@@ -89,6 +89,29 @@ fn usfm_file_name_cases() {
             "usfm_file_name({code})"
         );
     }
+}
+
+#[test]
+fn osis_cases() {
+    for row in rows(&fixtures(), "osis") {
+        let code = row["code"].as_str().unwrap();
+        assert_eq!(osis(key(code)), row["osis"].as_str(), "osis({code})");
+    }
+}
+
+#[test]
+fn book_from_osis_cases() {
+    for row in rows(&fixtures(), "book_from_osis") {
+        let id = row["osis"].as_str().unwrap();
+        let want = row["book"].as_str().map(key);
+        assert_eq!(book_from_osis(id), want, "book_from_osis({id:?})");
+    }
+    for book in books(Canon::All) {
+        for id in book.osis {
+            assert_eq!(book_from_osis(id), Some(book.code), "{id}");
+        }
+    }
+    assert!(books(Canon::Protestant66).all(|book| !book.osis.is_empty()));
 }
 
 #[test]
