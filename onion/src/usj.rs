@@ -56,7 +56,8 @@
 //! \p x␠\p y             ["x"]        dropped at a BLOCK seam: para, chapter,
 //!                                    table row, sidebar, periph, unknown, EOF
 //! \xo 1.1:␠\ft note     ["1.1: "]    kept in front of anything INLINE, closers too
-//! \add a\add*␠\add b    no "␠"       a whitespace-only run is never content
+//! \add a\add*␠\add b    [a, " ", b]  between two spans, the space between words
+//! \f …\f*␠\v 2          no "␠"       a whitespace-only run anywhere else is not content
 //! ```
 //!
 //! `~` becomes the non-breaking space it names, and `//` its own `optbreak`.
@@ -176,6 +177,9 @@ struct ListState {
     /// an element's content start, after a chapter/verse element, and after a
     /// book code, note caller or designator.
     at_boundary: bool,
+    /// The last item is a character span or a milestone, so whitespace
+    /// between it and the next one is a word space.
+    after_span: bool,
     /// A synthesized `table` wrapper is open, and items go inside it.
     table_open: bool,
     table_sep: bool,
@@ -407,8 +411,9 @@ impl<'a> Export<'a> {
                     Some(TokenKind::MilestoneTerminator)
                 );
             self.flush_pending(list);
-            self.seal_run(list, !milestone);
+            self.seal(list, !milestone, milestone);
             self.begin_item(list, false);
+            self.lists[list].after_span = milestone;
             if milestone {
                 self.json.raw("{\"type\":\"ms\",\"marker\":");
                 self.json.string(&marker);
@@ -589,9 +594,11 @@ impl<'a> Export<'a> {
             || marker_idx == generated::UNRESOLVED;
         let is_row = kind == MarkerKind::TableRow;
 
+        let span = is_milestone || kind == MarkerKind::Character;
         self.flush_pending(list);
-        self.seal_run(list, self.seam_at(Some(node.token)));
+        self.seal(list, self.seam_at(Some(node.token)), span);
         self.begin_item(list, is_row);
+        self.lists[list].after_span = span;
 
         // A milestone POINT carries attributes and no content at all.
         if is_milestone {
@@ -846,12 +853,19 @@ impl<'a> Export<'a> {
     /// Resolves the held whitespace against what comes next, then writes the
     /// run. THE whitespace decision, in one place.
     fn seal_run(&mut self, list: usize, seam: bool) {
+        self.seal(list, seam, false);
+    }
+
+    /// `span`: a character span or milestone comes next, so a whitespace-only
+    /// run after another one is the space between two words.
+    fn seal(&mut self, list: usize, seam: bool, span: bool) {
         if seam {
             self.lists[list].ws.clear();
         } else {
             self.commit_ws(list);
         }
-        self.flush_run(list);
+        let between = span && self.lists[list].after_span;
+        self.flush_run(list, between);
     }
 
     /// Is the token at `idx` a BLOCK SEAM — a boundary whose whitespace was
@@ -879,10 +893,10 @@ impl<'a> Export<'a> {
     }
 
     /// Writes the accumulated run as one JSON string. A whitespace-only run is
-    /// DROPPED — no testData fixture holds a whitespace-only string.
-    fn flush_run(&mut self, list: usize) {
+    /// DROPPED unless it is the space `between` two spans.
+    fn flush_run(&mut self, list: usize, between: bool) {
         let run = core::mem::take(&mut self.lists[list].run);
-        if run.is_empty() || run.bytes().all(is_ws) {
+        if run.is_empty() || (run.bytes().all(is_ws) && !between) {
             return;
         }
         self.begin_item(list, false);
@@ -894,6 +908,7 @@ impl<'a> Export<'a> {
     /// first of a run of consecutive rows and closes at the first non-row.
     fn begin_item(&mut self, list: usize, is_row: bool) {
         let state = &mut self.lists[list];
+        state.after_span = false;
         if is_row && !state.table_open {
             if state.sep {
                 self.json.raw(",");
@@ -1138,7 +1153,7 @@ mod tests {
     fn milestones_keep_their_spelling_and_own_no_content() {
         assert_eq!(
             content("\\p \\ts-s |sid=\"x\"\\* a \\ts\\* \\zaln-e\\*"),
-            r#"{"type":"para","marker":"p","content":[{"type":"ms","marker":"ts-s","sid":"x"}," a ",{"type":"ms","marker":"ts"},{"type":"ms","marker":"zaln-e"}]}"#
+            r#"{"type":"para","marker":"p","content":[{"type":"ms","marker":"ts-s","sid":"x"}," a ",{"type":"ms","marker":"ts"}," ",{"type":"ms","marker":"zaln-e"}]}"#
         );
     }
 
@@ -1255,10 +1270,10 @@ mod tests {
             content("\\p a~b"),
             "{\"type\":\"para\",\"marker\":\"p\",\"content\":[\"a\u{a0}b\"]}"
         );
-        // A whitespace-only run is not content at all.
+        // A space between two spans is the space between two words.
         assert_eq!(
             content("\\p \\add a\\add* \\add b\\add*"),
-            r#"{"type":"para","marker":"p","content":[{"type":"char","marker":"add","content":["a"]},{"type":"char","marker":"add","content":["b"]}]}"#
+            r#"{"type":"para","marker":"p","content":[{"type":"char","marker":"add","content":["a"]}," ",{"type":"char","marker":"add","content":["b"]}]}"#
         );
         // Layout in front of a BLOCK seam, text in front of a char or closer.
         assert_eq!(
@@ -1297,7 +1312,7 @@ mod tests {
         // `\xop*` does not nest it in `\xo`.
         assert_eq!(
             content("\\p \\x - \\xo 1.1 \\xop L\\xop* \\xt Ps 135\\x*"),
-            r#"{"type":"para","marker":"p","content":[{"type":"note","marker":"x","caller":"-","content":[{"type":"char","marker":"xo","content":["1.1 "]},{"type":"char","marker":"xop","content":["L"]},{"type":"char","marker":"xt","content":["Ps 135"]}]}]}"#
+            r#"{"type":"para","marker":"p","content":[{"type":"note","marker":"x","caller":"-","content":[{"type":"char","marker":"xo","content":["1.1 "]},{"type":"char","marker":"xop","content":["L"]}," ",{"type":"char","marker":"xt","content":["Ps 135"]}]}]}"#
         );
         // An element with its OWN closer adopts nothing: text after `\ft*`
         // belongs to the NOTE.

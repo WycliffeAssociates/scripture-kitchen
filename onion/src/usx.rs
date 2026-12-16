@@ -1589,7 +1589,7 @@ mod tests {
             content("\\p \\k ostrich \\k*bird"),
             r#"<para style="p"><char style="k">ostrich </char>bird</para>"#
         );
-        // A whitespace-only run IS content here; `usj.rs`'s twin drops it.
+        // A whitespace-only run IS content here; `usj.rs`'s twin keeps it only between spans.
         assert_eq!(
             content("\\p \\add a\\add* \\add b\\add*"),
             r#"<para style="p"><char style="add">a</char> <char style="add">b</char></para>"#

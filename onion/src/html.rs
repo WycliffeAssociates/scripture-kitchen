@@ -47,7 +47,7 @@
 //! # Whitespace: USJ's rules, all four
 //!
 //! One space per run, delimiters are not content, block seams drop, a
-//! whitespace-only run is not content. HTML collapses runs when it renders, so
+//! whitespace-only run is not content unless it lies between two spans. HTML collapses runs when it renders, so
 //! USX's whitespace-is-content inversion would only bloat the output; USX's
 //! eid/vid two-pass is absent too, since sids are `data-sid` and nothing here
 //! needs to know where a verse ENDS.
@@ -316,6 +316,9 @@ struct ListState {
     ws: String,
     /// Leading whitespace here DELIMITS a payload and is not content.
     at_boundary: bool,
+    /// The last item is a character span or a milestone, so whitespace
+    /// between it and the next one is a word space.
+    after_span: bool,
     wrap: Wrap,
 }
 
@@ -533,7 +536,7 @@ impl<'a> Export<'a> {
                     Some(TokenKind::MilestoneTerminator)
                 );
             self.flush_pending(list);
-            self.seal_run(list, !milestone);
+            self.seal(list, !milestone, milestone);
             self.begin_item(list, Wrap::None);
             if milestone {
                 self.out.raw("<span");
@@ -710,7 +713,8 @@ impl<'a> Export<'a> {
         let pairs = self.attr_pairs(node, marker_idx);
 
         self.flush_pending(list);
-        self.seal_run(list, self.seam_at(Some(node.token)));
+        let span = is_milestone || kind == MarkerKind::Character;
+        self.seal(list, self.seam_at(Some(node.token)), span);
         self.begin_item(
             list,
             match kind {
@@ -1134,12 +1138,20 @@ impl<'a> Export<'a> {
     /// Resolves the held whitespace against what comes next, then writes the
     /// run — THE whitespace decision, in one place.
     fn seal_run(&mut self, list: usize, seam: bool) {
+        self.seal(list, seam, false);
+    }
+
+    /// `span`: a character span or milestone comes next, so a whitespace-only
+    /// run after another one is the space between two words.
+    fn seal(&mut self, list: usize, seam: bool, span: bool) {
         if seam {
             self.lists[list].ws.clear();
         } else {
             self.commit_ws(list);
         }
-        self.flush_run(list);
+        let between = span && self.lists[list].after_span;
+        self.flush_run(list, between);
+        self.lists[list].after_span = span;
     }
 
     /// Is the token at `idx` a BLOCK SEAM — a boundary whose whitespace was
@@ -1165,11 +1177,11 @@ impl<'a> Export<'a> {
         }
     }
 
-    /// Writes the accumulated run as text. A whitespace-ONLY run is DROPPED:
-    /// HTML collapses runs anyway, so such a text node buys a view nothing.
-    fn flush_run(&mut self, list: usize) {
+    /// Writes the accumulated run as text. A whitespace-ONLY run is DROPPED
+    /// unless it is the space `between` two spans.
+    fn flush_run(&mut self, list: usize, between: bool) {
         let run = core::mem::take(&mut self.lists[list].run);
-        if run.is_empty() || run.bytes().all(is_ws) {
+        if run.is_empty() || (run.bytes().all(is_ws) && !between) {
             return;
         }
         self.out.text(&run);
@@ -1331,7 +1343,7 @@ mod tests {
         // `Span`, `Bold`, `Italic`, `Em`, `Sup` — one character row each.
         assert_eq!(
             brief("\\p plain \\nd LORD\\nd* \\bd b\\bd*\\it i\\it*\\em e\\em*\\sup s\\sup*"),
-            r#"<div class="usfm-p" data-marker="p">plain <span class="usfm-nd" data-marker="nd">LORD</span><b class="usfm-bd" data-marker="bd">b</b><i class="usfm-it" data-marker="it">i</i><em class="usfm-em" data-marker="em">e</em><sup class="usfm-sup" data-marker="sup">s</sup></div>"#
+            r#"<div class="usfm-p" data-marker="p">plain <span class="usfm-nd" data-marker="nd">LORD</span> <b class="usfm-bd" data-marker="bd">b</b><i class="usfm-it" data-marker="it">i</i><em class="usfm-em" data-marker="em">e</em><sup class="usfm-sup" data-marker="sup">s</sup></div>"#
         );
     }
 

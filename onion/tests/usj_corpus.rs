@@ -123,6 +123,44 @@ const EXCLUDED: &[(&str, &str)] = &[
     ),
 ];
 
+/// ERRATUM, forgiven narrowly: these fixtures drop the whitespace between two
+/// spans (`\w a\w* \w b\w*` → no `" "`) that their source has and their own
+/// origin.xml keeps. Only our `" "` items between two elements are removed
+/// before the exact comparison, and each listed fixture must have one.
+const SPACE_BETWEEN_SPANS: &[&str] = &[
+    "paratextTests/CharStyleClosedAndReopened",
+    "samples-from-wild/rv2",
+    "samples-from-wild/rv3",
+    "specExamples/cross-ref",
+    "special-cases/IRV9",
+    "special-cases/nesting",
+    "usfmjsTests/57-TIT.greek",
+    "usfmjsTests/57-TIT.partial",
+    "usfmjsTests/acts-1-20.aligned",
+    "usfmjsTests/acts_1_11.aligned",
+    "usfmjsTests/acts_1_4.aligned",
+    "usfmjsTests/acts_1_milestone",
+    "usfmjsTests/acts_8-37-ugnt-footnote",
+    "usfmjsTests/greek",
+    "usfmjsTests/greek.oldformat",
+    "usfmjsTests/heb-12-27.grc",
+    "usfmjsTests/heb1-1_multi_alignment",
+    "usfmjsTests/hebrew_words",
+    "usfmjsTests/hebrew_words.oldformat",
+    "usfmjsTests/mat-4-6",
+    "usfmjsTests/mat-4-6.whitespace",
+    "usfmjsTests/tit1-1_alignment",
+    "usfmjsTests/tit1-1_alignment_strongs",
+    "usfmjsTests/tit_1_12",
+    "usfmjsTests/tit_1_12.alignment",
+    "usfmjsTests/tit_1_12.oldformat",
+    "usfmjsTests/tit_1_12.word.not.at.line.start",
+    "usfmjsTests/tit_1_12_new_line",
+    "usfmjsTests/ts_2",
+    "usfmjsTests/tw_words",
+    "usfmjsTests/tw_words_chunk",
+];
+
 #[test]
 fn usj_matches_every_validated_pass_fixture() {
     let root = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../testData/usfmtc"));
@@ -219,12 +257,51 @@ fn check(case: &Path) -> Result<(), String> {
         )
     })?;
 
+    let mut actual = actual;
+    if SPACE_BETWEEN_SPANS
+        .iter()
+        .any(|suffix| case.to_string_lossy().ends_with(suffix))
+        && drop_spaces_between_spans(&mut actual) == 0
+    {
+        return Err(format!(
+            "{}: listed in SPACE_BETWEEN_SPANS but has no space between spans",
+            case.display()
+        ));
+    }
     if actual == expected {
         return Ok(());
     }
     let path = first_divergence("", &actual, &expected)
         .unwrap_or_else(|| "<equal by walk but not by ==>".to_string());
     Err(format!("{}: {path}", case.display()))
+}
+
+/// Removes every `" "` item whose neighbours are both elements; how many.
+fn drop_spaces_between_spans(value: &mut Value) -> usize {
+    let mut dropped = 0;
+    match value {
+        Value::Array(items) => {
+            let mut at = 1;
+            while at + 1 < items.len() {
+                if items[at] == " " && items[at - 1].is_object() && items[at + 1].is_object() {
+                    items.remove(at);
+                    dropped += 1;
+                } else {
+                    at += 1;
+                }
+            }
+            for item in items {
+                dropped += drop_spaces_between_spans(item);
+            }
+        }
+        Value::Object(fields) => {
+            for field in fields.values_mut() {
+                dropped += drop_spaces_between_spans(field);
+            }
+        }
+        _ => {}
+    }
+    dropped
 }
 
 /// The first path at which two values differ, in a shape a reader can paste
