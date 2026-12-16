@@ -76,10 +76,17 @@ pub fn json(answer: &Resolution, table: Option<&Utf16Table>) -> String {
             opening,
             covers,
             coarser,
-        } => json!({ "found": {
-            "from": at(span.start), "to": at(span.end), "opening": at(*opening),
-            "covers": address_json(covers), "coarser": coarser,
-        }}),
+            para,
+        } => {
+            let mut found = json!({
+                "from": at(span.start), "to": at(span.end), "opening": at(*opening),
+                "covers": address_json(covers), "coarser": coarser,
+            });
+            if let Some(para) = para {
+                found["para"] = json!({ "from": at(para.start), "to": at(para.end) });
+            }
+            json!({ "found": found })
+        }
         Resolution::Missing { missing, within } => {
             let mut out = json!({ "missing": match missing {
                 Missing::Intro => "intro",
@@ -93,7 +100,13 @@ pub fn json(answer: &Resolution, table: Option<&Utf16Table>) -> String {
         }
         Resolution::Ambiguous(candidates) => json!({ "ambiguous": candidates
             .iter()
-            .map(|c| json!({ "from": at(c.span.start), "to": at(c.span.end), "opening": at(c.opening) }))
+            .map(|c| {
+                let mut one = json!({ "from": at(c.span.start), "to": at(c.span.end), "opening": at(c.opening) });
+                if let Some(para) = &c.para {
+                    one["para"] = json!({ "from": at(para.start), "to": at(para.end) });
+                }
+                one
+            })
             .collect::<Vec<_>>() }),
     };
     value.to_string()

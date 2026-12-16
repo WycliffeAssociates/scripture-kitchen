@@ -2,6 +2,7 @@
 //!
 //! ```text
 //! \c 1\n\p\n\v 1-2 a b\n\v 3 c     LUK 1:2  → Found 8..19, opening 5, covers LUK 1:1-2
+//! \c 1\n\q1 \v 1 a\n\q2 b \v 2 c  LUK 1:2  → Found 22..28, opening 22, para 16..19 (`\q2`)
 //! \c 1\n\p\n\v 1,3 a\n\v 4 b       LUK 1:2  → Missing verse, within 0..24
 //! \c 3\n\p a\n\c 3\n\p b\n         LUK 3    → Ambiguous [0..10, 10..20]
 //! ```
@@ -26,6 +27,9 @@ pub enum Resolution {
         covers: Address,
         /// A segment found as its whole verse, because the text does not divide it.
         coarser: bool,
+        /// The paragraph marker open at `span.start` when the span starts
+        /// mid-paragraph: `\q2` for `\q2 b \v 2 c`.
+        para: Option<Range<u32>>,
     },
     Missing {
         missing: Missing,
@@ -46,6 +50,7 @@ pub enum Missing {
 pub struct Candidate {
     pub span: Range<u32>,
     pub opening: u32,
+    pub para: Option<Range<u32>>,
 }
 
 impl Toc {
@@ -130,6 +135,7 @@ impl Toc {
         };
         Ok(Resolution::Found {
             opening: self.opening(span.start),
+            para: self.open_para(span.start),
             span,
             covers,
             coarser: first_coarser || last_coarser,
@@ -153,6 +159,7 @@ impl Toc {
                 .map(|row| Candidate {
                     span: row.span(),
                     opening: row.start,
+                    para: None,
                 })
                 .collect(),
         ))
@@ -188,6 +195,7 @@ impl Toc {
                     .into_iter()
                     .map(|span| Candidate {
                         opening: self.opening(span.start),
+                        para: self.open_para(span.start),
                         span,
                     })
                     .collect(),
@@ -225,6 +233,7 @@ impl Toc {
                     .map(|title| Candidate {
                         span: title.span(),
                         opening: title.start,
+                        para: None,
                     })
                     .collect(),
             )),
@@ -520,6 +529,7 @@ fn found(span: Range<u32>, covers: Address, coarser: bool) -> Resolution {
         span,
         covers,
         coarser,
+        para: None,
     }
 }
 

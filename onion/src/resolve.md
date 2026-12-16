@@ -12,9 +12,9 @@ toc.resolve(source, LUK 3)        → ambiguous [first \c 3, second \c 3]
 ```rust
 Toc::resolve(&self, source: &str, address: &Address) -> Resolution
 
-Resolution::Found { span, opening, covers, coarser }
+Resolution::Found { span, opening, covers, coarser, para }
 Resolution::Missing { missing: Intro | Chapter | Verse, within: Option<span> }
-Resolution::Ambiguous(Vec<Candidate { span, opening }>)
+Resolution::Ambiguous(Vec<Candidate { span, opening, para }>)
 ```
 
 Every answer comes from the one text's `Toc`, never a silent nearest. The
@@ -36,7 +36,24 @@ verse 4's, never verse 3's:
 `from..to` starts at the `\v`, for a caller that reads the verse's own text;
 `opening..to` is the whole tile, for one that shows it with its heading and
 paragraph. The walk is done once, when the `Toc` is built
-(`VerseAnchor::start`), so resolve never re-lexes.
+(`VerseAnchor::start`, `Toc::open_paras`), so resolve never re-lexes.
+
+A verse that starts mid-paragraph has no paragraph in its tile, so `para`
+names the marker open there, for a caller that shows the verse in that
+paragraph's style:
+
+```text
+\p \v 1 a \v 2 b                 LUK 1:2 → from \v 2, opening \v 2, para \p
+\q1 \v 1 one\n\q2 two \v 2 x     LUK 1:2 → from \v 2, opening \v 2, para \q2
+\q1 \v 1 one\n\q2 two \v 2 x     LUK 1:1 → from \v 1, opening \q1, no para
+\c 1\n\v 1 a \v 2 b              LUK 1:2 → no para: none is open
+```
+
+`para` is the marker alone (`\q2`, not its text), and only a verse answer has
+one: a chapter starts at its `\c` and a title at its `\d`. "para: a verse
+mid-line names the poetry marker open there", "para: a verse its own line opens
+has none", "para: no paragraph open is none", "para: a chapter closes the
+paragraph"
 
 ## The rules
 

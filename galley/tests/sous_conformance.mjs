@@ -877,7 +877,13 @@ for (const [door, call] of [
   const rebase = (value, usfm) => {
     const bytes = Buffer.from(usfm, "utf8");
     const unit = (n) => bytes.subarray(0, n).toString("utf8").length;
-    const span = (s) => ({ ...s, from: unit(s.from), to: unit(s.to), ...("opening" in s ? { opening: unit(s.opening) } : {}) });
+    const span = (s) => ({
+      ...s,
+      from: unit(s.from),
+      to: unit(s.to),
+      ...("opening" in s ? { opening: unit(s.opening) } : {}),
+      ...("para" in s ? { para: span(s.para) } : {}),
+    });
     if (value.found) return { found: span(value.found) };
     if (value.ambiguous) return { ambiguous: value.ambiguous.map(span) };
     return value.within ? { ...value, within: span(value.within) } : value;
