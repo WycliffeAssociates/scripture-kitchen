@@ -7,6 +7,8 @@
 //! parse("ROM 3:21, 24-26")        -> [ROM 3:21, ROM 3:24-26]     24 is read in 3:21's chapter
 //! parse("JUD 3")                  -> [JUD 1:3]                  a one-chapter book's number is a verse
 //! parse_in(MAT, "5:3-12")         -> [MAT 5:3-12]               a book from context
+//! parse_helps(MRK, "front:intro") -> [MRK Intro]                translationNotes' Reference column
+//! parse_helps(MRK, "4:intro")     -> [MRK 4:0]                  before 4:1
 //! format(&refs)                   -> "MAT 1:20-2:3; MRK 1:1"
 //! ```
 //!
@@ -169,6 +171,34 @@ pub fn parse_in(book: BookKey, text: &str) -> Result<Vec<Reference>, Error> {
             ..Context::default()
         },
     )
+}
+
+/// A translationNotes or translationQuestions `Reference` cell: `front:intro`
+/// is the book's introduction, `4:intro` is `4:0`, and anything else is
+/// [`parse_in`]'s.
+pub fn parse_helps(book: BookKey, text: &str) -> Result<Vec<Reference>, Error> {
+    let address = match text.trim_matches(is_ws).strip_suffix(":intro") {
+        Some("front") => Address::Intro,
+        Some(chapter) if !chapter.is_empty() && chapter.bytes().all(|b| b.is_ascii_digit()) => {
+            let error = |kind| Error {
+                kind,
+                at: text.len() - text.trim_start_matches(is_ws).len(),
+            };
+            match chapter.parse() {
+                Ok(0) => return Err(error(ErrorKind::IntroHasNoVerses)),
+                Ok(chapter) => {
+                    let title = Point::verse(chapter, 0);
+                    Address::Verses {
+                        from: title,
+                        to: title,
+                    }
+                }
+                Err(_) => return Err(error(ErrorKind::Unexpected)),
+            }
+        }
+        _ => return parse_in(book, text),
+    };
+    Ok(vec![Reference { book, address }])
 }
 
 pub fn parse_with(text: &str, context: Context<'_>) -> Result<Vec<Reference>, Error> {
