@@ -95,12 +95,12 @@ gzipped (NT 2.14, OT 6.83), 7.35 MB brotli, down from 12.8 MB gzipped.
 
   | OT grouping | gzip | | NT grouping | gzip |
   |---|---:|---|---|---:|
-  | H1 {text,translit,lemma} {after} {english,gloss} {senses,greekstrong,greek} {frame,subjref,participantref} | 7,080,333 | | G1 {text,normalized,lemma} {after} {english,gloss} {type} {domain,ln} {frames} | 2,221,002 |
+  | H1 \{text,translit,lemma\} \{after\} \{english,gloss\} \{senses,greekstrong,greek\} \{frame,subjref,participantref\} | 7,080,333 | | G1 \{text,normalized,lemma\} \{after\} \{english,gloss\} \{type\} \{domain,ln\} \{frames\} | 2,221,002 |
   | H2 H1 with greek alone | 7,322,660 | | G2 G1, english and gloss apart | 2,296,859 |
-  | H3 H1 with {greek,greekstrong} apart from senses | 7,100,846 | | G3 G1, lemma with domains | 2,206,160 |
+  | H3 H1 with \{greek,greekstrong\} apart from senses | 7,100,846 | | G3 G1, lemma with domains | 2,206,160 |
   | H4 H2, english and gloss apart | 7,546,990 | | G4 G1, type with domains | 2,196,049 |
   | H5 H2, lemma with senses | 7,319,423 | | G5 G1, frames apart | 2,184,267 |
-  | H6 H2, frames apart | 7,194,794 | | G6 {text,normalized,lemma,type} {after} … | 2,192,374 |
+  | H6 H2, frames apart | 7,194,794 | | G6 \{text,normalized,lemma,type\} \{after\} … | 2,192,374 |
   | H7 H2, after with text | 7,218,136 | | G8 every column alone | 2,658,332 |
   | H8 every column alone | 8,717,746 | | Gc1 G4 + G5 | 2,160,709 |
   | Hc1 H1, frames apart | 6,951,777 | | **Gc2 Gc1, lemma with domains** | **2,141,007** |
@@ -108,10 +108,10 @@ gzipped (NT 2.14, OT 6.83), 7.35 MB brotli, down from 12.8 MB gzipped.
   | **Hc3 Hc2, lemma with senses** | **6,825,371** | | Gc4 Gc3, lemma with domains | 2,184,820 |
   | Hc4 Hc2, subjref with participantref | 6,900,102 | | | |
 
-  Kept: OT {text, transliteration, after} {english, gloss} {lemma, sensenumber, lexdomain,
-  coredomain, sdbh, greekstrong, greek} {contextualdomain} {extends} {frame} {subjref}
-  {participantref}; NT {text, normalized} {after} {english, gloss} {lemma, type, domain, ln}
-  {frame} {subjref} {referent}. greek belongs with the senses (H1 against H2): alone, its
+  Kept: OT \{text, transliteration, after\} \{english, gloss\} \{lemma, sensenumber, lexdomain,
+  coredomain, sdbh, greekstrong, greek\} \{contextualdomain\} \{extends\} \{frame\} \{subjref\}
+  \{participantref\}; NT \{text, normalized\} \{after\} \{english, gloss\} \{lemma, type, domain, ln\}
+  \{frame\} \{subjref\} \{referent\}. greek belongs with the senses (H1 against H2): alone, its
   31,911 values cost more than the tuples it adds. The frame columns do better apart, each
   sparse on its own tokens, than as one sparse tuple.
 - **Widths 0–4 bytes**, 3 added: OT tuple ids (70,000–93,000 tuples) take 3 bytes, not 4.
