@@ -21,7 +21,7 @@ module.conf.get("DistributionLicense") // a module's own terms; check them
 ```
 
 ```sh
-cargo run -p sword --example books -- <root> LXX <out-dir>   # every book as .usfm
+cargo run -p sword --example books -- <root> LXX <out-dir>   # every book as .usfm, then onion's diagnostics on them
 ```
 
 Native only: no wasm build, and `publish = false` keeps it off the registry.
@@ -52,10 +52,21 @@ the headings of CrossWire's own modules:
 
 ## What becomes what
 
+Written through onion's `UsfmWriter`, so a marker USFM doesn't allow where it
+stands can't be written.
+
 | OSIS | USFM |
 |---|---|
 | `<w lemma="strong:G0746 lemma.TR:αρχη" morph="packard:N1-DSF">` | `\w …\|lemma="αρχη" strong="G746" x-morph="N1-DSF"\w*` |
 | two Strong's numbers on a word | `strong="H853,H1254"` |
+| `<transChange type="added">`, `"amplified"` | `\add` |
+| `<divineName>` | `\nd`; in a word, `\w the \+nd Lord\+nd*\|strong="H3068"\w*` |
+| `<q who="Jesus">`, or the pair `<q who="Jesus" sID="1"/>` … `<q eID="1"/>` | `\wj`, closed and opened again at each verse and paragraph |
+| `marker="“"` on any `q` tag | the mark, where the tag stands; `marker=""` prints nothing |
+| `<note>` | `\f + \ft …\f*`; its `n` is the caller when it is three bytes or less |
+| `<note type="crossReference">` | `\x + \xt …\x*` |
+| in a note: `<catchWord>`, `<rdg>`, `<reference type="annotateRef">` | `\fq`, `\fqa`, `\fr` (in `\x`: `\xq`, `\xt`, `\xo`) |
+| `<milestone type="x-p" marker="¶"/>` | `\p`, before the verse it opens |
 | `<milestone type="x-p" marker="(46.a)"/>` in a joined verse | `\v 46a` |
 | `<seg type="x-variant" subType="x-2">` | the book's second text (`Book::text` 2); a verse with no variants is in both |
 | a title in or before verse 1 | `\d`; an acrostic letter `\qa` |
@@ -65,9 +76,25 @@ the headings of CrossWire's own modules:
 `strong:`, `packard:`, `robinson:` and other prefixes are dropped: they name a
 scheme once per module, and the caller knows the module.
 
-Dropped: notes, transliterations (`xlit`), and titles that are neither
-`canonical` nor tagged word by word ("CHAPTER 1."). Kept as plain text, their
-markup lost: added words (`transChange`), words of Jesus (`q`), divine names.
+Dropped:
+
+- titles that are neither `canonical` nor tagged word by word ("CHAPTER 1.",
+  section headings), with any `<abbr>` in them
+- a `<w/>` with no text, which the KJV uses for Greek words it leaves
+  untranslated
+- transliterations (`xlit`) and word positions (`src`)
+- alternate verse numbers (`<milestone type="x-alt-v11n">`, the LXX's Sirach 1)
+
+Kept as plain text, their markup lost: `<inscription>`, `<foreign>`, `<hi>`,
+other kinds of `transChange`, quotations by anyone else, and every element not
+named here. Poetry lines (`<l>`, `<lg>`) run together.
+
+Measured on CrossWire's own modules:
+
+| module | books | onion's diagnostics |
+|---|---|---|
+| KJV 3.1 | 66 | none |
+| LXX 3.2 | 60 | 166, all gaps in the module's own numbering: 141 `verse-gap`, 24 `missing-verse-one`, 1 `chapter-gap` |
 
 With `Versification=LXX`, `Esth` and `Dan` are the Greek books, ESG and DAG.
 

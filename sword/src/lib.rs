@@ -24,7 +24,7 @@ use canon::{BookKey, Scheme};
 
 pub use conf::Conf;
 pub use places::Place;
-use slot::Slot;
+use slot::{Reader, Slot};
 pub use usfm::Book;
 
 #[derive(Debug)]
@@ -165,10 +165,18 @@ pub struct Testament {
 
 impl Testament {
     fn new(texts: Vec<String>, places: &[Option<Place>]) -> Testament {
+        let mut reader = Reader::default();
+        let mut book = None;
         let slots = texts
             .iter()
             .zip(places)
-            .filter_map(|(text, place)| Some(((*place)?, Slot::parse(text))))
+            .filter_map(|(text, place)| {
+                let place = (*place)?;
+                if book.replace(place.book) != Some(place.book) {
+                    reader.reset();
+                }
+                Some((place, reader.slot(text)))
+            })
             .filter(|(_, slot)| !slot.is_empty())
             .collect();
         Testament { slots }

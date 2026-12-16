@@ -35,7 +35,7 @@
 #
 # `sword` reads CrossWire SWORD modules as USFM (native only, never published).
 #
-#   canon ◄── sword
+#   canon, onion ◄── sword
 #
 # `ticket` is the second leaf: the wire vocabulary and the per-record emitters
 # that onion's dish, galley's census and galley's find buffer all declare

@@ -97,7 +97,7 @@ fn a_module_reads_as_usfm_numbered_by_its_headings() {
 \mt1 Genesis
 \c 1
 \p
-\v 1 \w ἀρχῇ|lemma="αρχη" strong="G746" x-morph="N1-DSF"\w*, is
+\v 1 \w ἀρχῇ|lemma="αρχη" strong="G746" x-morph="N1-DSF"\w*, \add is\add*\f + \ft Or, \+w x\+w*\f*
 \v 2 \w one|strong="H853,H1254"\w* &
 \v 2a \w two\w*
 \c 2
@@ -237,4 +237,127 @@ fn damaged_files_are_errors() {
         let error = open(&root).testament(Side::Ot).unwrap_err();
         assert!(matches!(error, Error::Corrupt(_)), "{ext}: {error}");
     }
+}
+
+/// What Genesis 1 becomes after its `\\c 1` line, the book linted clean.
+#[track_caller]
+fn chapter_one(verses: &[&str]) -> String {
+    let mut slots = strings(&HEAD);
+    slots.extend(strings(verses));
+    let root = install(CONF, &slots, 100);
+    let books = open(&root)
+        .testament(Side::Ot)
+        .unwrap()
+        .books("Tiny", |_, _| None);
+    let usfm = &books[0].usfm;
+    let tokens = usfm_onion::lex(usfm);
+    let cst = usfm_onion::cst::build(&tokens);
+    let report = usfm_onion::lint::lint(usfm.as_bytes(), &tokens, &cst);
+    assert_eq!(report.observations, vec![], "{usfm}");
+    usfm.split_once("\\c 1\n").unwrap().1.to_owned()
+}
+
+#[track_caller]
+fn becomes(osis: &str, usfm: &str) {
+    assert_eq!(
+        chapter_one(&[osis]),
+        format!("\\p\n\\v 1 {usfm}\n"),
+        "{osis}"
+    );
+}
+
+#[test]
+fn added_words_are_add() {
+    becomes(
+        r#"<w>it</w> <transChange type="added">was <w lemma="strong:H1">so</w></transChange>."#,
+        r#"\w it\w* \add was \+w so|strong="H1"\+w*\add*."#,
+    );
+    becomes(
+        r#"a <transChange type="tenseChange">b</transChange>"#,
+        "a b",
+    );
+}
+
+#[test]
+fn the_divine_name_is_nd_inside_its_word_or_out() {
+    becomes(
+        r#"<w lemma="strong:H03068">the <divineName>Lord</divineName></w> <divineName>God</divineName>"#,
+        r#"\w the \+nd Lord\+nd*|strong="H3068"\w* \nd God\nd*"#,
+    );
+}
+
+#[test]
+fn words_of_jesus_are_wj() {
+    becomes(
+        r#"He said, <q marker="" who="Jesus"><w>Suffer</w> <transChange type="added">it</transChange></q>."#,
+        r"He said, \wj \+w Suffer\+w* \+add it\+add*\wj*.",
+    );
+    becomes(r#"<q who="Peter">Lo</q>, a"#, "Lo, a");
+}
+
+#[test]
+fn a_quotation_in_milestones_goes_on_into_the_next_verse() {
+    assert_eq!(
+        chapter_one(&[
+            r#"He said, <q sID="q1" who="Jesus" marker="“"/>Go"#,
+            r#"and come"#,
+            r#"back<q eID="q1" marker="”"/> now."#,
+        ]),
+        "\\p\n\\v 1 He said, \\wj “Go\\wj*\n\\v 2 \\wj and come\\wj*\n\\v 3 \\wj back”\\wj* now.\n"
+    );
+}
+
+#[test]
+fn a_note_is_a_footnote_in_parts() {
+    becomes(
+        r#"dark.<note type="study"><catchWord>the light…</catchWord>: Heb. <rdg type="x-literal">by (or, <rdg type="alternate">for</rdg>) the <divineName>Lord</divineName></rdg>, etc.</note> <w>And</w>"#,
+        r"dark.\f + \fq the light…\ft : Heb. \fqa by (or, for) the \+nd Lord\+nd*\ft , etc.\f* \w And\w*",
+    );
+    becomes(
+        r#"<q who="Jesus">a<note n="b"><reference type="annotateRef">1:1</reference> Or, <w>x</w></note> c</q>"#,
+        r"\wj a\f b \fr 1:1 \ft Or, \+w x\+w*\f* c\wj*",
+    );
+}
+
+#[test]
+fn a_cross_reference_note_is_x() {
+    becomes(
+        r#"a<note type="crossReference" n="too long"><reference type="annotateRef">1:1</reference> <reference osisRef="John.1.1">Jn 1:1</reference>; Heb 11:3</note>"#,
+        r"a\x + \xo 1:1 \xt Jn 1:1; Heb 11:3\x*",
+    );
+}
+
+#[test]
+fn a_pilcrow_starts_a_paragraph() {
+    assert_eq!(
+        chapter_one(&[
+            r#"<milestone marker="¶" type="x-p"/><w>a</w>"#,
+            "b",
+            r#"<q who="Jesus"><milestone type="x-p"/>c <milestone type="x-p"/>d</q>"#,
+            r#"e<milestone type="x-p"/>"#,
+            "f",
+        ]),
+        "\\p\n\\v 1 \\w a\\w*\n\\v 2 b\n\\p\n\\v 3 \\wj c\\wj*\n\\p \\wj d\\wj*\n\\v 4 e\n\\p\n\\v 5 f\n"
+    );
+}
+
+#[test]
+fn titles_and_colophons_keep_their_markup() {
+    let inside = r#"<w>A</w> <transChange type="added">Psalm</transChange><note>or, <divineName>x</divineName></note>"#;
+    let written = r"\w A\w* \add Psalm\add*\f + \ft or, \+nd x\+nd*\f*";
+    assert_eq!(
+        chapter_one(&[&format!(
+            r#"<title type="psalm" canonical="true">{inside}</title><title type="acrostic" canonical="true">{inside}</title><q who="Jesus">v</q><div type="colophon">{inside}</div>"#
+        )]),
+        format!("\\d {written}\n\\qa {written}\n\\p\n\\v 1 \\wj v\\wj*\n\\cls {written}\n")
+    );
+    becomes(r#"<title type="section">A heading</title>a"#, "a");
+}
+
+#[test]
+fn what_usfm_has_no_marker_for_is_plain_text() {
+    becomes(
+        r#"<inscription><w>HOLINESS</w></inscription> <foreign xml:lang="hbo">א</foreign> a|b <w lemma="strong:G1"/>c"#,
+        r"\w HOLINESS\w* א a\|b c",
+    );
 }

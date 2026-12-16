@@ -1353,6 +1353,7 @@ version = "0.1.29"
 dependencies = [
  "canon",
  "miniz_oxide",
+ "usfm_onion",
 ]
 
 [[package]]
