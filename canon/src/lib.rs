@@ -5,6 +5,7 @@
 //! canon::parse_book("1samuel")     -> Some(1SA)    code, slug, English name or alias; folded
 //! canon::books(Canon::Protestant66) -> GEN .. REV  in canonical order
 //! canon::usfm_file_name(MAT)       -> "41-MAT.usfm"
+//! canon::osis(1SA)                 -> "1Sam"         canon::book_from_osis("1Sam") -> 1SA
 //! canon::name(MAT, &["fr"], Long)  -> Named { text: "Matthieu", locale: "fr", form: Long }
 //! canon::parse_book_in("Éxodo", &["es"]) -> Some(EXO)   a gateway language's names; accents fold
 //!
@@ -41,7 +42,10 @@ pub mod sniff;
 mod sniff_tables;
 mod tables;
 
-pub use books::{Book, Canon, Division, book, books, fold, nfd_len, parse_book, usfm_file_name};
+pub use books::{
+    Book, Canon, Division, book, book_from_osis, books, fold, nfd_len, osis, parse_book,
+    usfm_file_name,
+};
 pub use define::{DefineError, SchemeBuilder};
 pub use map::{Mapped, Paired, Verse, counterparts, map, pairs};
 pub use mise::books::BookKey;

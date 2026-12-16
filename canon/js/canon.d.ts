@@ -48,6 +48,10 @@ export declare const parseBook: (text: string, tables?: readonly NameTable[]) =>
 export declare const name: (code: string, form: NameForm, tables?: readonly NameTable[]) => Named | undefined;
 /** `41-MAT.usfm`, or `undefined` for a code outside the table. */
 export declare const usfmFileName: (code: string) => string | undefined;
+/** The book's OSIS id (`1Sam`), if OSIS or CrossWire gives it one. */
+export declare const osis: (code: string) => string | undefined;
+/** The book an OSIS id names, case-sensitively: `Phil` is PHP, `phil` is none. */
+export declare const bookFromOsis: (id: string) => string | undefined;
 /** The code in lowercase, as Writer project directories spell it (`mat`). */
 export declare const slug: (code: string) => string;
 /**
