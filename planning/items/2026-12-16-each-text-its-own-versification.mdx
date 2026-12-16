@@ -2,7 +2,7 @@
 id: c4d8529d-0cd2-437f-b05e-a1bcbd4564ec
 title: "Each text its own versification, and a shelf to navigate across texts"
 kind: plan
-status: discussing
+status: in-progress
 created: 2026-12-16
 updated: 2026-12-16
 sha: 382a432
@@ -31,58 +31,48 @@ Will, 2026-12-16:
 
 > Assuming these are good, I can agree to this API sketch.... Including this pseudocode in the docs as the intended API and reason.
 
+That sketch had a second new piece, `canon::sniff::scheme`, which built a scheme from a text's own
+counts. The measurement below showed TVTMS's ranges can't build one, so it is dropped (Will,
+2026-12-16). Each text names its scheme instead: a SWORD `.conf` has `Versification=`, Paratext has
+a versification setting, and a person may choose any named or reviewed (`SchemeBuilder`) scheme.
+
+As built (`canon/src/shelf.rs`):
+
 ```rust
-// New: the sniff returns a scheme for this text, plus what it couldn't explain.
-let (lxx, lxx_gaps) = canon::sniff::scheme(&lxx_inventory);     // Scheme (defined), Vec<Chapter>
-let (ohb, _)        = canon::sniff::scheme(&ohb_inventory);
-let eng             = canon::scheme("eng").unwrap();              // my English Bible's expected scheme
+let eng = canon::scheme("eng").unwrap();   // my English Bible
+let org = canon::scheme("org").unwrap();   // the Hebrew
+let lxx = canon::scheme("lxx").unwrap();   // CrossWire's LXX: Versification=LXX
 
-// Thin and new: a set of texts, each under its own scheme.
-let shelf = canon::Shelf::new([("lxx", &lxx), ("ohb", &ohb), ("mine", eng)]);
+// A set of texts, each under its own scheme. Err when two texts share a name.
+let shelf = canon::Shelf::new([("mine", eng), ("ohb", org), ("lxx", lxx)])?;
 
-// Where is GEN 31:3 of "mine" in every other text?  (existing canon::counterparts, through org)
+// Where is a verse of "mine" in every other text?  (canon::counterparts, through org)
 shelf.at("mine", Verse::new(GEN, 31, 3))
-  → [("lxx", [GEN 31:3]), ("ohb", [GEN 31:3])]
-// GEN 31:55 in mine is GEN 32:1 in the Hebrew numbering:
+  → Some(ohb [GEN 31:3], lxx [GEN 31:3])
 shelf.at("mine", Verse::new(GEN, 31, 55))
-  → [("lxx", [GEN 31:55]), ("ohb", [GEN 32:1])]
+  → Some(ohb [GEN 32:1], lxx [GEN 32:1])
 // A verse a text doesn't have comes back empty, and the pane says so.
+shelf.at("ohb", Verse::new(NUM, 25, 19))
+  → Some(mine [], lxx [NUM 26:1])
+// A name not on the shelf is None.
 
-// What can I navigate to: every verse the texts hold, in one order.
-shelf.verses(GEN) → each row is one passage with each text's verse(s) or none
+// What can I navigate to: every passage with a verse of the book, in the first text's order.
+shelf.verses(GEN) → Vec<Passage>, each text's verse(s) or none
 ```
 
-Only `sniff::scheme` and `Shelf` are new. `map`, `counterparts` and `pairs` are canon's today,
-and a sniffed scheme is a defined `Scheme` (as `SchemeBuilder` makes from a reviewed `.vrs`), so
-they work on it unchanged.
+`Shelf` holds schemes and no texts. galley will hold one and tell it each text's scheme.
 
-<Mermaid id="flow" caption="One text's scheme, built on open">
-```mermaid
-flowchart LR
-  T[text's own chapter and verse counts] --> S[run every rule's tests]
-  S --> R[per rule: the passing column's ranges]
-  R --> J[joined toward org, through eng]
-  T --> J
-  J --> D[defined Scheme]
-  J --> G[chapters no rule explains]
-  D --> M[canon::map / counterparts / Shelf]
-  G --> P[shown to a person, who may pin a reviewed scheme]
-```
-</Mermaid>
+<Followup id="shelf-in-galley">galley holds a `Shelf` and tells it each text's scheme; that is also how it reaches JavaScript, since canon's TypeScript has no `map` or `counterparts`.</Followup>
+
+<Followup id="shelf-built" done>`canon::Shelf` with `at` and `verses`, tests in `canon/tests/shelf.rs`. Done 2026-12-16.</Followup>
 
 ## Decided
 
-- **Mapping, never checking.** A text carries its *expected* scheme (named, for onion's
-  `verse-beyond-scheme` and sous's completeness checks) and its *own* scheme (sniffed, for linked
-  panes and lookups). A scheme built from a text's counts always fits that text, so checking
-  against it finds nothing.
+- **Each text names its scheme** (Will, 2026-12-16): from its metadata, or a person's choice over
+  it. Nothing is built from a text's counts, so no text gets a scheme that fits it by construction.
 - **Mostly for resources brought in**: the LXX, SWORD modules, originals, other publishers'
   Bibles: texts you map because you can't fix them. A translation in progress is fixed to its
-  expected scheme, and its sniffed scheme barely differs.
-- **Rebuilt on open**, not stored: about 400 rules over one book's counts is microseconds, and
-  nothing goes stale when a text is edited. A registry entry may record the result for a package.
-- **Used automatically**; the chapters it can't explain are listed, and a person can pin a
-  reviewed scheme over it.
+  expected scheme.
 
 ## Gate: the LXX measurement
 
@@ -137,8 +127,8 @@ canon counts Theodotion's 64 (the module's second Susanna has 64). Both are the 
 numbering, unchanged. EZR 14 and 19 were canon's error: `eng`'s counts for NEH 4 and 9 (23, 38)
 against the file's own rows (17, 37). Corrected in `gen-canon`'s `COUNTS`.
 
-<Question id="shelf-without-sniff">`Shelf` doesn't need `sniff::scheme`: it works over each text's named or reviewed scheme (the LXX under `lxx`). Keep `Shelf` as the navigation API and drop `sniff::scheme`?</Question>
+<Question id="shelf-without-sniff" answer="Yes: keep Shelf, drop sniff::scheme (Will, 2026-12-16). Each text names its scheme, and a person may override it.">`Shelf` doesn't need `sniff::scheme`: it works over each text's named or reviewed scheme (the LXX under `lxx`). Keep `Shelf` as the navigation API and drop `sniff::scheme`?</Question>
 
-<Question id="shelf-home">Does `Shelf` live in canon (schemes only) or galley (which holds the texts and runs the sniff on a thread)?</Question>
+<Question id="shelf-home" answer="canon: scheme arithmetic only, no texts (Will, 2026-12-16). galley will later hold one and tell it each text's scheme.">Does `Shelf` live in canon (schemes only) or galley (which holds the texts and runs the sniff on a thread)?</Question>
 
 <Question id="errata">The ranges will have typos, like the four mapping-file errata `gen-canon` corrects. Same treatment: a correction table that fails when a correction is no longer needed?</Question>
