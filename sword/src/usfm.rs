@@ -1,7 +1,8 @@
 //! Slots as USFM.
 //!
 //! ```text
-//! 3:0  (heading)        \c 3
+//! 3:0  Label             \c 3
+//!                       \cl PSALM 3.
 //! 3:1  Title, text      \d \w A Psalm|strong="H4210"\w* …
 //!                       \p
 //!                       \v 1 \w Lord|strong="H3068"\w*, …
@@ -9,7 +10,12 @@
 //!                       \v 46a …
 //! 4:1  Break, text      \p
 //!                       \v 1 …
+//! 4:2  text, Heading, … \v 2 …
+//!                       \s1 The Good Samaritan
+//!                       \p …
 //! ```
+
+use std::collections::BTreeSet;
 
 use canon::BookKey;
 use usfm_onion::{Names, UsfmWriter};
@@ -36,26 +42,47 @@ pub(crate) fn book(
     let name = canon::book(code).map_or_else(|| code.to_string(), |b| b.english.to_owned());
     let label = label.map(|label| format!(" ({label})")).unwrap_or_default();
     let long = format!("{name}{label}");
+    let titles: Vec<&Entry> = slots
+        .iter()
+        .filter_map(|(_, slot)| slot.in_text(text))
+        .flatten()
+        .filter(|e| matches!(e.role, Role::BookTitle(_)))
+        .collect();
+    let titled = titles.iter().any(|e| e.is_content());
     let names = Names {
         h: &name,
         toc1: &long,
         toc2: &name,
         toc3: &code.to_string(),
-        mt1: &long,
+        mt1: if titled { "" } else { &long },
     };
     let mut pen = Pen::new(UsfmWriter::new_with_id(
         code,
         &format!("{id}{label}"),
         &names,
     ));
+    if titled {
+        pen.titles("mt1", &titles);
+        pen.after(&label);
+    }
+    let with_text: BTreeSet<u16> = slots
+        .iter()
+        .filter(|(_, slot)| slot.has_text())
+        .map(|(place, _)| place.chapter)
+        .collect();
     let mut chapter = 0;
     for (place, slot) in slots {
-        let Some(entries) = slot.in_text(text) else {
+        if place.chapter > 0 && !with_text.contains(&place.chapter) {
+            continue;
+        }
+        let Some(mut entries) = slot.in_text(text) else {
             continue;
         };
         let mut title = Role::Title;
         if place.verse == 0 {
-            if place.chapter <= 1 {
+            if place.chapter == 0 {
+                pen.introduction(&entries);
+            } else if place.chapter == 1 {
                 pen.line("ip", &entries, Role::Body);
             } else if !has(&entries, Role::Title) {
                 title = Role::Body;
@@ -69,10 +96,23 @@ pub(crate) fn book(
             pen.line("ip", &entries, title);
             continue;
         }
+        pen.line("cl", &entries, Role::Label);
+        let top = entries
+            .iter()
+            .position(|e| e.is_content() && !matches!(e.role, Role::Label | Role::Heading(_)))
+            .unwrap_or(entries.len());
+        pen.headings(&entries[..top]);
         pen.line("d", &entries, title);
         pen.line("qa", &entries, Role::Acrostic);
         if place.verse > 0 {
+            let mut at = 0;
+            entries.retain(|e| {
+                at += 1;
+                at > top || !matches!(e.role, Role::Heading(_))
+            });
             pen.verses(place.verse, &entries);
+        } else {
+            pen.headings(&entries[top..]);
         }
         pen.line("cls", &entries, Role::Colophon);
     }
@@ -82,7 +122,9 @@ pub(crate) fn book(
 pub(crate) fn verse(number: u16, slot: &Slot, text: u8) -> Option<String> {
     let mut pen = Pen::new(UsfmWriter::fragment());
     pen.paragraph = true;
-    pen.verses(number, &slot.in_text(text)?);
+    let mut entries = slot.in_text(text)?;
+    entries.retain(|e| e.role == Role::Body);
+    pen.verses(number, &entries);
     let usfm = pen.writer.finish();
     let from = usfm.find("\\v ")?;
     Some(usfm[from..].trim_end().to_owned())
@@ -153,6 +195,48 @@ impl Pen {
         }
     }
 
+    /// Writes each title among the entries as a paragraph of its own.
+    fn titles(&mut self, marker: &str, entries: &[&Entry]) {
+        for title in entries.chunk_by(|a, b| a.role == b.role) {
+            self.line(marker, title, title[0].role);
+        }
+    }
+
+    fn headings(&mut self, entries: &[&Entry]) {
+        let headings: Vec<&Entry> = entries
+            .iter()
+            .copied()
+            .filter(|e| matches!(e.role, Role::Heading(_)))
+            .collect();
+        self.titles("s1", &headings);
+    }
+
+    /// A book's introduction, its headings where they stand.
+    fn introduction(&mut self, entries: &[&Entry]) {
+        let shown: Vec<&Entry> = entries
+            .iter()
+            .copied()
+            .filter(|e| matches!(e.role, Role::Body | Role::Heading(_)))
+            .collect();
+        for run in shown.chunk_by(|a, b| a.role == b.role) {
+            let marker = if run[0].role == Role::Body {
+                "ip"
+            } else {
+                "is1"
+            };
+            self.line(marker, run, run[0].role);
+        }
+    }
+
+    /// Writes text after the line's markers.
+    fn after(&mut self, text: &str) {
+        if self.note.take().is_some() {
+            self.writer.end_note();
+        }
+        self.line.mark(&mut self.writer, &[]);
+        self.writer.text(text);
+    }
+
     fn paragraph(&mut self) {
         self.writer.paragraph();
         self.restart();
@@ -164,12 +248,15 @@ impl Pen {
         let body: Vec<&Entry> = entries
             .iter()
             .copied()
-            .filter(|e| e.role == Role::Body)
+            .filter(|e| matches!(e.role, Role::Body | Role::Heading(_)))
             .collect();
         for part in body.chunk_by(|_, next| !matches!(next.leaf, Leaf::Part(_))) {
-            let text = part.iter().position(|e| e.is_content());
+            let text = part
+                .iter()
+                .position(|e| e.role == Role::Body && e.is_content());
             let lead = &part[..text.unwrap_or(part.len())];
             self.broken |= lead.iter().any(|e| e.leaf == Leaf::Break);
+            self.headings(lead);
             let designator = match (part.first().map(|e| &e.leaf), text) {
                 (Some(Leaf::Part(letter)), _) => format!("{number}{letter}"),
                 (_, Some(_)) => number.to_string(),
@@ -180,15 +267,21 @@ impl Pen {
             }
             self.writer.verse(&designator);
             self.restart();
-            for entry in &part[lead.len()..] {
-                if entry.leaf == Leaf::Break {
-                    self.broken = true;
+            for run in part[lead.len()..].chunk_by(|a, b| a.role == b.role) {
+                if run[0].role != Role::Body {
+                    self.headings(run);
                     continue;
                 }
-                if self.broken && entry.is_content() {
-                    self.paragraph();
+                for entry in run {
+                    if entry.leaf == Leaf::Break {
+                        self.broken = true;
+                        continue;
+                    }
+                    if (self.broken || !self.paragraph) && entry.is_content() {
+                        self.paragraph();
+                    }
+                    self.entry(entry);
                 }
-                self.entry(entry);
             }
         }
     }

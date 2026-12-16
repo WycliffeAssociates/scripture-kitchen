@@ -175,7 +175,7 @@ impl Testament {
                 if book.replace(place.book) != Some(place.book) {
                     reader.reset();
                 }
-                Some((place, reader.slot(text)))
+                Some((place, reader.slot(place, text)))
             })
             .filter(|(_, slot)| !slot.is_empty())
             .collect();
@@ -200,6 +200,7 @@ impl Testament {
     pub fn books(&self, id: &str, label: impl Fn(BookKey, u8) -> Option<String>) -> Vec<Book> {
         self.slots
             .chunk_by(|(a, _), (b, _)| a.book == b.book)
+            .filter(|slots| slots.iter().any(|(_, slot)| slot.has_text()))
             .flat_map(|slots| {
                 let code = slots[0].0.book;
                 let two = slots.iter().any(|(_, slot)| slot.has_variant(2));
