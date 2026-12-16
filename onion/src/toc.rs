@@ -489,7 +489,8 @@ fn title_bookkeeping(
 ///   whitespace lies between it and the run; text after one means the verse
 ///   starts mid-paragraph.
 /// - A HEADING (`\s1`, `\r`, `\ms`, `\qa`, …) joins with its text, notes and
-///   character markup.
+///   character markup, or with none. `\s` is one at any level: the ULB marks
+///   chunks with an empty `\s5`.
 /// - Milestones, attribute lists and the chapter-head markers (`\cl`, `\cp`,
 ///   `\ca`, `\cd`) are passed over without starting there.
 /// - Anything else stops it: the previous `\v`'s text, a `\c`, a book title
@@ -500,7 +501,7 @@ fn tile_start(source: &[u8], tokens: &[Token], row: usize, titles: &[TitleRow]) 
     for token in tokens[..row].iter().rev() {
         let bytes = &source[token.start as usize..token.end() as usize];
         let role = match token.kind() {
-            TokenKind::Marker { nested: false } => opener(token.marker_idx),
+            TokenKind::Marker { nested: false } => opener(token.marker_idx, bytes),
             _ => None,
         };
         match (token.kind(), role) {
@@ -554,7 +555,10 @@ enum Opener {
     ChapterHead,
 }
 
-fn opener(marker: MarkerIdx) -> Option<Opener> {
+fn opener(marker: MarkerIdx, bytes: &[u8]) -> Option<Opener> {
+    if is_section(bytes) {
+        return Some(Opener::Heading);
+    }
     match (generated::category(marker), generated::name(marker)) {
         (_, "cl" | "cp" | "ca" | "cd") => Some(Opener::ChapterHead),
         (_, "qa") => Some(Opener::Heading),
@@ -563,6 +567,15 @@ fn opener(marker: MarkerIdx) -> Option<Opener> {
         (Category::ParaBody | Category::ParaPoetry | Category::ParaLists, _) => Some(Opener::Line),
         _ => None,
     }
+}
+
+/// `\s` at any level, read off the spelling: the table's levels stop at 4, so
+/// `\s5` has no row.
+fn is_section(marker: &[u8]) -> bool {
+    marker
+        .trim_ascii_end()
+        .strip_prefix(b"\\s")
+        .is_some_and(|level| level.iter().all(u8::is_ascii_digit))
 }
 
 impl Toc {
@@ -1074,6 +1087,23 @@ mod tests {
                     14,
                     "\\s1 Jesus Calls\n\\r (Mt 4.12)\n\\p\n\\v 14 After John\n"
                 ),
+            ]
+        );
+    }
+
+    #[test]
+    fn an_empty_chunk_heading_opens_the_next_verse() {
+        let source = "\\id RUT\n\\c 1\n\\p\n\\v 1 It happened.\n\\v 2 They lived there.\n\n\\s5\n\\v 3 Then Elimelek died.\n\\s\n\\v 4 These sons.\n\\s5\n\\p\n\\v 5 Then both.\n\\s5 Head\n\\v 6 Then she.\n\n\\s5\n\\c 2\n\\p\n\\v 1 Now Naomi.\n";
+        assert_eq!(
+            tiles(source),
+            [
+                (1, "\\p\n\\v 1 It happened.\n"),
+                (2, "\\v 2 They lived there.\n\n"),
+                (3, "\\s5\n\\v 3 Then Elimelek died.\n"),
+                (4, "\\s\n\\v 4 These sons.\n"),
+                (5, "\\s5\n\\p\n\\v 5 Then both.\n"),
+                (6, "\\s5 Head\n\\v 6 Then she.\n\n\\s5\n"),
+                (1, "\\p\n\\v 1 Now Naomi.\n"),
             ]
         );
     }

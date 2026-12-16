@@ -156,6 +156,7 @@ equals `from` mid-paragraph, and for every answer that is not a verse.
 \v 1 a\n\s1 A heading\n\p\n\v 2  opening at \s1
 \q1 \v 1 one\n\q2 two\n\q1 \v 2  opening at the second \q1; `\q2 two` is verse 1's
 \q1 \v 1 a\n\b\n\q1 \v 2 b       opening at \b
+\v 2 a\n\n\s5\n\v 3 b             opening at \s5
 \p \v 1 a \v 2 b                 opening == from
 \c 1\n\p\n\v 1 a                 opening at \p, never \c
 \c 1\n\cl Psalm 1\n\p\n\v 1 a    opening at \p
@@ -175,7 +176,9 @@ Walking back from the `\v`, never past the previous `\v` or the chapter's `\c`:
 - A HEADING, a paragraph marker of `ParaTitlesSections` (`\s#`, `\ms#`, `\mr`,
   `\r`, `\d`, `\sp`, `\sr`, `\sd#`, and `\z` markers registered as titles or
   sections), joins the run WITH its text, notes and character markup. So does
-  `\qa`, the acrostic heading the table files under poetry.
+  `\qa`, the acrostic heading the table files under poetry. `\s` is a heading
+  at any level, with or without text: the ULB marks chunks with an empty
+  `\s5`, which the table has no row for.
 - TRANSPARENT: milestones (`\ts\*`, `\zaln-s |…\*`, `\zaln-e\*`, `\qt-s`, …)
   and attribute lists, inside a heading's text or between openers; and the
   chapter-head markers `\cl`, `\cp`, `\ca`, `\cd` with their text. The walk
