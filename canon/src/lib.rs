@@ -15,6 +15,8 @@
 //! canon::map(eng, org, GEN 31:55)           -> Moved(GEN 32:1)
 //! canon::map(org, eng, PSA 13:6)            -> Split([PSA 13:5, PSA 13:6])
 //! canon::pairs(ulb, org, PSA)               -> [PSA 3:0] ↔ [PSA 3:1], [PSA 3:1] ↔ [PSA 3:2], …
+//!
+//! canon::Shelf::new([("mine", eng), ("ohb", org)])?.at("mine", GEN 31:55) -> ohb [GEN 32:1]
 //! ```
 //!
 //! The data is `data/books.tsv`, one row per USFM book identifier, and
@@ -38,6 +40,7 @@ pub mod names;
 mod nfd_tables;
 pub mod scheme;
 mod scheme_tables;
+pub mod shelf;
 pub mod sniff;
 mod sniff_tables;
 mod tables;
@@ -51,4 +54,5 @@ pub use map::{Mapped, Paired, Verse, counterparts, map, pairs};
 pub use mise::books::BookKey;
 pub use names::{Form, Named, locale_for, locales, name, parse_book_in};
 pub use scheme::{Scheme, scheme, schemes};
+pub use shelf::{Passage, Shelf, ShelfError};
 pub use sniff::{Confidence, Dissent, Inventory, Sniff, Standing, sniff};
