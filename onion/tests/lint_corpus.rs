@@ -312,6 +312,7 @@ fn the_corpus_yields_exactly_the_known_findings() {
         Code::DeprecatedMarker,
         Code::DeprecatedAttribute,
         Code::MarkerOutOfBand,
+        Code::DesignatorGlued,
     ] {
         assert_eq!(total(code), 0, "{} fired on clean data", code.row().name);
     }
