@@ -217,6 +217,11 @@ planning/; the definition records the current soft direction.
 - **Segment** — the letters after a verse number (`12a`). A place INSIDE its
   number: `12a` and `12b` are two places, and `12` covers both. The hull
   ignores segments; the members carry them.
+- **Glued word** — two letters or more written straight onto a verse number
+  (`14Word`): a missing space, not a segment. One letter is a segment (`14a`),
+  and marks, format characters and digits of any script are not letters. The
+  verse reads as its number, the label keeps the word, and lint reports
+  `designator-glued`.
 - **Label** — a designator as written, minus the delimiter the scanner folded
   onto it: the spelling (`12b`, `1,3,5`, `7"`) the numbers cannot carry.
   Every Toc row keeps its label as a span into the source.

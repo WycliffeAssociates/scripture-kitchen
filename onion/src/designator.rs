@@ -20,7 +20,7 @@
 //! 3-1      →     first 3,  last 3      3–1                 kept as written; the hull is ordered
 //! 1<RLM>-3 →     first 1,  last 3      1–3                 U+200F belongs to the SEPARATOR
 //! 12␠      →     first 12, last 12     12                  the folded delimiter is not part of it
-//! 14Word   →     first 14, last 14     14Word              two letters or more: `glued_word` finds the word
+//! 14Word   →     first 14, last 14     14Word              two letters or more: `glued` finds the word
 //! 01       →     Malformed             (none)              no leading zero (a continuation `1-03` is fine)
 //! 1-       →     Malformed             (none)              separator with nothing after it
 //! ```
@@ -203,17 +203,30 @@ pub fn members(span: &[u8]) -> Members<'_> {
 
 /// Where a word glued to a verse number starts (`2` in `14Word`), if one is.
 ///
-/// Two letters or more make a word; one (`14a`, `14Ɖ`) is a segment. Marks
-/// count with the letter they sit on.
-pub fn glued_word(span: &[u8]) -> Option<usize> {
+/// Two letters or more make a word; one (`14a`, `14Ɖ`) is a segment. Marks,
+/// format characters and digits of any script are not letters.
+pub fn glued(span: &[u8]) -> Option<usize> {
+    if label(span).last()?.is_ascii_digit() {
+        return None;
+    }
     let end = members(span).last()?.to;
     let (from, to) = (end.segment_start as usize, end.segment_end as usize);
     let letters = std::str::from_utf8(&span[from..to])
         .ok()?
         .chars()
-        .filter(|&c| !mise::unicode::is_glue(c))
+        .filter(|&c| is_letter(c))
         .count();
     (letters > 1).then_some(from)
+}
+
+/// The label without the word glued to it (`14` of `14Word`).
+pub fn unglued(span: &[u8]) -> &[u8] {
+    &label(span)[..glued(span).unwrap_or(label(span).len())]
+}
+
+fn is_letter(c: char) -> bool {
+    let class = mise::unicode::class_of(c);
+    class.is_alphabetic() && !class.is_glue() && !class.is_decimal_digit()
 }
 
 /// The iterator [`members`] returns.
@@ -489,7 +502,7 @@ mod tests {
 
     #[test]
     fn two_letters_after_the_number_are_a_glued_word() {
-        let word = |text: &str| glued_word(text.as_bytes()).map(|at| text[at..].to_owned());
+        let word = |text: &str| glued(text.as_bytes()).map(|at| text[at..].to_owned());
         assert_eq!(word("14Word"), Some("Word".into()));
         assert_eq!(word("14Ɖeka "), Some("Ɖeka ".into()));
         assert_eq!(word("14-15Word"), Some("Word".into()));
@@ -506,6 +519,39 @@ mod tests {
             "",
         ] {
             assert_eq!(word(label), None, "{label:?}");
+        }
+    }
+
+    #[test]
+    fn marks_format_characters_and_digits_are_not_letters() {
+        for label in [
+            "14\u{0301}\u{0302}",
+            "14a\u{0301}\u{0302}",
+            // Alphabetic vowel signs, which are still marks.
+            "14\u{0915}\u{093E}\u{0902}",
+            "14\u{200B}\u{2060}\u{FEFF}",
+            "14a\u{200D}\u{200E}",
+            "14\u{0968}\u{0969}",
+            "14\u{0662}\u{0663}\u{0628}",
+            "14\u{201C}G",
+        ] {
+            assert_eq!(glued(label.as_bytes()), None, "{label:?}");
+            assert_eq!(unglued(label.as_bytes()), label.as_bytes());
+        }
+        assert_eq!(glued("14\u{0968}\u{0915}\u{0916}".as_bytes()), Some(2));
+    }
+
+    #[test]
+    fn a_designator_reads_without_its_glued_word() {
+        for (label, without) in [
+            ("14Word", "14"),
+            ("14-15Ɖeka ", "14-15"),
+            ("14a ", "14a"),
+            ("14 ", "14"),
+            ("7\"Go", "7\"Go"),
+            ("", ""),
+        ] {
+            assert_eq!(unglued(label.as_bytes()), without.as_bytes(), "{label:?}");
         }
     }
 

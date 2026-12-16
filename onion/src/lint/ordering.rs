@@ -222,7 +222,7 @@ impl Ordering {
                         }
                         Designator::Wellformed { first, last } => {
                             let mut span = span_of(source, token);
-                            if let Some(word) = designator::glued_word(span) {
+                            if let Some(word) = designator::glued(span) {
                                 let at = token.start + word as u32;
                                 out.push_fixed(
                                     Observation::one(Code::DesignatorGlued, idx),
@@ -803,6 +803,9 @@ mod tests {
         );
         let (_, obs) = findings("\\c 1\n\\p \\v 1 a \\v 2To b \\v 2a c");
         assert_eq!(codes(&obs), vec![Code::DesignatorGlued]);
+        // A glued quote is malformed and nothing else.
+        let (_, obs) = findings("\\c 1\n\\p \\v 1\"Go a");
+        assert_eq!(codes(&obs), vec![Code::DesignatorMalformed]);
     }
 
     /// 1Kgs 2:46, 46a … 46l as the LXX writes it.

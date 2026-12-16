@@ -10,6 +10,7 @@
 //!
 //! \v 1,3,5 …         verse 1..5, label "1,3,5", members [1] [3] [5]   ← holes at 2 and 4
 //! \v 12a …           verse 12..12, label "12a", members [12a]          ← a place inside 12
+//! \v 14Word …        verse 14..14, label "14Word", members [14]       ← unglued_span is "14"
 //! ```
 //!
 //! Every row carries its designator's LABEL as a span into the source — the
@@ -234,6 +235,15 @@ impl VerseAnchor {
     pub fn designator_span(&self, source: &[u8], tokens: &[Token]) -> Option<(u32, u16)> {
         label_span(source, tokens, self.token as usize)
     }
+
+    /// The label without the word glued to it: `14` of `\v 14Word`, whose word
+    /// is `unglued_span(source).end..label_end`. The whole label otherwise.
+    ///
+    /// `source` must be what the Toc was built from.
+    pub fn unglued_span(&self, source: &[u8]) -> core::ops::Range<u32> {
+        let label = &source[self.label_start as usize..self.label_end as usize];
+        self.label_start..self.label_start + designator::unglued(label).len() as u32
+    }
 }
 
 /// A located reference: book, chapter, and the verse range at that byte.
@@ -397,7 +407,8 @@ pub fn toc(source: &[u8], tokens: &[Token]) -> Toc {
                         number_after(source, tokens, row, designator::verse).unwrap_or((0, 0));
                     let (label_start, label_end) = label_after(source, tokens, row);
                     let members_from = out.members.len() as u32;
-                    let label = &source[label_start as usize..label_end as usize];
+                    let label =
+                        designator::unglued(&source[label_start as usize..label_end as usize]);
                     let place = |at: u32| label_start + at;
                     out.members
                         .extend(designator::members(label).map(|m| VerseMember {
@@ -1263,6 +1274,38 @@ mod tests {
         // The hull is unchanged: a list still spans its holes.
         let toc = built(source);
         assert_eq!((toc.verses[0].first, toc.verses[0].last), (1, 5));
+    }
+
+    #[test]
+    fn a_word_glued_to_the_number_is_not_part_of_the_verse() {
+        let source = "\\c 1\n\\p \\v 14Word a \\v 15-16Ɖeka b \\v 17a c \\v 18\" d \\v e\n";
+        let toc = built(source);
+        let apart: Vec<_> = toc
+            .verses
+            .iter()
+            .map(|v| {
+                let number = v.unglued_span(source.as_bytes());
+                (
+                    (v.first, v.last),
+                    text(source, number.start, number.end),
+                    text(source, number.end, v.label_end),
+                )
+            })
+            .collect();
+        assert_eq!(
+            apart,
+            [
+                ((14, 14), "14", "Word"),
+                ((15, 16), "15-16", "Ɖeka"),
+                ((17, 17), "17a", ""),
+                ((0, 0), "18\"", ""),
+                ((0, 0), "", ""),
+            ]
+        );
+        let written = verses_as_written(source);
+        assert_eq!(written[0], ("14Word".into(), vec!["14".into()]));
+        assert_eq!(written[1], ("15-16Ɖeka".into(), vec!["15-16".into()]));
+        assert_eq!(sid(source, toc.verses[0].at), "### 1:14");
     }
 
     #[test]
