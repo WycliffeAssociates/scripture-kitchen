@@ -350,3 +350,94 @@ fn whole_word_agrees_with_sous_core_words() {
         "only {checked} words compared over the tier"
     );
 }
+
+// --------------------------------------------------------------------- regex
+
+#[cfg(feature = "regex")]
+mod regex {
+    use super::*;
+
+    const WEPT: &str =
+        "\\id JHN\n\\c 11\n\\p\n\\v 35 Jesus wept.\\f + \\ft why\\f* Then they said.\n";
+
+    fn run(find: &Find<'_>, source: &str, template: &str) -> Vec<(Hit, String)> {
+        let mask = project(source);
+        let mut hits = find.in_projection(&mask, source.as_bytes());
+        let found: Vec<Hit> = hits.by_ref().collect();
+        found
+            .into_iter()
+            .map(|hit| {
+                let text = hits.replacement(&hit, template);
+                (hit, text)
+            })
+            .collect()
+    }
+
+    fn texts(find: &Find<'_>, source: &str) -> Vec<String> {
+        run(find, source, "")
+            .iter()
+            .map(|(hit, _)| reread(source, hit))
+            .collect()
+    }
+
+    #[test]
+    fn a_pattern_crossing_a_footnote_is_split_and_cannot_see_inside_it() {
+        let find = Find::regex(r"w\w+\.\s+T\w+", false).unwrap();
+        let found = run(&find, WEPT, "");
+        assert_eq!(found.len(), 1);
+        let at = WEPT.find("wept.").unwrap() as u32;
+        let then = WEPT.find(" Then").unwrap() as u32;
+        assert_eq!(
+            found[0].0.source,
+            SourceSpan::Split(Box::new([at..at + 5, then..then + 5]))
+        );
+        assert!(texts(&Find::regex("why", false).unwrap(), WEPT).is_empty());
+    }
+
+    #[test]
+    fn case_insensitive_is_the_builders() {
+        assert_eq!(
+            texts(&Find::regex(r"\bthe\w", false).unwrap(), WEPT),
+            ["they"]
+        );
+        assert_eq!(
+            texts(&Find::regex(r"\bthe\w", true).unwrap(), WEPT),
+            ["Then", "they"]
+        );
+    }
+
+    #[test]
+    fn a_replacement_fills_groups_by_number_and_name() {
+        let find = Find::regex(r"(\w+) (?<verb>wept|said)\b", false).unwrap();
+        let found = run(&find, WEPT, "${verb} $1");
+        let filled: Vec<&str> = found.iter().map(|(_, text)| text.as_str()).collect();
+        assert_eq!(filled, ["wept Jesus", "said they"]);
+
+        let mut edited = WEPT.to_owned();
+        for (hit, text) in found.iter().rev() {
+            let SourceSpan::Contiguous(at) = &hit.source else {
+                panic!("{hit:?} crosses no note");
+            };
+            edited.replace_range(at.start as usize..at.end as usize, text);
+        }
+        assert!(edited.contains("\\v 35 wept Jesus.\\f + \\ft why\\f* Then said they."));
+
+        let literal = run(&Find::literal("wept"), WEPT, "$1");
+        assert_eq!(literal[0].1, "$1");
+    }
+
+    #[test]
+    fn a_word_edge_breaks_at_a_joiner_and_whole_word_does_not() {
+        let source = "\\id RUT\n\\c 1\n\\p\n\\v 14 her mother-in-law\n";
+        assert_eq!(
+            texts(&Find::regex(r"\blaw\b", false).unwrap(), source),
+            ["law"]
+        );
+        assert!(texts(&Find::literal("law").whole_word(true), source).is_empty());
+    }
+
+    #[test]
+    fn a_book_with_no_text_to_search_has_no_hits() {
+        assert!(texts(&Find::regex("$", false).unwrap(), "\\id GEN\n").is_empty());
+    }
+}
