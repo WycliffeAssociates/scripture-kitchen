@@ -1,6 +1,7 @@
 # Find
 
-Literal search over a book's projection, with every hit placed back in the
+Literal search, and behind the `regex` feature patterns, over a book's
+projection, with every hit placed back in the
 source. Galley's, not the engine's: Onion already contributes everything an
 engine can — the mask and its two-way offset map — so Find is `memmem` over
 `mask.text()`, `to_source` per hit, and replacement as ordinary edits. Ruled
@@ -58,9 +59,39 @@ projection travel together, so a book has both halves or neither
 (`pantry.md`). A reference registered lengths-only has nothing to search and
 is left out rather than reported clean.
 
-Literal only. The `regex` crate becomes a galley dependency the day a consumer
-asks for one, and not before; `aho-corasick` waits for a genuine many-patterns
-consumer (termlist highlighting).
+`aho-corasick` waits for a genuine many-patterns consumer (termlist
+highlighting).
+
+## Regex: the `regex` feature
+
+A pattern over raw USFM trips on markers and footnotes. `Find::regex` matches
+the masked text, where both are dropped, and places each hit back in the USFM,
+including one that crosses a footnote. To search the raw USFM, use your own
+language's regex. The wasm build leaves the feature off.
+
+```text
+source   \v 1 Jesus wept.\f + \ft why\f* Then…
+
+let find = Find::regex(r"(?<verb>\w+)\. Then", false)?;
+let mut hits = find.in_projection(&mask, source);
+let found: Vec<Hit> = hits.by_ref().collect();
+   found[0]                                       Split([11..16, 31..36])
+   hits.replacement(&found[0], "$verb; then")     "wept; then"
+```
+
+The semantics are the `regex` crate's own, and the second argument is its
+`case_insensitive` flag. `.` stops at a line break, and `^` and `$` are the
+book's ends without `(?m)`. A pattern that can match nothing (`a*`, `^`) gives
+empty hits, as the crate does; an empty pattern gives none, as an empty needle
+does.
+
+**`\b` is not `words/1`.** `whole_word` has no effect on a pattern; write `\b`.
+It breaks at every joiner: `mother-in-law` is one word in `words/1` and three
+under `\b`, so `\blaw\b` finds it and `whole_word` on `law` does not.
+
+`Hits::replacement(&hit, template)` is the text for a hit's edit: `$1` and
+`${name}` come from its captures, and a literal find's template is returned as
+it is. What becomes of the edit is the caller's, below.
 
 ## Whole word: `words/1`
 

@@ -21,6 +21,8 @@ crate-type = ["cdylib", "rlib"]
 ticket = { path = "../ticket", version = "0.1.29" }
 # Literal search: `memmem` over a book's projection (galley/src/find.md).
 memchr.workspace = true
+# `Find::regex`, behind `regex`.
+regex = { version = "1", optional = true }
 # The leaf both engines share: `BookKey`, canonical order, `Utf16Table`.
 mise = { path = "../mise", version = "0.1.29" }
 # Book identity and versification: `versification` builds its inventory from
@@ -72,6 +74,9 @@ wasm = ["dep:wasm-bindgen", "dep:onion-wasm", "dep:js-sys", "dep:serde", "dep:se
 # Map a book's missing chapters on rayon's global pool. Opt-in, and the
 # published bytes are identical either way — `galley/tests/equivalence.rs`.
 parallel = ["dep:rayon"]
+# `Find::regex`: patterns over the projected text. Off in the wasm build, where
+# JavaScript has its own RegExp.
+regex = ["dep:regex"]
 # Bench-only: divan's AllocProfiler as the global allocator. See onion's.
 alloc-counts = []
 
