@@ -85,3 +85,32 @@ pub fn first_difference(a: &Value, b: &Value, path: &str) -> Option<String> {
 pub fn compare(source: &str, back: &str) -> Option<String> {
     first_difference(&usj(source), &usj(back), "")
 }
+
+/// Removes every `" "` item whose neighbours are both elements; how many.
+#[allow(dead_code)]
+pub fn drop_spaces_between_spans(value: &mut Value) -> usize {
+    let mut dropped = 0;
+    match value {
+        Value::Array(items) => {
+            let mut at = 1;
+            while at + 1 < items.len() {
+                if items[at] == " " && items[at - 1].is_object() && items[at + 1].is_object() {
+                    items.remove(at);
+                    dropped += 1;
+                } else {
+                    at += 1;
+                }
+            }
+            for item in items {
+                dropped += drop_spaces_between_spans(item);
+            }
+        }
+        Value::Object(fields) => {
+            for field in fields.values_mut() {
+                dropped += drop_spaces_between_spans(field);
+            }
+        }
+        _ => {}
+    }
+    dropped
+}

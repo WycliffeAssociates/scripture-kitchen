@@ -4,7 +4,7 @@ title: "Cross-module quirks"
 kind: note
 status: done
 created: 2026-08-21
-updated: 2026-09-18
+updated: 2026-12-16
 sha: 32bf2df
 tags: [reference, onion]
 related: []
@@ -60,6 +60,17 @@ same fixture pair disagrees with itself on identical bytes.
   WordlistMarkerMissingFromGlossaryCitationForms (a space at the
   `definition\v 2` seam, in both JSON and XML); specExamples/footnote (leading
   space at the `\fv*\ft` seam its own XML lacks).
+- **The space between two spans.** Will's ruling (2026-12-16): a real space in the
+  source is kept. `\w Then\w* \w was\w*` is `Then was` in usj and html, as usx
+  always had it, and as each fixture's own origin.xml has it. 31 origin.json
+  fixtures drop that space (most of usfmjsTests' aligned and Greek cases,
+  samples-from-wild/rv2 and rv3, special-cases/nesting and IRV9, specExamples/
+  cross-ref, paratextTests/CharStyleClosedAndReopened). They stay pinned:
+  `SPACE_BETWEEN_SPANS` in `onion/tests/usj_corpus.rs` removes only our `" "`
+  items between two elements before the exact comparison. Anywhere else a
+  whitespace-only run is still not content (`\f*\n\v 4`). docx keeps en_ulb
+  2CH out of the same claim (`SEPARATED` in `docx/tests/round_trip.rs`): its
+  touching `\fqa` spans get a separator space from export.
 - **Literal newlines.** specExamples/table keeps a raw newline + indent inside a
   cell; specExamples/extended/contentCatogories1 and specExamples/milestone keep
   literal newlines in note text; advanced/footnote-structures keeps one at the
