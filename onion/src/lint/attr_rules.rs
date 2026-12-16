@@ -153,7 +153,7 @@ impl AttrRules {
     /// which `unterminated-milestone` already reports exactly.
     #[inline]
     pub(super) fn on_text(&mut self, doc: &Doc, idx: u32, token: &Token, out: &mut Emit) {
-        if self.owner_has_attrs && span_of(doc.source, token).contains(&b'|') {
+        if self.owner_has_attrs && has_raw_pipe(span_of(doc.source, token)) {
             out.push(Observation::pair(Code::AttrPipeHint, idx, self.owner));
         }
     }
@@ -336,6 +336,19 @@ fn malformed_slot(why: MalformedAttr) -> u32 {
     }
 }
 
+/// Whether a `|` stands in `span` outside an escape (`\|`, `\\`).
+fn has_raw_pipe(span: &[u8]) -> bool {
+    let mut at = 0;
+    while let Some(&byte) = span.get(at) {
+        match byte {
+            b'|' => return true,
+            b'\\' => at += 2,
+            _ => at += 1,
+        }
+    }
+    false
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -457,6 +470,12 @@ mod tests {
             .collect();
         assert_eq!(hints.len(), 1, "{obs:?}");
         assert_eq!(hints[0].second, token_named(&tokens, "w", 0));
+
+        // An escaped pipe is content on purpose; an escaped backslash leaves
+        // the pipe after it raw.
+        let hinted = |usfm: &str| codes(&findings(usfm).1).contains(&Code::AttrPipeHint);
+        assert!(!hinted("\\p \\w a\\|b\\w*\n"));
+        assert!(hinted("\\p \\w a\\\\|b\n\\p c\n"));
 
         // A pipe in ordinary prose is ordinary prose: `\p` defines no
         // attributes, so nothing is said.
