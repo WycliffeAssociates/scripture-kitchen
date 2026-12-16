@@ -48,6 +48,19 @@ pub struct Row {
     pub shape: Shape,
 }
 
+impl Row {
+    /// Whether the two rows share a verse, here or in `org`.
+    fn overlaps(&self, other: &Row) -> bool {
+        let here = |r: &Row| if r.shape == Shape::Split { 1 } else { r.len };
+        let there = |r: &Row| if r.shape == Shape::Merge { 1 } else { r.len };
+        let meet = |a: u16, a_len: u16, b: u16, b_len: u16| a < b + b_len && b < a + a_len;
+        let (a, b) = (&self.from, &other.from);
+        let (x, y) = (&self.to, &other.to);
+        (a.0 == b.0 && a.1 == b.1 && meet(a.2, here(self), b.2, here(other)))
+            || (x.0 == y.0 && x.1 == y.1 && meet(x.2, there(self), y.2, there(other)))
+    }
+}
+
 /// Rows the files get wrong, and what they evidently mean, keyed by scheme
 /// and the row's key as written. Each is an unequal range pair that can only
 /// be a typo. Any other unequal pair is an error.
@@ -167,15 +180,126 @@ const RESTORED: [(&str, &str, &[&str]); 79] = [
     ("vul", "WIS 19:20", &["WIS 19:21", "WIS 19:22"]),
 ];
 
-/// Rows no file has. `eng` numbers 2 Corinthians 13 as the KJV does (14
-/// verses); NA, which `org` follows, joins eng 13:12-13 as its 13:12. Acts 19
-/// likewise: `eng` has 41 verses, and NA's 19:40 ends with eng's 19:41 (`καὶ
-/// ταῦτα εἰπὼν ἀπέλυσεν τὴν ἐκκλησίαν`). `gen-canon` fails if the key is
-/// already mapped.
-const ADDED: [(&str, &str, &str); 3] = [
-    ("eng", "ACT 19:40-41", "ACT 19:40"),
-    ("eng", "2CO 13:12-13", "2CO 13:12"),
-    ("eng", "2CO 13:14", "2CO 13:13"),
+/// Chapter counts a file gets wrong: scheme, book, chapter, the count as
+/// written, the count meant. `gen-canon` fails if the file no longer holds
+/// the one written.
+///
+/// `lxx`'s EZR 11-23 is Nehemiah in the Hebrew's chapters: EZR 13 has 37
+/// verses and its rows send `EZR 14:1-17` to `NEH 4:1-17` and `EZR 19:1-37`
+/// to `NEH 9:1-37`. Its 23 and 38 are `eng`'s NEH 4 and 9, whose extra verses
+/// are already in EZR 13 and 20.
+const COUNTS: [(&str, &str, usize, u16, u16); 2] =
+    [("lxx", "EZR", 14, 23, 17), ("lxx", "EZR", 19, 38, 37)];
+
+/// Rows no file has, for one passage.
+struct Addition {
+    scheme: &'static str,
+    why: &'static str,
+    /// Where it is reported upstream, if it is.
+    upstream: Option<&'static str>,
+    rows: &'static [(&'static str, &'static str)],
+}
+
+/// `gen-canon` fails if the file has a row for any verse an added row covers,
+/// on either side: upstream has then mapped the passage itself. How the `lxx`
+/// passages were checked is in data/schemes/README.md.
+const ADDED: [Addition; 9] = [
+    Addition {
+        scheme: "eng",
+        why: "NA's 19:40 ends with eng's 19:41 (καὶ ταῦτα εἰπὼν ἀπέλυσεν τὴν ἐκκλησίαν)",
+        upstream: None,
+        rows: &[("ACT 19:40-41", "ACT 19:40")],
+    },
+    Addition {
+        scheme: "eng",
+        why: "eng has the KJV's 14 verses; NA joins its 13:12-13 as 13:12",
+        upstream: None,
+        rows: &[("2CO 13:12-13", "2CO 13:12"), ("2CO 13:14", "2CO 13:13")],
+    },
+    Addition {
+        scheme: "lxx",
+        why: "the LXX swaps 1 Kings 20 and 21; the file maps only its 21",
+        upstream: Some("https://github.com/nida-institute/versification/issues/30"),
+        rows: &[("1KI 20:1-29", "1KI 21:1-29")],
+    },
+    Addition {
+        scheme: "lxx",
+        why: "the LXX puts Solomon's own house (MT 7:1-12) after the temple's furnishings",
+        upstream: None,
+        rows: &[
+            ("1KI 7:1-6", "1KI 7:13-18"),
+            ("1KI 7:7", "1KI 7:21"),
+            ("1KI 7:8-9", "1KI 7:19-20"),
+            ("1KI 7:10-11", "1KI 7:23-24"),
+            ("1KI 7:12", "1KI 7:26"),
+            ("1KI 7:13", "1KI 7:25"),
+            ("1KI 7:14-17", "1KI 7:27-30"),
+            ("1KI 7:18-31", "1KI 7:32-45"),
+            ("1KI 7:32", "1KI 7:47"),
+            ("1KI 7:33", "1KI 7:46"),
+            ("1KI 7:34-37", "1KI 7:48-51"),
+            ("1KI 7:38", "1KI 7:1"),
+            ("1KI 7:39-49", "1KI 7:2-12"),
+            ("1KI 7:50", "1KI 7:1"),
+        ],
+    },
+    Addition {
+        scheme: "lxx",
+        why: "the LXX counts Gad after Benjamin, not after Simeon",
+        upstream: None,
+        rows: &[
+            ("NUM 1:24-35", "NUM 1:26-37"),
+            ("NUM 1:36-37", "NUM 1:24-25"),
+        ],
+    },
+    Addition {
+        scheme: "lxx",
+        why: "the LXX orders the tribes otherwise, and its 26:1 holds MT 25:19",
+        upstream: None,
+        rows: &[
+            ("NUM 26:1", "NUM 25:19"),
+            ("NUM 26:1", "NUM 26:1"),
+            ("NUM 26:15-23", "NUM 26:19-27"),
+            ("NUM 26:24-27", "NUM 26:15-18"),
+            ("NUM 26:28-31", "NUM 26:44-47"),
+            ("NUM 26:32-47", "NUM 26:28-43"),
+        ],
+    },
+    Addition {
+        scheme: "lxx",
+        why: "the file maps 36:9-17 and 36:20 on, and skips these two rows of stones",
+        upstream: None,
+        rows: &[("EXO 36:18-19", "EXO 39:11-12")],
+    },
+    Addition {
+        scheme: "lxx",
+        why: "the LXX tells the tabernacle's making in its own order",
+        upstream: None,
+        rows: &[
+            ("EXO 37:1-2", "EXO 36:8-9"),
+            ("EXO 37:3-6", "EXO 36:35-38"),
+            ("EXO 37:7-21", "EXO 38:9-23"),
+            ("EXO 38:1-3", "EXO 37:1-3"),
+            ("EXO 38:4", "EXO 37:5"),
+            ("EXO 38:5-9", "EXO 37:6-10"),
+            ("EXO 38:12-13", "EXO 37:16-17"),
+            ("EXO 38:17", "EXO 37:23"),
+            ("EXO 38:22", "EXO 38:1"),
+            ("EXO 38:23", "EXO 38:3"),
+            ("EXO 38:24", "EXO 38:4-5"),
+            ("EXO 38:25", "EXO 37:29"),
+            ("EXO 38:26", "EXO 38:8"),
+            ("EXO 38:27", "EXO 40:31-32"),
+            ("EXO 39:1-4", "EXO 38:24-27"),
+            ("EXO 39:22-23", "EXO 39:42-43"),
+        ],
+    },
+    Addition {
+        scheme: "lxx",
+        why: "the LXX has MT 7:6-9 before MT 7:3-5",
+        upstream: None,
+        rows: &[("EZK 7:3-6", "EZK 7:6-9"), ("EZK 7:7-9", "EZK 7:3-5")],
+    },
 ];
 
 /// Paratext's codes for alternate Greek texts (Theodotion's Bel, Daniel and
@@ -253,11 +377,24 @@ fn read_one(name: &'static str, text: &str, book_order: &[String]) -> Result<Sch
         let chapters = chapters
             .as_array()
             .ok_or_else(|| format!("maxVerses.{code} is not an array"))?;
-        let counts = chapters
+        let mut counts = chapters
             .iter()
             .enumerate()
             .map(|(at, n)| count(n).ok_or_else(|| format!("maxVerses.{code}[{at}] is {n}")))
             .collect::<Result<Vec<u16>, String>>()?;
+        for (_, book, chapter, wrong, right) in COUNTS
+            .iter()
+            .filter(|(scheme, book, ..)| *scheme == name && book == code)
+        {
+            match counts.get_mut(chapter - 1) {
+                Some(count) if count == wrong => *count = *right,
+                _ => {
+                    return Err(format!(
+                        "maxVerses {book} {chapter} is no longer {wrong}; COUNTS is stale"
+                    ));
+                }
+            }
+        }
         if counts.is_empty() {
             return Err(format!("maxVerses.{code} has no chapters"));
         }
@@ -343,14 +480,21 @@ fn read_one(name: &'static str, text: &str, book_order: &[String]) -> Result<Sch
                 );
             }
         }
-        for (_, from, to) in ADDED.iter().filter(|(scheme, ..)| *scheme == name) {
-            if mapped.contains_key(*from) {
-                return Err(format!("mappedVerses has {from:?}; ADDED is stale"));
+        let upstream_rows = rows.len();
+        for added in ADDED.iter().filter(|added| added.scheme == name) {
+            for (from, to) in added.rows {
+                let row = mapped_row(from, to, book_order)
+                    .map_err(|e| format!("ADDED {from:?}: {to:?}: {e}"))?;
+                if let Some(theirs) = rows[..upstream_rows].iter().find(|r| r.overlaps(&row)) {
+                    return Err(format!(
+                        "ADDED {from:?}: {to:?} is stale: mappedVerses now has {theirs:?} \
+                         (added because {}; upstream: {})",
+                        added.why,
+                        added.upstream.unwrap_or("not reported")
+                    ));
+                }
+                rows.push(row);
             }
-            rows.push(
-                mapped_row(from, to, book_order)
-                    .map_err(|e| format!("ADDED {from:?}: {to:?}: {e}"))?,
-            );
         }
     }
     rows.sort();
@@ -551,4 +695,48 @@ fn join(counts: &[u16]) -> String {
         .map(u16::to_string)
         .collect::<Vec<_>>()
         .join(", ")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The committed `lxx.json`, with one mapping row more.
+    fn lxx_with(key: &str, value: &str) -> Result<Scheme, String> {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../data/schemes/lxx.json");
+        let mut doc: Value =
+            serde_json::from_str(&std::fs::read_to_string(path).expect("lxx.json")).unwrap();
+        let books = concat!(env!("CARGO_MANIFEST_DIR"), "/../data/books.tsv");
+        let codes: Vec<String> = std::fs::read_to_string(books)
+            .expect("books.tsv")
+            .lines()
+            .filter_map(|line| line.split('\t').find(|cell| is_code(cell)))
+            .map(str::to_owned)
+            .collect();
+        doc["mappedVerses"][key] = value.into();
+        read_one("lxx", &doc.to_string(), &codes)
+    }
+
+    fn is_code(cell: &str) -> bool {
+        cell.len() == 3
+            && cell.bytes().any(|b| b.is_ascii_uppercase())
+            && cell
+                .bytes()
+                .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit())
+    }
+
+    #[test]
+    fn an_upstream_row_over_an_added_one_is_an_error() {
+        assert!(lxx_with("GEN 1:1", "GEN 1:1").is_ok());
+        for (key, value) in [
+            ("1KI 20:1-29", "1KI 21:1-29"), // the same row
+            ("1KI 20:7", "1KI 21:7"),       // part of it
+            ("GEN 1:1", "EZK 7:4"),         // only its target
+        ] {
+            let error = lxx_with(key, value).err().expect("an overlap");
+            assert!(error.contains("is stale"), "{error}");
+        }
+        let error = lxx_with("1KI 20:7", "1KI 21:7").err().unwrap();
+        assert!(error.contains("issues/30"), "{error}");
+    }
 }

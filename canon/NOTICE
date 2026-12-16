@@ -16,8 +16,10 @@ Versification schemes
   counts, exclusions and verse mappings; drop six Paratext-only book codes
   (BLT, DNT, JDB, JSA, SST, TBS) and org.json's own mappings; and correct
   four mapping rows that are evident typos and drop vul's two Jonah rows,
-  which contradict its own counts (listed in gen-canon's ERRATA and DROPPED
-  and data/schemes/README.md). Those tables are a CC BY-SA 4.0 adaptation.
+  which contradict its own counts; restore rows the JSON form lost; add rows
+  the files lack; and correct two of lxx's chapter counts (listed in
+  gen-canon's ERRATA, DROPPED, RESTORED, ADDED and COUNTS and
+  data/schemes/README.md). Those tables are a CC BY-SA 4.0 adaptation.
 
 Sniffing rules
   data/sniff/rules.json, and the table generated from it (src/sniff_tables.rs).
