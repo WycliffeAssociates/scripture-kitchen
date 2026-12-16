@@ -1,0 +1,29 @@
+---
+id: 73c0ab3a-b0c7-494e-a174-eca26541bac5
+title: "docx: the separator between touching same-style spans is a visible double space"
+kind: followup
+status: planned
+created: 2026-12-16
+updated: 2026-12-16
+sha: "bc68610"
+tags: [docx]
+related: [95bc09c4-2e59-4220-9bfc-e4e90c52e1fe, 6bf30fef-36f7-47d0-aff4-7a2d19b0a6bf]
+---
+
+Two touching spans of one style, the first ending in a space, come out of export
+with a plain `" "` run between them so Word keeps them apart:
+
+```text
+\fqa Some translate as: \fqa two forged…\fqa*
+  → runs  "Some translate as: " (fqa)  " " (plain)  "two forged…" (fqa)
+  → Word shows "as:  two", and import writes \fqa Some translate as: \fqa* \fqa two…
+```
+
+`separate` in `docx/src/export.rs` adds it. Since usj keeps the space between
+two spans, the round trip sees it, and en_ulb 2CH is exempt through `SEPARATED`
+in `docx/tests/round_trip.rs`. The same book also loses the lone space in
+`\fqa Jehosheba \fqa* \ft …`.
+
+<Followup id="separator">Keep touching same-style spans apart without a visible
+extra space, carry the lone space between note spans, and delete `SEPARATED`
+from the round-trip test.</Followup>

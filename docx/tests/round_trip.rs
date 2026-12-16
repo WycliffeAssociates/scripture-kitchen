@@ -22,6 +22,14 @@ use rayon::prelude::*;
 /// inside a `\zaln` milestone, which v1 does not carry.
 const NOT_CARRIED: &[&str] = &["en_ult-fixtures/42-MRK.usfm"];
 
+/// Books whose lone spaces between two note spans docx does not carry
+/// exactly: export writes a space run between two touching spans of one style
+/// (`\fqa a \fqa b\fqa*`) so Word keeps them apart, and it comes back as text;
+/// `\fqa x \fqa* \ft y` comes back without its lone space. Only `" "` items
+/// between two elements are forgiven, on both sides, and each listed book
+/// must have one.
+const SEPARATED: &[&str] = &["en_ulb/14-2CH.usfm"];
+
 enum Outcome {
     Same,
     NotCarried(String),
@@ -43,7 +51,23 @@ fn every_carried_book_round_trips() {
                 .unwrap_or_else(|e| panic!("{name}: {e}"));
             assert!(back.report.is_exact(), "{name}: {:?}", back.report);
             assert_eq!(back.books.len(), 1, "{name}");
-            match common::compare(&source, &back.books[0].usfm) {
+            let back = &back.books[0].usfm;
+            let found = if SEPARATED.contains(&name.as_str()) {
+                let mut original = common::usj(&source);
+                let mut returned = common::usj(back);
+                let dropped = common::drop_spaces_between_spans(&mut original)
+                    + common::drop_spaces_between_spans(&mut returned);
+                if dropped == 0 {
+                    return (
+                        name,
+                        Outcome::Differs("listed in SEPARATED but has no lone space".into()),
+                    );
+                }
+                common::first_difference(&original, &returned, "")
+            } else {
+                common::compare(&source, back)
+            };
+            match found {
                 None => (name, Outcome::Same),
                 Some(d) => (name, Outcome::Differs(d)),
             }

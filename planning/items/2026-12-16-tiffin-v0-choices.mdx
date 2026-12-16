@@ -1,0 +1,37 @@
+---
+id: 4cebfbb0-3802-4628-b8a6-057e31ddd01e
+title: "tiffin v0: Bibles in SQLite (choices)"
+kind: note
+status: done
+created: 2026-12-16
+updated: 2026-12-16
+sha: "8c7fe2a"
+tags: [choices, tiffin]
+related: [73c0ab3a-b0c7-494e-a174-eca26541bac5]
+---
+
+The pass that built `tiffin` (`tiffin/README.md`).
+
+- **Verses, not chapters.** A verse tile cut out of its book and made standalone
+  renders as in the book, for every verse of aligned en_ult MRK
+  (`onion/tests/verse_slices.rs`). No aligned book in the test or stress tiers
+  has a `\zaln` pair across a `\v`; a constructed one ungroups the far words the
+  same way alone and in the book.
+- **Search stays FTS5 for now.** Measured cold (fresh process and connection),
+  release, on this Mac, reading every book BLOB and running galley's
+  markup-aware `Find` over a `Filter::verse_text()` mask:
+
+```text
+                      read     lex+cst+mask   find    total
+ASV (19.4 MB, \w)     7-8 ms   ~94 ms         16-25   117-127 ms   one thread
+ASV                   7-8 ms   24-28 ms (lex, mask and find, 10 threads)   ~35 ms
+BSB (4.7 MB)          3 ms     ~9 ms          3-5     14-16 ms
+```
+
+  Will's bar was a whole-Bible find under ~50 ms; one thread on the ASV is well
+  over, so the text column, `verse_text` and its triggers stay. Without them
+  the library is 21.9 MB instead of 29.1 MB (ASV) and 7.1 MB instead of
+  13.9 MB (BSB).
+
+<Question id="parallel-find">Cut FTS5 for a find spread over books (~35 ms on
+the ASV here), knowing wasm runs it on one thread?</Question>

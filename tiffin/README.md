@@ -1,23 +1,89 @@
 # tiffin
 
-One API over the resources bento can read. You give it a container, ask with
-the keys you already have, and get back typed answers that say where in the
-source they came from.
+One read API over scripture resources. v0 is Bibles, stored in the app's
+SQLite library. SQL finds, tiffin + onion shape.
 
 ```text
-bento   what's in the box, where    manifests, ingredients, file ↔ address
-tiffin  what it says                passages, notes, entries, caps
+install   a Burrito folder or zip, or a folder of USFM  → rows in library.sqlite
+SQL       which book, which bytes                      → toc rows, substr of the book's BLOB
+onion     what those bytes look like                   → usfm, text, blocks, html, usj
 ```
 
-Not built yet. This README is the API we're aiming for. The Bible half is
-settled; Notes and Glossary are still open.
+## The library
+
+Nephos owns `library.sqlite`: it picks the path, opens the connection and hands it to tiffin. What tiffin owns is the *format*: it creates the tables, it's the only code that writes them, and it defines the `v1_` views. Same as git's on-disk format belongs to git's code while the `.git` folder belongs to your project.
+
+```rust
+let library = Library::open(rusqlite::Connection::open(path)?)?;   // creates the tables if new
+library.install("en_asv", &Container::read(zip_path)?, sha256)?;    // add, or replace
+library.install_book("en_asv", "41-MATeng-asv.usfm", bytes)?;      // one book
+library.remove("en_asv")?;
+```
+
+```text
+install("en_bsb", examples.bsb/, sha)   → 66 books, 7 files     21ECCBSB.usfm has no \id: its name says ECC
+install("en_bsb", examples.bsb/, sha)   → the same rows again   each book replaced in its own transaction
+install("en_bsb", only MAT, sha)        → MRK's rows are gone   a book the resource no longer has is deleted
+```
+
+A book is its `\id`'s; a file with none is the book its manifest lists it as,
+else the one its Paratext name says (`21ECCBSB.usfm`, `41-MAT.usfm`). The
+title, language, direction and copyright come from the manifest (bento), else a
+Paratext `Settings.xml`, which also gives the versification (`eng`, `org`, …).
+Root files up to 1 MiB that aren't books (LICENSE, README, `metadata.json`) are
+kept as named blobs.
+
+What's stored, per resource:
+
+```text
+resources   id, kind = 'bible', title, language, direction, versification, copyright, sha256, schema
+books       resource, book, path inside the container, usfm BLOB (the original file, byte for byte)
+toc         resource, book, kind (intro | chapter | title | verse), chapter, verse, verse_end,
+            opening, span_start, span_end, para_start, para_end, text
+files       resource, path, bytes
+verse_text  FTS5 over toc.text
+```
+
+`toc` is onion's `Toc::places`, one row per place: offsets are the original
+file's, so a span needs no source map. `opening..span_end` is the tile (its
+heading and paragraph markers included), `span_start` its own `\v`, and
+`para_start..para_end` the paragraph marker open there, as
+`Resolution::Found`'s `para`. `text` is the verse through onion's
+`Filter::verse_text()`: no notes, no headings, no verse numbers. The BLOB is
+why `usfm` isn't TEXT: SQLite's `substr` counts characters in TEXT and bytes in
+a BLOB. Nothing rendered is stored.
+
+## The views
+
+Readers query the `v1_` views; the tables are tiffin's to change. The views are
+in `schema.sql`, which the code runs, with the schema version in `tiffin`.
+
+```text
+v1_resources   id, kind, title, language, direction, versification, copyright, sha256
+v1_verses      resource, book, chapter, verse, verse_end, usfm, text
+v1_files       resource, path, bytes
+```
+
+```sql
+SELECT book, chapter, verse, text FROM v1_verses
+WHERE resource = 'en_bsb' AND text MATCH 'Melchizedek';
+```
+
+```text
+GEN  14  18   Then Melchizedek king of Salem brought out bread and wine—since he was priest of God Most High—
+GEN  14  20   and blessed be God Most High, who has delivered your enemies into your hand.” Then Abram gave …
+PSA  110 4    The LORD has sworn and will not change His mind: “You are a priest forever in the order of Melchizedek.”
+```
+
+`text MATCH` reaches the FTS5 index through the view. `usfm` is the verse
+from its `\v` to the next verse's tile, cut from the book's BLOB.
 
 ## Bibles: a passage, by example
 
 A Gospel harmony asks for the temptation in three books of one Bible:
 
 ```rust
-let asv = tiffin::open(Source::Zip(path), Some(sha))?;      // bento sniffs inside
+let asv = library.bible("en_asv")?;
 let harmony = asv.passage_str("MAT 4:1-11; MRK 1:12-13; LUK 4:1-13")?;
 
 for piece in &harmony.pieces {                 // one per reference, in order
@@ -27,19 +93,19 @@ for piece in &harmony.pieces {                 // one per reference, in order
         Found::NoBook { book } => continue,    // the app words "This Bible has no Mark"
         Found::NoChapter { chapter } => continue,
     }
-    piece.span();          // raw bytes + Source::File(path) + hash: splice it yourself
+    piece.span();          // Span { path: "41MATBSB.usfm", bytes, sha256 }: splice it yourself
     piece.usfm();          // standalone: an open \q1 is reopened at the start
-    piece.text(Filter::verse_text());
-    piece.blocks(Show { headings: false, notes: false, ..Show::default() });
-    piece.alignments();    // these words ↔ those words in ugnt@0.34
-    piece.html();
+    piece.text(&Filter::verse_text());
+    piece.blocks(&Show { headings: false, notes: false, ..Show::default() });
+    piece.html(&Show::default());
     piece.usj();
-    piece.cst();           // editors: Rust, or wasm through the dish
 }
 ```
 
 ```text
 "MAT 4:1-11; LUK 4:1-13"     → 2 pieces, Whole, Whole
+"MAT 4:20-30"                → Partial { missing: [MAT 4:26-30] }
+"MAT 28:20-29:2"             → Partial { missing: [MAT 29] }
 "MAT 4:1-11; MRK 99:1"       → 2 pieces, Whole, NoChapter { 99 }
 "MAT 4:1-11; TOB 1:1"        → 2 pieces, Whole, NoBook { TOB }
 "Mt 4"                       → Err: parse is the machine spelling; send it through cite first
@@ -47,7 +113,7 @@ for piece in &harmony.pieces {                 // one per reference, in order
 
 `passage(&[Reference])` takes `reference::parse`'s output; `passage_str` parses
 for you. `Found` holds only data, so each app supplies its own words in its own
-language.
+language. A piece with nothing found has no span, and every rung of it is empty.
 
 ### The ladder
 
@@ -56,15 +122,24 @@ Each rung is built from the one below. Pick the highest one that does the job.
 ```text
 span     the source bytes, unfiltered      editing (you write the file; tiffin never does)
 usfm     the span made standalone          export, paste, agents
-cst      onion's tree, clipped             editors that need exact bytes (Sefer, Grammateus)
 blocks   typed, render-ready, serde        readers, popovers, non-HTML renderers
 html     a fragment                        the web's happy path
 text     through mask                      search, checks, plain display
 usj      the standard tree for the span    anyone who wants the standard
 ```
 
-Pieces read from a zip or an installed resource are read-only. A piece read
-from a file says which file, so an editor can splice its span.
+`usfm` is the span with what it needs to stand alone in front: the book's `\id`,
+the chapter's `\c`, and the paragraph marker open at its start. Every other
+rung is onion over that fragment, read from SQLite; the book is never lexed to
+answer a passage.
+
+```text
+PSA 80:2   \q2 shine forth\n\v 2 before Ephraim…     → \id PSA\n\c 80\n\q2\n\v 2 before Ephraim…
+           blocks                                    → q2+: ⟨80:2⟩before Ephraim…   continued, as in the book
+```
+
+`html` takes `Show` too: what it hides is cut from the fragment before onion's
+html, which has no options.
 
 ### Where a piece starts and ends
 
@@ -78,45 +153,59 @@ start of a paragraph:
 \c 3\n\d A psalm\n\q1 \v 1       3:1 starts at \q1; the title is verse 0's
 ```
 
-A chapter written as one paragraph never pulls earlier verses in.
+A chapter written as one paragraph never pulls earlier verses in. A verse cut
+out this way renders alone as it does inside its book, alignment groups
+included (`onion/tests/verse_slices.rs`): a `\zaln-s` that opened in an earlier
+verse leaves the words of this one ungrouped either way. No aligned book in the
+test or stress tiers has one.
 
-### Caps: what this resource can answer
-
-Worked out once, when the resource is opened.
+## The CLI
 
 ```text
-caps.words           None | Tagged { lemma, strong: Plain | Extended, morph: scheme }
-                     | Aligned { to: ugnt@0.34 }
-caps.versification   scheme + confidence, from canon's sniff
-caps.parts           footnotes, cross refs, headings, figures: what Show can hide
+tiffin install <library> <path> --id <id> [--sha <hex>]
+tiffin passage <library> <id> "<refs>" --usfm|--text|--html|--blocks|--usj [--no-verses] [--no-notes] [--no-headings]
+tiffin sql <library> "<select ...>"
 ```
 
-```rust
-show_morph_toggle(caps.words.has_morph());
-let lexicon = glossaries.iter().find(|g| caps.words.keys().overlaps(g.keys()));
-let direct = caps.versification == other.caps().versification;  // else map first
+```text
+tiffin install lib.sqlite eng-asv_usfm.zip --id en_asv          → en_asv: 66 books, … files, sha256 …
+tiffin passage lib.sqlite en_asv "MAT 4:1-11; LUK 4:1-13" --html
+tiffin sql lib.sqlite "SELECT book, chapter, verse FROM v1_verses WHERE text MATCH 'Melchizedek'"
 ```
+
+Without `--sha`, a zip's is its file's and a folder's is over its sorted
+files. `sql` runs only a statement that reads. The binary is behind the `cli`
+feature; the library is behind `sqlite` (rusqlite, bundled, FTS5), off by
+default so a wasm build never links it. tiffin's own tests turn both on.
 
 ## What lives where
 
 ```text
-onion     resolve (spans, opening, the open para), blocks, html, usj, mask
-bento     the container: kind, flavor type, ingredients, file ↔ address
-reference parse / cite: the references you pass in
-canon     versification sniff
-tiffin    open, passage, pieces, Found, caps; Notes and Glossary readers
-app       which resources to offer (a registry, a hosted list): not tiffin
+onion     resolve's places and para, blocks, html, usj, mask
+bento     the container's manifest: title, language, rights, which file is which book
+reference parse: the references you pass in
+tiffin    install, the library format, passage, pieces, Found
+app       the library's path and connection, which resources to offer
 ```
 
-tiffin has no network and no install folders. You hand it a folder, a zip, a
-file or bytes, and optionally the sha you expect.
+tiffin has no network. You hand it a folder, a zip or files, and the sha of
+the original.
 
-## Still open
+## Later
 
-- **Notes** (tN, tQ, commentaries; keyed by address): `at`, `in`, `search`,
-  and the reverse `linking_to`.
-- **Glossary** (tW, Strong's lexicons; keyed by term): key kinds `Strong`
-  (plain or extended), `Lemma` and `Term`; `lookup`, `by_strong`, `by_lemma`;
-  `at(address)` for tW's occurrences.
-- **Articles** (tA, front matter).
-- `open`'s return type across all of these.
+- **Notes** (tN, tQ, commentaries; keyed by address), **Glossary** (tW,
+  Strong's lexicons; keyed by term) and **Syntax** move onto SQLite: MACULA's
+  words become a words table; Lowfat's trees are kept as the original XML per
+  sentence, with a derived nodes adjacency table to query.
+- **Storage mode per licence**: open, no-share, or display-only, where the text
+  stays on a remote and only what's shown comes down.
+- **Hosted tiffin**: a container running native tiffin + rusqlite. Its client
+  half is an async HTTP client returning the same output types, not a sync
+  store.
+- **`sqlite-web`**: a driver over sqlite-wasm-rs on OPFS, behind the same
+  prepare/bind/rows seam as rusqlite (`src/sql.rs`). It must pass the
+  containerized byte-reproducible wasm build first.
+- **`open`'s handle kinds** beyond Bible, and what a resource can answer
+  (caps: tagged or aligned words, versification, which parts `Show` can hide).
+- **More rungs**: `cst` (onion's tree, clipped, for editors) and `alignments`
+  (these words ↔ those words in the source text).
