@@ -44,9 +44,9 @@ use crate::{Token, TokenKind};
 ///   member and is a duplicate, and the sequence still expects 6. A hole never
 ///   filled is not reported — `\v 1,3,5` alone may be exactly what the
 ///   translation means, and flagging it would be a new rule on every corpus.
-/// - A SEGMENT is a place inside its number: `\v 2a` then `\v 2b` is one
-///   verse in two places and no finding. The same segment twice, or a bare
-///   `\v 2` beside a segmented one, still repeats verse 2.
+/// - A SEGMENT is a place inside its number: `\v 2a` then `\v 2b`, or `\v 2`
+///   then `\v 2a` (the LXX's 1Kgs 2:46, 46a … 46l), is no finding. The same
+///   segment twice repeats it, and so does a bare `\v 2` after `\v 2a`.
 ///
 /// Two of the four anomaly codes offer a renumber fix, both through `renumber`.
 ///
@@ -70,13 +70,8 @@ pub(crate) struct Ordering {
     /// list is open — every chapter without a `,` designator — so a book with
     /// no lists allocates nothing here.
     covered: Vec<(u32, u32)>,
-    /// The verse number the sequence is currently inside BY SEGMENT, and the
-    /// absolute byte span of every segment of it written so far — so `\v 2b`
-    /// after `\v 2a` reads as the next place in verse 2, and a later `\v 2a`
-    /// as that place again. Every segment, not only the previous one:
-    /// `2a 2b 2a` repeats `2a`. `None` once a verse ends on no segment.
-    /// Reused rather than reallocated, so a book with no segments allocates
-    /// nothing here.
+    /// The number the previous verse ended on, and the absolute byte span of
+    /// every segment of it written so far: `2a 2b 2a` repeats `2a`.
     segments: Option<u32>,
     seen_segments: Vec<(u32, u32)>,
     /// True until this chapter's first verse has been read (well-formed or not):
@@ -344,10 +339,8 @@ impl Ordering {
         self.covered.iter().any(|&(a, b)| from <= b && a <= to)
     }
 
-    /// Whether this designator opens on the current segmented verse's number
-    /// with a segment NOT yet written for it (`\v 2b` after `\v 2a`): the next
-    /// place in one verse. A segment already written (`2a` after `2a 2b`) is
-    /// that place again, and so a duplicate.
+    /// Whether this designator opens on the previous verse's number with a
+    /// segment not yet written for it (`\v 2b` after `\v 2a` or `\v 2`).
     fn next_segment(&self, source: &[u8], span: &[u8], first: u32) -> bool {
         let Some(number) = self.segments else {
             return false;
@@ -381,23 +374,16 @@ impl Ordering {
                     .extend(designator::members(span).map(|m| m.numbers()));
             }
         }
-        match designator::members(span)
-            .last()
-            .map(|member| member.to)
-            .filter(|point| point.has_segment())
-        {
-            Some(point) => {
-                if self.segments != Some(point.number) {
-                    self.seen_segments.clear();
-                    self.segments = Some(point.number);
-                }
-                self.seen_segments
-                    .push((at + point.segment_start, at + point.segment_end));
-            }
-            None => {
-                self.segments = None;
-                self.seen_segments.clear();
-            }
+        let Some(point) = designator::members(span).last().map(|member| member.to) else {
+            return;
+        };
+        if self.segments != Some(point.number) {
+            self.seen_segments.clear();
+            self.segments = Some(point.number);
+        }
+        if point.has_segment() {
+            self.seen_segments
+                .push((at + point.segment_start, at + point.segment_end));
         }
     }
 
@@ -737,9 +723,7 @@ mod tests {
         // The same segment twice repeats the place.
         let (_, obs) = findings("\\c 1\n\\p \\v 1 a \\v 2a b \\v 2a c");
         assert_eq!(codes(&obs), vec![Code::VerseDuplicate]);
-        // A bare number already covers all of its segments.
-        let (_, obs) = findings("\\c 1\n\\p \\v 1 a \\v 2 b \\v 2a c");
-        assert_eq!(codes(&obs), vec![Code::VerseDuplicate]);
+        // A bare number after one of its segments names that segment again.
         let (_, obs) = findings("\\c 1\n\\p \\v 1 a \\v 2a b \\v 2 c");
         assert_eq!(codes(&obs), vec![Code::VerseDuplicate]);
         // Every segment written counts, not only the one just before: a
@@ -753,6 +737,51 @@ mod tests {
         // not a repeat of anything.
         let (_, obs) = findings("\\c 1\n\\p \\v 1 a \\v 2a b \\v 2b c \\v 3a d \\v 3b e");
         assert_eq!(obs, vec![]);
+    }
+
+    #[test]
+    fn a_lettered_verse_follows_its_verse() {
+        let verses = |labels: &[&str]| {
+            let body: String = labels.iter().map(|l| format!("\\v {l} x ")).collect();
+            codes(&findings(&format!("\\c 1\n\\p \\v 1-3 x {body}")).1)
+        };
+        let clean: [&[&str]; 5] = [
+            &["4", "4a", "5"],
+            &["4a", "4b", "5"],
+            &["4", "4a", "4b", "4c", "5", "5a"],
+            &["4-5", "5a", "6"],
+            &["4,6", "5", "5a", "7"],
+        ];
+        for labels in clean {
+            assert_eq!(verses(labels), vec![], "{labels:?}");
+        }
+        let repeats: [&[&str]; 6] = [
+            &["4", "4"],
+            &["4a", "4a"],
+            &["4a", "4"],
+            &["4", "4a", "4"],
+            &["4", "4a", "4a"],
+            &["4a", "4b", "4a"],
+        ];
+        for labels in repeats {
+            assert_eq!(verses(labels), vec![Code::VerseDuplicate], "{labels:?}");
+        }
+        // The bare repeat does not forget the segments before it.
+        assert_eq!(
+            verses(&["4", "4a", "4", "4a"]),
+            vec![Code::VerseDuplicate; 2]
+        );
+    }
+
+    /// 1Kgs 2:46, 46a … 46l as the LXX writes it.
+    #[test]
+    fn the_lxx_additions_to_a_verse_are_in_order() {
+        let mut usfm = String::from("\\c 2\n\\p \\v 1-45 x \\v 46 x ");
+        for letter in 'a'..='l' {
+            usfm.push_str(&format!("\\v 46{letter} x "));
+        }
+        usfm.push_str("\n\\c 3\n\\p \\v 1 x");
+        assert_eq!(findings(&usfm).1, vec![]);
     }
 
     #[test]

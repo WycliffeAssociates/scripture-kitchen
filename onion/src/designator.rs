@@ -44,8 +44,9 @@
 //! - `first` is what a reference sorts by, `last` what the next verse must
 //!   exceed; two designators OVERLAP when neither's `last` is below the other's
 //!   `first`. Lint reads an equal first (or one landing exactly on the previous
-//!   `last`) as a DUPLICATE, a lower one as OUT OF ORDER — except inside a
-//!   LIST's holes, which a later verse may fill (see `lint/ordering.rs`).
+//!   `last`) as a DUPLICATE, a lower one as OUT OF ORDER — except a new segment
+//!   of the previous verse (`4` then `4a`), and inside a LIST's holes, which a
+//!   later verse may fill (see `lint/ordering.rs`).
 //! - The HULL ignores segments: `12a` and `12b` have one hull, and are still
 //!   two places. A caller needing segment identity reads [`members`].
 //! - Numbers SATURATE at [`u32::MAX`]: junk either way, but it must be ORDERED
