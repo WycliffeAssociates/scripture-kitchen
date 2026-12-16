@@ -102,8 +102,11 @@ They live in `mise::words`, not the generated class table: the table states the 
 hygiene and atom lanes read its glue bit as the UCD's.
 
 Not glue and not joiners: U+2070 `⁰` and U+2076..U+2079 `⁶⁷⁸⁹` (no fleet text tones with them; one
-use each), U+2080 `₀` and U+2086..U+2089 `₆₇₈₉` (no use at all), and U+2060 word joiner, which the fleet only ever writes word-initially (383 times, one
-corpus, never between letters), where gluing it on would change that word.
+use each), U+2080 `₀` and U+2086..U+2089 `₆₇₈₉` (no use at all), and U+FEFF, which is a byte order
+mark left where files were joined.
+
+U+2060 word joiner is glue since 2026-12-16 (Will): it keeps a word joined, as its name says. The
+fleet writes it only word-initially (383 times, one corpus), and there it is now part of the word.
 
 Deliberately **not** joiners:
 

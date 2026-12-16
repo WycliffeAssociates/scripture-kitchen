@@ -23,7 +23,8 @@ enum Category {
     // words/1 joins, UAX #29 cuts.
     /// A mark with no letter before it opens the word it stands against.
     LeadingGlue,
-    /// A mark after a joiner or digit separator confirms it as a letter would.
+    /// A mark, or the word joiner, after a joiner or digit separator confirms it
+    /// as a letter would.
     GlueAfterJoiner,
     /// Kana run on into any other letter: `words/1` has no script property.
     Kana,
@@ -32,7 +33,8 @@ enum Category {
     Underscore,
     /// A colon between letters is punctuation; UAX #29 joins it for Swedish.
     Colon,
-    /// A format character other than the soft hyphen and joiners closes a word.
+    /// A format character that is no glue closes a word: the Arabic end of ayah
+    /// and the Syriac abbreviation mark.
     Format,
     /// A quote after or between Hebrew letters is a quote, not a gershayim.
     HebrewQuote,
@@ -42,12 +44,12 @@ enum Category {
 
 /// Lines of the file each category shows in.
 const EXPECTED: &[(Category, usize)] = &[
-    (Category::LeadingGlue, 320),
-    (Category::GlueAfterJoiner, 63),
-    (Category::Kana, 35),
+    (Category::LeadingGlue, 322),
+    (Category::GlueAfterJoiner, 246),
+    (Category::Kana, 37),
     (Category::Underscore, 114),
     (Category::Colon, 17),
-    (Category::Format, 143),
+    (Category::Format, 3),
     (Category::HebrewQuote, 4),
     (Category::EmojiZwj, 1),
 ];
