@@ -113,7 +113,29 @@ missing a column.
 
 <Followup id="inventory-from-text">Compare and sniff from verses that have text, never from a source's slot counts (SWORD's tables carry spare slots).</Followup>
 
-<Followup id="lxx-rows">Review TVTMS's Greek rows as additions to canon's `lxx` mappedVerses where canon has none or half: 1KI 7 (LXX 7:1 → 7:13) and 20/21 (swapped), NUM 1 and 26 (LXX 1:24 Judah → 1:26), EXO 37-38, EZK 7. Spot-checked 1KI, NUM and EZK by eye. Plus the eight text differences above (Odes, SUS 1:64, NEH 4 and 9).</Followup>
+<Followup id="lxx-rows" done>Review TVTMS's Greek rows as additions to canon's `lxx` mappedVerses where canon has none or half. Done 2026-12-16; results below.</Followup>
+
+<Followup id="lxx-rows-more">The same scoring run over the whole Old Testament finds reorderings nobody has mapped, not yet verified verse by verse: NUM 10:34-36, JOS 22:22-33 (one off) and 24:29-31, 1KI 4:17-19, 1KI 11:5-8, JER 38:35-37, LAM 1 (one off), MAL 3:22-24, NEH 7:70-73 (one off).</Followup>
+
+<Question id="lxx-edition">Which edition is canon's `lxx`? Its counts are Rahlfs's, but its EXO 36:25-38 rows follow Brenton's numbering, which is one verse off Rahlfs there. Rahlfs would correct those 14 rows and let EXO 39:5-21 be mapped.</Question>
+
+### The `lxx` rows (2026-12-16)
+
+Checked by scoring each LXX verse against the Hebrew on shared Greek Strong's and word forms
+(method, scores and what was left out: `canon/data/schemes/README.md`). `gen-canon`'s `ADDED` now
+holds, for `lxx`:
+
+- **1KI 20** → MT 21, reported upstream as
+  [nida-institute/versification#30](https://github.com/nida-institute/versification/issues/30).
+  eBible's copy of Paratext's `lxx.vrs` (1.7) has this row.
+- **1KI 7**, **NUM 1:24-37**, **NUM 26:1 and 15-47**, **EZK 7:3-9**: whole reorderings.
+- **EXO 36:18-19, 37**, 38 in part, and 39:1-4 and 22-23.
+
+The chapters whose counts differ: seven Odes keep the source book's verse numbers (Ode 5 is
+9-20) and have as many verses as canon counts; SUS 1 is the Old Greek, which ends at 63, where
+canon counts Theodotion's 64 (the module's second Susanna has 64). Both are the text's own
+numbering, unchanged. EZR 14 and 19 were canon's error: `eng`'s counts for NEH 4 and 9 (23, 38)
+against the file's own rows (17, 37). Corrected in `gen-canon`'s `COUNTS`.
 
 <Question id="shelf-without-sniff">`Shelf` doesn't need `sniff::scheme`: it works over each text's named or reviewed scheme (the LXX under `lxx`). Keep `Shelf` as the navigation API and drop `sniff::scheme`?</Question>
 
