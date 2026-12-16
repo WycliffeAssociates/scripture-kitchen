@@ -20,6 +20,7 @@
 //! 3-1      →     first 3,  last 3      3–1                 kept as written; the hull is ordered
 //! 1<RLM>-3 →     first 1,  last 3      1–3                 U+200F belongs to the SEPARATOR
 //! 12␠      →     first 12, last 12     12                  the folded delimiter is not part of it
+//! 14Word   →     first 14, last 14     14Word              two letters or more: `glued_word` finds the word
 //! 01       →     Malformed             (none)              no leading zero (a continuation `1-03` is fine)
 //! 1-       →     Malformed             (none)              separator with nothing after it
 //! ```
@@ -198,6 +199,21 @@ pub fn members(span: &[u8]) -> Members<'_> {
         label,
         at: if wellformed { 0 } else { label.len() },
     }
+}
+
+/// Where a word glued to a verse number starts (`2` in `14Word`), if one is.
+///
+/// Two letters or more make a word; one (`14a`, `14Ɖ`) is a segment. Marks
+/// count with the letter they sit on.
+pub fn glued_word(span: &[u8]) -> Option<usize> {
+    let end = members(span).last()?.to;
+    let (from, to) = (end.segment_start as usize, end.segment_end as usize);
+    let letters = std::str::from_utf8(&span[from..to])
+        .ok()?
+        .chars()
+        .filter(|&c| !mise::unicode::is_glue(c))
+        .count();
+    (letters > 1).then_some(from)
 }
 
 /// The iterator [`members`] returns.
@@ -468,6 +484,28 @@ mod tests {
     fn a_malformed_designator_covers_nothing() {
         for junk in ["", "?", "01", "1-", "1,", "1a2", "1 2"] {
             assert_eq!(members(junk.as_bytes()).count(), 0, "{junk:?}");
+        }
+    }
+
+    #[test]
+    fn two_letters_after_the_number_are_a_glued_word() {
+        let word = |text: &str| glued_word(text.as_bytes()).map(|at| text[at..].to_owned());
+        assert_eq!(word("14Word"), Some("Word".into()));
+        assert_eq!(word("14Ɖeka "), Some("Ɖeka ".into()));
+        assert_eq!(word("14-15Word"), Some("Word".into()));
+        assert_eq!(word("7“Go"), Some("“Go".into()));
+        // `7कि` is one letter and its vowel sign.
+        for label in [
+            "14",
+            "14a",
+            "14Ɖ",
+            "7ب",
+            "7\u{0915}\u{093F}",
+            "12a-14b",
+            "7\"Go",
+            "",
+        ] {
+            assert_eq!(word(label), None, "{label:?}");
         }
     }
 

@@ -3,6 +3,7 @@
 //!
 //! ```text
 //! \c 1 \v 1 a \v 3 b     →  verse-gap @ \v 3                  (fix: renumber to 2)
+//! \c 1 \v 1To every       →  designator-glued @ 1To             (fix: `\v 1 To every`)
 //! \c 1 \v Then He said   →  verse-without-designator @ \v      (fixless: the
 //!                            verse is THERE and only the human can name it)
 //! \c 1 \v \v \v 1 text   →  two verse-without-designator, ONE fix on the first
@@ -220,7 +221,19 @@ impl Ordering {
                             self.first_verse_slot = false;
                         }
                         Designator::Wellformed { first, last } => {
-                            let span = span_of(source, token);
+                            let mut span = span_of(source, token);
+                            if let Some(word) = designator::glued_word(span) {
+                                let at = token.start + word as u32;
+                                out.push_fixed(
+                                    Observation::one(Code::DesignatorGlued, idx),
+                                    at,
+                                    at,
+                                    b" ",
+                                );
+                                // Read as the fix will leave it, so the fix
+                                // changes no sequence verdict.
+                                span = &span[..word];
+                            }
                             let list_open = !self.covered.is_empty();
                             let fills = self.fills_hole(span);
                             let repeats = list_open && self.repeats_member(span);
@@ -771,6 +784,25 @@ mod tests {
             verses(&["4", "4a", "4", "4a"]),
             vec![Code::VerseDuplicate; 2]
         );
+    }
+
+    #[test]
+    fn a_glued_word_is_flagged_and_its_number_still_counts() {
+        let (tokens, obs) =
+            findings("\\c 1\n\\p \\v 1 a\n\\v 2Word b\n\\v 3-4Ɖeka c\n\\v 5a d\n\\v 5Ɖ e\n\\v 6 f");
+        assert_eq!(
+            obs,
+            [2, 3].map(|nth| Observation::one(Code::DesignatorGlued, designator_at(&tokens, nth)))
+        );
+        // The word is not a segment: `2To` after `2` repeats 2, `2a` after
+        // `2To` does not.
+        let (_, obs) = findings("\\c 1\n\\p \\v 1 a \\v 2 b \\v 2To c");
+        assert_eq!(
+            codes(&obs),
+            vec![Code::VerseDuplicate, Code::DesignatorGlued]
+        );
+        let (_, obs) = findings("\\c 1\n\\p \\v 1 a \\v 2To b \\v 2a c");
+        assert_eq!(codes(&obs), vec![Code::DesignatorGlued]);
     }
 
     /// 1Kgs 2:46, 46a … 46l as the LXX writes it.

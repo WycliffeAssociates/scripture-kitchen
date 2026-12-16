@@ -78,6 +78,7 @@
 {"kind":"call","fn":"classifyDiagnostic","args":["duplicate-usfm"],"value":{"group":"usfm","scope":"span"}}
 {"kind":"call","fn":"classifyDiagnostic","args":["chapter-ends-early"],"value":{"group":"verses","scope":"chapter"}}
 {"kind":"call","fn":"classifyDiagnostic","args":["verse-beyond-scheme"],"value":{"group":"verses","scope":"verse"}}
+{"kind":"call","fn":"classifyDiagnostic","args":["designator-glued"],"value":{"group":"verses","scope":"verse"}}
 {"kind":"call","fn":"classifyDiagnostic","args":["remove-marker"],"value":{"group":"usfm","scope":"span"}}
 {"kind":"call","fn":"classifyDiagnostic","args":["bridge-empty-verses"],"value":{"group":"verses","scope":"verse"}}
 {"kind":"call","fn":"classifyDiagnostic","args":["dedupe-verse-number"],"value":{"group":"verses","scope":"verse"}}
