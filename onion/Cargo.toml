@@ -25,9 +25,10 @@ unicode-segmentation = "1"
 # xxh3-64 of the source, in every dish's header, so a consumer can tell one
 # document's parse from another's without holding both texts.
 xxhash-rust.workspace = true
+serde = { version = "1", features = ["derive"], optional = true }
 
 [features]
-default = ["usj", "usx", "html"]
+default = ["usj", "usx", "html", "blocks"]
 # Exports are compile-time optional: a size-sensitive
 # consumer sets `default-features = false` and the module is not in the binary.
 usj = []
@@ -38,14 +39,17 @@ alloc-counts = []
 # HTML is a VIEW export: no oracle, no round-trip
 # claim, and the same compile-time-optional deal as its two siblings.
 html = []
+# Hot data (tokens, CST, toc, find hits) crosses as the dish; small cold trees (blocks, Found, findings) may derive serde; usj/usx stay hand-written, pinned by spec fixtures.
+serde = ["dep:serde"]
+# One span as render-ready blocks, the same compile-time-optional deal.
+blocks = []
 
 [dev-dependencies]
 # The shared staleness reporter, for the gates below. A regular dependency too;
 # an integration test sees only dev-dependencies.
 ticket = { path = "../ticket", version = "0.1.29" }
 divan = "0.1.21"
-# ORACLE-SIDE ONLY. The library writes JSON by hand (no serde in src/); the
-# corpus test needs to PARSE testData's fixtures to compare as `Value`.
+# Tests parse testData's JSON fixtures to compare as `Value`.
 serde_json = "1.0"
 # Tests and benches DO see dev-deps (src/bin does not) — the corpus sweeps and
 # the whole-corpus bench get parallelism without the lib ever knowing.

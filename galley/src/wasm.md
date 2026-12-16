@@ -37,9 +37,12 @@ Resolve answers where an address is in one book's text:
 ```js
 const verse = { kind: "verses", from: { chapter: 1, verse: 2 }, to: { chapter: 1, verse: 2 } };
 galley.resolve("books/LUK.usfm", verse, { utf16: true });
-//   { found: { from, to, opening, covers, coarser } }     opening..to is what a multibuffer clips
-//   { missing: "intro" | "chapter" | "verse", within? }   within: the chapter a missing verse would be in
-//   { ambiguous: [{ from, to, opening }, …] }             two `\c 3`, or two anchors for one verse
+//   { found: { from, to, opening, covers, coarser, para? } }
+//       opening..to is what a multibuffer clips; para: the marker open at a mid-paragraph start
+//   { missing: "intro" | "chapter" | "verse", within? }
+//       within: the chapter a missing verse would be in
+//   { ambiguous: [{ from, to, opening, para? }, …] }
+//       two `\c 3`, or two anchors for one verse
 ```
 
 ## Options are objects, and they are checked

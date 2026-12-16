@@ -197,6 +197,19 @@ pub struct TitleRow {
     pub chapter: u16,
 }
 
+/// The paragraph marker open at a `\v` that starts mid-paragraph.
+///
+/// ```text
+/// \p \v 1 a \v 2 b            at = `\v 2`, start..end = `\p`
+/// \q1 \v 1 a\n\q2 b \v 2 c     at = `\v 2`, start..end = `\q2`
+/// ```
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct OpenPara {
+    pub at: u32,
+    pub start: u32,
+    pub end: u32,
+}
+
 impl TitleRow {
     pub fn span(&self) -> core::ops::Range<u32> {
         self.at..self.end
@@ -336,6 +349,9 @@ pub struct Toc {
     pub members: Vec<VerseMember>,
     /// Every chapter title ([`TitleRow`]), in source order.
     pub titles: Vec<TitleRow>,
+    /// Every verse whose tile starts at its own `\v` inside an open paragraph,
+    /// in source order.
+    pub open_paras: Vec<OpenPara>,
 }
 
 /// Indexes an already-lexed book: the book code, the chapter table, the verse
@@ -362,7 +378,9 @@ pub fn toc(source: &[u8], tokens: &[Token]) -> Toc {
         verses: Vec::new(),
         members: Vec::new(),
         titles: Vec::new(),
+        open_paras: Vec::new(),
     };
+    let mut open_para: Option<(u32, u32)> = None;
     // An open title row, ended by the next marker that starts a paragraph, a
     // chapter or a verse. `Some(index)` into `out.titles`.
     let mut open_title: Option<usize> = None;
@@ -386,7 +404,19 @@ pub fn toc(source: &[u8], tokens: &[Token]) -> Toc {
             // the payload — `\ca`/`\cp`/`\va`/`\vp` carve a `Designator` too,
             // and `\+c` is not a chapter marker at all.
             TokenKind::Marker { nested: false } => match generated::kind(token.marker_idx) {
+                MarkerKind::Paragraph => {
+                    let bytes = &source[token.start as usize..token.end() as usize];
+                    let name = bytes
+                        .iter()
+                        .position(u8::is_ascii_whitespace)
+                        .unwrap_or(bytes.len());
+                    open_para = Some((token.start, token.start + name as u32));
+                }
+                MarkerKind::TableRow | MarkerKind::Sidebar | MarkerKind::Periph => {
+                    open_para = None;
+                }
                 MarkerKind::Chapter => {
+                    open_para = None;
                     let number = number_after(source, tokens, row, designator::chapter)
                         .map_or(0, |(first, _)| first);
                     let (label_start, label_end) = label_after(source, tokens, row);
@@ -419,9 +449,18 @@ pub fn toc(source: &[u8], tokens: &[Token]) -> Toc {
                             from: narrow(m.from.number),
                             to: narrow(m.to.number),
                         }));
+                    let start = tile_start(source, tokens, row, &out.titles);
+                    if let (true, Some((para_start, para_end))) = (start == token.start, open_para)
+                    {
+                        out.open_paras.push(OpenPara {
+                            at: token.start,
+                            start: para_start,
+                            end: para_end,
+                        });
+                    }
                     out.verses.push(VerseAnchor {
                         at: token.start,
-                        start: tile_start(source, tokens, row, &out.titles),
+                        start,
                         token: row as u32,
                         label_start,
                         label_end,
@@ -634,6 +673,16 @@ impl Toc {
         let anchor = self.verses.get(candidate.checked_sub(1)?)?;
         let chapter = &self.chapters[self.chapter_row(src_byte)];
         (anchor.start >= chapter.start).then_some(anchor)
+    }
+
+    /// The paragraph marker open at the `\v` at `at`, when that verse starts
+    /// mid-paragraph.
+    pub fn open_para(&self, at: u32) -> Option<core::ops::Range<u32>> {
+        let row = self.open_paras.partition_point(|p| p.at < at);
+        self.open_paras
+            .get(row)
+            .filter(|p| p.at == at)
+            .map(|p| p.start..p.end)
     }
 
     /// What a verse row's designator covers, in written order.

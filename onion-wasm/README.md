@@ -140,9 +140,9 @@ text, in bytes unless `utf16` asks otherwise. The rules are
 ```js
 const verse = { kind: "verses", from: { chapter: 1, verse: 2 }, to: { chapter: 1, verse: 2 } };
 resolve(text, verse);
-//   { found: { from, to, opening, covers, coarser } }
+//   { found: { from, to, opening, covers, coarser, para? } }   para: the \q2 open where a verse starts mid-paragraph
 //   { missing: "intro" | "chapter" | "verse", within? }
-//   { ambiguous: [{ from, to, opening }, …] }
+//   { ambiguous: [{ from, to, opening, para? }, …] }
 ```
 
 The address parser and JSON writer live in `onion_wasm::resolution`, and

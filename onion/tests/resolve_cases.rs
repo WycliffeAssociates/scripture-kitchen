@@ -57,10 +57,17 @@ fn answer_json(answer: &Resolution) -> Value {
             opening,
             covers,
             coarser,
-        } => json!({ "found": {
-            "from": span.start, "to": span.end, "opening": opening,
-            "covers": address_json(covers), "coarser": coarser,
-        }}),
+            para,
+        } => {
+            let mut found = json!({
+                "from": span.start, "to": span.end, "opening": opening,
+                "covers": address_json(covers), "coarser": coarser,
+            });
+            if let Some(para) = para {
+                found["para"] = json!({ "from": para.start, "to": para.end });
+            }
+            json!({ "found": found })
+        }
         Resolution::Missing { missing, within } => {
             let what = match missing {
                 Missing::Intro => "intro",
@@ -75,7 +82,13 @@ fn answer_json(answer: &Resolution) -> Value {
         }
         Resolution::Ambiguous(candidates) => json!({ "ambiguous": candidates
             .iter()
-            .map(|c| json!({ "from": c.span.start, "to": c.span.end, "opening": c.opening }))
+            .map(|c| {
+                let mut one = json!({ "from": c.span.start, "to": c.span.end, "opening": c.opening });
+                if let Some(para) = &c.para {
+                    one["para"] = json!({ "from": para.start, "to": para.end });
+                }
+                one
+            })
             .collect::<Vec<_>>() }),
     }
 }

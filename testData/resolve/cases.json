@@ -45,7 +45,7 @@
     "name": "a verse runs to the next verse or chapter",
     "usfm": "\\id GEN\n\\c 1\n\\p\n\\v 1 In the beginning.\n\\v 2 The earth.\n\\c 2\n\\p\n\\v 1 Thus.\n",
     "address": {"kind": "verses", "from": {"chapter": 1, "verse": 2}, "to": {"chapter": 1, "verse": 2}},
-    "expect": {"found": {"from": 39, "to": 55, "opening": 39, "covers": {"kind": "verses", "from": {"chapter": 1, "verse": 2}, "to": {"chapter": 1, "verse": 2}}, "coarser": false}}
+    "expect": {"found": {"from": 39, "to": 55, "opening": 39, "covers": {"kind": "verses", "from": {"chapter": 1, "verse": 2}, "to": {"chapter": 1, "verse": 2}}, "coarser": false, "para": {"from": 13, "to": 15}}}
   },
   {
     "name": "a verse range spans both ends",
@@ -57,7 +57,7 @@
     "name": "a range may cross a chapter",
     "usfm": "\\id GEN\n\\c 1\n\\p\n\\v 1 In the beginning.\n\\v 2 The earth.\n\\c 2\n\\p\n\\v 1 Thus.\n",
     "address": {"kind": "verses", "from": {"chapter": 1, "verse": 2}, "to": {"chapter": 2, "verse": 1}},
-    "expect": {"found": {"from": 39, "to": 74, "opening": 39, "covers": {"kind": "verses", "from": {"chapter": 1, "verse": 2}, "to": {"chapter": 2, "verse": 1}}, "coarser": false}}
+    "expect": {"found": {"from": 39, "to": 74, "opening": 39, "covers": {"kind": "verses", "from": {"chapter": 1, "verse": 2}, "to": {"chapter": 2, "verse": 1}}, "coarser": false, "para": {"from": 13, "to": 15}}}
   },
   {
     "name": "a verse in a bridge covers the bridge",
@@ -93,13 +93,13 @@
     "name": "a segment the text divides is exact",
     "usfm": "\\id GEN\n\\c 1\n\\p\n\\v 3a a\n\\v 3b b\n\\v 4 c\n",
     "address": {"kind": "verses", "from": {"chapter": 1, "verse": 3, "segment": "b"}, "to": {"chapter": 1, "verse": 3, "segment": "b"}},
-    "expect": {"found": {"from": 24, "to": 32, "opening": 24, "covers": {"kind": "verses", "from": {"chapter": 1, "verse": 3, "segment": "b"}, "to": {"chapter": 1, "verse": 3, "segment": "b"}}, "coarser": false}}
+    "expect": {"found": {"from": 24, "to": 32, "opening": 24, "covers": {"kind": "verses", "from": {"chapter": 1, "verse": 3, "segment": "b"}, "to": {"chapter": 1, "verse": 3, "segment": "b"}}, "coarser": false, "para": {"from": 13, "to": 15}}}
   },
   {
     "name": "two anchors for one verse are ambiguous",
     "usfm": "\\id GEN\n\\c 1\n\\p\n\\v 3 a\n\\v 3 b\n",
     "address": {"kind": "verses", "from": {"chapter": 1, "verse": 3}, "to": {"chapter": 1, "verse": 3}},
-    "expect": {"ambiguous": [{"from": 16, "to": 23, "opening": 13}, {"from": 23, "to": 30, "opening": 23}]}
+    "expect": {"ambiguous": [{"from": 16, "to": 23, "opening": 13}, {"from": 23, "to": 30, "opening": 23, "para": {"from": 13, "to": 15}}]}
   },
   {
     "name": "a missing verse names its chapter",
@@ -147,7 +147,7 @@
     "name": "opening: mid-paragraph the opening is the verse",
     "usfm": "\\id GEN\n\\c 1\n\\p \\v 1 a \\v 2 b\n",
     "address": {"kind": "verses", "from": {"chapter": 1, "verse": 2}, "to": {"chapter": 1, "verse": 2}},
-    "expect": {"found": {"from": 23, "to": 30, "opening": 23, "covers": {"kind": "verses", "from": {"chapter": 1, "verse": 2}, "to": {"chapter": 1, "verse": 2}}, "coarser": false}}
+    "expect": {"found": {"from": 23, "to": 30, "opening": 23, "covers": {"kind": "verses", "from": {"chapter": 1, "verse": 2}, "to": {"chapter": 1, "verse": 2}}, "coarser": false, "para": {"from": 13, "to": 15}}}
   },
   {
     "name": "opening: the first verse opens after its chapter marker",
@@ -213,7 +213,7 @@
     "name": "non-ASCII text: offsets are bytes",
     "usfm": "\\id GEN\n\\c 1\n\\s1 Ἐν ἀρχῇ\n\\p\n\\v 1 ἦν ὁ λόγος\n\\v 2 οὗτος\n",
     "address": {"kind": "verses", "from": {"chapter": 1, "verse": 2}, "to": {"chapter": 1, "verse": 2}},
-    "expect": {"found": {"from": 63, "to": 80, "opening": 63, "covers": {"kind": "verses", "from": {"chapter": 1, "verse": 2}, "to": {"chapter": 1, "verse": 2}}, "coarser": false}}
+    "expect": {"found": {"from": 63, "to": 80, "opening": 63, "covers": {"kind": "verses", "from": {"chapter": 1, "verse": 2}, "to": {"chapter": 1, "verse": 2}}, "coarser": false, "para": {"from": 34, "to": 36}}}
   },
   {
     "name": "non-ASCII text: a heading opening",
@@ -279,7 +279,7 @@
     "name": "a part and a whole for one verse are ambiguous, in source order",
     "usfm": "\\id GEN\n\\c 1\n\\p\n\\v 3a a\n\\v 3 b\n\\v 4 c\n",
     "address": {"kind": "verses", "from": {"chapter": 1, "verse": 3}, "to": {"chapter": 1, "verse": 3}},
-    "expect": {"ambiguous": [{"from": 16, "to": 24, "opening": 13}, {"from": 24, "to": 31, "opening": 24}]}
+    "expect": {"ambiguous": [{"from": 16, "to": 24, "opening": 13}, {"from": 24, "to": 31, "opening": 24, "para": {"from": 13, "to": 15}}]}
   },
   {
     "name": "lists that interleave cover their joint hull",
@@ -291,18 +291,54 @@
     "name": "overlapping segments for a whole verse are ambiguous",
     "usfm": "\\id GEN\n\\c 1\n\\p\n\\v 3a a\n\\v 3a-3b b\n\\v 4 c\n",
     "address": {"kind": "verses", "from": {"chapter": 1, "verse": 3}, "to": {"chapter": 1, "verse": 3}},
-    "expect": {"ambiguous": [{"from": 16, "to": 24, "opening": 13}, {"from": 24, "to": 35, "opening": 24}]}
+    "expect": {"ambiguous": [{"from": 16, "to": 24, "opening": 13}, {"from": 24, "to": 35, "opening": 24, "para": {"from": 13, "to": 15}}]}
   },
   {
     "name": "a bridge into a segment overlaps that segment",
     "usfm": "\\id GEN\n\\c 1\n\\p\n\\v 2-3a a\n\\v 3a b\n\\v 3b c\n",
     "address": {"kind": "verses", "from": {"chapter": 1, "verse": 3}, "to": {"chapter": 1, "verse": 3}},
-    "expect": {"ambiguous": [{"from": 16, "to": 26, "opening": 13}, {"from": 26, "to": 34, "opening": 26}, {"from": 34, "to": 42, "opening": 34}]}
+    "expect": {"ambiguous": [{"from": 16, "to": 26, "opening": 13}, {"from": 26, "to": 34, "opening": 26, "para": {"from": 13, "to": 15}}, {"from": 34, "to": 42, "opening": 34, "para": {"from": 13, "to": 15}}]}
   },
   {
     "name": "a range ending on an overlapped verse is ambiguous",
     "usfm": "\\id GEN\n\\c 1\n\\p\n\\v 2-3a a\n\\v 3a b\n\\v 3b c\n",
     "address": {"kind": "verses", "from": {"chapter": 1, "verse": 2}, "to": {"chapter": 1, "verse": 3}},
-    "expect": {"ambiguous": [{"from": 16, "to": 26, "opening": 13}, {"from": 26, "to": 34, "opening": 26}, {"from": 34, "to": 42, "opening": 34}]}
+    "expect": {"ambiguous": [{"from": 16, "to": 26, "opening": 13}, {"from": 26, "to": 34, "opening": 26, "para": {"from": 13, "to": 15}}, {"from": 34, "to": 42, "opening": 34, "para": {"from": 13, "to": 15}}]}
+  },
+  {
+    "name": "para: a verse mid-line names the poetry marker open there",
+    "usfm": "\\id GEN\n\\c 1\n\\q1 \\v 1 one\n\\q2 two \\v 2 x\n",
+    "address": {"kind": "verses", "from": {"chapter": 1, "verse": 2}, "to": {"chapter": 1, "verse": 2}},
+    "expect": {"found": {"from": 34, "to": 41, "opening": 34, "covers": {"kind": "verses", "from": {"chapter": 1, "verse": 2}, "to": {"chapter": 1, "verse": 2}}, "coarser": false, "para": {"from": 26, "to": 29}}}
+  },
+  {
+    "name": "para: a verse its own line opens has none",
+    "usfm": "\\id GEN\n\\c 1\n\\q1 \\v 1 one\n\\q2 two \\v 2 x\n",
+    "address": {"kind": "verses", "from": {"chapter": 1, "verse": 1}, "to": {"chapter": 1, "verse": 1}},
+    "expect": {"found": {"from": 17, "to": 34, "opening": 13, "covers": {"kind": "verses", "from": {"chapter": 1, "verse": 1}, "to": {"chapter": 1, "verse": 1}}, "coarser": false}}
+  },
+  {
+    "name": "para: a range takes its first verse's",
+    "usfm": "\\id GEN\n\\c 1\n\\q1 \\v 1 one\n\\q2 two \\v 2 x\n",
+    "address": {"kind": "verses", "from": {"chapter": 1, "verse": 2}, "to": {"chapter": 1, "verse": 2}},
+    "expect": {"found": {"from": 34, "to": 41, "opening": 34, "covers": {"kind": "verses", "from": {"chapter": 1, "verse": 2}, "to": {"chapter": 1, "verse": 2}}, "coarser": false, "para": {"from": 26, "to": 29}}}
+  },
+  {
+    "name": "para: no paragraph open is none",
+    "usfm": "\\id GEN\n\\c 1\n\\v 1 a \\v 2 b\n",
+    "address": {"kind": "verses", "from": {"chapter": 1, "verse": 2}, "to": {"chapter": 1, "verse": 2}},
+    "expect": {"found": {"from": 20, "to": 27, "opening": 20, "covers": {"kind": "verses", "from": {"chapter": 1, "verse": 2}, "to": {"chapter": 1, "verse": 2}}, "coarser": false}}
+  },
+  {
+    "name": "para: a chapter closes the paragraph",
+    "usfm": "\\id GEN\n\\c 1\n\\p\n\\v 1 a\n\\c 2\n\\v 1 b\n",
+    "address": {"kind": "verses", "from": {"chapter": 2, "verse": 1}, "to": {"chapter": 2, "verse": 1}},
+    "expect": {"found": {"from": 28, "to": 35, "opening": 28, "covers": {"kind": "verses", "from": {"chapter": 2, "verse": 1}, "to": {"chapter": 2, "verse": 1}}, "coarser": false}}
+  },
+  {
+    "name": "para: a list item is a paragraph",
+    "usfm": "\\id GEN\n\\c 1\n\\li1 \\v 1 a \\v 2 b\n",
+    "address": {"kind": "verses", "from": {"chapter": 1, "verse": 2}, "to": {"chapter": 1, "verse": 2}},
+    "expect": {"found": {"from": 25, "to": 32, "opening": 25, "covers": {"kind": "verses", "from": {"chapter": 1, "verse": 2}, "to": {"chapter": 1, "verse": 2}}, "coarser": false, "para": {"from": 13, "to": 17}}}
   }
 ]

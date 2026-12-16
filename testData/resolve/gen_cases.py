@@ -16,8 +16,13 @@ def P(c, v, seg=None):
     return p
 def V(a, b=None): return {"kind": "verses", "from": a, "to": b or a}
 def C(a, b=None): return {"kind": "chapters", "from": a, "to": a if b is None else b}
-def found(f, t, covers, opening=None, coarser=False):
-    return {"found": {"from": f, "to": t, "opening": f if opening is None else opening, "covers": covers, "coarser": coarser}}
+def found(f, t, covers, opening=None, coarser=False, para=None):
+    out = {"found": {"from": f, "to": t, "opening": f if opening is None else opening, "covers": covers, "coarser": coarser}}
+    if para is not None: out["found"]["para"] = para
+    return out
+def marker(s, name, n=0):
+    f = at(s, name, n)
+    return {"from": f, "to": f + L(name)}
 def missing(what, within=None):
     m = {"missing": what}
     if within is not None: m["within"] = {"from": within[0], "to": within[1]}
@@ -49,14 +54,14 @@ case("two chapter 3s are ambiguous", s, C(3),
 case("a chapter the text lacks is missing", A, C(30), missing("chapter"))
 
 case("a verse runs to the next verse or chapter", A, V(P(1, 2)),
-     found(at(A, "\\v 2"), at(A, "\\c 2"), V(P(1, 2))))
+     found(at(A, "\\v 2"), at(A, "\\c 2"), V(P(1, 2)), para=marker(A, "\\p")))
 
 s = "\\id GEN\n\\c 1\n\\p\n\\v 1 a\n\\v 2 b\n\\v 3 c\n"
 case("a verse range spans both ends", s, V(P(1, 1), P(1, 2)),
      found(at(s, "\\v 1"), at(s, "\\v 3"), V(P(1, 1), P(1, 2)), opening=at(s, "\\p")))
 
 case("a range may cross a chapter", A, V(P(1, 2), P(2, 1)),
-     found(at(A, "\\v 2"), L(A), V(P(1, 2), P(2, 1))))
+     found(at(A, "\\v 2"), L(A), V(P(1, 2), P(2, 1)), para=marker(A, "\\p")))
 
 s = ID + "\\c 1\n\\p\n\\v 1-2 a b\n\\v 3 c\n"
 case("a verse in a bridge covers the bridge", s, V(P(1, 2)),
@@ -76,12 +81,12 @@ s = ID + "\\c 1\n\\p\n\\v 3a a\n\\v 3b b\n\\v 4 c\n"
 case("a whole verse the text divides spans its segments", s, V(P(1, 3)),
      found(at(s, "\\v 3a"), at(s, "\\v 4"), V(P(1, 3, "a"), P(1, 3, "b")), opening=at(s, "\\p")))
 case("a segment the text divides is exact", s, V(P(1, 3, "b")),
-     found(at(s, "\\v 3b"), at(s, "\\v 4"), V(P(1, 3, "b"))))
+     found(at(s, "\\v 3b"), at(s, "\\v 4"), V(P(1, 3, "b")), para=marker(s, "\\p")))
 
 s = ID + "\\c 1\n\\p\n\\v 3 a\n\\v 3 b\n"
 f, g = at(s, "\\v 3"), at(s, "\\v 3", 1)
 case("two anchors for one verse are ambiguous", s, V(P(1, 3)),
-     {"ambiguous": [{"from": f, "to": g, "opening": at(s, "\\p")}, {"from": g, "to": L(s), "opening": g}]})
+     {"ambiguous": [{"from": f, "to": g, "opening": at(s, "\\p")}, {"from": g, "to": L(s), "opening": g, "para": marker(s, "\\p")}]})
 
 case("a missing verse names its chapter", A, V(P(1, 9)), missing("verse", (at(A, "\\c 1"), at(A, "\\c 2"))))
 
@@ -107,7 +112,7 @@ case("opening: a blank line joins the run", s, V(P(1, 2)),
 
 s = ID + "\\c 1\n\\p \\v 1 a \\v 2 b\n"
 case("opening: mid-paragraph the opening is the verse", s, V(P(1, 2)),
-     found(at(s, "\\v 2"), L(s), V(P(1, 2))))
+     found(at(s, "\\v 2"), L(s), V(P(1, 2)), para=marker(s, "\\p")))
 
 s = "\\id GEN\n\\c 1\n\\p\n\\v 1 a\n"
 case("opening: the first verse opens after its chapter marker", s, V(P(1, 1)),
@@ -143,7 +148,7 @@ case("opening: a range opens where its first verse does", s, V(P(1, 1), P(1, 2))
 
 s = ID + "\\c 1\n\\s1 Ἐν ἀρχῇ\n\\p\n\\v 1 ἦν ὁ λόγος\n\\v 2 οὗτος\n"
 case("non-ASCII text: offsets are bytes", s, V(P(1, 2)),
-     found(at(s, "\\v 2"), L(s), V(P(1, 2))))
+     found(at(s, "\\v 2"), L(s), V(P(1, 2)), para=marker(s, "\\p")))
 case("non-ASCII text: a heading opening", s, V(P(1, 1)),
      found(at(s, "\\v 1"), at(s, "\\v 2"), V(P(1, 1)), opening=at(s, "\\s1")))
 
@@ -185,7 +190,7 @@ case("a range checks only its ends", s, V(P(1, 1), P(1, 4)),
 s = ID + "\\c 1\n\\p\n\\v 3a a\n\\v 3 b\n\\v 4 c\n"
 case("a part and a whole for one verse are ambiguous, in source order", s, V(P(1, 3)),
      {"ambiguous": [{"from": at(s, "\\v 3a"), "to": at(s, "\\v 3 "), "opening": at(s, "\\p")},
-                    {"from": at(s, "\\v 3 "), "to": at(s, "\\v 4"), "opening": at(s, "\\v 3 ")}]})
+                    {"from": at(s, "\\v 3 "), "to": at(s, "\\v 4"), "opening": at(s, "\\v 3 "), "para": marker(s, "\\p")}]})
 
 s = ID + "\\c 1\n\\p\n\\v 1,3,5 a\n\\v 2,4 b\n"
 case("lists that interleave cover their joint hull", s, V(P(1, 1), P(1, 2)),
@@ -194,14 +199,34 @@ case("lists that interleave cover their joint hull", s, V(P(1, 1), P(1, 2)),
 s = ID + "\\c 1\n\\p\n\\v 3a a\n\\v 3a-3b b\n\\v 4 c\n"
 case("overlapping segments for a whole verse are ambiguous", s, V(P(1, 3)),
      {"ambiguous": [{"from": at(s, "\\v 3a "), "to": at(s, "\\v 3a-3b"), "opening": at(s, "\\p")},
-                    {"from": at(s, "\\v 3a-3b"), "to": at(s, "\\v 4"), "opening": at(s, "\\v 3a-3b")}]})
+                    {"from": at(s, "\\v 3a-3b"), "to": at(s, "\\v 4"), "opening": at(s, "\\v 3a-3b"), "para": marker(s, "\\p")}]})
 
 s = ID + "\\c 1\n\\p\n\\v 2-3a a\n\\v 3a b\n\\v 3b c\n"
 amb = {"ambiguous": [{"from": at(s, "\\v 2-3a"), "to": at(s, "\\v 3a "), "opening": at(s, "\\p")},
-                     {"from": at(s, "\\v 3a "), "to": at(s, "\\v 3b"), "opening": at(s, "\\v 3a ")},
-                     {"from": at(s, "\\v 3b"), "to": L(s), "opening": at(s, "\\v 3b")}]}
+                     {"from": at(s, "\\v 3a "), "to": at(s, "\\v 3b"), "opening": at(s, "\\v 3a "), "para": marker(s, "\\p")},
+                     {"from": at(s, "\\v 3b"), "to": L(s), "opening": at(s, "\\v 3b"), "para": marker(s, "\\p")}]}
 case("a bridge into a segment overlaps that segment", s, V(P(1, 3)), amb)
 case("a range ending on an overlapped verse is ambiguous", s, V(P(1, 2), P(1, 3)), amb)
+
+s = ID + "\\c 1\n\\q1 \\v 1 one\n\\q2 two \\v 2 x\n"
+case("para: a verse mid-line names the poetry marker open there", s, V(P(1, 2)),
+     found(at(s, "\\v 2"), L(s), V(P(1, 2)), para=marker(s, "\\q2")))
+case("para: a verse its own line opens has none", s, V(P(1, 1)),
+     found(at(s, "\\v 1"), at(s, "\\v 2"), V(P(1, 1)), opening=at(s, "\\q1")))
+case("para: a range takes its first verse's", s, V(P(1, 2), P(1, 2)),
+     found(at(s, "\\v 2"), L(s), V(P(1, 2)), para=marker(s, "\\q2")))
+
+s = ID + "\\c 1\n\\v 1 a \\v 2 b\n"
+case("para: no paragraph open is none", s, V(P(1, 2)),
+     found(at(s, "\\v 2"), L(s), V(P(1, 2))))
+
+s = ID + "\\c 1\n\\p\n\\v 1 a\n\\c 2\n\\v 1 b\n"
+case("para: a chapter closes the paragraph", s, V(P(2, 1)),
+     found(at(s, "\\v 1", 1), L(s), V(P(2, 1))))
+
+s = ID + "\\c 1\n\\li1 \\v 1 a \\v 2 b\n"
+case("para: a list item is a paragraph", s, V(P(1, 2)),
+     found(at(s, "\\v 2"), L(s), V(P(1, 2)), para=marker(s, "\\li1")))
 
 def d(v): return json.dumps(v, ensure_ascii=False, separators=(", ", ": "))
 out = []
