@@ -1348,6 +1348,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "sword"
+version = "0.1.29"
+dependencies = [
+ "canon",
+ "miniz_oxide",
+]
+
+[[package]]
 name = "syn"
 version = "2.0.119"
 source = "registry+https://github.com/rust-lang/crates.io-index"

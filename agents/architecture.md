@@ -6,6 +6,7 @@
     ticket ◄── onion, galley
     mise ◄── canon ◄── canon-gen (never published)
              canon ◄── galley (galley::versification: onion's facts, canon's sniff)
+    canon ◄── sword (never published)
     mise, canon ◄── bento ◄── bttwriter (mise, canon too)
     mise, canon ◄── reference ◄── srs ◄── galley (srs locate, the reference doors)
 
@@ -65,6 +66,10 @@
   references are refused by name: they belong to a future `srs` crate. No text
   and no onion; onion's `Sid::address` converts the TOC's answer. Plan:
   `planning/items/2026-11-05-referencing-one-address-its-spellings-and-srs-as-i.mdx`.
+- `sword/` reads a CrossWire SWORD module (`.conf`, zText, OSIS) as USFM:
+  native only, in no wasm build and on no registry. SWORD's library is GPL-2,
+  so nothing is copied from it; verse slots are numbered by the module's own
+  chapter headings or a canon scheme (`sword/README.md`).
 - `srs/` is the Scripture Referencing Standard in full, grammar only: a place,
   then a chain of refinements (word, character, element, attribute), with
   translation prefixes and named references. Locating one needs the text, so
