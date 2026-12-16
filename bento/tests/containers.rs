@@ -32,6 +32,14 @@ fn books(read: &Read) -> String {
         .join(" ")
 }
 
+fn ingredients(read: &Read) -> Vec<(&str, Option<String>)> {
+    let m = read.manifest.as_ref().unwrap();
+    m.ingredients()
+        .iter()
+        .map(|i| (i.path.as_str(), i.book.map(|b| b.to_string())))
+        .collect()
+}
+
 fn findings(read: &Read) -> Vec<String> {
     read.findings
         .iter()
@@ -252,6 +260,59 @@ fn a_writer_manifest_reads_into_the_same_shape() {
         panic!()
     };
     assert!(doc.finished_chunks.is_some());
+}
+
+#[test]
+fn ingredients_are_every_listed_file_book_or_not() {
+    let book = |code: &str| Some(code.to_owned());
+    let ulb = read(
+        "metadata.json",
+        &fixture("fixtures/burrito/sefer_en_ulb.json"),
+    );
+    assert_eq!(
+        ingredients(&ulb),
+        [
+            ("release/19-PSA.usfm", book("PSA")),
+            ("release/58-PHM.usfm", book("PHM")),
+            ("release/65-3JN.usfm", book("3JN")),
+            ("release/66-JUD.usfm", book("JUD")),
+            ("LICENSE.md", None),
+        ]
+    );
+
+    let ult = read(
+        "manifest.yaml",
+        &fixture("../testData/stressCorpora/en_ult/manifest.yaml"),
+    );
+    let m = ult.manifest.as_ref().unwrap();
+    assert!(
+        m.ingredients()
+            .iter()
+            .map(|i| (Some(i.path.as_str()), i.book))
+            .eq(m.books.iter().map(|b| (b.path.as_deref(), Some(b.book))))
+    );
+    assert_eq!(m.ingredients().len(), 67);
+
+    let tn = read(
+        "manifest.yaml",
+        b"dublin_core: { identifier: tn }
+projects:
+  - { identifier: intro, path: ./intro.md }
+  - { identifier: gen, path: ./01-GEN.tsv }
+  - { identifier: exo }
+",
+    );
+    assert_eq!(
+        ingredients(&tn),
+        [("./intro.md", None), ("./01-GEN.tsv", book("GEN"))]
+    );
+    assert_eq!(books(&tn), "GEN EXO", "a book with no path is still a book");
+
+    let writer = read(
+        "manifest.json",
+        &fixture("fixtures/bttwriter/kpass_tmf_3jn_text_reg.json"),
+    );
+    assert_eq!(ingredients(&writer), []);
 }
 
 // Why: the hub reads every WACS repo; real files bend every shape (from the

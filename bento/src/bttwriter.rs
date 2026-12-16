@@ -275,6 +275,7 @@ impl BttWriterManifest {
                 })
                 .into_iter()
                 .collect(),
+            ingredients: Vec::new(),
             sources: self
                 .source_translations
                 .iter()

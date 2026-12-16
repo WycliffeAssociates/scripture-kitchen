@@ -16,7 +16,10 @@
 
 use crate::lenient::Reader;
 use crate::tree::{Node, pointer};
-use crate::{BookEntry, Declared, Direction, Format, Kind, Language, Manifest, kind, one, related};
+use crate::{
+    BookEntry, Declared, Direction, Format, IngredientEntry, Kind, Language, Manifest, kind, one,
+    related,
+};
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct RcManifest {
@@ -257,6 +260,16 @@ impl RcManifest {
                 },
             },
             books,
+            ingredients: self
+                .projects
+                .iter()
+                .filter_map(|p| {
+                    Some(IngredientEntry {
+                        path: p.path.clone()?,
+                        book: p.identifier.as_deref().and_then(crate::book_of),
+                    })
+                })
+                .collect(),
             sources: dc
                 .source
                 .iter()
