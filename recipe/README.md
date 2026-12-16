@@ -26,7 +26,8 @@ nt.entity(2195) → Entity { ustrong: "H5146", name: "Noah", dstrongs: ["H5146",
 nt.occurrences_of_lemma(1546)  → [MAT 24:37, MAT 24:38, LUK 3:36, …, 2PE 2:5]  verse ids, ascending; scans the lemma column
 nt.occurrences_of_group(id)    → every verse of any lemma in the group; scans the lemma column
 nt.occurrences_of_entity(2195) → the same eight; scans the names
-nt.verse_ids() / nt.token(i) / nt.verse_of(i) / nt.dimensions()
+nt.verse_ids() / nt.token(i) / nt.verse_of(i)
+nt.dimensions()                the sorted code table, not a Morph's `dims` order (Hebrew `type` is last there): look one up by name, word.is("mood", "indicative") or the `dims` pairs
 
 let full = nt.full()?;                   // None on a slim pack; nt.has_full() → bool
 full.verse_text(VerseId::parse("JHN 1:1")?)
