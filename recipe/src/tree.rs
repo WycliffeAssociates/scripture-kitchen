@@ -11,6 +11,7 @@
 //! tree.node_for(&anchor) → Some(Node(36869))
 //! nt.word(50588)?.args() → [(A0, θεὸς), (A1, υἱὸν)]      ἔδωκεν; .subject() → θεὸς
 //! nt.word(50594)?.referent() → υἱὸν                       αὐτὸν
+//! nt.word(50580)?.arg_of()   → [(A0, ἠγάπησεν), (A0, ἔδωκεν)]   θεὸς
 //! nt.verse(MAT 1:2)?.sentences() → one sentence, whose .verses() are MAT 1:2 … MAT 1:6
 //! ```
 //!
@@ -19,6 +20,8 @@
 
 use core::fmt;
 use core::ops::Range;
+use std::collections::BTreeSet;
+use std::sync::Arc;
 
 use crate::full::uint;
 use crate::layout::*;
@@ -51,6 +54,15 @@ pub struct Word<'a> {
     pack: &'a Recipe<'a>,
     index: u32,
 }
+
+/// The edges by the token they name: token `t`'s are `edges[starts[t]..starts[t + 1]]`.
+#[derive(Debug)]
+pub(crate) struct Incoming {
+    starts: Vec<u32>,
+    edges: Vec<u32>,
+}
+
+const REFERENT: [&str; 2] = ["referent", "participantref"];
 
 #[derive(Clone, Copy)]
 pub(crate) enum NodeAttr {
@@ -478,12 +490,34 @@ impl<'a> Recipe<'a> {
             .take_while(move |i| pack.edge_v(0, *i) == from)
             .map(move |i| {
                 let to = pack.edge_v(2, i);
-                let kind = pack.str_in(
-                    Section::Edges,
-                    EDGE_HEAD_BYTES + STR_BYTES * pack.edge_v(1, i),
-                );
-                (kind, (to != 0).then(|| to as u32 - 1))
+                (pack.edge_kind(i), (to != 0).then(|| to as u32 - 1))
             })
+    }
+
+    fn edge_kind(&self, i: usize) -> &'a str {
+        let kind = self.edge_v(1, i);
+        self.str_in(Section::Edges, EDGE_HEAD_BYTES + STR_BYTES * kind)
+    }
+
+    /// Built on the first call, then kept in this handle.
+    fn incoming_index(&self) -> &Incoming {
+        self.incoming.get_or_init(|| {
+            let to: Vec<usize> = (0..self.edges).map(|i| self.edge_v(2, i)).collect();
+            let mut starts = vec![0; self.tokens + 1];
+            for &t in to.iter().filter(|t| **t != 0) {
+                starts[t] += 1;
+            }
+            for t in 1..starts.len() {
+                starts[t] += starts[t - 1];
+            }
+            let mut next = starts.clone();
+            let mut edges = vec![0; starts[self.tokens] as usize];
+            for (i, &t) in to.iter().enumerate().filter(|(_, t)| **t != 0) {
+                edges[next[t - 1] as usize] = i as u32;
+                next[t - 1] += 1;
+            }
+            Arc::new(Incoming { starts, edges })
+        })
     }
 }
 
@@ -930,7 +964,7 @@ impl<'a> Word<'a> {
 
     /// The first token its `referent` (Greek) or `participantref` (Hebrew) names.
     pub fn referent(&self) -> Option<Word<'a>> {
-        self.first_edge(&["referent", "participantref"])
+        self.first_edge(&REFERENT)
     }
 
     /// Every edge out of it, as stored: (kind, the word it names or `None` when its id
@@ -944,6 +978,61 @@ impl<'a> Word<'a> {
             .into_iter()
             .flatten()
             .map(move |(kind, to)| (kind, to.map(|index| Word { pack, index })))
+    }
+
+    /// Every edge into it: (kind, the word it comes from), in text order. Kinds are those
+    /// of `edges`.
+    pub fn incoming(&self) -> impl Iterator<Item = (&'a str, Word<'a>)> + 'a {
+        let pack = self.pack;
+        let edges = if pack.full {
+            let index = pack.incoming_index();
+            let t = self.index as usize;
+            &index.edges[index.starts[t] as usize..index.starts[t + 1] as usize]
+        } else {
+            &[]
+        };
+        edges.iter().map(move |&i| {
+            let index = pack.edge_v(0, i as usize) as u32;
+            (pack.edge_kind(i as usize), Word { pack, index })
+        })
+    }
+
+    /// The words whose frames name it, each with the argument it fills, in text order.
+    pub fn arg_of(&self) -> Vec<(Arg, Word<'a>)> {
+        self.incoming()
+            .filter_map(|(kind, from)| Some((Arg::from_name(kind)?, from)))
+            .collect()
+    }
+
+    /// The words whose `subjref` names it, in text order.
+    pub fn subject_of(&self) -> Vec<Word<'a>> {
+        self.incoming()
+            .filter_map(|(kind, from)| (kind == "subjref").then_some(from))
+            .collect()
+    }
+
+    /// Every word for the same participant, in text order: the root its `referent`s lead
+    /// to, and each word whose referents lead there.
+    pub fn mentions(&self) -> Vec<Word<'a>> {
+        let mut chain = vec![*self];
+        let mut root = *self;
+        while let Some(next) = root.referent().filter(|next| !chain.contains(next)) {
+            chain.push(next);
+            root = next;
+        }
+        let mut seen = BTreeSet::from([root.index]);
+        let mut found = vec![root];
+        let mut at = 0;
+        while let Some(word) = found.get(at).copied() {
+            at += 1;
+            found.extend(
+                word.incoming()
+                    .filter(|(kind, from)| REFERENT.contains(kind) && seen.insert(from.index))
+                    .map(|(_, from)| from),
+            );
+        }
+        found.sort_unstable_by_key(|w| w.index);
+        found
     }
 
     fn first_edge(&self, kinds: &[&str]) -> Option<Word<'a>> {

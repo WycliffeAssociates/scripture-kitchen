@@ -108,3 +108,28 @@ n42003036007	LUK 3:36!7		det		the		-	τοῦ	 	ὁ	τοῦ	3588	T-GSM		singular	
 n42003036008	LUK 3:36!8		noun	proper	Noah	挪亚	of Noah	Νῶε	 	Νῶε	Νῶε	3575	N-PRI		singular	masculine	genitive					093001	93.285			
 n42003036009	LUK 3:36!9		det		the		-	τοῦ	 	ὁ	τοῦ	3588	T-GSM		singular	masculine	genitive					092004	92.24			
 n42003036010	LUK 3:36!10		noun	proper	Lamech	拉麦	of Lamech	Λάμεχ	 	Λάμεχ	Λάμεχ	2984	N-PRI		singular	masculine	genitive					093001	93.226			
+n43003016001	JHN 3:16!1	adv	adv		so	那么	Thus	Οὕτως	 	οὕτω(ς)	Οὕτως	3779	ADV									061	61.10			
+n43003016002	JHN 3:16!2		conj		for	因为	for	γὰρ	 	γάρ	γὰρ	1063	CONJ									089007	89.23			
+n43003016003	JHN 3:16!3	v	verb		loved	爱	loved	ἠγάπησεν	 	ἀγαπάω	ἠγάπησεν	25	V-AAI-3S	third	singular			aorist	active	indicative		025003	25.43	A0:n43003016005 A1:n43003016007		
+n43003016004	JHN 3:16!4		det				-	ὁ	 	ὁ	ὁ	3588	T-NSM		singular	masculine	nominative					092004	92.24			
+n43003016005	JHN 3:16!5		noun	common	God	神	God	θεὸς	 	θεός	θεὸς	2316	N-NSM		singular	masculine	nominative					012001	12.1			
+n43003016006	JHN 3:16!6		det		the		the	τὸν	 	ὁ	τὸν	3588	T-ASM		singular	masculine	accusative					092004	92.24			
+n43003016007	JHN 3:16!7		noun	common	world	世人	world	κόσμον	 	κόσμος	κόσμον	2889	N-ASM		singular	masculine	accusative					009001	9.23			
+n43003016008	JHN 3:16!8		conj		that	甚至	that	ὥστε	 	ὥστε	ὥστε	5620	CONJ									089008	89.52			
+n43003016009	JHN 3:16!9		det		the		the	τὸν	 	ὁ	τὸν	3588	T-ASM		singular	masculine	accusative					092004	92.24			
+n43003016010	JHN 3:16!10		noun	common	son	儿子	Son	υἱὸν	 	υἱός	υἱὸν	5207	N-ASM		singular	masculine	accusative					012001	12.15			
+n43003016011	JHN 3:16!11		det		the		the	τὸν	 	ὁ	τὸν	3588	T-ASM		singular	masculine	accusative					092004	92.24			
+n43003016012	JHN 3:16!12		adj		one and only	唯一	only begotten	μονογενῆ	 	μονογενής	μονογενῆ	3439	A-ASM		singular	masculine	accusative					058007	58.52			
+n43003016013	JHN 3:16!13	v	verb		gave	赐给	He gave	ἔδωκεν	,	δίδωμι	ἔδωκεν	1325	V-AAI-3S	third	singular			aorist	active	indicative		037005	37.98	A0:n43003016005 A1:n43003016010	n43003016005	
+n43003016014	JHN 3:16!14		conj		that	叫	so that	ἵνα	 	ἵνα	ἵνα	2443	CONJ									089009	89.59			
+n43003016015	JHN 3:16!15		adj		whoever	一切	everyone	πᾶς	 	πᾶς	πᾶς	3956	A-NSM		singular	masculine	nominative					059003	59.23			
+n43003016016	JHN 3:16!16		det		*	人	-	ὁ	 	ὁ	ὁ	3588	T-NSM		singular	masculine	nominative					092004	92.24			
+n43003016017	JHN 3:16!17	v	verb		believes	信	believing	πιστεύων	 	πιστεύω	πιστεύων	4100	V-PAP-NSM		singular	masculine	nominative	present	active	participle		031010	31.102	A0:n00000000000		
+n43003016018	JHN 3:16!18		prep		in		in	εἰς	 	εἰς	εἰς	1519	PREP									090006	90.23			
+n43003016019	JHN 3:16!19		pron	personal	him	他	Him	αὐτὸν	 	αὐτός	αὐτὸν	846	P-ASM		singular	masculine	accusative					092004	92.11			n43003016010
+n43003016020	JHN 3:16!20	adv	adv		not	不致	not	μὴ	 	μή	μὴ	3361	PRT-N									069002	69.3			
+n43003016021	JHN 3:16!21	v	verb		perish	灭亡	should perish	ἀπόληται	 	ἀπόλλυμι	ἀπόληται	622	V-2AMS-3S	third	singular			aorist	middle	subjunctive		021006	21.32	A0:n43003016017		
+n43003016022	JHN 3:16!22		conj		but	反	but	ἀλλὰ	 	ἀλλά	ἀλλὰ	235	CONJ									089023	89.125			
+n43003016023	JHN 3:16!23	v	verb		have	得	should have	ἔχῃ	 	ἔχω	ἔχῃ	2192	V-PAS-3S	third	singular			present	active	subjunctive		090013	90.65	A0:n43003016017 A1:n43003016024	n43003016017	
+n43003016024	JHN 3:16!24		noun	common	life	生命	life	ζωὴν	 	ζωή	ζωὴν	2222	N-ASF		singular	feminine	accusative					023007	23.88			
+n43003016025	JHN 3:16!25		adj		eternal	永恒	eternal	αἰώνιον	.	αἰώνιος	αἰώνιον	166	A-ASF		singular	feminine	accusative					067005	67.96			

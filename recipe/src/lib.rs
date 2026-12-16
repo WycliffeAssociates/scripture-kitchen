@@ -17,6 +17,7 @@ mod tree;
 mod verse;
 
 use core::fmt;
+use std::sync::{Arc, OnceLock};
 
 use full::NO_FIELD;
 pub use full::{Field, Full};
@@ -27,7 +28,7 @@ pub use verse::VerseId;
 
 /// A pack, borrowed: opening checks every bound and code once, and nothing is
 /// copied.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub struct Recipe<'a> {
     bytes: &'a [u8],
     sections: [(usize, usize); SECTION_COUNT + FULL_SECTION_COUNT],
@@ -51,6 +52,7 @@ pub struct Recipe<'a> {
     entities: usize,
     names: usize,
     licences: usize,
+    incoming: OnceLock<Arc<tree::Incoming>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -300,6 +302,7 @@ impl<'a> Recipe<'a> {
             entities: u32_at(bytes, AT_ENTITIES),
             names: u32_at(bytes, AT_NAMES),
             licences: u32_at(bytes, AT_LICENCES),
+            incoming: OnceLock::new(),
         };
         pack.validate()?;
         if full {
@@ -725,7 +728,12 @@ impl<'a> Recipe<'a> {
 
     /// The full columns; `None` on a slim pack.
     pub fn full(&self) -> Option<Full<'a>> {
-        self.full.then_some(Full { pack: *self })
+        self.full.then(|| Full {
+            pack: Recipe {
+                incoming: OnceLock::new(),
+                ..*self
+            },
+        })
     }
 
     pub fn has_full(&self) -> bool {
