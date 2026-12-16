@@ -1,0 +1,30 @@
+---
+id: c41520df-d84c-4243-b6ba-f6f38ab360b3
+title: "onion's blocks and resolve's para aren't exposed to JS yet"
+kind: followup
+status: open
+created: 2026-12-16
+updated: 2026-12-16
+sha: 723f8e0
+tags: [onion, wasm, tiffin]
+source: tiffin talk-through, 2026-12-16
+---
+
+<Followup id="blocks-in-wasm">
+
+**onion-wasm doesn't expose `blocks` yet.** `onion/src/blocks.rs` is Rust-only today. That's
+fine for now because Sefer doesn't use blocks, but a reader app or tiffin's JS door will want
+them. When onion-wasm exposes them, it turns on `usfm_onion/serde` itself; the whole-workspace
+gate then builds onion with serde on, and CI's separate `--features serde --test blocks_cases`
+line can go.
+
+</Followup>
+
+<Followup id="para-js-check">
+
+**Run galley's JS check against resolve's new `para`.** `galley/tests/sous_conformance.mjs`
+(run by hand) rebases `para` to UTF-16 but hasn't been run since; it needs a fresh wasm build.
+`.claude/skills/verify-kitchen/features/toc-find.md` still shows resolve's answer without
+`para`.
+
+</Followup>
