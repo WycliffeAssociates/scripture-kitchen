@@ -388,9 +388,9 @@ export type Decisions = Record<string, "baseline" | "current">;
 
 /** What `resolve` answers. Offsets are half-open. */
 export type Resolution =
-| { found: { from: number; to: number; opening: number; covers: Address; coarser: boolean } }
+| { found: { from: number; to: number; opening: number; covers: Address; coarser: boolean; para?: { from: number; to: number } } }
 | { missing: "intro" | "chapter" | "verse"; within?: { from: number; to: number } }
-| { ambiguous: { from: number; to: number; opening: number }[] };
+| { ambiguous: { from: number; to: number; opening: number; para?: { from: number; to: number } }[] };
 
 /** `customMarkers`'s options. */
 export interface CustomMarkerOptions {
