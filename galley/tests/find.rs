@@ -18,7 +18,8 @@
 use std::path::PathBuf;
 
 use sous_core::words::for_each_word;
-use usfm_galley::find::{Find, Hit, SourceSpan};
+use usfm_galley::find::{Find, Hit, Hits, SourceSpan};
+use usfm_galley::onion::edit::{Edit, FixStr, apply, check_edits};
 use usfm_galley::onion::{Filter, Mask, cst, lex, mask};
 use usfm_galley::{Pantry, Retain, Role, SourceLanes};
 
@@ -205,6 +206,39 @@ fn a_folded_needle_that_changes_length_still_maps_back() {
         .collect();
     assert_eq!(hits.len(), 1);
     assert_eq!(reread(source, &hits[0]), "MELCHIZEDEK");
+}
+
+/// `source` with every hit of `find` replaced by what `text` gives for it,
+/// through `Edit::replace` and `apply`.
+fn replaced(find: &Find<'_>, source: &str, text: impl Fn(&Hits<'_>, &Hit) -> String) -> String {
+    let mask = project(source);
+    let mut hits = find.in_projection(&mask, source.as_bytes());
+    let found: Vec<Hit> = hits.by_ref().collect();
+    let mut edits = Vec::new();
+    for hit in &found {
+        let SourceSpan::Contiguous(at) = &hit.source else {
+            panic!("{hit:?} crosses no note");
+        };
+        edits.extend(Edit::replace(at.start, at.end, &text(&hits, hit)));
+    }
+    check_edits(source.as_bytes(), &edits).expect("sorted, whole-scalar edits");
+    String::from_utf8(apply(source.as_bytes(), &edits)).expect("UTF-8")
+}
+
+const MELCHIZEDEK: &str =
+    "\\id GEN\n\\c 14\n\\p\n\\v 18 Melchizedek\\f + \\ft king\\f* came; Melchizedek blessed.\n";
+
+#[test]
+fn a_literal_hit_is_replaced_in_any_script() {
+    let find = Find::literal("Melchizedek").whole_word(true);
+    for name in ["Μελχισεδέκ", "मलिकिसिदक", "מַלְכִּי־צֶדֶק"]
+    {
+        assert!(name.len() > FixStr::CAP, "{name} takes several edits");
+        assert_eq!(
+            replaced(&find, MELCHIZEDEK, |_, _| name.to_owned()),
+            MELCHIZEDEK.replace("Melchizedek", name)
+        );
+    }
 }
 
 // ------------------------------------------------------------------- VOLUME
@@ -424,6 +458,27 @@ mod regex {
 
         let literal = run(&Find::literal("wept"), WEPT, "$1");
         assert_eq!(literal[0].1, "$1");
+    }
+
+    #[test]
+    fn a_pattern_is_replaced_in_any_script() {
+        let filled = |find: &Find<'_>, source: &str, template: &str| {
+            replaced(find, source, |hits, hit| hits.replacement(hit, template))
+        };
+        let find = Find::regex(r"\bM(\w+)k\b", false).unwrap();
+        for name in ["Μελχισεδέκ", "मलिकिसिदक"] {
+            assert_eq!(
+                filled(&find, MELCHIZEDEK, &format!("{name} ($1)")),
+                MELCHIZEDEK.replace("Melchizedek", &format!("{name} (elchizede)"))
+            );
+        }
+        let greek = filled(&find, MELCHIZEDEK, "Μελχισεδέκ");
+        let back = Find::regex(r"Μελ(\p{Greek}+)", false).unwrap();
+        assert_eq!(
+            filled(&back, &greek, "मलि${1}"),
+            MELCHIZEDEK.replace("Melchizedek", "मलिχισεδέκ"),
+            "a group's own text is as free"
+        );
     }
 
     #[test]

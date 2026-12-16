@@ -244,12 +244,13 @@ and source ranges are what `onion::Edit` takes.
 ```rust
 // A Contiguous hit, replaced, then applied with onion::edit::apply.
 let SourceSpan::Contiguous(at) = &hit.source else { .. };
-edits.push(Edit { from: at.start, to: at.end, insert: FixStr::new(b"Melchizedek") });
+edits.extend(Edit::replace(at.start, at.end, "Μελχισεδέκ"));
 ```
 
-`FixStr` holds 15 ASCII bytes; longer or non-ASCII replacement text is several
-`Edit`s sharing one `from`, which `onion::edit::apply` concatenates in list
-order. Sort by `from` and keep them non-overlapping — `check_edits` re-checks
+The text may be in any script and of any length. An `Edit` carries 15 bytes of
+it, so `Edit::replace` gives as many as it takes, cut between scalars: the
+first replaces the hit, the rest insert at its end, and `onion::edit::apply`
+concatenates them in list order. Sort by `from` and keep them non-overlapping — `check_edits` re-checks
 both.
 
 A `Split` hit is a decision the caller has to make and Find must not make for

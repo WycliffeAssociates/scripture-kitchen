@@ -20,7 +20,7 @@
 //! and source ranges are what `onion::Edit` takes:
 //!
 //! ```text
-//! SourceSpan::Contiguous(at) => Edit { from: at.start, to: at.end, insert }
+//! SourceSpan::Contiguous(at) => Edit::replace(at.start, at.end, text)
 //! SourceSpan::Split(pieces)  => the caller's call, and only the caller's:
 //!                              keep the markup between the pieces, or not
 //! ```

@@ -37,7 +37,7 @@ use sous_core::{AlignmentFact, Corpus, InputError, VerseKey, align};
 
 use crate::onion::tables::generated::{self, MarkerIdx};
 use crate::onion::tables::schema::{Category, MarkerKind};
-use crate::onion::{Action, Edit, Filter, Mask, Sid, Token, TokenKind, edit::FixStr, lint::Code};
+use crate::onion::{Action, Edit, Filter, Mask, Sid, Token, TokenKind, lint::Code};
 use crate::pantry::{BookId, Pantry, PantryError};
 use crate::sous::OnionBook;
 
@@ -958,7 +958,7 @@ pub fn overlay(
                     // removal and one insertion at the same node.
                     (Some(row), Some(want)) => {
                         let text = format!("\\{}{}", want.marker, row.tail());
-                        push(&mut edits, row.from, row.to, &text);
+                        edits.extend(Edit::replace(row.from, row.to, &text));
                         report.removed.push(removed(row));
                         report.inserted.push(Inserted {
                             address: BlockAddress {
@@ -970,7 +970,7 @@ pub fn overlay(
                         });
                     }
                     (Some(row), None) => {
-                        push(&mut edits, row.from, row.to, "");
+                        edits.extend(Edit::replace(row.from, row.to, ""));
                         report.removed.push(removed(row));
                     }
                     // Where the target's text splits is the translator's call,
@@ -981,7 +981,8 @@ pub fn overlay(
                             true => "\n",
                             false => "",
                         };
-                        push(&mut edits, at, at, &format!("{open}\\{}\n", want.marker));
+                        let text = format!("{open}\\{}\n", want.marker);
+                        edits.extend(Edit::replace(at, at, &text));
                         report.inserted.push(Inserted {
                             address: want.address(),
                             marker: want.marker.clone(),
@@ -1125,28 +1126,6 @@ fn removed(row: &SkeletonRow) -> Removed {
         marker: row.marker.clone(),
         from: row.from,
         to: row.to,
-    }
-}
-
-/// Inserts one edit, splitting text no [`FixStr`] can carry into adjacent
-/// same-position edits, which concatenate on apply.
-fn push(edits: &mut Vec<Edit>, from: u32, to: u32, insert: &str) {
-    if insert.is_empty() {
-        edits.push(Edit {
-            from,
-            to,
-            insert: FixStr::EMPTY,
-        });
-        return;
-    }
-    let mut span = Some((from, to));
-    for chunk in insert.as_bytes().chunks(FixStr::CAP) {
-        let (from, to) = span.take().unwrap_or((to, to));
-        edits.push(Edit {
-            from,
-            to,
-            insert: FixStr::new(chunk),
-        });
     }
 }
 
