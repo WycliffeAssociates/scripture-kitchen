@@ -9,6 +9,7 @@
 //! parse_in(MAT, "5:3-12")         -> [MAT 5:3-12]               a book from context
 //! parse_helps(MRK, "front:intro") -> [MRK Intro]                translationNotes' Reference column
 //! parse_helps(MRK, "4:intro")     -> [MRK 4:0]                  before 4:1
+//! find_citations("see Rom 1:1, 5", ..)  -> [(4..14, ROM 1:1, ROM 1:5)]  citations in running prose
 //! format(&refs)                   -> "MAT 1:20-2:3; MRK 1:1"
 //! ```
 //!
@@ -45,7 +46,8 @@ use core::fmt;
 
 pub mod cite;
 pub use cite::{
-    Assumption, Catalogue, CiteError, Cited, Grammar, Problem, citation_words, cite, show,
+    Assumption, Catalogue, CiteError, Cited, Grammar, Problem, citation_words, cite,
+    find_citations, show,
 };
 
 use canon::scheme::Scheme;

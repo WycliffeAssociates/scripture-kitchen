@@ -4,10 +4,11 @@
 //! ```text
 //! cite("Mateo 5:3-7; 6:1", es)     -> MAT 5:3-7, MAT 6:1          a gateway language's name
 //! cite("1john 2:3")                -> 1JN 2:3                     case and spacing folded
-//! cite("phil")          navigation -> PHP, assumed: prefix "phil"  four letters and Enter
+//! cite("phi")           navigation -> PHP, assumed: prefix "phi"   three letters and Enter
 //! cite("luk 3,1")       navigation -> LUK 3:1, assumed: comma      no `:` anywhere
 //! cite("Mat 3,1")       prose      -> MAT 3, MAT 1                a comma is a list
 //! cite("Luke intro")               -> LUK 0                       the introduction, in words
+//! cite("Phil 2:5")                 -> PHP 2:5                     SBL's short forms, from canon
 //! show(MAT 5:3-7, "Mateo", "introducción") -> "Mateo 5:3-7"
 //! ```
 //!
@@ -19,6 +20,9 @@
 //! it), and a one-chapter book's bare number is a verse (`Jude 3`).
 //!
 //! Lenient, and says so: every guess a reading makes is an [`Assumption`].
+
+mod find;
+pub use find::find_citations;
 
 use canon::Form;
 
@@ -192,7 +196,7 @@ impl Catalogue {
     /// The book a word names. Each step is tried across every book before
     /// the next, so an exact name never loses to another book's prefix:
     /// a name or code exactly; then (prefix only) a name by prefix, held books
-    /// first, each in canon order; then a code by prefix. `phil` is
+    /// first, each in canon order; then a code by prefix. `phi` is
     /// Philippians before Philemon.
     fn match_book(&self, word: &str, prefix: bool, held: &[BookKey]) -> Option<(BookKey, bool)> {
         let wanted = canon::fold(word);
@@ -243,7 +247,7 @@ pub enum Grammar {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Assumption {
     /// The word named no book outright and was taken as the first book it
-    /// begins: `phil` as PHP.
+    /// begins: `phi` as PHP.
     Prefix { word: String, book: BookKey },
     /// With no `:` or `.`, the first comma was read as one: `3,1` as `3:1`.
     CommaIsColon,

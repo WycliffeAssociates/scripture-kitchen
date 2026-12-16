@@ -88,12 +88,24 @@ onion can use it without gaining a dependency.
 
 ## Names and aliases
 
-`parse_book` matches exactly, never by prefix: "phil" choosing Philippians is a
+`parse_book` matches exactly, never by prefix: "phile" choosing Philemon is a
 navigation box's policy, not the table's. A code wins over a name, so "Jon" is
 Jonah, even in Tok Pisin, whose John is "Jon" (Sefer decides it the same way).
 Every name and alias must fold to something no other book uses, and
 `gen-canon` refuses a table where two do; in a locale's file, the same holds
 within that locale.
+
+The aliases include the SBL Handbook's abbreviations (Exod, 1 Kgs, Phil, Phlm)
+and the usual shorter ones (Mt, Jn, Dt, 1 Pt). Left out:
+
+| form | why |
+|---|---|
+| Pss | the code of the Psalms of Solomon, so it can't be SBL's Psalms |
+| Jon, Jud | codes: Jonah, never John; Jude, never Judges or Judith |
+| Jo | John, Job or Joel, and pt-br's Job |
+| Ez | Ezra or Ezekiel |
+| Ph | Philippians or Philemon |
+| Is, Am | Isaiah and Amos, but English words first |
 
 `fold` is Sefer's: NFKD, the combining accents dropped, lowercased, spaces
 collapsed. canon has no Unicode library, so `canon-gen` writes each changed

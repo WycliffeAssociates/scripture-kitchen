@@ -1,75 +1,76 @@
 # The book table: one row per USFM book identifier, in the spec's row order.
 # Source: the USFM 3.1 Book Identifiers table (ubsicap/usfm docs/identification/books.rst).
 # English names for the 66 follow Sefer's canon.ts. parse_book matches names and aliases,
-# so every one must be unique across the table. After editing, regenerate the tables:
+# so every one must be unique across the table. The short forms are the SBL Handbook's and
+# the usual ones (Mt, Jn, Dt); canon/README.md lists those left out. After editing, regenerate the tables:
 #   cargo run -p canon --bin gen-canon
 code	usfm_number	division	canonical_index	english	aliases
-GEN	01	ot	1	Genesis	1 Moses
-EXO	02	ot	2	Exodus	2 Moses
-LEV	03	ot	3	Leviticus	3 Moses
-NUM	04	ot	4	Numbers	4 Moses
-DEU	05	ot	5	Deuteronomy	5 Moses
-JOS	06	ot	6	Joshua	
-JDG	07	ot	7	Judges	
+GEN	01	ot	1	Genesis	1 Moses|Gn
+EXO	02	ot	2	Exodus	2 Moses|Exod|Ex
+LEV	03	ot	3	Leviticus	3 Moses|Lv
+NUM	04	ot	4	Numbers	4 Moses|Nm
+DEU	05	ot	5	Deuteronomy	5 Moses|Deut|Dt
+JOS	06	ot	6	Joshua	Josh
+JDG	07	ot	7	Judges	Judg|Jgs
 RUT	08	ot	8	Ruth	
-1SA	09	ot	9	1 Samuel	1 Kingdoms
-2SA	10	ot	10	2 Samuel	2 Kingdoms
-1KI	11	ot	11	1 Kings	3 Kingdoms
-2KI	12	ot	12	2 Kings	4 Kingdoms
-1CH	13	ot	13	1 Chronicles	1 Paralipomenon
-2CH	14	ot	14	2 Chronicles	2 Paralipomenon
+1SA	09	ot	9	1 Samuel	1 Kingdoms|1 Sam|1 Sm
+2SA	10	ot	10	2 Samuel	2 Kingdoms|2 Sam|2 Sm
+1KI	11	ot	11	1 Kings	3 Kingdoms|1 Kgs
+2KI	12	ot	12	2 Kings	4 Kingdoms|2 Kgs
+1CH	13	ot	13	1 Chronicles	1 Paralipomenon|1 Chr|1 Chron
+2CH	14	ot	14	2 Chronicles	2 Paralipomenon|2 Chr|2 Chron
 EZR	15	ot	15	Ezra	
 NEH	16	ot	16	Nehemiah	
-EST	17	ot	17	Esther	
-JOB	18	ot	18	Job	
-PSA	19	ot	19	Psalms	Psalm
-PRO	20	ot	20	Proverbs	
-ECC	21	ot	21	Ecclesiastes	Qoheleth|Qohelet
-SNG	22	ot	22	Song of Songs	Song of Solomon|Canticles|Canticle of Canticles
+EST	17	ot	17	Esther	Esth
+JOB	18	ot	18	Job	Jb
+PSA	19	ot	19	Psalms	Psalm|Ps
+PRO	20	ot	20	Proverbs	Prov|Prv|Pr
+ECC	21	ot	21	Ecclesiastes	Qoheleth|Qohelet|Eccl|Eccles|Qoh
+SNG	22	ot	22	Song of Songs	Song of Solomon|Canticles|Canticle of Canticles|Song|Cant|Sg
 ISA	23	ot	23	Isaiah	
 JER	24	ot	24	Jeremiah	
 LAM	25	ot	25	Lamentations	
-EZK	26	ot	26	Ezekiel	
-DAN	27	ot	27	Daniel	
+EZK	26	ot	26	Ezekiel	Ezek
+DAN	27	ot	27	Daniel	Dn
 HOS	28	ot	28	Hosea	
-JOL	29	ot	29	Joel	
+JOL	29	ot	29	Joel	Jl
 AMO	30	ot	30	Amos	
-OBA	31	ot	31	Obadiah	
+OBA	31	ot	31	Obadiah	Obad|Ob
 JON	32	ot	32	Jonah	
 MIC	33	ot	33	Micah	
-NAM	34	ot	34	Nahum	
-HAB	35	ot	35	Habakkuk	
-ZEP	36	ot	36	Zephaniah	
-HAG	37	ot	37	Haggai	
-ZEC	38	ot	38	Zechariah	
+NAM	34	ot	34	Nahum	Nah
+HAB	35	ot	35	Habakkuk	Hb
+ZEP	36	ot	36	Zephaniah	Zeph
+HAG	37	ot	37	Haggai	Hg
+ZEC	38	ot	38	Zechariah	Zech
 MAL	39	ot	39	Malachi	
-MAT	41	nt	40	Matthew	
-MRK	42	nt	41	Mark	
-LUK	43	nt	42	Luke	
-JHN	44	nt	43	John	
+MAT	41	nt	40	Matthew	Matt|Mt
+MRK	42	nt	41	Mark	Mk
+LUK	43	nt	42	Luke	Lk
+JHN	44	nt	43	John	Jn
 ACT	45	nt	44	Acts	Acts of the Apostles
-ROM	46	nt	45	Romans	
-1CO	47	nt	46	1 Corinthians	
-2CO	48	nt	47	2 Corinthians	
+ROM	46	nt	45	Romans	Rm
+1CO	47	nt	46	1 Corinthians	1 Cor
+2CO	48	nt	47	2 Corinthians	2 Cor
 GAL	49	nt	48	Galatians	
 EPH	50	nt	49	Ephesians	
-PHP	51	nt	50	Philippians	
+PHP	51	nt	50	Philippians	Phil
 COL	52	nt	51	Colossians	
-1TH	53	nt	52	1 Thessalonians	
-2TH	54	nt	53	2 Thessalonians	
-1TI	55	nt	54	1 Timothy	
-2TI	56	nt	55	2 Timothy	
+1TH	53	nt	52	1 Thessalonians	1 Thess|1 Thes
+2TH	54	nt	53	2 Thessalonians	2 Thess|2 Thes
+1TI	55	nt	54	1 Timothy	1 Tim|1 Tm
+2TI	56	nt	55	2 Timothy	2 Tim|2 Tm
 TIT	57	nt	56	Titus	
-PHM	58	nt	57	Philemon	
+PHM	58	nt	57	Philemon	Phlm|Philem
 HEB	59	nt	58	Hebrews	
 JAS	60	nt	59	James	
-1PE	61	nt	60	1 Peter	
-2PE	62	nt	61	2 Peter	
-1JN	63	nt	62	1 John	
-2JN	64	nt	63	2 John	
-3JN	65	nt	64	3 John	
+1PE	61	nt	60	1 Peter	1 Pet|1 Pt
+2PE	62	nt	61	2 Peter	2 Pet|2 Pt
+1JN	63	nt	62	1 John	1 Jn
+2JN	64	nt	63	2 John	2 Jn
+3JN	65	nt	64	3 John	3 Jn
 JUD	66	nt	65	Jude	
-REV	67	nt	66	Revelation	Apocalypse|Revelation of John
+REV	67	nt	66	Revelation	Apocalypse|Revelation of John|Rv
 TOB	68	deuterocanon		Tobit	
 JDT	69	deuterocanon		Judith	
 ESG	70	deuterocanon		Esther (Greek)	Greek Esther
