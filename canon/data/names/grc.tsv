@@ -1,0 +1,31 @@
+# grc: Ancient Greek. The 27 New Testament books' titles, by hand, not harvested:
+# the first line of each book in the SBLGNT (LogosBible/SBLGNT, data/sblgnt/text/*.txt,
+# v1.2, CC BY 4.0), as printed. No short or abbreviated names: the SBLGNT has none.
+code	long	short	abbrev
+MAT	ΚΑΤΑ ΜΑΘΘΑΙΟΝ		
+MRK	ΚΑΤΑ ΜΑΡΚΟΝ		
+LUK	ΚΑΤΑ ΛΟΥΚΑΝ		
+JHN	ΚΑΤΑ ΙΩΑΝΝΗΝ		
+ACT	ΠΡΑΞΕΙΣ ΑΠΟΣΤΟΛΩΝ		
+ROM	ΠΡΟΣ ΡΩΜΑΙΟΥΣ		
+1CO	ΠΡΟΣ ΚΟΡΙΝΘΙΟΥΣ Α		
+2CO	ΠΡΟΣ ΚΟΡΙΝΘΙΟΥΣ Β		
+GAL	ΠΡΟΣ ΓΑΛΑΤΑΣ		
+EPH	ΠΡΟΣ ΕΦΕΣΙΟΥΣ		
+PHP	ΠΡΟΣ ΦΙΛΙΠΠΗΣΙΟΥΣ		
+COL	ΠΡΟΣ ΚΟΛΟΣΣΑΕΙΣ		
+1TH	ΠΡΟΣ ΘΕΣΣΑΛΟΝΙΚΕΙΣ Α		
+2TH	ΠΡΟΣ ΘΕΣΣΑΛΟΝΙΚΕΙΣ Β		
+1TI	ΠΡΟΣ ΤΙΜΟΘΕΟΝ Α		
+2TI	ΠΡΟΣ ΤΙΜΟΘΕΟΝ Β		
+TIT	ΠΡΟΣ ΤΙΤΟΝ		
+PHM	ΠΡΟΣ ΦΙΛΗΜΟΝΑ		
+HEB	ΠΡΟΣ ΕΒΡΑΙΟΥΣ		
+JAS	ΙΑΚΩΒΟΥ		
+1PE	ΠΕΤΡΟΥ Α		
+2PE	ΠΕΤΡΟΥ Β		
+1JN	ΙΩΑΝΝΟΥ Α		
+2JN	ΙΩΑΝΝΟΥ Β		
+3JN	ΙΩΑΝΝΟΥ Γ		
+JUD	ΙΟΥΔΑ		
+REV	ΑΠΟΚΑΛΥΨΙΣ ΙΩΑΝΝΟΥ		

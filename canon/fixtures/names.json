@@ -12,6 +12,9 @@
     { "code": "JHN", "locales": ["tpi"], "form": "long", "text": "Jon", "locale": "tpi", "answered": "long", "why": "shown as written, though parse_book reads \"Jon\" as Jonah" },
     { "code": "TOB", "locales": ["fr"], "form": "long", "text": "Tobit", "locale": "en", "answered": "long", "why": "past en_ulb, the book table's English" },
     { "code": "TOB", "locales": [], "form": "abbrev", "text": null },
+    { "code": "GEN", "locales": ["hbo"], "form": "long", "text": "בראשית", "locale": "hbo", "answered": "long" },
+    { "code": "2SA", "locales": ["hbo"], "form": "short", "text": "שמואל ב", "locale": "hbo", "answered": "long" },
+    { "code": "MAT", "locales": ["hbo", "grc"], "form": "long", "text": "ΚΑΤΑ ΜΑΘΘΑΙΟΝ", "locale": "grc", "answered": "long", "why": "hbo holds the Old Testament, grc the New" },
     { "code": "GEN", "locales": ["es"], "form": "long", "text": "Génesis", "locale": "es-419", "answered": "long", "rust_only": true, "why": "a tag without its region finds the language's table" },
     { "code": "GEN", "locales": ["ES-419"], "form": "long", "text": "Génesis", "locale": "es-419", "answered": "long", "rust_only": true },
     { "code": "GEN", "locales": ["xx"], "form": "long", "text": "The Book of Genesis", "locale": "en", "answered": "long", "rust_only": true, "why": "a tag canon has no names for is skipped" }
@@ -26,6 +29,14 @@
     { "text": "книга   бытие", "locales": ["ru"], "book": "GEN" },
     { "text": "उत्पत्ति", "locales": ["hi"], "book": "GEN" },
     { "text": "Stat", "locales": ["tpi"], "book": "GEN" },
+    { "text": "בראשית", "locales": ["hbo"], "book": "GEN" },
+    { "text": "דברי הימים ב", "locales": ["hbo"], "book": "2CH" },
+    { "text": "שיר השירים", "locales": ["grc", "hbo"], "book": "SNG" },
+    { "text": "בראשית", "locales": [], "book": null, "why": "Hebrew only when hbo is asked for" },
+    { "text": "ΚΑΤΑ ΜΑΘΘΑΙΟΝ", "locales": ["grc"], "book": "MAT" },
+    { "text": "Κατὰ Ἰωάννην", "locales": ["grc"], "book": "JHN", "why": "breathings, accents and case fold away" },
+    { "text": "πρὸς Κορινθίους Α", "locales": ["grc"], "book": "1CO" },
+    { "text": "ΙΩΑΝΝΟΥ Γ", "locales": ["grc"], "book": "3JN" },
     { "text": "Jon", "locales": ["tpi"], "book": "JON", "why": "a code wins over a name, in every language: Tok Pisin's John is Jonah here, as in Sefer" },
     { "text": "1 Samuel", "locales": ["ru"], "book": "1SA", "why": "English after the locales" },
     { "text": "Sang The", "locales": ["vi"], "book": "GEN", "why": "Vietnamese tone marks fold away" },
@@ -48,6 +59,8 @@
     { "tag": "ur-Deva", "locale": "ur-deva" },
     { "tag": "ur-Deva-IN", "locale": "ur-deva" },
     { "tag": "en-US", "locale": "en" },
+    { "tag": "he", "locale": null, "why": "modern Hebrew is not hbo" },
+    { "tag": "el", "locale": null, "why": "modern Greek is not grc" },
     { "tag": "xx", "locale": null, "why": "a language canon has no names for" },
     { "tag": "", "locale": null }
   ]

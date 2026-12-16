@@ -22,7 +22,7 @@ One crate of data with no runtime parsing. `canon-gen` writes Rust consts and th
 
 - Data, not code, is the review surface: `books.tsv`, the scheme JSON, the sniffing rules and each gateway language's `names/<locale>.tsv` are what a person checks. The generated tables are checked only for freshness.
 - No Unicode library, so the generator writes what `fold` makes of each character (NFKD, accents dropped, marks ordered) into a table. A Unicode bump on either side could move a rare character.
-- Book names are each translation's own `\toc` lines: 32 gateway languages, reviewed once. fa, pmy and zh have no Primary text and fall back to English.
+- Book names are each translation's own `\toc` lines: 32 gateway languages, reviewed once. fa, pmy and zh have no Primary text and fall back to English. `hbo` and `grc` hold the Hebrew and Greek titles, typed in from named sources.
 
 ## Show me
 

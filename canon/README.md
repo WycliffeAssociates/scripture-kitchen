@@ -61,6 +61,7 @@ number" is. Here both are named, and neither is "the" number.
 | `data/sniff/rules.json` | the TVTMS sniffing rules (see its README) | vendored |
 | `src/sniff.rs`, `src/sniff_tables.rs` | `Inventory`, `sniff`; the generated rules | by hand; `canon-gen` |
 | `data/names/<locale>.tsv` | a gateway language's book names, reviewed | `harvest-names`, then a person |
+| `data/names/{hbo,grc}.tsv` | Hebrew and Greek titles of the OT and NT books; sources in each header | by hand |
 | `data/names/GATEWAYS.tsv` | the gateway languages and the repos harvested | `gen/fetch-gateways.sh` |
 | `src/names.rs`, `src/name_tables.rs` | `name`, `parse_book_in`; the generated names | by hand; `canon-gen` |
 | `ts/names/<locale>.ts` | one module per locale | `canon-gen` |
@@ -122,6 +123,11 @@ it until someone picks. A reviewed file is never overwritten: a re-harvest
 goes beside it as `<locale>.tsv.harvested`. Each file's header lists what its
 review changed. fa, pmy and zh have no Primary text yet, so they fall back to
 English.
+
+`hbo` and `grc` name the books of the original languages: the Hebrew OT
+titles (בראשית, unpointed) and the SBLGNT's NT titles (ΚΑΤΑ ΜΑΘΘΑΙΟΝ). They are
+typed in, not harvested, and hold long names only. `fold` drops Greek accents
+and breathings but not Hebrew points, so a pointed title doesn't parse.
 
 ## Sources
 
