@@ -1,0 +1,69 @@
+//! tiffin — one read API over scripture resources. SQL finds, tiffin and onion shape.
+//!
+//! ```text
+//! Library::open(conn)?.install("en_bsb", &Container::read(dir)?, sha)?
+//! library.bible("en_bsb")?.passage_str("MAT 4:1-11; MRK 1:12-13; LUK 4:1-13")?
+//!     → 3 pieces: Whole, Whole, Whole; each span(), usfm(), text(), blocks(), html(), usj()
+//! ```
+//!
+//! The library format, the views and the CLI: `README.md`.
+
+mod container;
+#[cfg(feature = "sqlite")]
+mod library;
+mod piece;
+mod sql;
+
+pub use container::Container;
+#[cfg(feature = "sqlite")]
+pub use library::{Bible, Installed, Library, Resource, SCHEMA_VERSION};
+pub use piece::{Found, Passage, Piece, Span};
+pub use sql::Value;
+pub use usfm_onion::Filter;
+pub use usfm_onion::blocks::{Block, Blocks, Show};
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Error {
+    Sql(String),
+    Reference(reference::Error),
+    NoResource(String),
+    NoBooks,
+    DuplicateBook {
+        book: mise::books::BookKey,
+        paths: [String; 2],
+    },
+    NotUtf8(String),
+    Schema {
+        found: i64,
+    },
+    Io(String),
+    Zip(&'static str),
+}
+
+impl core::fmt::Display for Error {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Error::Sql(message) => write!(f, "sqlite: {message}"),
+            Error::Reference(error) => {
+                write!(f, "reference: {:?} at byte {}", error.kind, error.at)
+            }
+            Error::NoResource(id) => write!(f, "no resource is installed as {id}"),
+            Error::NoBooks => write!(f, "no USFM file has a book's \\id"),
+            Error::DuplicateBook { book, paths } => write!(
+                f,
+                "{} is in both {} and {}",
+                String::from_utf8_lossy(&book.as_bytes()),
+                paths[0],
+                paths[1]
+            ),
+            Error::NotUtf8(path) => write!(f, "{path} is not UTF-8"),
+            Error::Schema { found } => {
+                write!(f, "the library is schema {found}; this tiffin reads 1")
+            }
+            Error::Io(message) => write!(f, "{message}"),
+            Error::Zip(message) => write!(f, "zip: {message}"),
+        }
+    }
+}
+
+impl std::error::Error for Error {}

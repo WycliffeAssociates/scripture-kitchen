@@ -1,0 +1,462 @@
+//! A library over BSB books (`testData/exampleCorpora/examples.bsb`, public
+//! domain): install, replace, remove, passages, the ladder, and the `v1_` views.
+
+use reference::{Address, BookKey, Point};
+use tiffin::{Block, Container, Error, Filter, Found, Library, Show, Value};
+
+const SHA: &str = "c0ffee";
+
+fn bsb(name: &str) -> Vec<u8> {
+    let path = format!(
+        "{}/../testData/exampleCorpora/examples.bsb/{name}",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    std::fs::read(&path).expect(&path)
+}
+
+fn container(books: &[&str]) -> Container {
+    let mut files: Vec<(String, Vec<u8>)> = books
+        .iter()
+        .map(|name| (name.to_string(), bsb(name)))
+        .collect();
+    for name in ["metadata.json", "Settings.xml"] {
+        files.push((name.into(), bsb(name)));
+    }
+    Container::new(files)
+}
+
+fn library(books: &[&str]) -> Library {
+    let library = Library::open(rusqlite::Connection::open_in_memory().unwrap()).unwrap();
+    library.install("en_bsb", &container(books), SHA).unwrap();
+    library
+}
+
+const GOSPELS: &[&str] = &["41MATBSB.usfm", "42MRKBSB.usfm", "43LUKBSB.usfm"];
+
+fn rows(library: &Library, sql: &str) -> Vec<Vec<Value>> {
+    library.select(sql).unwrap().1
+}
+
+fn int(library: &Library, sql: &str) -> i64 {
+    match rows(library, sql)[0][0] {
+        Value::Int(n) => n,
+        ref other => panic!("{other:?}"),
+    }
+}
+
+fn counts(library: &Library) -> [i64; 4] {
+    ["books", "toc", "files", "resources"]
+        .map(|table| int(library, &format!("SELECT count(*) FROM {table}")))
+}
+
+fn verses(chapter: u16, from: u16, to: u16) -> Address {
+    Address::Verses {
+        from: Point::verse(chapter, from),
+        to: Point::verse(chapter, to),
+    }
+}
+
+fn key(code: &[u8; 3]) -> BookKey {
+    BookKey::new(*code)
+}
+
+#[test]
+fn reinstalling_the_same_resource_changes_nothing() {
+    let library = library(GOSPELS);
+    let before = counts(&library);
+    let verse_rows = int(&library, "SELECT count(*) FROM v1_verses");
+    library.install("en_bsb", &container(GOSPELS), SHA).unwrap();
+    assert_eq!(counts(&library), before);
+    assert_eq!(int(&library, "SELECT count(*) FROM v1_verses"), verse_rows);
+    assert_eq!(before[0], 3);
+    assert_eq!(before[3], 1);
+}
+
+#[test]
+fn reinstalling_without_a_book_deletes_it() {
+    let library = library(GOSPELS);
+    library
+        .install("en_bsb", &container(&["41MATBSB.usfm"]), SHA)
+        .unwrap();
+    let bible = library.bible("en_bsb").unwrap();
+    let found: Vec<Found> = bible
+        .passage_str("MAT 1:1; MRK 1:1")
+        .unwrap()
+        .pieces
+        .into_iter()
+        .map(|piece| piece.found)
+        .collect();
+    assert_eq!(found, [Found::Whole, Found::NoBook { book: key(b"MRK") }]);
+    assert_eq!(
+        int(&library, "SELECT count(*) FROM toc WHERE book = 'MRK'"),
+        0
+    );
+}
+
+#[test]
+fn one_book_is_replaced_and_the_others_are_untouched() {
+    let library = library(GOSPELS);
+    let mark = int(&library, "SELECT count(*) FROM toc WHERE book = 'MRK'");
+    let edited = String::from_utf8(bsb("41MATBSB.usfm")).unwrap().replace(
+        "Then Jesus was led by the Spirit",
+        "Then Jesus was led out by the Spirit",
+    );
+    assert_eq!(
+        library
+            .install_book("en_bsb", "41MATBSB.usfm", edited.as_bytes())
+            .unwrap(),
+        key(b"MAT")
+    );
+    let text = rows(
+        &library,
+        "SELECT text FROM v1_verses WHERE book = 'MAT' AND chapter = 4 AND verse = 1",
+    );
+    assert_eq!(
+        text,
+        [[Value::Text(
+            "Then Jesus was led out by the Spirit into the wilderness to be tempted by the devil."
+                .into()
+        )]]
+    );
+    assert_eq!(
+        int(&library, "SELECT count(*) FROM toc WHERE book = 'MRK'"),
+        mark
+    );
+    assert_eq!(int(&library, "SELECT count(*) FROM books"), 3);
+}
+
+#[test]
+fn removing_deletes_every_row_of_the_resource() {
+    let library = library(GOSPELS);
+    assert!(library.remove("en_bsb").unwrap());
+    assert_eq!(counts(&library), [0, 0, 0, 0]);
+    assert_eq!(int(&library, "SELECT count(*) FROM v1_verses"), 0);
+    assert!(matches!(library.bible("en_bsb"), Err(Error::NoResource(_))));
+    assert!(!library.remove("en_bsb").unwrap());
+}
+
+#[test]
+fn a_harmony_is_one_whole_piece_per_reference_from_each_book_file() {
+    let library = library(GOSPELS);
+    let harmony = library
+        .bible("en_bsb")
+        .unwrap()
+        .passage_str("MAT 4:1-11; MRK 1:12-13; LUK 4:1-13")
+        .unwrap();
+    let pieces: Vec<(Found, &str)> = harmony
+        .pieces
+        .iter()
+        .map(|piece| (piece.found.clone(), piece.span().unwrap().path.as_str()))
+        .collect();
+    assert_eq!(
+        pieces,
+        [
+            (Found::Whole, "41MATBSB.usfm"),
+            (Found::Whole, "42MRKBSB.usfm"),
+            (Found::Whole, "43LUKBSB.usfm"),
+        ]
+    );
+}
+
+#[test]
+fn found_says_what_the_text_lacks_as_data() {
+    let library = library(GOSPELS);
+    let bible = library.bible("en_bsb").unwrap();
+    let cases = [
+        ("MAT 4:1-11", Found::Whole),
+        (
+            "MAT 4:20-30",
+            Found::Partial {
+                missing: vec![verses(4, 26, 30)],
+            },
+        ),
+        (
+            "MAT 28-29",
+            Found::Partial {
+                missing: vec![Address::Chapters { from: 29, to: 29 }],
+            },
+        ),
+        (
+            "MAT 28:20-29:2",
+            Found::Partial {
+                missing: vec![Address::Chapters { from: 29, to: 29 }],
+            },
+        ),
+        ("MRK 99:1", Found::NoChapter { chapter: 99 }),
+        ("MRK 99", Found::NoChapter { chapter: 99 }),
+        ("TOB 1:1", Found::NoBook { book: key(b"TOB") }),
+    ];
+    for (asked, want) in cases {
+        let piece = bible.passage_str(asked).unwrap().pieces.remove(0);
+        assert_eq!(piece.found, want, "{asked}");
+        let found_some = !matches!(want, Found::NoBook { .. } | Found::NoChapter { .. });
+        assert_eq!(piece.span().is_some(), found_some, "{asked}");
+    }
+    assert!(matches!(
+        bible.passage_str("Mt 4"),
+        Err(Error::Reference(_))
+    ));
+}
+
+#[test]
+fn a_span_is_the_original_files_bytes() {
+    let library = library(GOSPELS);
+    let harmony = library
+        .bible("en_bsb")
+        .unwrap()
+        .passage_str("MAT 4:1-11; MRK 1:12-13; LUK 4:1-13; MAT 1")
+        .unwrap();
+    for piece in &harmony.pieces {
+        let span = piece.span().unwrap();
+        let original = bsb(&span.path);
+        let bytes = &original[span.bytes.start as usize..span.bytes.end as usize];
+        assert!(piece.usfm().as_bytes().ends_with(bytes));
+        assert_eq!(span.sha256, SHA);
+    }
+    let matthew_4 = harmony.pieces[0].span().unwrap();
+    let source = String::from_utf8(bsb("41MATBSB.usfm")).unwrap();
+    assert!(source[matthew_4.bytes.start as usize..].starts_with("\\s1 The Temptation of Jesus"));
+    assert!(source[matthew_4.bytes.end as usize..].starts_with("\\s1 Jesus Begins His Ministry"));
+}
+
+#[test]
+fn a_verse_inside_a_poetry_line_reopens_it() {
+    let library = library(&["19PSABSB.usfm"]);
+    let piece = library
+        .bible("en_bsb")
+        .unwrap()
+        .passage_str("PSA 80:2")
+        .unwrap()
+        .pieces
+        .remove(0);
+    assert_eq!(
+        piece.usfm(),
+        "\\id PSA\n\\c 80\n\\q2\n\\v 2 before Ephraim, Benjamin, and Manasseh.\n\\q1 Rally Your mighty power\n\\q2 and come to save us.\n"
+    );
+    let blocks = piece.blocks(&Show::default());
+    assert!(
+        matches!(&blocks.blocks[0], Block::Para { style, continued: true, .. } if style == "q2")
+    );
+}
+
+#[test]
+fn text_is_the_mask_without_verse_numbers_notes_or_headings() {
+    let library = library(GOSPELS);
+    let bible = library.bible("en_bsb").unwrap();
+    let piece = bible.passage_str("MRK 1:12-13").unwrap().pieces.remove(0);
+    assert_eq!(
+        piece
+            .text(&Filter::verse_text())
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" "),
+        "At once the Spirit drove Jesus into the wilderness, and He was there for forty days, \
+         being tempted by Satan. He was with the wild animals, and the angels ministered to Him."
+    );
+    let noted = bible.passage_str("MAT 1:25").unwrap().pieces.remove(0);
+    assert!(noted.usfm().contains("\\f + "));
+    assert!(!noted.text(&Filter::verse_text()).contains("Literally"));
+}
+
+#[test]
+fn every_rung_renders() {
+    let library = library(GOSPELS);
+    let bible = library.bible("en_bsb").unwrap();
+    let piece = bible.passage_str("MAT 1:25").unwrap().pieces.remove(0);
+    let html = piece.html(&Show::default());
+    assert!(html.contains("data-sid=\"MAT 1:25\""));
+    assert!(html.contains("data-note-kind=\"footnote\""));
+    let bare = piece.html(&Show {
+        notes: false,
+        verses: false,
+        ..Show::default()
+    });
+    assert!(!bare.contains("data-note-kind") && !bare.contains("data-sid=\"MAT 1:25\""));
+    assert!(bare.contains("until she gave birth to a Son"));
+    let headed = bible.passage_str("LUK 4:1").unwrap().pieces.remove(0);
+    assert!(
+        headed
+            .html(&Show::default())
+            .contains("The Temptation of Jesus")
+    );
+    assert!(
+        !headed
+            .html(&Show {
+                headings: false,
+                ..Show::default()
+            })
+            .contains("The Temptation of Jesus")
+    );
+    assert!(!piece.blocks(&Show::default()).blocks.is_empty());
+    assert!(piece.usj().contains("\"type\":\"USJ\""));
+}
+
+#[test]
+fn verses_are_searchable_through_v1_verses() {
+    let library = library(&["19PSABSB.usfm", "59HEBBSB.usfm"]);
+    let hits = rows(
+        &library,
+        "SELECT book, chapter, verse FROM v1_verses WHERE text MATCH 'Melchizedek' ORDER BY book, chapter, verse",
+    );
+    let hits: Vec<String> = hits
+        .iter()
+        .map(|row| match row.as_slice() {
+            [Value::Text(book), Value::Int(chapter), Value::Int(verse)] => {
+                format!("{book} {chapter}:{verse}")
+            }
+            other => panic!("{other:?}"),
+        })
+        .collect();
+    assert_eq!(
+        hits,
+        [
+            "HEB 5:6",
+            "HEB 5:10",
+            "HEB 6:20",
+            "HEB 7:1",
+            "HEB 7:4",
+            "HEB 7:6",
+            "HEB 7:8",
+            "HEB 7:10",
+            "HEB 7:11",
+            "HEB 7:15",
+            "HEB 7:17",
+            "PSA 110:4"
+        ]
+    );
+}
+
+#[test]
+fn the_v1_views_keep_their_columns() {
+    let library = library(&["57TITBSB.usfm"]);
+    let columns = |view: &str| library.select(&format!("SELECT * FROM {view}")).unwrap().0;
+    assert_eq!(
+        columns("v1_resources"),
+        [
+            "id",
+            "kind",
+            "title",
+            "language",
+            "direction",
+            "versification",
+            "copyright",
+            "sha256"
+        ]
+    );
+    assert_eq!(
+        columns("v1_verses"),
+        [
+            "resource",
+            "book",
+            "chapter",
+            "verse",
+            "verse_end",
+            "usfm",
+            "text"
+        ]
+    );
+    assert_eq!(columns("v1_files"), ["resource", "path", "bytes"]);
+    assert_eq!(
+        rows(&library, "SELECT value FROM tiffin WHERE key = 'schema'"),
+        [[Value::Text("1".into())]]
+    );
+    assert!(library.select("DELETE FROM resources").is_err());
+}
+
+#[test]
+fn the_resource_row_is_read_from_its_manifest_and_settings() {
+    let library = library(&["57TITBSB.usfm", "21ECCBSB.usfm"]);
+    let resource = library.bible("en_bsb").unwrap().resource().clone();
+    assert_eq!(resource.title.as_deref(), Some("Berean Standard Bible"));
+    assert_eq!(resource.language.as_deref(), Some("en"));
+    assert_eq!(resource.versification.as_deref(), Some("eng"));
+    assert!(
+        resource
+            .copyright
+            .unwrap()
+            .contains("dedicated to the public domain")
+    );
+    assert_eq!(
+        rows(&library, "SELECT path FROM v1_files ORDER BY path"),
+        [
+            [Value::Text("Settings.xml".into())],
+            [Value::Text("metadata.json".into())]
+        ]
+    );
+    let books = rows(&library, "SELECT book, path FROM books ORDER BY book");
+    assert_eq!(
+        books,
+        [
+            [
+                Value::Text("ECC".into()),
+                Value::Text("21ECCBSB.usfm".into())
+            ],
+            [
+                Value::Text("TIT".into()),
+                Value::Text("57TITBSB.usfm".into())
+            ],
+        ]
+    );
+}
+
+fn zip(entries: &[(&str, &[u8], bool)]) -> Vec<u8> {
+    let mut out = Vec::new();
+    let mut central = Vec::new();
+    for (name, bytes, deflate) in entries {
+        let data = if *deflate {
+            miniz_oxide::deflate::compress_to_vec(bytes, 6)
+        } else {
+            bytes.to_vec()
+        };
+        let method: u16 = if *deflate { 8 } else { 0 };
+        let local = out.len() as u32;
+        let fixed = |sig: &[u8]| {
+            let mut head = sig.to_vec();
+            head.extend([20, 0, 0, 0]);
+            head.extend(method.to_le_bytes());
+            head.extend([0; 8]);
+            head.extend((data.len() as u32).to_le_bytes());
+            head.extend((bytes.len() as u32).to_le_bytes());
+            head.extend((name.len() as u16).to_le_bytes());
+            head.extend([0, 0]);
+            head
+        };
+        out.extend(fixed(b"PK\x03\x04"));
+        out.extend(name.as_bytes());
+        out.extend(&data);
+        central.extend(b"PK\x01\x02");
+        central.extend([20, 0]);
+        central.extend(fixed(b""));
+        central.extend([0; 10]);
+        central.extend(local.to_le_bytes());
+        central.extend(name.as_bytes());
+    }
+    let at = out.len() as u32;
+    out.extend(&central);
+    out.extend(b"PK\x05\x06\0\0\0\0");
+    out.extend((entries.len() as u16).to_le_bytes());
+    out.extend((entries.len() as u16).to_le_bytes());
+    out.extend((central.len() as u32).to_le_bytes());
+    out.extend(at.to_le_bytes());
+    out.extend([0, 0]);
+    out
+}
+
+#[test]
+fn a_zip_is_read_without_its_top_folder() {
+    let titus = bsb("57TITBSB.usfm");
+    let bytes = zip(&[
+        ("asv/57-TIT.usfm", &titus, true),
+        ("asv/copr.htm", b"<p>Public domain</p>", false),
+        ("asv/", b"", false),
+        ("__MACOSX/asv/._copr.htm", b"x", false),
+    ]);
+    let container = Container::zip(&bytes).unwrap();
+    let names: Vec<&str> = container
+        .files
+        .iter()
+        .map(|(name, _)| name.as_str())
+        .collect();
+    assert_eq!(names, ["57-TIT.usfm", "copr.htm"]);
+    assert_eq!(container.files[0].1, titus);
+}
