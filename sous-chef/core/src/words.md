@@ -70,10 +70,19 @@ a letter joins the word** — `3rd`, `1Ki` — since splitting there would inven
 word that is in no text; **a run of digits with no letter is not a word at
 all**, so `12,345` contributes nothing.
 
+Joiners keep a word together because many heart languages write their clitics
+with hyphens, and Austronesian reduplication is one word: `anak-anak`
+("children") is not `anak` twice. UAX #29 would count it so, which inflates
+`anak` and hides the real variants of `anak-anak`. MACULA and the WLC split at
+the maqaf where `words/1` joins; that is fine, because `words/1` runs on
+translations, not on the Hebrew source.
+
 There is no dictionary and no UAX #29 at runtime. Eight corpora cannot justify
 that, so `examples/word_breaks.rs` compares this rule against
 `unicode_segmentation`'s word breaks over the 1,504-corpus fleet and records
-the disagreement per script in [`../../evidence.md`](../../evidence.md). Scripts
+the disagreement per script in [`../../evidence.md`](../../evidence.md).
+`mise/tests/word_break_conformance.rs` names every difference over Unicode's own
+`WordBreakTest.txt`, which holds no hyphen. Scripts
 written without spaces — Thai, Lao, Khmer, Burmese, Han, Kana, Tibetan — defeat
 both rules without a dictionary, and the word lanes abstain there rather than
 pretend.
