@@ -35,6 +35,8 @@
 //! interpreters, on demand, later.
 
 pub mod attributes;
+#[cfg(feature = "blocks")]
+pub mod blocks;
 pub mod chunk;
 pub mod cst;
 pub mod designator;
