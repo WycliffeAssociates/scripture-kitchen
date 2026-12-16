@@ -23,6 +23,8 @@
   --features git2` (CI runs it, and clippies it). The repo fixtures are git
   bundles cloned into temp dirs and need the `git` command; a missing one
   fails, never skips.
+- galley's `Find::regex` is behind a feature: `cargo nextest run -p usfm_galley
+  --features regex` (CI runs its find tests, and clippies it).
 - CI runs plain `cargo test`, whose tests share one process as threads, while
   nextest gives each its own. A test writing a temp path must make it unique
   per call, not per process id, or it passes under nextest and races in CI.

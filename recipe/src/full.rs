@@ -99,7 +99,7 @@ impl Field {
 pub(crate) const NO_FIELD: u8 = u8::MAX;
 
 /// The full columns of a pack, borrowed.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub struct Full<'a> {
     pub(crate) pack: Recipe<'a>,
 }
@@ -230,7 +230,7 @@ impl<'a> Recipe<'a> {
 impl<'a> Full<'a> {
     /// The pack's column names, in pack order.
     pub fn fields(&self) -> impl Iterator<Item = &'a str> + 'a {
-        let pack = self.pack;
+        let pack = self.pack.clone();
         (0..pack.fields).map(move |f| pack.str_in(Section::Fields, f * FIELD_BYTES))
     }
 

@@ -1,0 +1,16 @@
+[package]
+name = "sword"
+version.workspace = true
+license.workspace = true
+edition.workspace = true
+description = "Reads CrossWire SWORD Bible modules (zText, OSIS) as USFM. Native only, never published."
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+canon = { path = "../canon", version = "0.1.29" }
+miniz_oxide.workspace = true
+# The writer and the marker table; the exports stay out.
+usfm_onion = { path = "../onion", version = "0.1.29", default-features = false }

@@ -532,4 +532,69 @@
    </wg>
   </wg>
  </sentence>
+ <sentence>
+  <wg rule="Conj-CL" class="cl">
+   <w ref="JHN 3:16!2" after=" " class="conj" xml:id="n43003016002" lemma="γάρ" normalized="γὰρ" strong="1063" discontinuous="true" english="for" mandarin="因为" gloss="for" domain="089007" ln="89.23" morph="CONJ" unicode="γὰρ">γὰρ</w>
+   <wg Rule="ClCl" class="cl" nodeId="430030160010240">
+    <w role="adv" ref="JHN 3:16!1" after=" " class="adv" xml:id="n43003016001" lemma="οὕτω(ς)" normalized="Οὕτως" strong="3779" english="so" mandarin="那么" gloss="Thus" domain="061" ln="61.10" morph="ADV" unicode="Οὕτως">Οὕτως</w>
+    <w role="v" ref="JHN 3:16!3" after=" " class="verb" xml:id="n43003016003" lemma="ἀγαπάω" normalized="ἠγάπησεν" strong="25" number="singular" person="third" tense="aorist" voice="active" mood="indicative" english="loved" mandarin="爱" gloss="loved" domain="025003" ln="25.43" morph="V-AAI-3S" unicode="ἠγάπησεν" frame="A0:n43003016005 A1:n43003016007">ἠγάπησεν</w>
+    <wg class="np" articular="true" rule="DetNP" role="s">
+     <w ref="JHN 3:16!4" after=" " class="det" xml:id="n43003016004" lemma="ὁ" normalized="ὁ" strong="3588" number="singular" gender="masculine" case="nominative" english="" mandarin="" gloss="-" domain="092004" ln="92.24" morph="T-NSM" unicode="ὁ">ὁ</w>
+     <w ref="JHN 3:16!5" after=" " class="noun" type="common" xml:id="n43003016005" lemma="θεός" normalized="θεὸς" strong="2316" number="singular" gender="masculine" case="nominative" english="God" mandarin="神" gloss="God" domain="012001" ln="12.1" morph="N-NSM" unicode="θεὸς">θεὸς</w>
+    </wg>
+    <wg class="np" articular="true" rule="DetNP" role="o">
+     <w ref="JHN 3:16!6" after=" " class="det" xml:id="n43003016006" lemma="ὁ" normalized="τὸν" strong="3588" number="singular" gender="masculine" case="accusative" english="the" mandarin="" gloss="the" domain="092004" ln="92.24" morph="T-ASM" unicode="τὸν">τὸν</w>
+     <w ref="JHN 3:16!7" after=" " class="noun" type="common" xml:id="n43003016007" lemma="κόσμος" normalized="κόσμον" strong="2889" number="singular" gender="masculine" case="accusative" english="world" mandarin="世人" gloss="world" domain="009001" ln="9.23" morph="N-ASM" unicode="κόσμον">κόσμον</w>
+    </wg>
+    <wg rule="sub-CL" class="cl" role="o">
+     <w ref="JHN 3:16!8" after=" " class="conj" xml:id="n43003016008" lemma="ὥστε" normalized="ὥστε" strong="5620" english="that" mandarin="甚至" gloss="that" domain="089008" ln="89.52" morph="CONJ" unicode="ὥστε">ὥστε</w>
+     <wg Rule="ClCl" class="cl" nodeId="430030160090170">
+      <wg class="np" articular="true" rule="DetNP" role="o">
+       <w ref="JHN 3:16!9" after=" " class="det" xml:id="n43003016009" lemma="ὁ" normalized="τὸν" strong="3588" number="singular" gender="masculine" case="accusative" english="the" mandarin="" gloss="the" domain="092004" ln="92.24" morph="T-ASM" unicode="τὸν">τὸν</w>
+       <wg class="np" rule="NPDetAdj">
+        <w ref="JHN 3:16!10" after=" " class="noun" type="common" xml:id="n43003016010" lemma="υἱός" normalized="υἱὸν" strong="5207" number="singular" gender="masculine" case="accusative" english="son" mandarin="儿子" gloss="Son" domain="012001" ln="12.15" morph="N-ASM" unicode="υἱὸν">υἱὸν</w>
+        <wg class="np" articular="true" rule="DetAdj">
+         <w ref="JHN 3:16!11" after=" " class="det" xml:id="n43003016011" lemma="ὁ" normalized="τὸν" strong="3588" number="singular" gender="masculine" case="accusative" english="the" mandarin="" gloss="the" domain="092004" ln="92.24" morph="T-ASM" unicode="τὸν">τὸν</w>
+         <w ref="JHN 3:16!12" after=" " class="adj" xml:id="n43003016012" lemma="μονογενής" normalized="μονογενῆ" strong="3439" number="singular" gender="masculine" case="accusative" english="one and only" mandarin="唯一" gloss="only begotten" domain="058007" ln="58.52" morph="A-ASM" unicode="μονογενῆ">μονογενῆ</w>
+        </wg>
+       </wg>
+      </wg>
+      <w role="v" ref="JHN 3:16!13" after="," class="verb" xml:id="n43003016013" lemma="δίδωμι" normalized="ἔδωκεν" strong="1325" number="singular" person="third" tense="aorist" voice="active" mood="indicative" english="gave" mandarin="赐给" gloss="He gave" domain="037005" ln="37.98" morph="V-AAI-3S" unicode="ἔδωκεν," frame="A0:n43003016005 A1:n43003016010" subjref="n43003016005">ἔδωκεν</w>
+      <wg rule="sub-CL" class="cl" role="adv">
+       <w ref="JHN 3:16!14" after=" " class="conj" xml:id="n43003016014" lemma="ἵνα" normalized="ἵνα" strong="2443" english="that" mandarin="叫" gloss="so that" domain="089009" ln="89.59" morph="CONJ" unicode="ἵνα">ἵνα</w>
+       <wg rule="CLaCL" class="cl">
+        <wg class="cl" rule="S-ADV-V">
+         <wg class="np" rule="All-NP" role="s">
+          <w ref="JHN 3:16!15" after=" " class="adj" xml:id="n43003016015" lemma="πᾶς" normalized="πᾶς" strong="3956" number="singular" gender="masculine" case="nominative" english="whoever" mandarin="一切" gloss="everyone" domain="059003" ln="59.23" morph="A-NSM" unicode="πᾶς">πᾶς</w>
+          <wg rule="DetCL" class="cl">
+           <w ref="JHN 3:16!16" after=" " class="det" xml:id="n43003016016" lemma="ὁ" normalized="ὁ" strong="3588" number="singular" gender="masculine" case="nominative" english="*" mandarin="人" gloss="-" domain="092004" ln="92.24" morph="T-NSM" unicode="ὁ">ὁ</w>
+           <wg class="cl" clauseType="nominalized" rule="V-ADV">
+            <w role="v" ref="JHN 3:16!17" after=" " class="verb" xml:id="n43003016017" lemma="πιστεύω" normalized="πιστεύων" strong="4100" number="singular" gender="masculine" case="nominative" tense="present" voice="active" mood="participle" english="believes" mandarin="信" gloss="believing" domain="031010" ln="31.102" morph="V-PAP-NSM" unicode="πιστεύων" frame="A0:n00000000000">πιστεύων</w>
+            <wg rule="PrepNp" class="pp" role="adv">
+             <w ref="JHN 3:16!18" after=" " class="prep" xml:id="n43003016018" lemma="εἰς" normalized="εἰς" strong="1519" english="in" mandarin="" gloss="in" domain="090006" ln="90.23" morph="PREP" unicode="εἰς">εἰς</w>
+             <w ref="JHN 3:16!19" after=" " class="pron" type="personal" xml:id="n43003016019" lemma="αὐτός" normalized="αὐτὸν" strong="846" number="singular" gender="masculine" case="accusative" english="him" mandarin="他" gloss="Him" domain="092004" ln="92.11" morph="P-ASM" unicode="αὐτὸν" referent="n43003016010">αὐτὸν</w>
+            </wg>
+           </wg>
+          </wg>
+         </wg>
+         <w role="adv" ref="JHN 3:16!20" after=" " class="adv" xml:id="n43003016020" lemma="μή" normalized="μὴ" strong="3361" english="not" mandarin="不致" gloss="not" domain="069002" ln="69.3" morph="PRT-N" unicode="μὴ">μὴ</w>
+         <w role="v" ref="JHN 3:16!21" after=" " class="verb" xml:id="n43003016021" lemma="ἀπόλλυμι" normalized="ἀπόληται" strong="622" number="singular" person="third" tense="aorist" voice="middle" mood="subjunctive" english="perish" mandarin="灭亡" gloss="should perish" domain="021006" ln="21.32" morph="V-2AMS-3S" unicode="ἀπόληται" frame="A0:n43003016017">ἀπόληται</w>
+        </wg>
+        <wg type="group">
+         <w ref="JHN 3:16!22" after=" " class="conj" xml:id="n43003016022" lemma="ἀλλά" normalized="ἀλλὰ" strong="235" english="but" mandarin="反" gloss="but" domain="089023" ln="89.125" morph="CONJ" unicode="ἀλλὰ">ἀλλὰ</w>
+         <wg class="cl" rule="V-O">
+          <w role="v" ref="JHN 3:16!23" after=" " class="verb" xml:id="n43003016023" lemma="ἔχω" normalized="ἔχῃ" strong="2192" number="singular" person="third" tense="present" voice="active" mood="subjunctive" english="have" mandarin="得" gloss="should have" domain="090013" ln="90.65" morph="V-PAS-3S" unicode="ἔχῃ" frame="A0:n43003016017 A1:n43003016024" subjref="n43003016017">ἔχῃ</w>
+          <wg class="np" rule="NpAdjp" role="o">
+           <w ref="JHN 3:16!24" after=" " class="noun" type="common" xml:id="n43003016024" lemma="ζωή" normalized="ζωὴν" strong="2222" number="singular" gender="feminine" case="accusative" english="life" mandarin="生命" gloss="life" domain="023007" ln="23.88" morph="N-ASF" unicode="ζωὴν">ζωὴν</w>
+           <w ref="JHN 3:16!25" after="." class="adj" xml:id="n43003016025" lemma="αἰώνιος" normalized="αἰώνιον" strong="166" number="singular" gender="feminine" case="accusative" english="eternal" mandarin="永恒" gloss="eternal" domain="067005" ln="67.96" morph="A-ASF" unicode="αἰώνιον.">αἰώνιον</w>
+          </wg>
+         </wg>
+        </wg>
+       </wg>
+      </wg>
+     </wg>
+    </wg>
+   </wg>
+  </wg>
+ </sentence>
 </book>

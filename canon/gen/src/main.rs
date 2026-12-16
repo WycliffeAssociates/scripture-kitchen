@@ -43,6 +43,7 @@ struct Row {
     canonical_index: Option<u8>,
     english: String,
     aliases: Vec<String>,
+    osis: Vec<String>,
 }
 
 fn main() -> ExitCode {
@@ -163,7 +164,7 @@ fn read_books(text: &str) -> Result<Vec<Row>, String> {
         .enumerate()
         .filter(|(_, line)| !line.starts_with('#') && !line.trim().is_empty());
     let header = lines.next().ok_or("no header row")?.1;
-    let want = "code\tusfm_number\tdivision\tcanonical_index\tenglish\taliases";
+    let want = "code\tusfm_number\tdivision\tcanonical_index\tenglish\taliases\tosis";
     if header != want {
         return Err(format!("header is {header:?}, want {want:?}"));
     }
@@ -171,8 +172,8 @@ fn read_books(text: &str) -> Result<Vec<Row>, String> {
     for (at, line) in lines {
         let at = at + 1;
         let cells: Vec<&str> = line.split('\t').collect();
-        let [code, usfm_number, division, index, english, aliases] = cells[..] else {
-            return Err(format!("line {at}: {} cells, want 6", cells.len()));
+        let [code, usfm_number, division, index, english, aliases, osis] = cells[..] else {
+            return Err(format!("line {at}: {} cells, want 7", cells.len()));
         };
         if code.len() != 3
             || !code
@@ -198,11 +199,8 @@ fn read_books(text: &str) -> Result<Vec<Row>, String> {
             division,
             canonical_index,
             english: english.to_owned(),
-            aliases: aliases
-                .split('|')
-                .filter(|a| !a.is_empty())
-                .map(str::to_owned)
-                .collect(),
+            aliases: pipes(aliases),
+            osis: pipes(osis),
         });
     }
     if rows.len() > usize::from(u8::MAX) {
@@ -211,7 +209,19 @@ fn read_books(text: &str) -> Result<Vec<Row>, String> {
             rows.len()
         ));
     }
+    let mut ids: Vec<&String> = rows.iter().flat_map(|row| &row.osis).collect();
+    ids.sort();
+    if let Some(twice) = ids.windows(2).find(|pair| pair[0] == pair[1]) {
+        return Err(format!("OSIS id {:?} is in two rows", twice[0]));
+    }
     Ok(rows)
+}
+
+fn pipes(cell: &str) -> Vec<String> {
+    cell.split('|')
+        .filter(|a| !a.is_empty())
+        .map(str::to_owned)
+        .collect()
 }
 
 /// Every name and alias, folded, sorted, each naming one row.
@@ -285,13 +295,15 @@ fn rust(rows: &[Row], names: &[(String, u8)]) -> String {
             .canonical_index
             .map_or("None".to_owned(), |n| format!("Some({n})"));
         let aliases: Vec<String> = row.aliases.iter().map(|a| format!("{a:?}")).collect();
+        let osis: Vec<String> = row.osis.iter().map(|a| format!("{a:?}")).collect();
         let _ = writeln!(
             out,
-            "    Book {{ code: BookKey::new(*b{:?}), usfm_number: {:?}, division: Division::{division}, canonical_index: {index}, english: {:?}, aliases: &[{}] }},",
+            "    Book {{ code: BookKey::new(*b{:?}), usfm_number: {:?}, division: Division::{division}, canonical_index: {index}, english: {:?}, aliases: &[{}], osis: &[{}] }},",
             row.code,
             row.usfm_number,
             row.english,
-            aliases.join(", ")
+            aliases.join(", "),
+            osis.join(", ")
         );
     }
     out.push_str("];\n\n");
@@ -315,21 +327,25 @@ fn typescript(rows: &[Row], names: &[(String, u8)], locales: &[&str]) -> String 
     out.push_str("export interface Book {\n");
     out.push_str("  readonly code: string;\n  readonly usfmNumber: string;\n  readonly division: Division;\n");
     out.push_str("  readonly canonicalIndex: number | null;\n  readonly english: string;\n");
-    out.push_str("  readonly aliases: readonly string[];\n}\n\n");
+    out.push_str(
+        "  readonly aliases: readonly string[];\n  readonly osis: readonly string[];\n}\n\n",
+    );
     out.push_str("export const BOOKS: readonly Book[] = [\n");
     for row in rows {
         let index = row
             .canonical_index
             .map_or("null".to_owned(), |n| n.to_string());
         let aliases: Vec<String> = row.aliases.iter().map(|a| json(a)).collect();
+        let osis: Vec<String> = row.osis.iter().map(|a| json(a)).collect();
         let _ = writeln!(
             out,
-            "  {{ code: {}, usfmNumber: {}, division: {}, canonicalIndex: {index}, english: {}, aliases: [{}] }},",
+            "  {{ code: {}, usfmNumber: {}, division: {}, canonicalIndex: {index}, english: {}, aliases: [{}], osis: [{}] }},",
             json(&row.code),
             json(&row.usfm_number),
             json(row.division.as_str()),
             json(&row.english),
-            aliases.join(", ")
+            aliases.join(", "),
+            osis.join(", ")
         );
     }
     out.push_str("];\n\n");

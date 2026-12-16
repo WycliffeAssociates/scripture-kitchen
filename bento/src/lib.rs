@@ -6,6 +6,7 @@
 //!                                              manifest: Manifest { language: llx, kind: Bible, books: [PSA, PHM, …], … },
 //!                                              detail:   Detail::Rc(RcManifest { dublin_core, checking, projects }),
 //!                                              findings: [ManifestFinding { check: SortCanon, … }, …] }
+//! manifest.ingredients()                  → [{ path: "./19-PSA.usfm", book: PSA }, { path: "./intro.md", book: None }, …]
 //! check(&read, &Repo { name: Some("Tech_Advance/llx_reg"), files: Some(&files) })  → findings that need the repo
 //! create_bible(&NewBibleProject { books: [MAT, ROM], … }, &[Burrito, Rc])  → metadata.json, manifest.yaml
 //! edit(&manifests, &Change { add_books: [MRK], checksums: [(path, bytes)], .. })  → only the files that changed
@@ -147,6 +148,7 @@ pub struct Manifest {
     pub kind: Kind,
     /// In the order the file lists them; only entries naming a book of canon's table.
     pub books: Vec<BookEntry>,
+    pub(crate) ingredients: Vec<IngredientEntry>,
     /// What it was translated from.
     pub sources: Vec<Related>,
     pub version: Option<String>,
@@ -154,6 +156,14 @@ pub struct Manifest {
     pub modified: Option<String>,
     pub rights: Option<String>,
     pub publisher: Option<String>,
+}
+
+impl Manifest {
+    /// Every file the manifest lists, in its order: an RC's project paths, a Burrito's
+    /// ingredients. Empty for BTT Writer, whose manifest lists no files.
+    pub fn ingredients(&self) -> &[IngredientEntry] {
+        &self.ingredients
+    }
 }
 
 /// The repo's own language.
@@ -198,6 +208,15 @@ pub struct BookEntry {
     pub title: LocalizedText,
     /// RC's `sort`, as written; never corrected.
     pub sort: Option<i64>,
+}
+
+/// One file a manifest lists.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct IngredientEntry {
+    /// `./intro.md`, as written; an RC's can be a folder (`./content`).
+    pub path: String,
+    /// The book of canon's table it's listed as, if any.
+    pub book: Option<BookKey>,
 }
 
 /// A resource a container says it was translated from: `en/ulb`, version `12`.

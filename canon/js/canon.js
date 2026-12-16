@@ -135,6 +135,10 @@ export const usfmFileName = (code) => {
     const row = BY_CODE.get(code);
     return row === undefined ? undefined : `${row.usfmNumber}-${row.code}.usfm`;
 };
+/** The book's OSIS id (`1Sam`), if OSIS or CrossWire gives it one. */
+export const osis = (code) => BY_CODE.get(code)?.osis[0];
+/** The book an OSIS id names, case-sensitively: `Phil` is PHP, `phil` is none. */
+export const bookFromOsis = (id) => BOOKS.find((row) => row.osis.includes(id))?.code;
 /** The code in lowercase, as Writer project directories spell it (`mat`). */
 export const slug = (code) => code.replace(/[A-Z]/g, (c) => c.toLowerCase());
 /**

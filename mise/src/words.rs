@@ -67,7 +67,12 @@ pub const fn is_joiner(scalar: char) -> bool {
 /// \u{a789}           modifier letter colon   mo\u{a789}mo\u{a789}dakiyo\u{a789}
 /// \u{b9} \u{b2} \u{b3} \u{2074} \u{2075}       superscript tone digits  s\u{e1}a\u{b3}  coon\u{b2}\u{b9}  \u{baa}\u{2074}\u{bb5}\u{ba4}\u{bbf}
 /// \u{2081} \u{2082} \u{2083} \u{2084} \u{2085}  subscript tone digits    A\u{2082}la\u{2082}  ja\u{2081}le\u{2081}ton\u{2085}  can'\u{2085}\u{2084}
+/// \u{2060}           word joiner             a\u{2060}b
 /// ```
+///
+/// U+FEFF, the word joiner's deprecated twin, is not glue: in a text it is a
+/// byte order mark left where files were joined, and `end\u{feff}Start` is two
+/// words.
 #[inline]
 pub const fn is_word_glue(scalar: char) -> bool {
     matches!(
@@ -77,6 +82,7 @@ pub const fn is_word_glue(scalar: char) -> bool {
             | '\u{B9}'
             | '\u{B2}'
             | '\u{B3}'
+            | '\u{2060}'
             | '\u{2074}'
             | '\u{2075}'
             | '\u{2081}'..='\u{2085}'
@@ -657,10 +663,11 @@ mod tests {
             ["a", "b", "a", "b", "a", "b", "a", "b"],
             "no fleet text tones with these"
         );
+        assert_eq!(words("a\u{2060}b"), ["a\u{2060}b"], "the word joiner joins");
         assert_eq!(
-            words("a\u{2060}b"),
-            ["a", "b"],
-            "the word joiner is neither"
+            words("end\u{feff}Start"),
+            ["end", "Start"],
+            "a byte order mark between joined files"
         );
     }
 

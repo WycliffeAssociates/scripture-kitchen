@@ -1,0 +1,122 @@
+---
+id: c4d8529d-0cd2-437f-b05e-a1bcbd4564ec
+title: "Each text its own versification, and a shelf to navigate across texts"
+kind: plan
+status: discussing
+created: 2026-12-16
+updated: 2026-12-16
+sha: 382a432
+tags: [canon, versification, sniff]
+related: [1da22c7f-fb35-4432-b867-3b66a218bcea, 5851d89e-0a5b-426d-ad10-33c46b26bc7d]
+source: strand's asks review, 2026-12-16
+---
+
+## The problem
+
+CrossWire's LXX sniffs as `lxx` (strand: 286 tests agree, 0 disagree), yet its last verse
+differs from canon's `lxx` in 208 of 1,129 chapters (GEN 3: 25 against 24, EXO 8: 32 against 28,
+LEV 6: 40 against 23). Both hold. The sniff votes over TVTMS's tests, which sit only where
+traditions are known to split; "LXX" is a family, and the module follows Hebrew-style breaks in
+places (EXO 8, LEV 6) the tests don't reach. strand records the package as `lxx` and its linked
+panes map through `canon::map`, so in those chapters they land a verse off or nowhere.
+
+canon reads every rule's tests and none of its `ranges`
+(`canon/data/sniff/README.md`, "Votes, not a custom scheme"). nida-institute's sniffer uses the
+ranges: for each rule, the ranges of the column the text passed, joined into one versification
+for that text. A text can then follow the Greek tradition in Genesis and the Hebrew in Exodus.
+
+## The intended API
+
+Will, 2026-12-16:
+
+> Assuming these are good, I can agree to this API sketch.... Including this pseudocode in the docs as the intended API and reason.
+
+```rust
+// New: the sniff returns a scheme for this text, plus what it couldn't explain.
+let (lxx, lxx_gaps) = canon::sniff::scheme(&lxx_inventory);     // Scheme (defined), Vec<Chapter>
+let (ohb, _)        = canon::sniff::scheme(&ohb_inventory);
+let eng             = canon::scheme("eng").unwrap();              // my English Bible's expected scheme
+
+// Thin and new: a set of texts, each under its own scheme.
+let shelf = canon::Shelf::new([("lxx", &lxx), ("ohb", &ohb), ("mine", eng)]);
+
+// Where is GEN 31:3 of "mine" in every other text?  (existing canon::counterparts, through org)
+shelf.at("mine", Verse::new(GEN, 31, 3))
+  → [("lxx", [GEN 31:3]), ("ohb", [GEN 31:3])]
+// GEN 31:55 in mine is GEN 32:1 in the Hebrew numbering:
+shelf.at("mine", Verse::new(GEN, 31, 55))
+  → [("lxx", [GEN 31:55]), ("ohb", [GEN 32:1])]
+// A verse a text doesn't have comes back empty, and the pane says so.
+
+// What can I navigate to: every verse the texts hold, in one order.
+shelf.verses(GEN) → each row is one passage with each text's verse(s) or none
+```
+
+Only `sniff::scheme` and `Shelf` are new. `map`, `counterparts` and `pairs` are canon's today,
+and a sniffed scheme is a defined `Scheme` (as `SchemeBuilder` makes from a reviewed `.vrs`), so
+they work on it unchanged.
+
+<Mermaid id="flow" caption="One text's scheme, built on open">
+```mermaid
+flowchart LR
+  T[text's own chapter and verse counts] --> S[run every rule's tests]
+  S --> R[per rule: the passing column's ranges]
+  R --> J[joined toward org, through eng]
+  T --> J
+  J --> D[defined Scheme]
+  J --> G[chapters no rule explains]
+  D --> M[canon::map / counterparts / Shelf]
+  G --> P[shown to a person, who may pin a reviewed scheme]
+```
+</Mermaid>
+
+## Decided
+
+- **Mapping, never checking.** A text carries its *expected* scheme (named, for onion's
+  `verse-beyond-scheme` and sous's completeness checks) and its *own* scheme (sniffed, for linked
+  panes and lookups). A scheme built from a text's counts always fits that text, so checking
+  against it finds nothing.
+- **Mostly for resources brought in**: the LXX, SWORD modules, originals, other publishers'
+  Bibles: texts you map because you can't fix them. A translation in progress is fixed to its
+  expected scheme, and its sniffed scheme barely differs.
+- **Rebuilt on open**, not stored: about 400 rules over one book's counts is microseconds, and
+  nothing goes stale when a text is edited. A registry entry may record the result for a package.
+- **Used automatically**; the chapters it can't explain are listed, and a person can pin a
+  reviewed scheme over it.
+
+## Gate: the LXX measurement
+
+<Followup id="lxx-spike" done>Before building: apply TVTMS's ranges to CrossWire's LXX and count how many of the 208 differing chapters they explain. Ran on WAMLAI01, 2026-12-16; results below.</Followup>
+
+## What the measurement found (2026-12-16)
+
+**The 208 were SWORD's slot table, not the LXX.** `canon_lxx.h` (strand's `sword-lxx.tsv`) leaves
+spare slots at the ends of chapters; the text doesn't use them (one of 997 holds words, SUS 1:64).
+Counted from verses that have text, the module differs from canon's `lxx` in **8 chapters**: seven
+in Odes (which keeps the source book's numbers, Ode 5 as Isaiah 26:9-20) and SUS 1 (64 against
+63). NEH 4 and 9 also differ from canon's EZR 14 and 19. strand's sniff (`lxx`, 286 to 0) was right.
+
+| | SWORD slots (the 208) | the LXX's text |
+|---|---|---|
+| chapters differing from canon `lxx` | 208 | 8 |
+| explained by TVTMS's ranges | 37 | 0 |
+| rules where no column passes | 37 | 10 |
+
+Composing TVTMS's ranges for `lxx`'s own counts reproduces canon's `lxx` rows for only 61% of the
+verses canon moves. On the real text, ranges map 1,022 of 1,135 chapters cleanly against 1,018
+with canon's rows, and fail badly: one failed test drops a whole chapter's mapping (JER 25, 29,
+32, 49), and a false pass maps wrongly with no warning (EXO 36:9 stays put; canon rightly has
+39:2). Range data: one typo (`2Ma.219-32`), 7 pairs of unequal length (4 psalm titles), 2 rows
+missing a column.
+
+**Verdict: don't build `sniff::scheme` from TVTMS.** Two smaller things instead:
+
+<Followup id="inventory-from-text">Compare and sniff from verses that have text, never from a source's slot counts (SWORD's tables carry spare slots).</Followup>
+
+<Followup id="lxx-rows">Review TVTMS's Greek rows as additions to canon's `lxx` mappedVerses where canon has none or half: 1KI 7 (LXX 7:1 → 7:13) and 20/21 (swapped), NUM 1 and 26 (LXX 1:24 Judah → 1:26), EXO 37-38, EZK 7. Spot-checked 1KI, NUM and EZK by eye. Plus the eight text differences above (Odes, SUS 1:64, NEH 4 and 9).</Followup>
+
+<Question id="shelf-without-sniff">`Shelf` doesn't need `sniff::scheme`: it works over each text's named or reviewed scheme (the LXX under `lxx`). Keep `Shelf` as the navigation API and drop `sniff::scheme`?</Question>
+
+<Question id="shelf-home">Does `Shelf` live in canon (schemes only) or galley (which holds the texts and runs the sniff on a thread)?</Question>
+
+<Question id="errata">The ranges will have typos, like the four mapping-file errata `gen-canon` corrects. Same treatment: a correction table that fails when a correction is no longer needed?</Question>

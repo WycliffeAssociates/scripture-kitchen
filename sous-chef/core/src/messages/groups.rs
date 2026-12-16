@@ -151,6 +151,7 @@ pub fn classify_diagnostic(name: &str) -> Option<Classified> {
         | "verse-before-first-chapter"
         | "verse-without-designator"
         | "verse-beyond-scheme"
+        | "designator-glued"
         | "bridge-empty-verses"
         | "dedupe-verse-number" => at("verses", "verse"),
         _ => return None,

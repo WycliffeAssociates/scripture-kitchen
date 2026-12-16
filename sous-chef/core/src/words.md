@@ -63,17 +63,26 @@ scalars the fleet writes inside words (`mise::words::is_word_glue`): the soft
 hyphen, U+A789 modifier letter colon (a length mark, `mo\u{a789}mo\u{a789}dakiyo\u{a789}`),
 the superscript tone digits `\u{b9}` `\u{b2}` `\u{b3}` `\u{2074}` `\u{2075}` (`s\u{e1}a\u{b3}o`,
 `coon\u{b2}\u{b9}`) and the subscript ones `\u{2081}`..`\u{2085}` (`A\u{2082}la\u{2082}`,
-`ja\u{2081}le\u{2081}ton\u{2085}`) — glue, not joiners, because each can end a word. `ng'ombe`, `don't`, `mother-in-law` and
+`ja\u{2081}le\u{2081}ton\u{2085}`), and U+2060 word joiner — glue, not joiners, because each can end a word. `ng'ombe`, `don't`, `mother-in-law` and
 `col\u{b7}lecci\u{f3}` are one word each; `a--b` is two, because the second
 atom confirms nothing; every other nonletter closes the word. **A digit beside
 a letter joins the word** — `3rd`, `1Ki` — since splitting there would invent a
 word that is in no text; **a run of digits with no letter is not a word at
 all**, so `12,345` contributes nothing.
 
+Joiners keep a word together because many heart languages write their clitics
+with hyphens, and Austronesian reduplication is one word: `anak-anak`
+("children") is not `anak` twice. UAX #29 would count it so, which inflates
+`anak` and hides the real variants of `anak-anak`. MACULA and the WLC split at
+the maqaf where `words/1` joins; that is fine, because `words/1` runs on
+translations, not on the Hebrew source.
+
 There is no dictionary and no UAX #29 at runtime. Eight corpora cannot justify
 that, so `examples/word_breaks.rs` compares this rule against
 `unicode_segmentation`'s word breaks over the 1,504-corpus fleet and records
-the disagreement per script in [`../../evidence.md`](../../evidence.md). Scripts
+the disagreement per script in [`../../evidence.md`](../../evidence.md).
+`mise/tests/word_break_conformance.rs` names every difference over Unicode's own
+`WordBreakTest.txt`, which holds no hyphen. Scripts
 written without spaces — Thai, Lao, Khmer, Burmese, Han, Kana, Tibetan — defeat
 both rules without a dictionary, and the word lanes abstain there rather than
 pretend.

@@ -10,6 +10,7 @@
 //!
 //! \v 1,3,5 …         verse 1..5, label "1,3,5", members [1] [3] [5]   ← holes at 2 and 4
 //! \v 12a …           verse 12..12, label "12a", members [12a]          ← a place inside 12
+//! \v 14Word …        verse 14..14, label "14Word", members [14]       ← unglued_span is "14"
 //! ```
 //!
 //! Every row carries its designator's LABEL as a span into the source — the
@@ -234,6 +235,15 @@ impl VerseAnchor {
     pub fn designator_span(&self, source: &[u8], tokens: &[Token]) -> Option<(u32, u16)> {
         label_span(source, tokens, self.token as usize)
     }
+
+    /// The label without the word glued to it: `14` of `\v 14Word`, whose word
+    /// is `unglued_span(source).end..label_end`. The whole label otherwise.
+    ///
+    /// `source` must be what the Toc was built from.
+    pub fn unglued_span(&self, source: &[u8]) -> core::ops::Range<u32> {
+        let label = &source[self.label_start as usize..self.label_end as usize];
+        self.label_start..self.label_start + designator::unglued(label).len() as u32
+    }
 }
 
 /// A located reference: book, chapter, and the verse range at that byte.
@@ -397,7 +407,8 @@ pub fn toc(source: &[u8], tokens: &[Token]) -> Toc {
                         number_after(source, tokens, row, designator::verse).unwrap_or((0, 0));
                     let (label_start, label_end) = label_after(source, tokens, row);
                     let members_from = out.members.len() as u32;
-                    let label = &source[label_start as usize..label_end as usize];
+                    let label =
+                        designator::unglued(&source[label_start as usize..label_end as usize]);
                     let place = |at: u32| label_start + at;
                     out.members
                         .extend(designator::members(label).map(|m| VerseMember {
@@ -489,7 +500,8 @@ fn title_bookkeeping(
 ///   whitespace lies between it and the run; text after one means the verse
 ///   starts mid-paragraph.
 /// - A HEADING (`\s1`, `\r`, `\ms`, `\qa`, …) joins with its text, notes and
-///   character markup.
+///   character markup, or with none. `\s` is one at any level: the ULB marks
+///   chunks with an empty `\s5`.
 /// - Milestones, attribute lists and the chapter-head markers (`\cl`, `\cp`,
 ///   `\ca`, `\cd`) are passed over without starting there.
 /// - Anything else stops it: the previous `\v`'s text, a `\c`, a book title
@@ -500,7 +512,7 @@ fn tile_start(source: &[u8], tokens: &[Token], row: usize, titles: &[TitleRow]) 
     for token in tokens[..row].iter().rev() {
         let bytes = &source[token.start as usize..token.end() as usize];
         let role = match token.kind() {
-            TokenKind::Marker { nested: false } => opener(token.marker_idx),
+            TokenKind::Marker { nested: false } => opener(token.marker_idx, bytes),
             _ => None,
         };
         match (token.kind(), role) {
@@ -554,7 +566,10 @@ enum Opener {
     ChapterHead,
 }
 
-fn opener(marker: MarkerIdx) -> Option<Opener> {
+fn opener(marker: MarkerIdx, bytes: &[u8]) -> Option<Opener> {
+    if is_section(bytes) {
+        return Some(Opener::Heading);
+    }
     match (generated::category(marker), generated::name(marker)) {
         (_, "cl" | "cp" | "ca" | "cd") => Some(Opener::ChapterHead),
         (_, "qa") => Some(Opener::Heading),
@@ -563,6 +578,15 @@ fn opener(marker: MarkerIdx) -> Option<Opener> {
         (Category::ParaBody | Category::ParaPoetry | Category::ParaLists, _) => Some(Opener::Line),
         _ => None,
     }
+}
+
+/// `\s` at any level, read off the spelling: the table's levels stop at 4, so
+/// `\s5` has no row.
+fn is_section(marker: &[u8]) -> bool {
+    marker
+        .trim_ascii_end()
+        .strip_prefix(b"\\s")
+        .is_some_and(|level| level.iter().all(u8::is_ascii_digit))
 }
 
 impl Toc {
@@ -1079,6 +1103,23 @@ mod tests {
     }
 
     #[test]
+    fn an_empty_chunk_heading_opens_the_next_verse() {
+        let source = "\\id RUT\n\\c 1\n\\p\n\\v 1 It happened.\n\\v 2 They lived there.\n\n\\s5\n\\v 3 Then Elimelek died.\n\\s\n\\v 4 These sons.\n\\s5\n\\p\n\\v 5 Then both.\n\\s5 Head\n\\v 6 Then she.\n\n\\s5\n\\c 2\n\\p\n\\v 1 Now Naomi.\n";
+        assert_eq!(
+            tiles(source),
+            [
+                (1, "\\p\n\\v 1 It happened.\n"),
+                (2, "\\v 2 They lived there.\n\n"),
+                (3, "\\s5\n\\v 3 Then Elimelek died.\n"),
+                (4, "\\s\n\\v 4 These sons.\n"),
+                (5, "\\s5\n\\p\n\\v 5 Then both.\n"),
+                (6, "\\s5 Head\n\\v 6 Then she.\n\n\\s5\n"),
+                (1, "\\p\n\\v 1 Now Naomi.\n"),
+            ]
+        );
+    }
+
+    #[test]
     fn mid_paragraph_a_tile_starts_at_its_verse() {
         let source = "\\id GEN\n\\c 1\n\\q1 \\v 1 one\n\\q2 two\n\\q1 \\v 2 three \\v 3 four\n";
         assert_eq!(
@@ -1233,6 +1274,38 @@ mod tests {
         // The hull is unchanged: a list still spans its holes.
         let toc = built(source);
         assert_eq!((toc.verses[0].first, toc.verses[0].last), (1, 5));
+    }
+
+    #[test]
+    fn a_word_glued_to_the_number_is_not_part_of_the_verse() {
+        let source = "\\c 1\n\\p \\v 14Word a \\v 15-16Ɖeka b \\v 17a c \\v 18\" d \\v e\n";
+        let toc = built(source);
+        let apart: Vec<_> = toc
+            .verses
+            .iter()
+            .map(|v| {
+                let number = v.unglued_span(source.as_bytes());
+                (
+                    (v.first, v.last),
+                    text(source, number.start, number.end),
+                    text(source, number.end, v.label_end),
+                )
+            })
+            .collect();
+        assert_eq!(
+            apart,
+            [
+                ((14, 14), "14", "Word"),
+                ((15, 16), "15-16", "Ɖeka"),
+                ((17, 17), "17a", ""),
+                ((0, 0), "18\"", ""),
+                ((0, 0), "", ""),
+            ]
+        );
+        let written = verses_as_written(source);
+        assert_eq!(written[0], ("14Word".into(), vec!["14".into()]));
+        assert_eq!(written[1], ("15-16Ɖeka".into(), vec!["15-16".into()]));
+        assert_eq!(sid(source, toc.verses[0].at), "### 1:14");
     }
 
     #[test]

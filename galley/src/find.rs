@@ -1,5 +1,5 @@
-//! Literal search over a book's projection, with the hits placed back in the
-//! source — markup gaps and all.
+//! Search over a book's projection, with the hits placed back in the source —
+//! markup gaps and all.
 //!
 //! ```text
 //! source   \v 1 Jesus wept.\f + \ft why\f* Then…
@@ -10,13 +10,17 @@
 //!
 //! Find::literal("why").in_projection(&mask, source)
 //!   → nothing: the footnote is not in this view
+//!
+//! Find::regex(r"(\w+)\. Then", false)?        feature `regex`
+//!   → Hit { projected: 6..16, source: Split([11..16, 31..36]) }
+//!     hits.replacement(&hit, "$1; then")  → "wept; then"
 //! ```
 //!
 //! Replacement stays with the caller, because a hit is already source ranges
 //! and source ranges are what `onion::Edit` takes:
 //!
 //! ```text
-//! SourceSpan::Contiguous(at) => Edit { from: at.start, to: at.end, insert }
+//! SourceSpan::Contiguous(at) => Edit::replace(at.start, at.end, text)
 //! SourceSpan::Split(pieces)  => the caller's call, and only the caller's:
 //!                              keep the markup between the pieces, or not
 //! ```
@@ -90,11 +94,7 @@ pub struct Hit {
 
 // ----------------------------------------------------------------- the query
 
-/// A literal needle plus its two options, prepared once and run over many
-/// books.
-///
-/// Literal only: the `regex` crate is a galley dependency the day a consumer
-/// asks for one, and not before.
+/// A needle plus its options, prepared once and run over many books.
 pub struct Find<'n> {
     needle: &'n str,
     /// Over `needle`, or over its simple fold under `case_insensitive`.
@@ -104,6 +104,8 @@ pub struct Find<'n> {
     finder_len: usize,
     case_insensitive: bool,
     whole_word: bool,
+    #[cfg(feature = "regex")]
+    regex: Option<regex::Regex>,
 }
 
 impl<'n> Find<'n> {
@@ -117,7 +119,26 @@ impl<'n> Find<'n> {
             finder_len: needle.len(),
             case_insensitive: false,
             whole_word: false,
+            #[cfg(feature = "regex")]
+            regex: None,
         }
+    }
+
+    /// A search for the `regex` crate's `pattern` over the projected text.
+    ///
+    /// `case_insensitive` is an argument because it is compiled in: the
+    /// methods [`case_insensitive`](Self::case_insensitive) and
+    /// [`whole_word`](Self::whole_word) change nothing here. Write `\b` for a
+    /// word edge. An empty pattern matches nothing.
+    #[cfg(feature = "regex")]
+    pub fn regex(pattern: &'n str, case_insensitive: bool) -> Result<Self, regex::Error> {
+        let regex = regex::RegexBuilder::new(pattern)
+            .case_insensitive(case_insensitive)
+            .build()?;
+        Ok(Self {
+            regex: Some(regex),
+            ..Self::literal(pattern)
+        })
     }
 
     /// Fold both sides with the simple lowercase fold before comparing.
@@ -161,6 +182,10 @@ impl<'n> Find<'n> {
             projected,
             folded,
             at: 0,
+            #[cfg(feature = "regex")]
+            regex: self.regex.as_ref(),
+            #[cfg(feature = "regex")]
+            last_end: None,
         }
     }
 
@@ -219,6 +244,10 @@ pub struct Hits<'a> {
     folded: Option<Folded>,
     /// Cursor into the haystack the finder reads.
     at: usize,
+    #[cfg(feature = "regex")]
+    regex: Option<&'a regex::Regex>,
+    #[cfg(feature = "regex")]
+    last_end: Option<usize>,
 }
 
 impl Hits<'_> {
@@ -234,6 +263,43 @@ impl Hits<'_> {
     pub fn projection(&self) -> &str {
         &self.projected
     }
+
+    /// The text that replaces `hit`, one of these hits: `template` with `$1`
+    /// and `${name}` filled from its captures, or `template` itself for a
+    /// literal find.
+    #[cfg(feature = "regex")]
+    pub fn replacement(&self, hit: &Hit, template: &str) -> String {
+        let Some(regex) = self.regex else {
+            return template.to_owned();
+        };
+        let mut out = String::new();
+        if let Some(captures) = regex.captures_at(&self.projected, hit.projected.start as usize) {
+            captures.expand(template, &mut out);
+        }
+        out
+    }
+
+    /// `Regex::find_iter`'s walk: an empty match never touches the match
+    /// before it.
+    #[cfg(feature = "regex")]
+    fn next_regex(&mut self, regex: &regex::Regex) -> Option<Hit> {
+        let text = self.projected.as_str();
+        if text.is_empty() {
+            return None;
+        }
+        let mut found = regex.find_at(text, self.at)?;
+        if found.is_empty() && self.last_end == Some(found.end()) {
+            let next = text[found.end()..].chars().next()?;
+            found = regex.find_at(text, found.end() + next.len_utf8())?;
+        }
+        self.at = found.end();
+        self.last_end = Some(found.end());
+        let (from, to) = (found.start() as u32, found.end() as u32);
+        Some(Hit {
+            projected: from..to,
+            source: locate(self.mask, from, to),
+        })
+    }
 }
 
 impl Iterator for Hits<'_> {
@@ -242,6 +308,10 @@ impl Iterator for Hits<'_> {
     fn next(&mut self) -> Option<Hit> {
         if self.empty {
             return None;
+        }
+        #[cfg(feature = "regex")]
+        if let Some(regex) = self.regex {
+            return self.next_regex(regex);
         }
         let hay = self
             .folded
@@ -526,5 +596,27 @@ mod tests {
                 .collect::<Vec<_>>(),
             vec![4..6]
         );
+    }
+
+    #[cfg(feature = "regex")]
+    #[test]
+    fn regex_hits_are_find_iters() {
+        for text in ["", "aab é b", "é", "xaé\nxa"] {
+            for pattern in ["a*", "$", "(?m)^", r"\b", "x?", "é|", "a+"] {
+                let want: Vec<Range<u32>> = regex::Regex::new(pattern)
+                    .unwrap()
+                    .find_iter(text)
+                    .filter(|_| !text.is_empty())
+                    .map(|m| m.start() as u32..m.end() as u32)
+                    .collect();
+                let got: Vec<Range<u32>> = hits(&Find::regex(pattern, false).unwrap(), text)
+                    .into_iter()
+                    .map(|hit| hit.projected)
+                    .collect();
+                assert_eq!(got, want, "{pattern:?} over {text:?}");
+            }
+        }
+        assert!(hits(&Find::regex("", false).unwrap(), "anything").is_empty());
+        assert!(Find::regex("(", false).is_err());
     }
 }

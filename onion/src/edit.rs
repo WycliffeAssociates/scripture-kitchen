@@ -12,8 +12,9 @@
 /// Fix text is always short, engine-generated ASCII: a closer (9 bytes at the
 /// table's worst), `\p\n`, an end milestone (`\table-e\*`, 10), renumber digits.
 /// Fifteen bytes covers every one, and anything longer splits into ADJACENT
-/// SAME-POSITION edits which concatenate — fixed width with no cap. ASCII so a
-/// JS consumer decodes with `String.fromCharCode` and needs no `TextEncoder`.
+/// SAME-POSITION edits which concatenate — fixed width with no cap. A caller's
+/// own text may be in any script: [`Edit::replace`] splits it between scalars,
+/// so every piece is whole UTF-8.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub struct FixStr {
     len: u8,
@@ -30,12 +31,15 @@ impl FixStr {
         bytes: [0; Self::CAP],
     };
 
-    /// Debug-asserts both invariants rather than truncating: an over-long or
-    /// non-ASCII proposal is an engine bug, and silently shortening it would
-    /// put damaged text in front of a user.
+    /// Debug-asserts both invariants rather than truncating: an over-long
+    /// proposal or one cut inside a scalar is a bug, and silently shortening it
+    /// would put damaged text in front of a user.
     pub fn new(text: &[u8]) -> Self {
         debug_assert!(text.len() <= Self::CAP, "fix text longer than a FixStr");
-        debug_assert!(text.is_ascii(), "fix text is not ASCII");
+        debug_assert!(
+            core::str::from_utf8(text).is_ok(),
+            "fix text is not whole UTF-8"
+        );
         let mut bytes = [0u8; Self::CAP];
         let len = text.len().min(Self::CAP);
         bytes[..len].copy_from_slice(&text[..len]);
@@ -50,7 +54,7 @@ impl FixStr {
     }
 
     pub fn as_str(&self) -> &str {
-        core::str::from_utf8(self.as_bytes()).expect("ASCII by construction")
+        core::str::from_utf8(self.as_bytes()).expect("UTF-8 by construction")
     }
 
     pub fn is_empty(&self) -> bool {
@@ -77,6 +81,34 @@ pub struct Edit {
     pub from: u32,
     pub to: u32,
     pub insert: FixStr,
+}
+
+impl Edit {
+    /// Replaces `from..to` with `text` of any length and script: one edit, then
+    /// a pure insertion at `to` for each further [`FixStr`] of it, cut between
+    /// scalars. [`apply`] concatenates them.
+    ///
+    /// ```text
+    /// replace(5, 10, "wept")                  → [5,10) "wept"
+    /// replace(5, 10, "\u{3b5}\u{3b4}\u{3ac}\u{3ba}\u{3c1}\u{3c5}\u{3c3}\u{3b5}\u{3bd}")  → [5,10) 7 letters, [10,10) the last 2
+    /// replace(5, 10, "")                      → [5,10) ""    a deletion
+    /// ```
+    pub fn replace(from: u32, to: u32, text: &str) -> impl Iterator<Item = Self> + '_ {
+        let mut rest = Some(text);
+        let mut from = from;
+        core::iter::from_fn(move || {
+            let text = rest.take()?;
+            let (piece, after) = text.split_at(text.floor_char_boundary(FixStr::CAP));
+            rest = (!after.is_empty()).then_some(after);
+            let edit = Self {
+                from,
+                to,
+                insert: FixStr::new(piece.as_bytes()),
+            };
+            from = to;
+            Some(edit)
+        })
+    }
 }
 
 /// Splices a fix's edits into a new buffer.
@@ -221,5 +253,29 @@ mod tests {
         assert_eq!(FixStr::new(b"\\table-e\\*").as_str(), "\\table-e\\*");
         // An Observation stays four u32s: the fix link is the side table.
         assert_eq!(core::mem::size_of::<Observation>(), 16);
+    }
+
+    #[test]
+    fn a_replacement_is_cut_between_scalars() {
+        for text in [
+            "",
+            "wept",
+            "exactly fifteen",
+            "fifteen and one!",
+            "\u{3b5}\u{3b4}\u{3ac}\u{3ba}\u{3c1}\u{3c5}\u{3c3}\u{3b5}\u{3bd}",
+            "\u{92f}\u{940}\u{936}\u{941} \u{930}\u{94b}\u{92f}\u{93e}",
+            "a\u{10330}\u{10331}\u{10332}\u{10333}\u{10334}",
+        ] {
+            let edits: Vec<Edit> = Edit::replace(2, 5, text).collect();
+            let joined: String = edits.iter().map(|edit| edit.insert.as_str()).collect();
+            assert_eq!(joined, text);
+            assert_eq!((edits[0].from, edits[0].to), (2, 5));
+            assert!(edits[1..].iter().all(|edit| (edit.from, edit.to) == (5, 5)));
+            assert_eq!(check_edits(b"a wept b", &edits), Ok(()));
+            assert_eq!(
+                apply(b"a ... b", &edits),
+                format!("a {text} b").into_bytes()
+            );
+        }
     }
 }

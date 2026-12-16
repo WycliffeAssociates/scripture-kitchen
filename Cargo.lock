@@ -1348,6 +1348,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "sword"
+version = "0.1.29"
+dependencies = [
+ "canon",
+ "miniz_oxide",
+ "usfm_onion",
+]
+
+[[package]]
 name = "syn"
 version = "2.0.119"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1501,6 +1510,7 @@ dependencies = [
  "onion-wasm",
  "rayon",
  "reference",
+ "regex",
  "rustc-hash 2.1.3",
  "serde",
  "serde_json",

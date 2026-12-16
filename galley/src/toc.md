@@ -56,6 +56,7 @@ that one.
 \c 12b         chapter  number 0 (malformed as a NUMBER), label "12b"
 \v 1,3,5 …     verse    first 1, last 5, label "1,3,5", members [1] [3] [5]
 \v 12a …       verse    first 12, last 12, label "12a", members [12a]
+\v 14Word …     verse    first 14, last 14, label "14Word", members [14]
 ```
 
 **The label and the members are spans, not tokens.** The dish's own rows also
@@ -71,6 +72,8 @@ read them, and the host already holds the text they slice.
 1–5 and covers 1, 3 and 5 — not 2 or 4. A segment is a place INSIDE its
 number: `\v 12a` covers `12a`, not `12b`. `membersOf(n)` on the reader
 decodes one verse's run. A malformed designator has a label and no members.
+A word glued to the number is in the label and not in the members: it runs
+from the last member's `toSegmentEnd` to `labelEnd`.
 
 **Row 0 is always the front matter.** It carries the bytes before the first
 `\c` and its `number` is 0, which is what makes the rows tile. The reader

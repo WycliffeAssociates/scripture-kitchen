@@ -185,6 +185,7 @@ const DIAGNOSTICS: Record<DiagnosticName, Classified> = {
   "duplicate-usfm": usfm,
   "chapter-ends-early": verses("chapter"),
   "verse-beyond-scheme": verses("verse"),
+  "designator-glued": verses("verse"),
   "remove-marker": usfm,
   "bridge-empty-verses": verses("verse"),
   "dedupe-verse-number": verses("verse"),

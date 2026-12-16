@@ -561,6 +561,7 @@ test("onion's numbering diagnostics and repairs are verses, by chapter or verse,
     "verse-without-designator": "verse",
     "chapter-ends-early": "chapter",
     "verse-beyond-scheme": "verse",
+    "designator-glued": "verse",
     "bridge-empty-verses": "verse",
     "dedupe-verse-number": "verse",
   };

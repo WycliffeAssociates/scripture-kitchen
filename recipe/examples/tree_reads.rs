@@ -96,6 +96,23 @@ fn main() {
     });
     println!("  edges() of every token: {d:.1?} [{n} edges]");
 
+    let (n, d) = timed(|| pack.word(0).map_or(0, |w| w.incoming().count()));
+    println!("  the first incoming(), which builds the index: {d:.1?} [{n}]");
+    let (n, d) = timed(|| {
+        (0..tokens as u32)
+            .filter_map(|t| pack.word(t))
+            .map(|w| w.incoming().count())
+            .sum::<usize>()
+    });
+    println!("  incoming() of every token: {d:.1?} [{n} edges]");
+    let (n, d) = timed(|| {
+        (0..tokens as u32)
+            .filter_map(|t| pack.word(t))
+            .map(|w| w.mentions().len())
+            .max()
+    });
+    println!("  mentions() of every token: {d:.1?} [longest {n:?}]");
+
     let anchors: Vec<_> = tree.nodes().map(|n| n.anchor()).collect();
     let anchored: usize = anchors.iter().map(Vec::len).sum();
     let (found, d) = timed(|| {

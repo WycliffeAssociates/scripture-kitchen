@@ -141,6 +141,8 @@ pub enum Code {
     // caller runs with a scheme's counts, does. ---------------------------
     ChapterEndsEarly,
     VerseBeyondScheme,
+    // --- Ordering (appended; earlier indices stay stable) ------------------
+    DesignatorGlued,
     // --- the FORM CHANNEL --------------------------------------------------
     // Never a diagnostic (`Severity::Form`), never evaluated by `lint`. THIS
     // ORDER IS PRECEDENCE: where two of these want the same bytes, the earlier
@@ -252,7 +254,7 @@ impl LintRow {
 /// The authored rules table — one row per [`Code`], in the enum's order. All
 /// six families have a pass; the FORM family's tail is the format channel, which
 /// `lint` never reaches (see [`Severity::Form`]).
-pub const LINT_ROWS: [LintRow; 61] = [
+pub const LINT_ROWS: [LintRow; 62] = [
     // Something that cannot live inside a note (a `\c`, a bare `\v`, an unknown
     // marker) arrived while the frame was open. Both live corpus instances
     // (en_ulb ISA, MRK) are genuinely truncated footnotes.
@@ -1075,6 +1077,18 @@ pub const LINT_ROWS: [LintRow; 61] = [
         template: "{anchor} is past this chapter's end in its versification, verse {aux}",
         formatter: false,
         fix_label: None,
+    },
+    // `\v 14Word`. The sequence reads the number alone, as it will once fixed.
+    LintRow {
+        code: Code::DesignatorGlued,
+        name: "designator-glued",
+        category: Category::Ordering,
+        severity: Some(Severity::Warning),
+        escalation: &[],
+        aux: AuxKind::None,
+        template: "{anchor} has no space between the verse number and the word after it",
+        formatter: false,
+        fix_label: Some("insert a space after the verse number"),
     },
     LintRow {
         code: Code::RemoveMarker,

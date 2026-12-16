@@ -9,6 +9,8 @@ canon::book(MAT)                  // Book { usfm_number: "41", canonical_index: 
 canon::parse_book("1samuel")      // Some(1SA): a code in any case, an English name or alias
 canon::books(Canon::Protestant66) // GEN .. REV, in canonical order
 canon::usfm_file_name(MAT)        // "41-MAT.usfm"
+canon::osis(ESG)                  // Some("EsthGr"); osis(FRT) is None
+canon::book_from_osis("1Sam")     // Some(1SA), case-sensitively
 canon::name(MAT, &["fr"], Form::Long)   // Some(Named { text: "Matthieu", locale: "fr", .. })
 canon::parse_book_in("Éxodo", &["es"])  // Some(EXO): es is es-419; accents fold
 
@@ -61,6 +63,7 @@ number" is. Here both are named, and neither is "the" number.
 | `data/sniff/rules.json` | the TVTMS sniffing rules (see its README) | vendored |
 | `src/sniff.rs`, `src/sniff_tables.rs` | `Inventory`, `sniff`; the generated rules | by hand; `canon-gen` |
 | `data/names/<locale>.tsv` | a gateway language's book names, reviewed | `harvest-names`, then a person |
+| `data/names/{hbo,grc}.tsv` | Hebrew and Greek titles of the OT and NT books; sources in each header | by hand |
 | `data/names/GATEWAYS.tsv` | the gateway languages and the repos harvested | `gen/fetch-gateways.sh` |
 | `src/names.rs`, `src/name_tables.rs` | `name`, `parse_book_in`; the generated names | by hand; `canon-gen` |
 | `ts/names/<locale>.ts` | one module per locale | `canon-gen` |
@@ -87,12 +90,24 @@ onion can use it without gaining a dependency.
 
 ## Names and aliases
 
-`parse_book` matches exactly, never by prefix: "phil" choosing Philippians is a
+`parse_book` matches exactly, never by prefix: "phile" choosing Philemon is a
 navigation box's policy, not the table's. A code wins over a name, so "Jon" is
 Jonah, even in Tok Pisin, whose John is "Jon" (Sefer decides it the same way).
 Every name and alias must fold to something no other book uses, and
 `gen-canon` refuses a table where two do; in a locale's file, the same holds
 within that locale.
+
+The aliases include the SBL Handbook's abbreviations (Exod, 1 Kgs, Phil, Phlm)
+and the usual shorter ones (Mt, Jn, Dt, 1 Pt). Left out:
+
+| form | why |
+|---|---|
+| Pss | the code of the Psalms of Solomon, so it can't be SBL's Psalms |
+| Jon, Jud | codes: Jonah, never John; Jude, never Judges or Judith |
+| Jo | John, Job or Joel, and pt-br's Job |
+| Ez | Ezra or Ezekiel |
+| Ph | Philippians or Philemon |
+| Is, Am | Isaiah and Amos, but English words first |
 
 `fold` is Sefer's: NFKD, the combining accents dropped, lowercased, spaces
 collapsed. canon has no Unicode library, so `canon-gen` writes each changed
@@ -123,6 +138,11 @@ goes beside it as `<locale>.tsv.harvested`. Each file's header lists what its
 review changed. fa, pmy and zh have no Primary text yet, so they fall back to
 English.
 
+`hbo` and `grc` name the books of the original languages: the Hebrew OT
+titles (בראשית, unpointed) and the SBLGNT's NT titles (ΚΑΤΑ ΜΑΘΘΑΙΟΝ). They are
+typed in, not harvested, and hold long names only. `fold` drops Greek accents
+and breathings but not Hebrew points, so a pointed title doesn't parse.
+
 ## Sources
 
 The rows follow the USFM 3.1 Book Identifiers table
@@ -135,6 +155,18 @@ The versification schemes other than `ulb` are the Copenhagen Alliance files
 `data/schemes/README.md` says where each came from and how `ulb` was measured.
 The sniffing rules (TVTMS-derived) and the gateway-language book names (from
 the org's CC BY-SA texts) are attributed there too.
+
+## OSIS ids
+
+The 66 and most of the deuterocanon use the OSIS 2.1.1 manual's ids (its
+Appendix C). The manual has none for Greek Esther, Greek Daniel, Psalm 151,
+the Odes, the Psalms of Solomon or the additional books, so those are
+CrossWire's, as SWORD modules spell them. `AddEsth`, `SgThree` and `Ps151` are
+read but never written. `AddDan` names no book: USFM has the additions as S3Y,
+SUS and BEL. PS3 (Psalms 152-155) has no id of its own.
+
+`Esth` and `Dan` are EST and DAN. A Septuagint module also writes `Esth` and
+`Dan`, for the Greek books; its reader decides that, not this table.
 
 ## Schemes
 

@@ -22,8 +22,10 @@ pub struct Book {
     pub canonical_index: Option<u8>,
     /// The English name an app shows: `"Song of Songs"`, `"1 Samuel"`.
     pub english: &'static str,
-    /// Other English names `parse_book` accepts: `"Song of Solomon"`.
+    /// Other English names `parse_book` accepts: `"Song of Solomon"`, `"Song"`.
     pub aliases: &'static [&'static str],
+    /// OSIS ids, the one to write first: `["Gen"]`, `["EsthGr", "AddEsth"]`.
+    pub osis: &'static [&'static str],
 }
 
 impl Book {
@@ -114,7 +116,7 @@ pub fn books(canon: Canon) -> impl Iterator<Item = &'static Book> {
 
 /// The book a word names, or `None`.
 ///
-/// Tried in order, and only exactly — prefix matching ("phil") is a
+/// Tried in order, and only exactly — prefix matching ("phile") is a
 /// navigation box's policy, not the table's:
 ///
 /// 1. a book code in any case: `MAT`, `mat`, `1jn`;
@@ -145,6 +147,19 @@ pub(crate) fn parse_english(folded: &str) -> Option<BookKey> {
 /// consolidation all give a book. `None` for a code outside the table.
 pub fn usfm_file_name(code: BookKey) -> Option<String> {
     book(code).map(|book| format!("{}-{}.usfm", book.usfm_number, book.code))
+}
+
+/// The book's OSIS id (`1Sam`), if OSIS or CrossWire gives it one.
+pub fn osis(code: BookKey) -> Option<&'static str> {
+    book(code)?.osis.first().copied()
+}
+
+/// The book an OSIS id names, case-sensitively: `Phil` is PHP, `phil` is none.
+pub fn book_from_osis(id: &str) -> Option<BookKey> {
+    BOOKS
+        .iter()
+        .find(|book| book.osis.contains(&id))
+        .map(|book| book.code)
 }
 
 /// A name as `parse_book` compares it: Unicode NFKD with the combining

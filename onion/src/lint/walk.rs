@@ -75,6 +75,7 @@ impl Emit {
         for (from, to, text) in splices {
             let first = self.edit_list.len() as u32;
             let mut rest = *text;
+            debug_assert!(rest.is_ascii(), "lint writes only ASCII");
             loop {
                 let take = rest.len().min(FixStr::CAP);
                 let (from, to) = if self.edit_list.len() as u32 == first {

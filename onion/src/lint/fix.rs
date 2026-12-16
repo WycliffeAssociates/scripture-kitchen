@@ -774,11 +774,28 @@ mod tests {
     }
 
     #[test]
+    fn a_glued_word_gets_its_space() {
+        let book = |verses: &str| format!("\\id GEN\n\\c 1\n\\p \\v 1-2 a\n{verses}\n");
+        for (glued, fixed) in [
+            ("\\v 3To every", "\\v 3 To every"),
+            ("\\v 3-4Ɖeka b", "\\v 3-4 Ɖeka b"),
+            ("\\v 3To\n\\v 3a b", "\\v 3 To\n\\v 3a b"),
+            ("\\v 2To b", "\\v 2 To b"),
+        ] {
+            assert_eq!(
+                repaired(&book(glued), Code::DesignatorGlued),
+                book(fixed),
+                "{glued:?}"
+            );
+        }
+    }
+
+    #[test]
     fn a_fix_is_offered_exactly_where_the_row_declares_one() {
         // One snippet per code that DECLARES a label, so no label is a promise
         // nothing keeps. The converse — a code emitting a fix its row does not
         // declare — is asserted inside `findings` on every snippet here.
-        let cases: [(Code, &str); 20] = [
+        let cases: [(Code, &str); 21] = [
             (
                 Code::DuplicateId,
                 "\\id GEN\n\\id MAT\n\\c 1\n\\p \\v 1 a\n",
@@ -832,6 +849,7 @@ mod tests {
                 Code::DelimiterSurplus,
                 "\\id GEN\n\\c 1\n\\p \\v 1     Put the caret before the pad",
             ),
+            (Code::DesignatorGlued, "\\id GEN\n\\c 1\n\\p \\v 1To every"),
         ];
         let mut demonstrated: Vec<Code> = Vec::new();
         for (code, usfm) in cases {
