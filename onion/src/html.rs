@@ -316,10 +316,23 @@ struct ListState {
     ws: String,
     /// Leading whitespace here DELIMITS a payload and is not content.
     at_boundary: bool,
-    /// The last item is a character span or a milestone, so whitespace
-    /// between it and the next one is a word space.
-    after_span: bool,
+    /// The last content, milestones aside, ended inside a word: a character
+    /// span, note or figure, or text with no trailing space.
+    after_word: bool,
+    /// Whitespace was dropped since then, so the next word owes one space.
+    gap: bool,
     wrap: Wrap,
+}
+
+/// What a sealed run is followed by, for the space-between-words rule.
+#[derive(Clone, Copy)]
+enum Next {
+    /// A character span, note or figure.
+    Word,
+    /// Zero width: it neither ends a word nor closes a gap.
+    Milestone,
+    /// A verse, chapter, block or the end of the list.
+    Block,
 }
 
 // ---------------------------------------------------------------------------
@@ -536,7 +549,12 @@ impl<'a> Export<'a> {
                     Some(TokenKind::MilestoneTerminator)
                 );
             self.flush_pending(list);
-            self.seal(list, !milestone, milestone);
+            let next = if milestone {
+                Next::Milestone
+            } else {
+                Next::Block
+            };
+            self.seal(list, !milestone, next);
             self.begin_item(list, Wrap::None);
             if milestone {
                 self.out.raw("<span");
@@ -713,8 +731,12 @@ impl<'a> Export<'a> {
         let pairs = self.attr_pairs(node, marker_idx);
 
         self.flush_pending(list);
-        let span = is_milestone || kind == MarkerKind::Character;
-        self.seal(list, self.seam_at(Some(node.token)), span);
+        let next = match kind {
+            _ if is_milestone => Next::Milestone,
+            MarkerKind::Character | MarkerKind::Note | MarkerKind::Figure => Next::Word,
+            _ => Next::Block,
+        };
+        self.seal(list, self.seam_at(Some(node.token)), next);
         self.begin_item(
             list,
             match kind {
@@ -1138,20 +1160,35 @@ impl<'a> Export<'a> {
     /// Resolves the held whitespace against what comes next, then writes the
     /// run — THE whitespace decision, in one place.
     fn seal_run(&mut self, list: usize, seam: bool) {
-        self.seal(list, seam, false);
+        self.seal(list, seam, Next::Block);
     }
 
-    /// `span`: a character span or milestone comes next, so a whitespace-only
-    /// run after another one is the space between two words.
-    fn seal(&mut self, list: usize, seam: bool, span: bool) {
+    /// Between two words, one space survives however many zero-width
+    /// milestones and line breaks sit in it; it is written in front of the
+    /// second word, so a line's edges get none.
+    fn seal(&mut self, list: usize, seam: bool, next: Next) {
         if seam {
             self.lists[list].ws.clear();
         } else {
             self.commit_ws(list);
         }
-        let between = span && self.lists[list].after_span;
-        self.flush_run(list, between);
-        self.lists[list].after_span = span;
+        self.flush_run(list);
+        let state = &mut self.lists[list];
+        match next {
+            Next::Word => {
+                if state.after_word && state.gap {
+                    self.out.text(" ");
+                }
+                let state = &mut self.lists[list];
+                state.after_word = true;
+                state.gap = false;
+            }
+            Next::Milestone => {}
+            Next::Block => {
+                state.after_word = false;
+                state.gap = false;
+            }
+        }
     }
 
     /// Is the token at `idx` a BLOCK SEAM — a boundary whose whitespace was
@@ -1177,12 +1214,23 @@ impl<'a> Export<'a> {
         }
     }
 
-    /// Writes the accumulated run as text. A whitespace-ONLY run is DROPPED
-    /// unless it is the space `between` two spans.
-    fn flush_run(&mut self, list: usize, between: bool) {
+    /// Writes the accumulated run as text. A whitespace-only run is not
+    /// written; it leaves a `gap` for the next word to close.
+    fn flush_run(&mut self, list: usize) {
         let run = core::mem::take(&mut self.lists[list].run);
-        if run.is_empty() || (run.bytes().all(is_ws) && !between) {
+        if run.is_empty() {
             return;
+        }
+        let state = &mut self.lists[list];
+        if run.bytes().all(is_ws) {
+            state.gap = true;
+            return;
+        }
+        let owed = state.after_word && state.gap && !run.starts_with(' ');
+        state.after_word = !run.ends_with(' ');
+        state.gap = false;
+        if owed {
+            self.out.text(" ");
         }
         self.out.text(&run);
         self.lists[list].at_boundary = false;
@@ -1567,6 +1615,35 @@ mod tests {
         assert_eq!(
             brief("\\p \\jmp text|href=\"#a\"\\jmp*\\ref Mark 1:4|MRK 1:4\\ref*"),
             r##"<div class="usfm-p" data-marker="p"><a class="usfm-jmp" data-marker="jmp" data-href="#a">text</a><a class="usfm-ref" data-marker="ref" data-loc="MRK 1:4">Mark 1:4</a></div>"##
+        );
+    }
+
+    /// What a reader sees: the text with every tag removed.
+    fn visible(source: &str) -> String {
+        let mut out = String::new();
+        let mut in_tag = false;
+        for c in render(source).chars() {
+            match c {
+                '<' => in_tag = true,
+                '>' => in_tag = false,
+                _ if !in_tag => out.push(c),
+                _ => {}
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn one_space_between_words_across_notes_and_milestones() {
+        assert_eq!(
+            visible("\\p \\w a\\w* \\f + \\ft n\\f* \\w b\\w*"),
+            "a 1n b"
+        );
+        assert_eq!(
+            visible(
+                "\\p\n\\zaln-s |x-strong=\"H1\"\\*\n\\w In\\w*\n\\zaln-e\\*\n\\zaln-s |x-strong=\"H2\"\\*\n\\w the\\w*\n\\zaln-e\\*\n"
+            ),
+            "In the"
         );
     }
 

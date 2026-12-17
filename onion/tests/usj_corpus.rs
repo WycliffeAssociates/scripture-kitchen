@@ -124,11 +124,14 @@ const EXCLUDED: &[(&str, &str)] = &[
 ];
 
 /// ERRATUM, forgiven narrowly: these fixtures drop the whitespace between two
-/// spans (`\w a\w* \w b\w*` → no `" "`) that their source has and their own
-/// origin.xml keeps. Only our `" "` items between two elements are removed
-/// before the exact comparison, and each listed fixture must have one.
+/// words (`\w a\w* \w b\w*`, `\w a\w* \f …\f*` → no `" "`) that their source
+/// has and their own origin.xml keeps. Only a `" "` with a word (char, note or
+/// figure) on each side, milestones skipped, is removed before the exact
+/// comparison, so a space at a line's edge or a second space in one gap still
+/// fails; each listed fixture must have one.
 const SPACE_BETWEEN_SPANS: &[&str] = &[
     "paratextTests/CharStyleClosedAndReopened",
+    "paratextTests/FootnoteConsistencyCheck",
     "samples-from-wild/rv2",
     "samples-from-wild/rv3",
     "specExamples/cross-ref",
@@ -149,6 +152,7 @@ const SPACE_BETWEEN_SPANS: &[&str] = &[
     "usfmjsTests/hebrew_words.oldformat",
     "usfmjsTests/mat-4-6",
     "usfmjsTests/mat-4-6.whitespace",
+    "usfmjsTests/nb",
     "usfmjsTests/tit1-1_alignment",
     "usfmjsTests/tit1-1_alignment_strongs",
     "usfmjsTests/tit_1_12",
@@ -156,7 +160,6 @@ const SPACE_BETWEEN_SPANS: &[&str] = &[
     "usfmjsTests/tit_1_12.oldformat",
     "usfmjsTests/tit_1_12.word.not.at.line.start",
     "usfmjsTests/tit_1_12_new_line",
-    "usfmjsTests/ts_2",
     "usfmjsTests/tw_words",
     "usfmjsTests/tw_words_chunk",
 ];
@@ -205,6 +208,64 @@ fn usj_matches_every_validated_pass_fixture() {
             failures.len(),
             results.len()
         );
+    }
+}
+
+/// The aligned `oldformat` fixtures put every `\zaln-s`, `\w` and `\zaln-e`
+/// on its own line and are not validated, so the oracle never reads them.
+/// Over every `origin.usfm`, validated or not, a whitespace-only item is
+/// allowed only as the one space between two words.
+#[test]
+fn every_lone_space_sits_between_two_words() {
+    let root = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../testData/usfmtc"));
+    let mut sources = Vec::new();
+    every_source(root, &mut sources);
+    assert!(
+        sources.len() >= 260,
+        "only {} origin.usfm files",
+        sources.len()
+    );
+    let stray: Vec<String> = sources
+        .par_iter()
+        .filter_map(|path| {
+            let source = std::fs::read(path).ok()?;
+            let text = std::str::from_utf8(&source).ok()?;
+            let tokens = lex(text);
+            let cst = cst::build(&tokens);
+            let mut ours: Value = serde_json::from_str(&usj(&source, &tokens, &cst)).ok()?;
+            drop_spaces_between_spans(&mut ours);
+            lone_space(&ours).map(|at| format!("{}: {at}", path.display()))
+        })
+        .collect();
+    assert!(stray.is_empty(), "{}", stray.join("\n"));
+}
+
+fn every_source(dir: &Path, out: &mut Vec<PathBuf>) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            every_source(&path, out);
+        } else if path.file_name().is_some_and(|name| name == "origin.usfm") {
+            out.push(path);
+        }
+    }
+}
+
+/// The first whitespace-only string item left, with what is around it.
+fn lone_space(value: &Value) -> Option<String> {
+    match value {
+        Value::Array(items) => items.iter().enumerate().find_map(|(at, item)| {
+            if item.as_str().is_some_and(|text| text.trim().is_empty()) {
+                let around = &items[at.saturating_sub(1)..(at + 2).min(items.len())];
+                return Some(brief(&Value::Array(around.to_vec())));
+            }
+            lone_space(item)
+        }),
+        Value::Object(fields) => fields.values().find_map(lone_space),
+        _ => None,
     }
 }
 
@@ -276,14 +337,17 @@ fn check(case: &Path) -> Result<(), String> {
     Err(format!("{}: {path}", case.display()))
 }
 
-/// Removes every `" "` item whose neighbours are both elements; how many.
+/// Removes every `" "` item that sits between two words; how many.
 fn drop_spaces_between_spans(value: &mut Value) -> usize {
     let mut dropped = 0;
     match value {
         Value::Array(items) => {
-            let mut at = 1;
-            while at + 1 < items.len() {
-                if items[at] == " " && items[at - 1].is_object() && items[at + 1].is_object() {
+            let mut at = 0;
+            while at < items.len() {
+                if items[at] == " "
+                    && word_beside(items[..at].iter().rev())
+                    && word_beside(items[at + 1..].iter())
+                {
                     items.remove(at);
                     dropped += 1;
                 } else {
@@ -302,6 +366,16 @@ fn drop_spaces_between_spans(value: &mut Value) -> usize {
         _ => {}
     }
     dropped
+}
+
+/// The first item past any milestones is a char (or `ref`), note or figure.
+fn word_beside<'a>(mut items: impl Iterator<Item = &'a Value>) -> bool {
+    let word = items.find(|item| item.get("type").and_then(Value::as_str) != Some("ms"));
+    matches!(
+        word.and_then(|item| item.get("type"))
+            .and_then(Value::as_str),
+        Some("char" | "ref" | "note" | "figure")
+    )
 }
 
 /// The first path at which two values differ, in a shape a reader can paste
