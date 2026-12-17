@@ -9,11 +9,11 @@ description = "One read API over scripture resources: Bibles installed into an a
 workspace = true
 
 [dependencies]
-bento = { path = "../bento", version = "0.1.30" }
-canon = { path = "../canon", version = "0.1.30" }
-mise = { path = "../mise", version = "0.1.30" }
-reference = { path = "../reference", version = "0.1.30" }
-usfm_onion = { path = "../onion", version = "0.1.30" }
+bento = { path = "../bento", version = "0.1.31" }
+canon = { path = "../canon", version = "0.1.31" }
+mise = { path = "../mise", version = "0.1.31" }
+reference = { path = "../reference", version = "0.1.31" }
+usfm_onion = { path = "../onion", version = "0.1.31" }
 miniz_oxide.workspace = true
 rusqlite = { version = "0.37", features = ["bundled"], optional = true }
 sha2 = "0.10"
