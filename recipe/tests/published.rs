@@ -54,15 +54,34 @@ fn the_manifest_names_this_readers_schema_and_every_file() {
                 .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
         );
     }
+    let base = format!(
+        "https://github.com/WycliffeAssociates/scripture-kitchen/releases/download/{}",
+        release.tag
+    );
+    for file in &release.files {
+        let zipped = file.name.ends_with(".recipe");
+        assert_eq!(file.gz.is_some(), zipped, "{}", file.name);
+        if let Some(gz) = file.gz {
+            assert_eq!(gz.sha256.len(), 64, "{}", file.name);
+            assert!(gz.bytes < file.bytes, "{}", file.name);
+        }
+    }
     assert_eq!(
         release.file("nt.full.recipe").unwrap().url(),
-        format!(
-            "https://github.com/WycliffeAssociates/scripture-kitchen/releases/download/{}/nt.full.recipe",
-            release.tag
-        )
+        format!("{base}/nt.full.recipe.gz")
+    );
+    assert_eq!(
+        release.file("NOTICE").unwrap().url(),
+        format!("{base}/NOTICE")
     );
     assert!(release.file("nt.recipe.gz").is_none());
-    assert_eq!(release.sha256sums().lines().count(), release.files.len());
+    let sums = release.sha256sums();
+    assert_eq!(sums.lines().count(), release.files.len());
+    assert!(
+        sums.lines()
+            .any(|line| line.ends_with("  ot.full.recipe.gz"))
+    );
+    assert!(sums.lines().any(|line| line.ends_with("  NOTICE")));
 }
 
 #[test]
@@ -70,6 +89,7 @@ fn the_committed_notice_is_the_one_the_release_carries() {
     let notice = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/NOTICE")).unwrap();
     let file = published().file("NOTICE").unwrap();
     assert_eq!(file.check(&notice), Ok(()));
+    assert_eq!(file.check_download(&notice), Ok(()));
 
     let mut changed = notice.clone();
     changed[0] ^= 1;

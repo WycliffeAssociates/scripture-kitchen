@@ -15,8 +15,9 @@ release (`recipe/README.md`, "Data releases").
 
 - **Three folds, Key the default** (Will, 2026-12-17). Key is canonical decomposition and
   ordering within Greek, Greek Extended, combining diacritics, Hebrew and Hebrew presentation
-  forms, then grave to acute, lowercase, final sigma to σ, one apostrophe (U+2019), and no
-  cantillation, meteg, U+2060 or U+200D. Loose adds: no marks, no maqaf, final letters normal.
+  forms, then grave to acute, final sigma to σ, one apostrophe (U+2019), and no
+  cantillation, meteg, U+2060 or U+200D. Loose adds: no marks, lowercase, no maqaf, final letters normal. (Key lowercased at first;
+  Will moved it to Loose to keep names apart from words.)
 - **Lowercase is the table's, not std's,** and only ASCII outside the blocks, so the key is
   pinned to UCD 17.0.0 and not to the toolchain. The oracle test still checks it against std.
 - **The UCD extract is a second file**, `UnicodeData-lemma.txt`: the existing `UnicodeData.txt`

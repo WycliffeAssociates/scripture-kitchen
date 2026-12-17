@@ -1,11 +1,7 @@
 //! ```text
 //! cargo run --release -p recipe --example lemma_keys -- target/recipe/nt.recipe target/recipe/ot.recipe
 //!   nt.recipe None: 5440 lemmas, 5337 keys, 58 keys hold 161 ids
-//!   nt.recipe Key: 5440 lemmas, 5328 keys, 65 keys hold 177 ids
-//!     9 keys join two or more spellings:
-//!       3186 Γάζα 1048 "Gaza" group 3186 | 3189 γάζα 1047 "treasury" group 3189
-//!       1678 στέφανος 4735 "crown" group 1678 | 3101 Στέφανος 4736 "stephen" group 3101
-//!       …                                             every one a capital: a name and a word
+//!   nt.recipe Key:  the same: MACULA's Greek lemmas are NFC, and Key keeps case
 //!   nt.recipe Loose: 5440 lemmas, 5317 keys, 74 keys hold 197 ids
 //!   ot.recipe None: 9370 lemmas, 7993 keys, 1049 keys hold 2426 ids
 //!   ot.recipe Key:  the same: MACULA's Hebrew lemmas are NFC, with no cantillation
@@ -14,7 +10,8 @@
 //!
 //! Every lemma of a pack folded at each `Fold`, how many keys hold more than one id (at `None`,
 //! MACULA's own same-spelling ids), and at `Key` the keys that join different spellings: two
-//! MACULA lemmas the fold calls one.
+//! MACULA lemmas the fold calls one. There are none; `Γάζα` Gaza and `γάζα` treasury, `Στέφανος`
+//! and `στέφανος` stay apart because Key keeps case, and meet at `Loose`.
 
 use recipe::{Fold, Recipe, fold_lemma};
 

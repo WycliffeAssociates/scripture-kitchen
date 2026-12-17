@@ -1,7 +1,7 @@
 name: original-recipe
 
-# The recipe data release: packs built from recipe/data/sources.toml, checked byte for byte
-# against recipe/data/published.toml, released under their own `original-recipe-v*` tag,
+# The recipe data release: packs built from recipe/data/sources.toml and gzipped, checked byte for
+# byte (both) against recipe/data/published.toml, released under their own `original-recipe-v*` tag,
 # apart from the `v*` code releases. A manual run builds and checks, and releases nothing.
 on:
   push:
@@ -51,25 +51,31 @@ jobs:
       - name: build the packs
         run: cargo run --release -p recipe-gen -- packs target/recipe-src target/recipe
 
+      - name: zip the packs
+        run: cargo run --release -p recipe-gen -- gz target/recipe
+
       - name: every file is the manifest's bytes
         run: |
-          mkdir -p dist
-          cp target/recipe/nt.recipe target/recipe/ot.recipe \
-             target/recipe/nt.full.recipe target/recipe/ot.full.recipe recipe/NOTICE dist/
+          cp recipe/NOTICE target/recipe/
           awk -F' = ' '
-            $1 == "name" { name = substr($2, 2, length($2) - 2) }
+            function unquote(v) { return substr(v, 2, length(v) - 2) }
+            function row() { if (name != "") { print name "\t" bytes "\t" sha; if (gz_sha != "") print name ".gz\t" gz_bytes "\t" gz_sha } }
+            /^\[\[file\]\]/ { row(); name = ""; gz_sha = "" }
+            $1 == "name" { name = unquote($2) }
             $1 == "bytes" { bytes = $2 }
-            $1 == "sha256" { print name "\t" bytes "\t" substr($2, 2, length($2) - 2) }
-          ' recipe/data/published.toml > dist/.manifest
-          [ -s dist/.manifest ] || { echo "published.toml lists no files"; exit 1; }
+            $1 == "sha256" { sha = unquote($2) }
+            $1 == "gz_bytes" { gz_bytes = $2 }
+            $1 == "gz_sha256" { gz_sha = unquote($2) }
+            END { row() }
+          ' recipe/data/published.toml > manifest.tsv
+          [ -s manifest.tsv ] || { echo "published.toml lists no files"; exit 1; }
           fail=0
-          : > dist/SHA256SUMS
           while IFS="$(printf '\t')" read -r name bytes sha; do
-            if [ ! -f "dist/$name" ]; then
+            if [ ! -f "target/recipe/$name" ]; then
               echo "$name: in published.toml, not built"; fail=1; continue
             fi
-            got_bytes=$(wc -c < "dist/$name" | tr -d ' ')
-            got_sha=$(sha256sum "dist/$name" | cut -d' ' -f1)
+            got_bytes=$(wc -c < "target/recipe/$name" | tr -d ' ')
+            got_sha=$(sha256sum "target/recipe/$name" | cut -d' ' -f1)
             if [ "$got_bytes" != "$bytes" ] || [ "$got_sha" != "$sha" ]; then
               echo "$name: built $got_bytes bytes, sha256 $got_sha"
               echo "$name: published.toml $bytes bytes, sha256 $sha"
@@ -77,17 +83,21 @@ jobs:
             else
               echo "ok $name $got_bytes $got_sha"
             fi
-            echo "$sha  $name" >> dist/SHA256SUMS
-          done < dist/.manifest
-          rm dist/.manifest
+          done < manifest.tsv
+          rm manifest.tsv
           exit $fail
+
+      - name: the release carries the zipped packs and NOTICE
+        run: |
+          mkdir -p dist
+          cp target/recipe/*.recipe.gz target/recipe/NOTICE dist/
+          cargo run --release -p recipe --example check_published -- dist
+          (cd dist && sha256sum *.recipe.gz NOTICE > SHA256SUMS)
+          cat dist/SHA256SUMS
 
       - name: SHA256SUMS checks
         working-directory: dist
         run: sha256sum -c SHA256SUMS
-
-      - name: recipe's own check agrees
-        run: cargo run --release -p recipe --example check_published -- dist
 
       - name: release
         if: github.ref_type == 'tag'
@@ -113,7 +123,8 @@ jobs:
             echo "- MACULA Hebrew (WLC): Clear-Bible/macula-hebrew@$(commit macula-hebrew)"
             echo "- TIPNR: STEPBible/STEPBible-Data@$(commit tipnr)"
             echo
-            echo "CC BY 4.0; attribution in NOTICE. Check downloads against SHA256SUMS."
+            echo "Each pack is gzipped; unzip it before opening. CC BY 4.0; attribution in NOTICE."
+            echo "Check downloads against SHA256SUMS; recipe::published() has the unzipped hashes too."
           } > notes.md
           cat notes.md
           gh release create "$TAG" dist/* \

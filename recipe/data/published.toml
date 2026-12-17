@@ -1,8 +1,9 @@
 # The original-recipe data release: the files the GitHub release tagged `tag` carries, as
 # recipe-gen builds them from sources.toml at that tag. CI rebuilds the packs on the tag and
 # refuses to publish when a size or sha256 differs. New bytes (a new MACULA or TIPNR pin, a
-# recipe-gen change, a new schema) are a new tag. The release adds SHA256SUMS, made from
-# these rows.
+# recipe-gen change, a new schema) are a new tag. A pack ships as `<name>.gz` only (`recipe-gen
+# gz`, the same bytes on every machine): `gz_*` checks the download, `bytes`/`sha256` the pack
+# once unzipped. The release adds SHA256SUMS of what it carries.
 
 tag = "original-recipe-v1"
 schema = 3
@@ -11,21 +12,29 @@ schema = 3
 name = "nt.recipe"
 bytes = 1738988
 sha256 = "6ebfff7d2117c92fc485b74ec6e9d5ba6f8d701b0a77a99da430f87c8d4ca886"
+gz_bytes = 642047
+gz_sha256 = "0c9964f3932fb7a8c28febcc8bd7a8c852ac9fe3d52274f028e71ae8b315f053"
 
 [[file]]
 name = "ot.recipe"
 bytes = 4904536
 sha256 = "b88c4b740c90969fafa42414d12b815bf8a72f2d3404338992554c434f3ab137"
+gz_bytes = 1643607
+gz_sha256 = "1a3650c99592f50c11cc5812052b3dc660840442100e441762a8c3829df96b85"
 
 [[file]]
 name = "nt.full.recipe"
 bytes = 8431173
 sha256 = "26478245bd810ca57eaf99f72d0c099b77204270a22fa6dc8abd95ae8655fd57"
+gz_bytes = 3616388
+gz_sha256 = "d35fa8c549c1e45b64d51a6182070f79dab2ab152eb694bd28243a2042bbb2a8"
 
 [[file]]
 name = "ot.full.recipe"
 bytes = 27473384
 sha256 = "51de62e34f959af1b377e464d89b90606e1896965a998b7f727e942a642c3f3a"
+gz_bytes = 11307161
+gz_sha256 = "47379744e261da415a85146d323e4f62bfdf7737dad5e0bdc6cb4b4c0eeb723e"
 
 [[file]]
 name = "NOTICE"

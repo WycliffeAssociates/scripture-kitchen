@@ -23,8 +23,9 @@ fn spellings_that_meet_and_spellings_that_do_not() {
             true,
             true,
         ),
-        ("capital", "Θεός", "θεός", true, true),
-        ("capital with breathing", "Ἰησοῦς", "ἰησοῦς", true, true),
+        ("capital", "Θεός", "θεός", false, true),
+        ("capital with breathing", "Ἰησοῦς", "ἰησοῦς", false, true),
+        ("a name and a word", "Στέφανος", "στέφανος", false, true),
         ("final sigma", "θεός", "θεόσ", true, true),
         ("elision U+2019 and U+0027", "δι’", "δι'", true, true),
         ("elision U+02BC", "ἀλλʼ", "ἀλλ’", true, true),
@@ -79,8 +80,10 @@ fn spellings_that_meet_and_spellings_that_do_not() {
 }
 
 #[test]
-fn keys_are_decomposed_and_lowercase() {
-    assert_eq!(key("Θεὸς"), "θεο\u{301}σ");
+fn keys_are_decomposed_and_loose_is_lowercase() {
+    assert_eq!(key("θεὸς"), "θεο\u{301}σ");
+    assert_eq!(key("Θεὸς"), "Θεο\u{301}σ");
+    assert_eq!(loose("Θεὸς"), "θεοσ");
     assert_eq!(key("\u{1F85}"), "α\u{314}\u{301}\u{345}");
     assert_eq!(key("אָמַ֣ר"), "א\u{5B8}מ\u{5B7}ר");
     assert_eq!(loose("Ἠσαΐας"), "ησαιασ");
@@ -97,7 +100,14 @@ fn none_is_the_bytes_as_given() {
 
 #[test]
 fn a_spelling_already_folded_is_borrowed() {
-    for text in ["amen", "", "θεο\u{301}σ", "א\u{5B8}מ\u{5B7}ר"] {
+    for text in [
+        "amen",
+        "Amen",
+        "",
+        "θεο\u{301}σ",
+        "Θεο\u{301}σ",
+        "א\u{5B8}מ\u{5B7}ר",
+    ] {
         assert!(
             matches!(fold_lemma(text, Fold::Key), Cow::Borrowed(_)),
             "{text}"
@@ -109,7 +119,7 @@ fn a_spelling_already_folded_is_borrowed() {
             "{text}"
         );
     }
-    for text in ["Amen", "δι'", "θεός", "ש\u{5C1}\u{5BC}"] {
+    for text in ["δι'", "θεός", "θεὸς", "ש\u{5C1}\u{5BC}"] {
         assert!(
             matches!(fold_lemma(text, Fold::Key), Cow::Owned(_)),
             "{text}"
@@ -135,7 +145,8 @@ fn folding_twice_changes_nothing() {
 }
 
 #[test]
-fn outside_the_blocks_only_ascii_lowercases() {
-    assert_eq!(key("ÉLAN"), "Élan");
-    assert_eq!(key("Ж"), "Ж");
+fn outside_the_blocks_loose_lowercases_only_ascii() {
+    assert_eq!(key("ÉLAN"), "ÉLAN");
+    assert_eq!(loose("ÉLAN"), "Élan");
+    assert_eq!(loose("Ж"), "Ж");
 }

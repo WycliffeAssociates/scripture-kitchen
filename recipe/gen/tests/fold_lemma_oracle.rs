@@ -1,5 +1,5 @@
 //! `fold_lemma/1` against an independent reading of its rule: unicode-normalization's NFD and
-//! combining-mark test, std's lowercase. Over every scalar UCD 17.0.0 assigns in its blocks
+//! combining-mark test, std's lowercase (Loose only). Over every scalar UCD 17.0.0 assigns in its blocks
 //! (unicode-normalization may know a later version) and every word and lemma of the fixture
 //! TSVs.
 
@@ -24,6 +24,20 @@ fn in_blocks(c: char) -> bool {
         .any(|&(lo, hi)| (lo..=hi).contains(&u32::from(c)))
 }
 
+fn lowercase(c: char) -> char {
+    if !(c.is_ascii() || in_blocks(c)) {
+        return c;
+    }
+    let mut lower = c.to_lowercase();
+    let first = lower.next().expect("a lowercase");
+    assert!(
+        lower.next().is_none(),
+        "U+{:04X} lowercases to one scalar",
+        c as u32
+    );
+    first
+}
+
 fn reference_key(text: &str) -> String {
     let mapped: String = text
         .nfd()
@@ -32,16 +46,6 @@ fn reference_key(text: &str) -> String {
             '\u{03C2}' => Some('\u{03C3}'),
             '\'' | '\u{02BC}' | '\u{1FBD}' => Some('\u{2019}'),
             '\u{0591}'..='\u{05AF}' | '\u{05BD}' | '\u{200D}' | '\u{2060}' => None,
-            c if c.is_ascii() || in_blocks(c) => {
-                let mut lower = c.to_lowercase();
-                let first = lower.next().expect("a lowercase");
-                assert!(
-                    lower.next().is_none(),
-                    "U+{:04X} lowercases to one scalar",
-                    c as u32
-                );
-                Some(first)
-            }
             c => Some(c),
         })
         .collect();
@@ -52,6 +56,7 @@ fn reference_loose(text: &str) -> String {
     reference_key(text)
         .chars()
         .filter(|&c| !is_combining_mark(c) && c != '\u{05BE}')
+        .map(lowercase)
         .map(|c| match c {
             '\u{05DA}' => '\u{05DB}',
             '\u{05DD}' => '\u{05DE}',

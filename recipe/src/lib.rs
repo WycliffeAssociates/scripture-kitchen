@@ -28,7 +28,7 @@ pub use full::{Field, Full};
 pub use layout::Testament;
 use layout::*;
 pub use mise::lemma::{Fold, fold_lemma};
-pub use published::{CheckError, Published, PublishedFile, published};
+pub use published::{CheckError, Gz, Published, PublishedFile, published};
 pub use sha256::sha256;
 pub use tree::{Arg, Node, Sentence, Tree, Word};
 pub use verse::VerseId;

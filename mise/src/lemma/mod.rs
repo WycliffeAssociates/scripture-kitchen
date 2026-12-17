@@ -1,14 +1,15 @@
 //! `fold_lemma/1`: one key for every way a Greek or Hebrew lemma is spelled.
 //!
 //! ```text
-//! Key     θεὸς  θεός  Θεός  θεός (NFD)          → θεο\u{301}σ      grave is acute, lowercase, final sigma is σ
+//! Key     θεὸς  θεός  θεός (NFD)                → θεο\u{301}σ      grave is acute, final sigma is σ
 //!         ά (U+1F71 oxia)  ά (U+03AC tonos)    → α\u{301}
 //!         δι’  δι'  διʼ  δι᾽                   → δι’              one apostrophe
 //!         אָמַ֣ר  אָמַר                            → א\u{5b8}מ\u{5b7}ר      cantillation, meteg, U+2060, U+200D gone
 //!         שָּׁ (dagesh, then shin dot)  שָּׁ (shin dot, then dagesh)   one order: canonical
 //!         אָמַר ≠ אמר   דָּבָר ≠ דֶּבֶר   ἤ ≠ ἡ                       points, dagesh, breathings stay
+//!         Στέφανος ≠ στέφανος                    case stays: Stephen is not a crown
 //! Loose   אָמַר  אמר                            → אמר              every mark gone
-//!         ἤ  ἡ  η                              → η
+//!         ἤ  ἡ  η  Ἠ                           → η                lowercase
 //!         בֶּן־אָדָם                              → בנאדמ            maqaf gone, final letters normal
 //! None    anything                             → itself
 //! ```
@@ -20,8 +21,8 @@
 //!
 //! Decomposition, combining classes and lowercase come from UCD 17.0.0 and
 //! cover Greek and Coptic, Greek Extended, combining diacritics, Hebrew and
-//! Hebrew presentation forms; outside those blocks only ASCII lowercases, and
-//! every other scalar passes through. Changing a rule, a block or the Unicode
+//! Hebrew presentation forms; outside those blocks Loose lowercases only
+//! ASCII, and every other scalar passes through. Changing a rule, a block or the Unicode
 //! version is `fold_lemma/2`. Tables: `cargo run -p sous-core --bin gen-lemma`.
 
 use std::borrow::Cow;
@@ -100,7 +101,7 @@ fn key_scalar(scalar: char) -> Option<char> {
         '\u{03C2}' => Some('\u{03C3}'),
         '\'' | '\u{02BC}' | '\u{1FBD}' => Some(APOSTROPHE),
         '\u{0591}'..='\u{05AF}' | '\u{05BD}' | '\u{200D}' | '\u{2060}' => None,
-        _ => Some(lowercase(scalar)),
+        _ => Some(scalar),
     }
 }
 
@@ -123,7 +124,7 @@ fn loose_scalar(scalar: char) -> Option<char> {
         '\u{05E3}' => Some('\u{05E4}'),
         '\u{05E5}' => Some('\u{05E6}'),
         _ if !scalar.is_ascii() && unicode::class_of(scalar).is_mark() => None,
-        _ => Some(scalar),
+        _ => Some(lowercase(scalar)),
     }
 }
 

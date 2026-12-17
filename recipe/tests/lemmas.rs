@@ -15,18 +15,14 @@ fn id_of(pack: &Recipe<'_>, lemma: &str) -> u16 {
 fn a_greek_lemma_is_found_however_it_is_spelled() {
     let nt = Recipe::open(NT).unwrap();
     let begat = id_of(&nt, "γεννάω");
-    for spelling in [
-        "γεννάω",
-        "γεννὰω",
-        "Γεννάω",
-        "γενν\u{1F71}ω",
-        "γεννα\u{301}ω",
-    ] {
+    for spelling in ["γεννάω", "γεννὰω", "γενν\u{1F71}ω", "γεννα\u{301}ω"] {
         assert_eq!(nt.lemma_id(spelling), Some(begat), "{spelling}");
     }
     assert_eq!(nt.lemma_ids("γεννάω", Fold::None), [begat]);
     assert!(nt.lemma_ids("Γεννάω", Fold::None).is_empty());
+    assert_eq!(nt.lemma_id("Γεννάω"), None);
     assert_eq!(nt.lemmas_like("γενναω"), [begat]);
+    assert_eq!(nt.lemmas_like("Γεννάω"), [begat]);
     assert_eq!(nt.lemma_id("λόγος"), None);
     assert!(nt.lemmas_like("λογος").is_empty());
 }

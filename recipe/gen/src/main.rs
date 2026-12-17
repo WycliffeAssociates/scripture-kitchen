@@ -2,11 +2,13 @@
 //! recipe-gen                          recipe/fixtures/*.tsv + tipnr.txt → recipe/fixtures/{nt,ot}{,.full}.recipe
 //! recipe-gen fixtures <dir>           the same packs into <dir>
 //! recipe-gen packs <src> <out>        fetch.sh's downloads in <src> → <out>/{nt,ot}{,.full}.recipe, with stats
+//! recipe-gen gz <dir>                 <dir>/{nt,ot}{,.full}.recipe → .gz beside each, the same bytes on every machine
 //! ```
 //!
 //! Every build reads each full pack back against the TSV, cell by cell, and its
 //! slim columns against the slim pack's.
 
+mod gz;
 mod lowfat;
 mod pack;
 mod sources;
@@ -27,7 +29,8 @@ fn main() -> ExitCode {
         [] => fixtures(&Path::new(ROOT).join("fixtures")),
         ["fixtures", dir] => fixtures(Path::new(dir)),
         ["packs", src, out] => packs(Path::new(src), Path::new(out)),
-        _ => Err("usage: recipe-gen [fixtures <dir> | packs <src> <out>]".to_owned()),
+        ["gz", dir] => gz::packs(Path::new(dir)),
+        _ => Err("usage: recipe-gen [fixtures <dir> | packs <src> <out> | gz <dir>]".to_owned()),
     };
     match run {
         Ok(()) => ExitCode::SUCCESS,

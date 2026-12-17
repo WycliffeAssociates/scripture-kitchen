@@ -24,9 +24,11 @@ The full packs are built only on Will's Mac, so Nephos's CI can't ship them.
 
 - **One fold rule, in `mise`**: `fold_lemma` with three levels.
   - `None`: bytes as given, for strict callers.
-  - `Key`, the default: NFC-equivalent, oxia → tonos, grave → acute, lowercase, final sigma as
-    sigma; Hebrew without cantillation. Exact lookups and joins.
-  - `Loose`: no diacritics. Search only; different words collide.
+  - `Key`, the default: NFC-equivalent, oxia → tonos, grave → acute, final sigma as sigma;
+    Hebrew without cantillation. Exact lookups and joins. Case stays (Will, later the same
+    day): lowercasing joined 9 NT name/word pairs (`Στέφανος` Stephen, `στέφανος` crown), and
+    MACULA capitalises names consistently, so keeping case joins none.
+  - `Loose`: no diacritics, lowercase. Search only; different words collide.
 - **mise stays dependency-free**: tables generated from the pinned UCD, scoped to Greek and
   Hebrew, like words/1.
 - **The packs don't change.** They keep MACULA's spelling. Readers fold the distinct lemma
@@ -35,7 +37,9 @@ The full packs are built only on Will's Mac, so Nephos's CI can't ship them.
   `Loose` is opt-in and returns several.
 - **The packs ship as their own GitHub release**, tagged `original-recipe-v<N>`, apart from
   kitchen's `v*` code releases, because the data rarely changes (an alignment fix now and
-  then). The release carries the packs, `NOTICE` (CC BY 4.0) and `SHA256SUMS`.
+  then). The release carries the packs gzipped (`recipe-gen gz`, the same bytes on any
+  machine; 17 MB for all four, against 42 MB raw), `NOTICE` (CC BY 4.0) and `SHA256SUMS`.
+  The manifest holds both hashes: the gzip checks the download, the pack the unzipped bytes.
 - **The reader knows what it reads**: recipe ships the tag, each file's URL and sha256, and
   refuses a pack schema it can't read. A kitchen release needs a new data tag only when the
   pack format changes.
