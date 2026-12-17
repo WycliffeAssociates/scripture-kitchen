@@ -33,6 +33,9 @@ eleven library crates to `wa-cargo`. Reads need no login. Not on crates.io or
 public npm. Install from the registry, or from the git tag; both carry the same
 code.
 
+What each surface (Rust, wasm, CLI) offers, and which registry each one ships
+from: [docs/parity.md](docs/parity.md).
+
 **npm, from Nexus**
 
 ```ini

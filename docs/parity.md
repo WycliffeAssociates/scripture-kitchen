@@ -36,6 +36,29 @@ bento (`read`, `check`, `createBible`, `edit`, `find`) and bttwriter (`stitch`,
 `replay`, `consolidate`) ship their own wasm modules; their exports are pinned
 below too.
 
+## Where each one ships
+
+Every `v*` tag publishes to the org Nexus (see the root README's Install): one
+npm package to `wa-npm`, and the crates listed in `.github/workflows/ci.yml`'s
+`publish-crates` loop to `wa-cargo`. Anything else is a git dependency on a
+tag, or not shipped at all.
+
+| Surface | npm `@wycliffeassociates/scripture-kitchen` | Rust from `wa-cargo` | Rust from a git tag only | not shipped |
+|---|---|---|---|---|
+| onion | `./onion`, `./onion/web` (onion-wasm) | `usfm_onion`, `onion-wasm` | | |
+| galley | `.`, `./web`, the `*-reader` and `sous-*` subpaths | `usfm_galley` | | |
+| sous | through galley (`Galley.publish`) | `sous-core` | | `sous-cli` (build from source) |
+| canon, reference, srs, mise, ticket | `./canon`, `./names/*`; reference and srs through galley | `canon`, `reference`, `srs`, `mise`, `ticket` | | |
+| bento | `./bento` | `bento` | | |
+| bttwriter | `./bttwriter` | `bttwriter` | | |
+| docx | `./docx`, `./docx/template.dotx` | | `docx` | |
+| tiffin | | | | `publish = false`: Rust only, no wasm; a path or git dependency |
+| recipe, sword | | | | `publish = false` |
+
+So a Rust consumer of docx or tiffin names the git tag (`git = …, tag = "v0.1.x"`)
+or a path; adding either to `publish-crates` (after its dependencies, and with
+`publish = false` dropped for tiffin) would put it on Nexus.
+
 ## Pinned exports
 
 Each block is one shipped `.d.ts` and the names it exports, sorted; then one
