@@ -112,6 +112,11 @@ BTT Writer projects. Rust: `wa-cargo`. JS: `./bttwriter`.
 | `mise`, `ticket` | shared leaves: words, the wire vocabulary | `wa-cargo` | — |
 | `recipe`, `sword` | | `publish = false` | — |
 
+recipe's packs are data, released apart from the code: each `original-recipe-v<N>` tag is a
+GitHub release with the packs, `NOTICE` and `SHA256SUMS`, and recipe names the tag and hashes
+it reads. Planned for JS: npm data packages `recipe-slim` and `recipe-full` on `wa-npm`, when a
+JS consumer bundles them.
+
 ## Pinned exports
 
 Each block is one shipped `.d.ts` and the names it exports, sorted; then one

@@ -1,0 +1,55 @@
+---
+id: e984a573-4581-4053-afff-986e3fe67b21
+title: "original-recipe: lemma folding, and the packs as their own release"
+kind: plan
+status: in-progress
+created: 2026-12-17
+updated: 2026-12-17
+sha: cf10cd0
+tags: [recipe, mise, release, nephos]
+related: [95e28ffe-d3bd-43b8-a2ff-e329a8f77d1e, 9b00756f-38b4-4a28-8113-750ac65b2aee]
+source: strand's asks #18, #31, #32; Will, 2026-12-17
+---
+
+## The problem
+
+Nephos joins Greek and Hebrew by lemma across MACULA (our packs), TBESG, the LXX and STEP
+data. The same lemma is spelled with different bytes across them: NFC vs NFD, tonos vs oxia,
+grave for acute, final sigma, capitals, elision marks; Hebrew points, cantillation, maqaf, final
+letters. Nephos's SQL compares bytes, so a mismatch finds nothing and says nothing.
+
+The full packs are built only on Will's Mac, so Nephos's CI can't ship them.
+
+## Decisions (Will, 2026-12-17)
+
+- **One fold rule, in `mise`**: `fold_lemma` with three levels.
+  - `None`: bytes as given, for strict callers.
+  - `Key`, the default: NFC-equivalent, oxia → tonos, grave → acute, lowercase, final sigma as
+    sigma; Hebrew without cantillation. Exact lookups and joins.
+  - `Loose`: no diacritics. Search only; different words collide.
+- **mise stays dependency-free**: tables generated from the pinned UCD, scoped to Greek and
+  Hebrew, like words/1.
+- **The packs don't change.** They keep MACULA's spelling. Readers fold the distinct lemma
+  spellings once, when they build a lookup.
+- **recipe's API takes a string**: lemma lookups fold the query with `Key` by default;
+  `Loose` is opt-in and returns several.
+- **The packs ship as their own GitHub release**, tagged `original-recipe-v<N>`, apart from
+  kitchen's `v*` code releases, because the data rarely changes (an alignment fix now and
+  then). The release carries the packs, `NOTICE` (CC BY 4.0) and `SHA256SUMS`.
+- **The reader knows what it reads**: recipe ships the tag, each file's URL and sha256, and
+  refuses a pack schema it can't read. A kitchen release needs a new data tag only when the
+  pack format changes.
+- **Desktop apps can download on first use** from the release URL and check the sha256, so app
+  updates stop carrying ~11 MB each time. Browsers can't: GitHub release downloads send no CORS
+  headers.
+- **npm is for JS bundling, later**: `recipe-slim` / `recipe-full` on `wa-npm` when a JS
+  consumer needs the packs in its build (the `npm-packages` follow-up in recipe's next slices).
+
+<Followup id="build">mise::lemma, recipe lookups, published manifest, CI on
+`original-recipe-v*` tags: branch `original-recipe`.</Followup>
+
+<Followup id="first-tag">Cut `original-recipe-v1` once the branch is on master and the CI dry
+run matches the manifest's sha256s.</Followup>
+
+<Followup id="nephos">Tell Nephos: the release URL pattern and hashes, `lemma_id` for its SQL's
+`lemma =`, and `mise::fold_lemma` in place of `query::fold`.</Followup>
