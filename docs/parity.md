@@ -1,63 +1,116 @@
-# Parity: what each surface does
+# Parity: what each crate offers, and where
 
-Rows are capabilities, columns are the surfaces a consumer calls. A cell names
-the entry point; `—` means that surface doesn't offer it (it may still use it
-inside). Read from the exports: `onion/src/lib.rs`, `onion-wasm/src/lib.rs`,
-`galley/src/lib.rs` and `galley/src/wasm.rs`, `docx/src/wasm.rs`,
-`sous-chef/cli/src/args.rs`, `tiffin/src/lib.rs` and `tiffin/src/bin/tiffin.rs`.
-The wasm columns are pinned below against the shipped `.d.ts` files.
+One section per crate. Rows are what the crate does; columns are how you call
+it: from Rust, from JS (its wasm), or from a CLI. `—` means that way in doesn't
+offer it. Each section opens with where the crate ships. Every `v*` tag
+publishes one npm package, `@wycliffeassociates/scripture-kitchen`, to
+`wa-npm`, and the crates in `.github/workflows/ci.yml`'s `publish-crates` loop
+to `wa-cargo` (the root README's Install says how to read both). A crate not
+there is a git dependency on a tag, or a path.
 
-| Capability | onion Rust | onion-wasm | galley Rust | galley wasm/npm | docx wasm | sous CLI | tiffin Rust | tiffin CLI |
-|---|---|---|---|---|---|---|---|---|
-| lex / parse (tokens) | `lex` | `parse` (dish) | `onion::lex` | `parse`, `Galley.parse` | — | — | — | — |
-| CST | `cst::build`, `build_chunk` | `parse` (dish) | `onion::cst` | `parse`, `Galley.parse` | — | — | — | — |
-| toc / resolve, with `para` | `toc`, `Toc::resolve`, `places` | `resolve`, `locate`, `book` | `onion::toc`, pantry toc | `resolve`, `Galley.toc`, `.resolve`, `.places`, `.addressAt` | — | — | stored `toc` rows; `Bible::passage` | `passage` |
-| find (markup-aware) | — | — | `find::Find` | `Galley.find`, `.findAll` | — | — | — | — |
-| mask / text | `mask`, `Filter` | `mask` | `onion::mask` | `mask`, `Galley.mask`, `.verseText` | — | — | `Piece::text`, `v1_verses.text` | `passage --text` |
-| blocks | `blocks::blocks` | — | `onion::blocks` | — | — | — | `Piece::blocks` | `passage --blocks` |
-| html | `html::html` | — | `onion::html` | — | — | — | `Piece::html` | `passage --html` |
-| usj | `usj::usj` | — | `onion::usj` | — | — | — | `Piece::usj` | `passage --usj` |
-| usx | `usx::usx` | — | `onion::usx` | — | — | — | — | — |
-| lint | `lint` | — | `onion::lint` | `Galley.lint` | — | — | — | — |
-| format | `format` | `format`, `formatEdits` | `onion::format` | `format`, `formatEdits` | — | — | — | — |
-| diff / merge | `diff` | `diff`, `merge` | `onion::diff` | `diff`, `merge` | — | — | — | — |
-| references (parse, show) | — | — | — (the `reference` crate) | `parseReference`, `formatReference`, `showReference`, `Citations` | — | — | `Bible::passage_str` | `passage` |
-| SRS locate | — | — | `srs` | `parseSrs`, `Galley.srsLocate`, `.srsAt` | — | — | — | — |
-| versification (sniff, map) | — | — | `versification` | `Galley.sniff`, `.mapVerse`, `.pairs`, `.defineScheme` | — | — | `resources.versification` (Paratext) | `sql` |
-| docx out (USFM → .docx) | — | — | — | — | `exportBook`, `template` | — | — | — |
-| docx in (.docx → USFM) | — | — | — | — | `readDocument` | — | — | — |
-| sous findings | — | — | `sous::publish_onion_findings`, `Expediter` | `Galley.publish`, `SousSettings` | — | `--findings`, `--publish`, `--report`, `--typos`, `--names` | — | — |
-| tiffin install | — | — | — | — | — | — | `Library::install`, `install_book`, `remove` | `install` |
-| tiffin passage | — | — | — | — | — | — | `Bible::passage`, `passage_str` | `passage` |
-| tiffin find | — | — | — | — | — | — | — (FTS5 through `v1_verses`) | — (`sql … MATCH`) |
-| tiffin sql | — | — | — | — | — | — | `Library::select` | `sql` |
+The JS names are pinned against the shipped `.d.ts` files under
+[Pinned exports](#pinned-exports).
 
-bento (`read`, `check`, `createBible`, `edit`, `find`) and bttwriter (`stitch`,
-`replay`, `consolidate`) ship their own wasm modules; their exports are pinned
-below too.
+## onion (`usfm_onion`)
 
-## Where each one ships
+Rust: `wa-cargo`. JS: `./onion` and `./onion/web` (onion-wasm, also on
+`wa-cargo`); galley's `.` and `./web` re-export the same doors.
 
-Every `v*` tag publishes to the org Nexus (see the root README's Install): one
-npm package to `wa-npm`, and the crates listed in `.github/workflows/ci.yml`'s
-`publish-crates` loop to `wa-cargo`. Anything else is a git dependency on a
-tag, or not shipped at all.
+| Capability | Rust | JS | CLI |
+|---|---|---|---|
+| lex / parse (tokens) | `lex` | `parse` (dish) | — |
+| CST | `cst::build`, `build_chunk` | `parse` (dish) | — |
+| toc / resolve, with `para` | `toc`, `Toc::resolve`, `places` | `resolve`, `locate`, `book` | — |
+| mask / text | `mask`, `Filter` | `mask` | — |
+| blocks | `blocks::blocks` | — | — |
+| html | `html::html` | — | — |
+| usj | `usj::usj` | — | — |
+| usx | `usx::usx` | — | — |
+| lint | `lint` | through galley: `Galley.lint` | — |
+| format | `format` | `format`, `formatEdits` | — |
+| diff / merge | `diff` | `diff`, `merge` | — |
 
-| Surface | npm `@wycliffeassociates/scripture-kitchen` | Rust from `wa-cargo` | Rust from a git tag only | not shipped |
-|---|---|---|---|---|
-| onion | `./onion`, `./onion/web` (onion-wasm) | `usfm_onion`, `onion-wasm` | | |
-| galley | `.`, `./web`, the `*-reader` and `sous-*` subpaths | `usfm_galley` | | |
-| sous | through galley (`Galley.publish`) | `sous-core` | | `sous-cli` (build from source) |
-| canon, reference, srs, mise, ticket | `./canon`, `./names/*`; reference and srs through galley | `canon`, `reference`, `srs`, `mise`, `ticket` | | |
-| bento | `./bento` | `bento` | | |
-| bttwriter | `./bttwriter` | `bttwriter` | | |
-| docx | `./docx`, `./docx/template.dotx` | | `docx` | |
-| tiffin | | | | `publish = false`: Rust only, no wasm; a path or git dependency |
-| recipe, sword | | | | `publish = false` |
+## galley (`usfm_galley`)
 
-So a Rust consumer of docx or tiffin names the git tag (`git = …, tag = "v0.1.x"`)
-or a path; adding either to `publish-crates` (after its dependencies, and with
-`publish = false` dropped for tiffin) would put it on Nexus.
+The resident handle (`Pantry` in Rust, `Galley` in JS): books held by id, kept current on each edit. Rust:
+`wa-cargo`. JS: `.` and `./web`, with the `*-reader` and `sous-*` subpaths.
+
+| Capability | Rust | JS | CLI |
+|---|---|---|---|
+| hold and update books | `Pantry`, `.update`, `.remove` | `Galley`, `.update`, `.remove`, `.residentBytes` | — |
+| toc / resolve per book | `toc` | `Galley.toc`, `.resolve`, `.places`, `.addressAt` | — |
+| find (markup-aware) | `find::Find` | `Galley.find`, `.findAll` | — |
+| mask / verse text | `mask` | `Galley.mask`, `.verseText` | — |
+| lint | `Pantry::lint` | `Galley.lint` | — |
+| references (parse, show) | the `reference` crate | `parseReference`, `formatReference`, `showReference`, `Citations` | — |
+| SRS locate | `srs` | `parseSrs`, `Galley.srsLocate`, `.srsAt` | — |
+| versification (sniff, map) | `versification` | `Galley.sniff`, `.mapVerse`, `.pairs`, `.defineScheme` | — |
+| sous findings | `sous::publish_onion_findings`, `Expediter` | `Galley.publish`, `SousSettings` | — |
+
+## sous (`sous-core`, `sous-cli`)
+
+Findings from counts alone. Rust: `sous-core` on `wa-cargo`. JS: through
+galley. CLI: `sous-cli`, `publish = false`, built from source.
+
+| Capability | Rust | JS | CLI |
+|---|---|---|---|
+| findings | `sous-core` | `Galley.publish` | `--findings`, `--publish` |
+| report (HTML) | — | — | `--report` |
+| typos, names | — | — | `--typos`, `--names` |
+
+## tiffin
+
+Installed resources in the app's SQLite library; v0 is Bibles. Not shipped
+(`publish = false`): a git or path dependency. No wasm yet.
+
+| Capability | Rust | JS | CLI |
+|---|---|---|---|
+| install, remove | `Library::install`, `install_book`, `remove` | — | `install` |
+| passage | `Bible::passage`, `passage_str` → `Piece` | — | `passage` |
+| passage as usfm, text, blocks, html, usj | `Piece::usfm`, `text`, `blocks`, `html`, `usj` | — | `passage --usfm`, `--text`, `--blocks`, `--html`, `--usj` |
+| find | FTS5 through `v1_verses` | — | `sql "… MATCH …"` |
+| sql | `Library::select`; any SQLite client on the `v1_` views | — | `sql` |
+
+## docx
+
+Rust: a git dependency on a tag (not in `publish-crates`). JS: `./docx`,
+`./docx/template.dotx`.
+
+| Capability | Rust | JS | CLI |
+|---|---|---|---|
+| USFM → .docx | `export`, `template` | `exportBook`, `template` | — |
+| .docx → USFM | `read`, `render`, `import` | `readDocument`, `DocumentReading.render` | — |
+
+## bento
+
+Scripture containers: RC, Scripture Burrito and BTT Writer manifests. Rust:
+`wa-cargo`. JS: `./bento`.
+
+| Capability | Rust | JS | CLI |
+|---|---|---|---|
+| read a manifest | `read`, `read_as`, `find` | `read`, `find` | — |
+| check | `check` | `check` | — |
+| create, edit | `create_bible`, `edit`, `Manifests` | `createBible`, `edit`, `Manifests` | — |
+
+## bttwriter
+
+BTT Writer projects. Rust: `wa-cargo`. JS: `./bttwriter`.
+
+| Capability | Rust | JS | CLI |
+|---|---|---|---|
+| stitch to USFM | `stitch` | `stitch` | — |
+| replay save history | `replay`, `read_history` | `replay`, `WriterHistory`, `HistoryWalk` | — |
+| consolidate | `consolidate` | `consolidate` | — |
+
+## The small crates
+
+| Crate | What | Rust | JS |
+|---|---|---|---|
+| `canon` | book table, names, versification schemes | `wa-cargo` | `./canon`, `./names/*` |
+| `reference` | references for machines and for people | `wa-cargo` | through galley |
+| `srs` | the Scripture Referencing Standard below the verse | `wa-cargo` | through galley |
+| `mise`, `ticket` | shared leaves: words, the wire vocabulary | `wa-cargo` | — |
+| `recipe`, `sword` | | `publish = false` | — |
 
 ## Pinned exports
 
