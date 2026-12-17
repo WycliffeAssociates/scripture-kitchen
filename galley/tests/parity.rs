@@ -4,6 +4,7 @@
 //! ```text
 //! galley/pkg-web/usfm_galley.d.ts          export function find(…)   → "find" listed
 //! galley/pkg-web/usfm_galley.d.ts Galley   class Galley { find(…) }  → "find" listed
+//! galley/pkg-web/usfm_galley.d.ts Edits    readonly inserts: …        → "inserts" listed
 //! ```
 
 use std::collections::BTreeSet;
@@ -32,17 +33,26 @@ fn exported(dts: &str, class: Option<&str>) -> BTreeSet<String> {
             let open = format!("export class {class} {{");
             let body = &dts[dts.find(&open).expect("the class") + open.len()..];
             let body = &body[..body.find("\n}").expect("the class closes")];
-            body.lines()
-                .filter_map(|line| {
-                    let line = line.trim_start();
-                    let name = line.split('(').next()?;
-                    (line.contains('(') && name.chars().all(|c| c.is_alphanumeric() || c == '_'))
-                        .then(|| name.to_owned())
-                })
-                .filter(|name| !name.is_empty())
-                .collect()
+            body.lines().filter_map(member).collect()
         }
     }
+}
+
+/// A class member's name: a method, a field, or a `static`, `get`, `set` or
+/// `readonly` one. Doc comments, private members and the `free` and
+/// `[Symbol.dispose]` every class has are not.
+fn member(line: &str) -> Option<String> {
+    let mut line = line.trim_start();
+    if line.starts_with('*') || line.starts_with("/*") || line.starts_with("private ") {
+        return None;
+    }
+    for prefix in ["static ", "get ", "set ", "readonly "] {
+        line = line.strip_prefix(prefix).unwrap_or(line);
+    }
+    let end = line.find(|c: char| !c.is_alphanumeric() && c != '_')?;
+    let (name, rest) = line.split_at(end);
+    let member = rest.starts_with('(') || rest.starts_with(':') || rest.starts_with("?:");
+    (member && !name.is_empty() && name != "free").then(|| name.to_owned())
 }
 
 #[test]
@@ -64,7 +74,25 @@ fn the_parity_table_lists_every_wasm_export() {
             Some((path, class, names))
         })
         .collect();
-    assert_eq!(pins.len(), 6, "{pins:?}");
+    let files: Vec<&str> = pins
+        .iter()
+        .filter(|(_, class, _)| class.is_none())
+        .map(|(path, _, _)| *path)
+        .collect();
+    assert_eq!(files.len(), 5, "{files:?}");
+    for path in files {
+        let dts = std::fs::read_to_string(root().join(path)).expect(path);
+        for line in dts.lines() {
+            let Some(class) = line.strip_prefix("export class ") else {
+                continue;
+            };
+            let class = class.split_whitespace().next().expect("a class name");
+            assert!(
+                pins.iter().any(|(p, c, _)| *p == path && *c == Some(class)),
+                "docs/parity.md pins no members for {path} {class}"
+            );
+        }
+    }
     for (path, class, listed) in pins {
         let dts = std::fs::read_to_string(root().join(path)).expect(path);
         let shipped = exported(&dts, class);

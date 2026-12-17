@@ -38,9 +38,12 @@ below too.
 
 ## Pinned exports
 
-Each block is one shipped `.d.ts` and the names it exports, sorted (a class
-line lists the class's methods). `galley/tests/parity.rs` fails when a
-package's exports and this list differ, so a new door means a new row above.
+Each block is one shipped `.d.ts` and the names it exports, sorted; then one
+block per exported class with its members (methods, fields, and `static`,
+`get`, `set` and `readonly` ones; not the `free` and `[Symbol.dispose]` every
+class has). `galley/tests/parity.rs` fails when a package's exports or a
+class's members and these lists differ, or a class has no block, so a new door
+means a new row above.
 
 ```text
 onion-wasm/pkg-web/onion_wasm.d.ts
@@ -50,11 +53,6 @@ onion-wasm/pkg-web/onion_wasm.d.ts
 ```text
 galley/pkg-web/usfm_galley.d.ts
   Citations Edits Fingerprint FormatOpts Galley SousSettings Splices attrResolve attrs book customMarkers customMarkersFromMarkersExt diff format formatEdits formatEditsIn formatReference initSync locate mask merge mergeSplices parse parseReference parseSrs resolve setCustomMarkers showReference toByte toUtf16 xxh3 xxh3Text
-```
-
-```text
-galley/pkg-web/usfm_galley.d.ts Galley
-  addressAt addressAtOf changedSinceUpdate config constructor defineScheme entryCount find findAll fingerprint free keepReferenceNames lastLocated lastMapped lastPaired lastRemapped lastSkippedBooks lastSkippedReasons lastWordlessReferences lint mapVerse mask maskOf misses names overlay overlayReport overlayText pairs parse parseText places placesOf publish remove residentBytes resolve resolveOf schemeOf setConfig skeleton sniff sourceHash sourceNodeFor srsAt srsAtOf srsLocate srsLocateOf structureTextOf targetNodeFor toc tocAll update updateReference verseText verseTextOf
 ```
 
 ```text
@@ -70,4 +68,74 @@ bento/pkg-web/bento.d.ts
 ```text
 bttwriter/pkg-web/bttwriter.d.ts
   HistoryWalk WriterHistory consolidate initSync replay stitch
+```
+
+```text
+onion-wasm/pkg-web/onion_wasm.d.ts Edits
+  lens spans text
+```
+
+```text
+onion-wasm/pkg-web/onion_wasm.d.ts FormatOpts
+  block_marker_own_line bridge_empty_verses char_marker_breaks collapse_blank_lines constructor dedupe_verse_number delimiter_single designator_ws_single marker_ws_at_line_start newline normalize_newlines setCustomMarkers setRemoveMarkers setRepairs trim_text_edges verse_breaks
+```
+
+```text
+onion-wasm/pkg-web/onion_wasm.d.ts Splices
+  inserts spans
+```
+
+```text
+galley/pkg-web/usfm_galley.d.ts Citations
+  booksMatching constructor read
+```
+
+```text
+galley/pkg-web/usfm_galley.d.ts Edits
+  lens spans text
+```
+
+```text
+galley/pkg-web/usfm_galley.d.ts Fingerprint
+  changedChunks chunkCount differsFrom
+```
+
+```text
+galley/pkg-web/usfm_galley.d.ts FormatOpts
+  block_marker_own_line bridge_empty_verses char_marker_breaks collapse_blank_lines constructor dedupe_verse_number delimiter_single designator_ws_single marker_ws_at_line_start newline normalize_newlines setCustomMarkers setRemoveMarkers setRepairs trim_text_edges verse_breaks
+```
+
+```text
+galley/pkg-web/usfm_galley.d.ts Galley
+  addressAt addressAtOf changedSinceUpdate config constructor defineScheme entryCount find findAll fingerprint keepReferenceNames lastLocated lastMapped lastPaired lastRemapped lastSkippedBooks lastSkippedReasons lastWordlessReferences lint mapVerse mask maskOf misses names overlay overlayReport overlayText pairs parse parseText places placesOf publish remove residentBytes resolve resolveOf schemeOf setConfig skeleton sniff sourceHash sourceNodeFor srsAt srsAtOf srsLocate srsLocateOf structureTextOf targetNodeFor toc tocAll update updateReference verseText verseTextOf
+```
+
+```text
+galley/pkg-web/usfm_galley.d.ts SousSettings
+  book_rate book_rate_min_bp book_rate_min_uses book_rate_ratio bracket_max_verses brackets casing casing_ignore_upper casing_slip_max casing_slip_usual_min doubled doubled_bare doubled_separated doubles_productive_bp exact_neighbor lengths_enabled letter_runs min_verses placement pooled_neighbor presence rarity run_shape sentence_spacing sentence_spacing_max_bp sentence_spacing_singles_min sentence_start sentence_start_upper_bp source_copy source_copy_min_run support_floor terminal_lower_share_bp terminal_upper_share_bp word_length word_length_max_uses word_length_sigma word_support_floor z_long z_short
+```
+
+```text
+galley/pkg-web/usfm_galley.d.ts Splices
+  inserts spans
+```
+
+```text
+docx/pkg-web/docx.d.ts DocumentReading
+  render
+```
+
+```text
+bento/pkg-web/bento.d.ts Manifests
+  addBook constructor finish names renameBook updateChecksum
+```
+
+```text
+bttwriter/pkg-web/bttwriter.d.ts HistoryWalk
+  constructor finish give wants
+```
+
+```text
+bttwriter/pkg-web/bttwriter.d.ts WriterHistory
+  first last progress project saves source title usfm
 ```
