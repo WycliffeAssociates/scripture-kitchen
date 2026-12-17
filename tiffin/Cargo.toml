@@ -4,17 +4,16 @@ version.workspace = true
 license.workspace = true
 edition.workspace = true
 description = "One read API over scripture resources: Bibles installed into an app's SQLite library, read back as passages and rendered by onion."
-publish = false
 
 [lints]
 workspace = true
 
 [dependencies]
-bento = { path = "../bento", version = "0.1.29" }
-canon = { path = "../canon", version = "0.1.29" }
-mise = { path = "../mise", version = "0.1.29" }
-reference = { path = "../reference", version = "0.1.29" }
-usfm_onion = { path = "../onion", version = "0.1.29" }
+bento = { path = "../bento", version = "0.1.30" }
+canon = { path = "../canon", version = "0.1.30" }
+mise = { path = "../mise", version = "0.1.30" }
+reference = { path = "../reference", version = "0.1.30" }
+usfm_onion = { path = "../onion", version = "0.1.30" }
 miniz_oxide.workspace = true
 rusqlite = { version = "0.37", features = ["bundled"], optional = true }
 sha2 = "0.10"

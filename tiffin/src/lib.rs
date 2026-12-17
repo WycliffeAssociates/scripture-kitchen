@@ -18,6 +18,8 @@ pub use container::{Container, sha256};
 #[cfg(feature = "sqlite")]
 pub use library::{Bible, Installed, Library, Resource, SCHEMA_VERSION};
 pub use piece::{Found, Passage, Piece, Span};
+#[cfg(feature = "sqlite")]
+pub use rusqlite;
 pub use sql::Value;
 pub use usfm_onion::Filter;
 pub use usfm_onion::blocks::{Block, Blocks, Show};

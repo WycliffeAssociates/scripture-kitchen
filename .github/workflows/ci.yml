@@ -511,7 +511,7 @@ jobs:
           # that key breaks git-tag consumers, who have no wa-cargo configured,
           # so it is added only here, for the upload.
           git ls-files '*Cargo.toml' | xargs sed -i -E 's/(\{ path = "[^"]+", version = "[^"]+")/\1, registry = "wa-cargo"/'
-          for crate in mise canon reference srs bento bttwriter ticket usfm_onion onion-wasm sous-core usfm_galley; do
+          for crate in mise canon reference srs bento bttwriter ticket usfm_onion onion-wasm sous-core usfm_galley tiffin; do
             # The sparse index's layout: 1/x, 2/xy, 3/x/xyz, then ab/cd/abcd…
             case ${#crate} in
               1) path="1/${crate}" ;;

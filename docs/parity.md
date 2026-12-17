@@ -60,12 +60,14 @@ galley. CLI: `sous-cli`, `publish = false`, built from source.
 
 ## tiffin
 
-Installed resources in the app's SQLite library; v0 is Bibles. Not shipped
-(`publish = false`): a git or path dependency. No wasm yet.
+Installed resources in the app's SQLite library; v0 is Bibles. Rust:
+`wa-cargo`, with the `sqlite` feature for `Library` (it re-exports
+`rusqlite`, so the app opens the connection with the same version). No wasm
+yet.
 
 | Capability | Rust | JS | CLI |
 |---|---|---|---|
-| install, remove | `Library::install`, `install_book`, `remove` | — | `install` |
+| install, remove | `Library::install_zip` (checks the sha256), `install`, `install_book`, `remove` | — | `install` |
 | passage | `Bible::passage`, `passage_str` → `Piece` | — | `passage` |
 | passage as usfm, text, blocks, html, usj | `Piece::usfm`, `text`, `blocks`, `html`, `usj` | — | `passage --usfm`, `--text`, `--blocks`, `--html`, `--usj` |
 | find | FTS5 through `v1_verses` | — | `sql "… MATCH …"` |
