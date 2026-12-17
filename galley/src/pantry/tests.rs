@@ -814,3 +814,22 @@ fn each_book_lexes_by_its_own_markers() {
         Some(luk_checksum)
     );
 }
+
+#[test]
+fn a_books_weight_counts_its_titles_and_open_paragraphs() {
+    let text = "\\id PSA\n\\c 1\n\\d A psalm.\n\\q1 \\v 1 a\n\\q2 b \\v 2 c\n";
+    let tokens = onion::lex(text);
+    let full = onion::toc(text.as_bytes(), &tokens);
+    assert!(!full.titles.is_empty() && !full.open_paras.is_empty());
+    let mut bare = onion::toc(text.as_bytes(), &tokens);
+    bare.titles = Vec::new();
+    bare.open_paras = Vec::new();
+    let print = fingerprint(text);
+    let id = BookId::from("psa.usfm");
+    let weigh = |toc: &Toc| book_bytes(toc, None, None, 0, &print, &id, None);
+    assert_eq!(
+        weigh(&full) - weigh(&bare),
+        full.titles.capacity() * size_of::<onion::toc::TitleRow>()
+            + full.open_paras.capacity() * size_of::<onion::OpenPara>()
+    );
+}

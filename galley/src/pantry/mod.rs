@@ -1105,6 +1105,8 @@ fn book_bytes(
     toc.chapters.capacity() * size_of::<onion::ChapterRow>()
         + toc.verses.capacity() * size_of::<onion::VerseAnchor>()
         + toc.members.capacity() * size_of::<onion::VerseMember>()
+        + toc.titles.capacity() * size_of::<onion::toc::TitleRow>()
+        + toc.open_paras.capacity() * size_of::<onion::OpenPara>()
         + projected
         + lengths.map_or(0, size_of_val)
         + lanes
