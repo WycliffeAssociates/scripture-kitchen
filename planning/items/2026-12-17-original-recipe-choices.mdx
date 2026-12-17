@@ -1,0 +1,33 @@
+---
+id: 2f6d8c1e-7b4a-4e2b-9a51-0c3d7e9f1a24
+title: "fold_lemma/1, recipe lemma lookups, original-recipe releases (choices)"
+kind: note
+status: done
+created: 2026-12-17
+updated: 2026-12-17
+priority: 3
+tags: [choices, recipe, mise]
+related: [95e28ffe-d3bd-43b8-a2ff-e329a8f77d1e]
+---
+
+The pass that added `mise::lemma`, `Recipe::lemma_ids` and the `original-recipe-v*` data
+release (`recipe/README.md`, "Data releases").
+
+- **Three folds, Key the default** (Will, 2026-12-17). Key is canonical decomposition and
+  ordering within Greek, Greek Extended, combining diacritics, Hebrew and Hebrew presentation
+  forms, then grave to acute, lowercase, final sigma to σ, one apostrophe (U+2019), and no
+  cantillation, meteg, U+2060 or U+200D. Loose adds: no marks, no maqaf, final letters normal.
+- **Lowercase is the table's, not std's,** and only ASCII outside the blocks, so the key is
+  pinned to UCD 17.0.0 and not to the toolchain. The oracle test still checks it against std.
+- **The UCD extract is a second file**, `UnicodeData-lemma.txt`: the existing `UnicodeData.txt`
+  extract feeds the message names and holds only `P*`, `S*`, `Cf`, `Cc`, `Z*` lines.
+- **The oracle reads only scalars UCD 17.0.0 assigns.** `unicode-normalization` 0.1.26 is
+  Unicode 18 and assigns U+05C8 as a mark.
+- **The real-pack collision count is an example, not an ignored test,** because CI runs
+  `--include-ignored` and has no packs. NT Key: 9 keys join different spellings, every one by
+  case (`Γάζα`/`γάζα`, `Στέφανος`/`στέφανος`, `Ὦ`/`ὦ`). OT Key: none.
+- **sha256 is in recipe, std only**, about 70 lines checked against the FIPS vectors and the
+  committed NOTICE, rather than the `sha2` crate.
+- **Published files**: both slim and both full packs, NOTICE (which now credits the lowfat
+  trees' sources), and SHA256SUMS made in CI from `published.toml`. `--latest=false`, so a data
+  release never displaces a code release as Latest.

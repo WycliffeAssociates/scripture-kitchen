@@ -1,0 +1,122 @@
+name: original-recipe
+
+# The recipe data release: packs built from recipe/data/sources.toml, checked byte for byte
+# against recipe/data/published.toml, released under their own `original-recipe-v*` tag,
+# apart from the `v*` code releases. A manual run builds and checks, and releases nothing.
+on:
+  push:
+    tags: ["original-recipe-v*"]
+  workflow_dispatch:
+
+concurrency:
+  group: original-recipe-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  packs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+        with:
+          cache-key: original-recipe
+
+      - name: the tag is the manifest's
+        id: manifest
+        run: |
+          tag=$(sed -n 's/^tag = "\(.*\)"$/\1/p' recipe/data/published.toml)
+          schema=$(sed -n 's/^schema = \(.*\)$/\1/p' recipe/data/published.toml)
+          [ -n "$tag" ] && [ -n "$schema" ] || { echo "published.toml names no tag or schema"; exit 1; }
+          if [ "${{ github.ref_type }}" = "tag" ] && [ "${{ github.ref_name }}" != "$tag" ]; then
+            echo "pushed ${{ github.ref_name }}; recipe/data/published.toml says $tag"
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "schema=$schema" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v4
+        with:
+          path: target/recipe-src
+          key: recipe-src-${{ hashFiles('recipe/data/sources.toml', 'recipe/data/*.sha256') }}
+
+      - name: fetch the pinned sources
+        run: sh recipe/gen/fetch.sh
+
+      - name: build the packs
+        run: cargo run --release -p recipe-gen -- packs target/recipe-src target/recipe
+
+      - name: every file is the manifest's bytes
+        run: |
+          mkdir -p dist
+          cp target/recipe/nt.recipe target/recipe/ot.recipe \
+             target/recipe/nt.full.recipe target/recipe/ot.full.recipe recipe/NOTICE dist/
+          awk -F' = ' '
+            $1 == "name" { name = substr($2, 2, length($2) - 2) }
+            $1 == "bytes" { bytes = $2 }
+            $1 == "sha256" { print name "\t" bytes "\t" substr($2, 2, length($2) - 2) }
+          ' recipe/data/published.toml > dist/.manifest
+          [ -s dist/.manifest ] || { echo "published.toml lists no files"; exit 1; }
+          fail=0
+          : > dist/SHA256SUMS
+          while IFS="$(printf '\t')" read -r name bytes sha; do
+            if [ ! -f "dist/$name" ]; then
+              echo "$name: in published.toml, not built"; fail=1; continue
+            fi
+            got_bytes=$(wc -c < "dist/$name" | tr -d ' ')
+            got_sha=$(sha256sum "dist/$name" | cut -d' ' -f1)
+            if [ "$got_bytes" != "$bytes" ] || [ "$got_sha" != "$sha" ]; then
+              echo "$name: built $got_bytes bytes, sha256 $got_sha"
+              echo "$name: published.toml $bytes bytes, sha256 $sha"
+              fail=1
+            else
+              echo "ok $name $got_bytes $got_sha"
+            fi
+            echo "$sha  $name" >> dist/SHA256SUMS
+          done < dist/.manifest
+          rm dist/.manifest
+          exit $fail
+
+      - name: SHA256SUMS checks
+        working-directory: dist
+        run: sha256sum -c SHA256SUMS
+
+      - name: recipe's own check agrees
+        run: cargo run --release -p recipe --example check_published -- dist
+
+      - name: release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.manifest.outputs.tag }}
+          SCHEMA: ${{ steps.manifest.outputs.schema }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "$TAG is already released"
+            exit 0
+          fi
+          commit() {
+            awk -F' = ' -v want="[$1]" '
+              /^\[/ { section = $0 }
+              section == want && $1 == "commit" { print substr($2, 2, length($2) - 2) }
+            ' recipe/data/sources.toml
+          }
+          {
+            echo "recipe packs, schema $SCHEMA. A recipe reader opens only the schema it was built for."
+            echo
+            echo "- MACULA Greek (SBLGNT): Clear-Bible/macula-greek@$(commit macula-greek)"
+            echo "- MACULA Hebrew (WLC): Clear-Bible/macula-hebrew@$(commit macula-hebrew)"
+            echo "- TIPNR: STEPBible/STEPBible-Data@$(commit tipnr)"
+            echo
+            echo "CC BY 4.0; attribution in NOTICE. Check downloads against SHA256SUMS."
+          } > notes.md
+          cat notes.md
+          gh release create "$TAG" dist/* \
+            --title "$TAG: recipe packs, schema $SCHEMA" \
+            --notes-file notes.md \
+            --latest=false

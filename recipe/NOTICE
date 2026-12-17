@@ -8,6 +8,14 @@ MACULA Greek and MACULA Hebrew
   (whole rows for MAT 1:1-6, LUK 3:36; GEN 5:28-32, GEN 32:1, NUM 26:33, 1CH 1:4, PSA 13:6).
   License: https://creativecommons.org/licenses/by/4.0/
 
+MACULA Greek and MACULA Hebrew syntax trees (lowfat), in the full packs
+  Contains syntax trees from MACULA Greek and MACULA Hebrew, © Biblica, Inc., CC BY 4.0.
+  The Hebrew trees combine the Westminster Hebrew Syntax (© J. Alan Groves Center for
+  Advanced Biblical Research, CC BY 4.0) with OpenScriptures Hebrew Bible morphology
+  (CC BY 4.0).
+  fixtures/lowfat-greek.xml and fixtures/lowfat-hebrew.xml are pruned excerpts.
+  License: https://creativecommons.org/licenses/by/4.0/
+
 TIPNR (Translators Individualised Proper Names with all References)
   Tyndale House, Cambridge, STEPBible.org, CC BY 4.0.
   https://github.com/STEPBible/STEPBible-Data

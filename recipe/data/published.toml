@@ -1,0 +1,33 @@
+# The original-recipe data release: the files the GitHub release tagged `tag` carries, as
+# recipe-gen builds them from sources.toml at that tag. CI rebuilds the packs on the tag and
+# refuses to publish when a size or sha256 differs. New bytes (a new MACULA or TIPNR pin, a
+# recipe-gen change, a new schema) are a new tag. The release adds SHA256SUMS, made from
+# these rows.
+
+tag = "original-recipe-v1"
+schema = 3
+
+[[file]]
+name = "nt.recipe"
+bytes = 1738988
+sha256 = "6ebfff7d2117c92fc485b74ec6e9d5ba6f8d701b0a77a99da430f87c8d4ca886"
+
+[[file]]
+name = "ot.recipe"
+bytes = 4904536
+sha256 = "b88c4b740c90969fafa42414d12b815bf8a72f2d3404338992554c434f3ab137"
+
+[[file]]
+name = "nt.full.recipe"
+bytes = 8431173
+sha256 = "26478245bd810ca57eaf99f72d0c099b77204270a22fa6dc8abd95ae8655fd57"
+
+[[file]]
+name = "ot.full.recipe"
+bytes = 27473384
+sha256 = "51de62e34f959af1b377e464d89b90606e1896965a998b7f727e942a642c3f3a"
+
+[[file]]
+name = "NOTICE"
+bytes = 1440
+sha256 = "0d299ea32f47114fb5e423f186ed140e247bcccf9df4f6b422be1f95a0fbffae"
