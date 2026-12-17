@@ -86,15 +86,25 @@ pub fn compare(source: &str, back: &str) -> Option<String> {
     first_difference(&usj(source), &usj(back), "")
 }
 
-/// Removes every `" "` item whose neighbours are both elements; how many.
+/// Removes each `" "` inside a note that sits between two char spans of
+/// one style (`\fqa a\fqa*`, `" "`, `\fqa b\fqa*`); how many.
 #[allow(dead_code)]
-pub fn drop_spaces_between_spans(value: &mut Value) -> usize {
+pub fn drop_separator_spaces(value: &mut Value, in_note: bool) -> usize {
     let mut dropped = 0;
     match value {
         Value::Array(items) => {
             let mut at = 1;
             while at + 1 < items.len() {
-                if items[at] == " " && items[at - 1].is_object() && items[at + 1].is_object() {
+                let style = |item: &Value| {
+                    (item.get("type") == Some(&Value::from("char")))
+                        .then(|| item.get("marker").cloned())
+                        .flatten()
+                };
+                let separator = in_note
+                    && items[at] == " "
+                    && style(&items[at - 1]).is_some()
+                    && style(&items[at - 1]) == style(&items[at + 1]);
+                if separator {
                     items.remove(at);
                     dropped += 1;
                 } else {
@@ -102,12 +112,13 @@ pub fn drop_spaces_between_spans(value: &mut Value) -> usize {
                 }
             }
             for item in items {
-                dropped += drop_spaces_between_spans(item);
+                dropped += drop_separator_spaces(item, in_note);
             }
         }
         Value::Object(fields) => {
+            let in_note = in_note || fields.get("type") == Some(&Value::from("note"));
             for field in fields.values_mut() {
-                dropped += drop_spaces_between_spans(field);
+                dropped += drop_separator_spaces(field, in_note);
             }
         }
         _ => {}

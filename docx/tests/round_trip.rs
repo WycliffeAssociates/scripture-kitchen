@@ -22,12 +22,12 @@ use rayon::prelude::*;
 /// inside a `\zaln` milestone, which v1 does not carry.
 const NOT_CARRIED: &[&str] = &["en_ult-fixtures/42-MRK.usfm"];
 
-/// Books whose lone spaces between two note spans docx does not carry
-/// exactly: export writes a space run between two touching spans of one style
-/// (`\fqa a \fqa b\fqa*`) so Word keeps them apart, and it comes back as text;
-/// `\fqa x \fqa* \ft y` comes back without its lone space. Only `" "` items
-/// between two elements are forgiven, on both sides, and each listed book
-/// must have one.
+/// Books where export's separator comes back as text: two touching note spans
+/// of one style (`\fqa a \fqa b\fqa*`) are written with a plain space run
+/// between them so Word keeps them apart, and import reads that run as a
+/// `" "` the source does not have (planning item 73c0ab3a, "docx separator
+/// space"). Only such a `" "` on the returned side is forgiven, and each
+/// listed book must have one.
 const SEPARATED: &[&str] = &["en_ulb/14-2CH.usfm"];
 
 enum Outcome {
@@ -53,14 +53,12 @@ fn every_carried_book_round_trips() {
             assert_eq!(back.books.len(), 1, "{name}");
             let back = &back.books[0].usfm;
             let found = if SEPARATED.contains(&name.as_str()) {
-                let mut original = common::usj(&source);
+                let original = common::usj(&source);
                 let mut returned = common::usj(back);
-                let dropped = common::drop_spaces_between_spans(&mut original)
-                    + common::drop_spaces_between_spans(&mut returned);
-                if dropped == 0 {
+                if common::drop_separator_spaces(&mut returned, false) == 0 {
                     return (
                         name,
-                        Outcome::Differs("listed in SEPARATED but has no lone space".into()),
+                        Outcome::Differs("listed in SEPARATED but has no separator space".into()),
                     );
                 }
                 common::first_difference(&original, &returned, "")

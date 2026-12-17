@@ -21,9 +21,12 @@ with a plain `" "` run between them so Word keeps them apart:
 
 `separate` in `docx/src/export.rs` adds it. Since usj keeps the space between
 two spans, the round trip sees it, and en_ulb 2CH is exempt through `SEPARATED`
-in `docx/tests/round_trip.rs`. The same book also loses the lone space in
-`\fqa Jehosheba \fqa* \ft …`.
+in `docx/tests/round_trip.rs`. The exemption forgives only this: a `" "` on the
+returned side, inside a note, between two char spans of one style.
+
+A lone space between note spans of different styles is carried. The review of
+2026-12-16 thought 2CH lost the one in `\fqa Jehosheba \fqa* \ft may be…`; the
+returned usj has it, so nothing else is forgiven.
 
 <Followup id="separator">Keep touching same-style spans apart without a visible
-extra space, carry the lone space between note spans, and delete `SEPARATED`
-from the round-trip test.</Followup>
+extra space, and delete `SEPARATED` from the round-trip test.</Followup>
