@@ -90,6 +90,13 @@ case("introduction titles are headings, its paragraphs paragraphs", s,
 s = "\\id GEN\n\\c 1\n\\p \\v 1 a \\v 2 b \\v 3 c\n"
 case("a span ends mid-paragraph", s, ["p+: ⟨1:2⟩b"], ref="1:2")
 
+s = "\\id MAT\n\\c 1\n\\v 1 a\n\\p b\n"
+case("verse text in no paragraph keeps its own block before one", s,
+     ["book MAT MAT", "chapter 1", "m: ⟨1:1⟩a", "p: b"])
+s = "\\id MAT\n\\c 1\n\\v 1\n\\p b\n"
+case("a bare verse in no paragraph opens the next one", s,
+     ["book MAT MAT", "chapter 1", "p: ⟨1:1⟩b"])
+
 def d(v): return json.dumps(v, ensure_ascii=False)
 out = []
 for c in cases:

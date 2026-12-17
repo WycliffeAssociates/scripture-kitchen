@@ -420,7 +420,13 @@ impl<'a> Walk<'a> {
                     if !self.overlaps(n) {
                         continue;
                     }
-                    if !self.is_prose(n) {
+                    // A bare verse opens the paragraph after it; loose text
+                    // keeps a block of its own.
+                    let words = self
+                        .pending
+                        .iter()
+                        .any(|i| !blank(i) && !matches!(i, Inline::Verse { .. }));
+                    if words || !self.is_prose(n) {
                         self.flush_loose();
                     }
                     self.block_node(n);
