@@ -460,3 +460,34 @@ fn a_zip_is_read_without_its_top_folder() {
     assert_eq!(names, ["57-TIT.usfm", "copr.htm"]);
     assert_eq!(container.files[0].1, titus);
 }
+
+#[test]
+fn a_zip_installs_only_with_the_sha256_its_listing_gave() {
+    let bytes = zip(&[("asv/57-TIT.usfm", &bsb("57TITBSB.usfm"), true)]);
+    let good = tiffin::sha256(&bytes);
+    let library = Library::open(rusqlite::Connection::open_in_memory().unwrap()).unwrap();
+
+    let wrong = "0".repeat(64);
+    assert_eq!(
+        library.install_zip("en_bsb", &bytes, &wrong),
+        Err(Error::Sha256 {
+            expected: wrong,
+            found: good.clone()
+        })
+    );
+    assert!(library.resources().unwrap().is_empty());
+
+    library
+        .install_zip("en_bsb", &bytes, &good.to_ascii_uppercase())
+        .unwrap();
+    assert_eq!(library.resources().unwrap()[0].sha256, good);
+}
+
+#[test]
+fn a_folder_hashes_as_path_nul_length_bytes() {
+    let files = Container::new(vec![("a.usfm".into(), b"x".to_vec())]);
+    let mut expected = b"a.usfm\0".to_vec();
+    expected.extend(1u64.to_le_bytes());
+    expected.push(b'x');
+    assert_eq!(files.sha256(), tiffin::sha256(&expected));
+}

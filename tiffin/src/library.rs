@@ -1,6 +1,7 @@
 //! The library: resources installed into an app's SQLite file, read back as passages.
 //!
 //! ```text
+//! library.install_zip("en_bsb", &zip_bytes, sha)        → checks the sha256, then as install
 //! library.install("en_bsb", &Container::read(dir)?, sha)  → books, toc rows, verse text, files
 //! library.bible("en_bsb")?.passage_str("MAT 4:1-11")      → SQL finds the toc rows,
 //!                                                           substr reads the tile, onion renders it
@@ -97,8 +98,23 @@ impl Library {
         self.db.select(sql)
     }
 
+    /// A downloaded zip, checked against the sha256 its listing gave before
+    /// anything is read; a mismatch is [`Error::Sha256`] and the library is
+    /// left as it was. Then as [`Library::install`].
+    pub fn install_zip(&self, id: &str, bytes: &[u8], sha256: &str) -> Result<Installed, Error> {
+        let found = crate::sha256(bytes);
+        if !found.eq_ignore_ascii_case(sha256.trim()) {
+            return Err(Error::Sha256 {
+                expected: sha256.to_owned(),
+                found,
+            });
+        }
+        self.install(id, &Container::zip(bytes)?, &found)
+    }
+
     /// Adds the resource, or replaces it, in one transaction;
-    /// books it no longer has are deleted.
+    /// books it no longer has are deleted. `sha256` is recorded as given:
+    /// [`Library::install_zip`] checks it.
     pub fn install(
         &self,
         id: &str,

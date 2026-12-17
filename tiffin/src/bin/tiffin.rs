@@ -7,7 +7,6 @@
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use sha2::{Digest, Sha256};
 use tiffin::{Container, Filter, Found, Library, Show, Value};
 use usage::{Cli, Subcommands};
 
@@ -40,7 +39,7 @@ enum Command {
         /// The resource id readers ask for: en_asv.
         #[usage(long)]
         id: String,
-        /// The original's sha256, in hex.
+        /// The sha256 the listing gave, in hex; the install stops if it differs.
         #[usage(long)]
         sha: Option<String>,
     },
@@ -120,14 +119,27 @@ fn run(command: Command) -> Result<(), String> {
             id,
             sha,
         } => {
-            let container = Container::read(&path).map_err(|e| e.to_string())?;
-            let sha = match sha {
-                Some(sha) => sha,
-                None => sha256(&path, &container)?,
+            let library = open(&library, true)?;
+            let (installed, sha) = if path.is_dir() {
+                let container = Container::read(&path).map_err(|e| e.to_string())?;
+                let found = container.sha256();
+                if let Some(sha) = sha.filter(|sha| !sha.eq_ignore_ascii_case(&found)) {
+                    return Err(tiffin::Error::Sha256 {
+                        expected: sha,
+                        found,
+                    }
+                    .to_string());
+                }
+                (library.install(&id, &container, &found), found)
+            } else {
+                let bytes = std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+                let sha = sha.unwrap_or_else(|| tiffin::sha256(&bytes));
+                (
+                    library.install_zip(&id, &bytes, &sha),
+                    sha.to_ascii_lowercase(),
+                )
             };
-            let installed = open(&library, true)?
-                .install(&id, &container, &sha)
-                .map_err(|e| e.to_string())?;
+            let installed = installed.map_err(|e| e.to_string())?;
             println!(
                 "{id}: {} books, {} files, sha256 {sha}",
                 installed.books.len(),
@@ -210,23 +222,4 @@ fn run(command: Command) -> Result<(), String> {
         }
     }
     Ok(())
-}
-
-fn sha256(path: &Path, container: &Container) -> Result<String, String> {
-    let mut hash = Sha256::new();
-    if path.is_dir() {
-        for (name, bytes) in &container.files {
-            hash.update(name.as_bytes());
-            hash.update([0]);
-            hash.update((bytes.len() as u64).to_le_bytes());
-            hash.update(bytes);
-        }
-    } else {
-        hash.update(std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?);
-    }
-    Ok(hash
-        .finalize()
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect())
 }

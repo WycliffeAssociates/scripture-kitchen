@@ -14,7 +14,7 @@ mod library;
 mod piece;
 mod sql;
 
-pub use container::Container;
+pub use container::{Container, sha256};
 #[cfg(feature = "sqlite")]
 pub use library::{Bible, Installed, Library, Resource, SCHEMA_VERSION};
 pub use piece::{Found, Passage, Piece, Span};
@@ -38,6 +38,11 @@ pub enum Error {
     },
     Io(String),
     Zip(&'static str),
+    /// The bytes aren't the ones the listing promised.
+    Sha256 {
+        expected: String,
+        found: String,
+    },
 }
 
 impl core::fmt::Display for Error {
@@ -62,6 +67,9 @@ impl core::fmt::Display for Error {
             }
             Error::Io(message) => write!(f, "{message}"),
             Error::Zip(message) => write!(f, "zip: {message}"),
+            Error::Sha256 { expected, found } => {
+                write!(f, "sha256 is {found}, not the expected {expected}")
+            }
         }
     }
 }

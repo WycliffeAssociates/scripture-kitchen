@@ -15,7 +15,8 @@ Nephos owns `library.sqlite`: it picks the path, opens the connection and hands 
 
 ```rust
 let library = Library::open(rusqlite::Connection::open(path)?)?;   // creates the tables if new
-library.install("en_asv", &Container::read(zip_path)?, sha256)?;    // add, or replace
+library.install_zip("en_asv", &zip_bytes, listed_sha256)?;          // checks the sha256, then adds or replaces
+library.install("en_asv", &Container::read(folder)?, sha256)?;      // a folder: the sha is recorded as given
 library.install_book("en_asv", "41-MATeng-asv.usfm", bytes)?;      // one book
 library.remove("en_asv")?;
 ```
@@ -24,6 +25,7 @@ library.remove("en_asv")?;
 install("en_bsb", examples.bsb/, sha)   → 66 books, 7 files     21ECCBSB.usfm has no \id: its name says ECC
 install("en_bsb", examples.bsb/, sha)   → the same rows again   one transaction: all of it or none
 install("en_bsb", only MAT, sha)        → MRK's rows are gone   a book the resource no longer has is deleted
+install_zip("en_asv", bytes, wrong)     → Err(Sha256 { expected, found })   nothing is read or written
 ```
 
 A book is its `\id`'s; a file with none is the book its manifest lists it as,
@@ -173,8 +175,9 @@ tiffin passage lib.sqlite en_asv "MAT 4:1-11; LUK 4:1-13" --html
 tiffin sql lib.sqlite "SELECT book, chapter, verse FROM v1_verses WHERE text MATCH 'Melchizedek'"
 ```
 
-Without `--sha`, a zip's is its file's and a folder's is over its sorted
-files. `sql` runs only a statement that reads. The binary is behind the `cli`
+`--sha` is checked: the install stops if the zip's or folder's sha256 differs.
+Without it, a zip's is its file's and a folder's is over its sorted files
+(`Container::sha256`). `sql` runs only a statement that reads. The binary is behind the `cli`
 feature; the library is behind `sqlite` (rusqlite, bundled, FTS5), off by
 default so a wasm build never links it. tiffin's own tests turn both on.
 
@@ -188,8 +191,8 @@ tiffin    install, the library format, passage, pieces, Found
 app       the library's path and connection, which resources to offer
 ```
 
-tiffin has no network. You hand it a folder, a zip or files, and the sha of
-the original.
+tiffin has no network. The app downloads; tiffin checks the bytes against the
+sha its listing gave, then installs.
 
 ## Later
 
@@ -199,9 +202,14 @@ the original.
   sentence, with a derived nodes adjacency table to query.
 - **Storage mode per licence**: open, no-share, or display-only, where the text
   stays on a remote and only what's shown comes down.
-- **Hosted tiffin**: a container running native tiffin + rusqlite. Its client
-  half is an async HTTP client returning the same output types, not a sync
-  store.
+- **Hosted tiffin**, for texts we may show but not hand out: a container
+  running native tiffin + rusqlite behind a policy layer (verses per request,
+  share of a book, cache time, the copyright line). Each resource is installed
+  once into its own SQLite file, kept in R2 next to its original zip; the
+  container pulls the files it serves onto local disk at start, never a zip per
+  request. Its client half is an async HTTP client returning the same output
+  types. Where a publisher runs an API (Crossway's for the ESV), an adapter to
+  it comes first.
 - **`sqlite-web`**: a driver over sqlite-wasm-rs on OPFS, behind the same
   prepare/bind/rows seam as rusqlite (`src/sql.rs`). It must pass the
   containerized byte-reproducible wasm build first.

@@ -8,7 +8,18 @@
 
 use std::path::Path;
 
+use sha2::{Digest, Sha256};
+
 use crate::Error;
+
+/// Lowercase hex.
+pub fn sha256(bytes: &[u8]) -> String {
+    hex(&Sha256::digest(bytes))
+}
+
+fn hex(digest: &[u8]) -> String {
+    digest.iter().map(|byte| format!("{byte:02x}")).collect()
+}
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Container {
@@ -32,6 +43,19 @@ impl Container {
             }
         }
         Container { files }
+    }
+
+    /// A folder's sha256: over its sorted files, each as path, NUL, length
+    /// (u64 LE), bytes. A zip's is [`sha256`] of the file.
+    pub fn sha256(&self) -> String {
+        let mut hash = Sha256::new();
+        for (name, bytes) in &self.files {
+            hash.update(name.as_bytes());
+            hash.update([0]);
+            hash.update((bytes.len() as u64).to_le_bytes());
+            hash.update(bytes);
+        }
+        hex(&hash.finalize())
     }
 
     /// A folder, or a file read as a zip.
