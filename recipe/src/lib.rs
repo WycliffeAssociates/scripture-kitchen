@@ -6,6 +6,7 @@
 //! nt.find(LUK 3:36, MaculaId { word: 8, .. })  → Some(32216)
 //! nt.lemma(1546)  → Lemma { strong: "3575", gloss: "Noah", lemma: "Νῶε", count: 8, group: 1546 }
 //! nt.entity(2195) → Entity { ustrong: "H5146", name: "Noah", dstrongs: ["H5146", "G3575"] }
+//! nt.lemma_id("Νῶε") → Some(1546)    nt.lemmas_like("νωε") → [1546]
 //! nt.full()?.verse_text(JHN 1:1) → "Ἐν ἀρχῇ ἦν ὁ λόγος, καὶ ὁ λόγος ἦν πρὸς τὸν θεόν, …"
 //! ```
 //!
@@ -13,6 +14,9 @@
 
 mod full;
 pub mod layout;
+mod lemmas;
+mod published;
+mod sha256;
 mod tree;
 mod verse;
 
@@ -23,6 +27,9 @@ use full::NO_FIELD;
 pub use full::{Field, Full};
 pub use layout::Testament;
 use layout::*;
+pub use mise::lemma::{Fold, fold_lemma};
+pub use published::{CheckError, Published, PublishedFile, published};
+pub use sha256::sha256;
 pub use tree::{Arg, Node, Sentence, Tree, Word};
 pub use verse::VerseId;
 
@@ -53,6 +60,7 @@ pub struct Recipe<'a> {
     names: usize,
     licences: usize,
     incoming: OnceLock<Arc<tree::Incoming>>,
+    lemma_keys: [OnceLock<Arc<lemmas::LemmaKeys>>; 3],
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -303,6 +311,7 @@ impl<'a> Recipe<'a> {
             names: u32_at(bytes, AT_NAMES),
             licences: u32_at(bytes, AT_LICENCES),
             incoming: OnceLock::new(),
+            lemma_keys: Default::default(),
         };
         pack.validate()?;
         if full {
@@ -731,6 +740,7 @@ impl<'a> Recipe<'a> {
         self.full.then(|| Full {
             pack: Recipe {
                 incoming: OnceLock::new(),
+                lemma_keys: Default::default(),
                 ..*self
             },
         })

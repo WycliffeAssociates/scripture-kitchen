@@ -14,6 +14,8 @@
 //!
 //! mise::extensions parse_markers_ext(text)     markers.ext → CustomMarker list
 //!
+//! mise::lemma   fold_lemma("Θεὸς", Fold::Key)  "θεο\u{301}σ": fold_lemma/1
+//!
 //! mise::words   for_each_word("don't, go", f)  f(0, 5), f(7, 9): words/1
 //! ```
 //!
@@ -27,6 +29,7 @@
 pub mod address;
 pub mod books;
 pub mod extensions;
+pub mod lemma;
 pub mod unicode;
 pub mod utf16;
 pub mod words;

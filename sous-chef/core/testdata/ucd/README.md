@@ -3,7 +3,7 @@
 The pinned inputs behind `src/unicode/table.rs`, `src/unicode/pools.rs`,
 galley's `sous-unicode.ts` and `sous-unicode-names.ts`, and the grapheme-atom
 and word conformance gates, with UTS #39's `confusables.txt` of the same version. They are committed reference data, read only by
-`bin/gen-unicode.rs` and by tests — `sous-core` opens no file at runtime.
+`bin/gen-unicode.rs`, `bin/gen-lemma.rs` and by tests — `sous-core` opens no file at runtime.
 
 Each extract keeps the file's pristine eight-line header (title, date,
 copyright, licence pointer) so its provenance travels with it, followed by
@@ -26,6 +26,7 @@ scalar.
 | `confusables.txt` | `https://www.unicode.org/Public/17.0.0/security/confusables.txt` (not under `ucd/`) | the 11-line header, then lines whose source is GC `P*` or `S*` | `LOOKALIKES` in `src/unicode/pools.rs`, and through it the quote groups of `src/project.rs` |
 | `UnicodeData.txt` | `UnicodeData.txt` | lines whose general category (field 3) is `P*`, `S*`, `Cf`, `Cc` or `Z*`: every pooled mark, and every scalar a hygiene message names | `NAMES` in `galley/sous-unicode-names.ts`, lowercased |
 | `NameAliases.txt` | `NameAliases.txt` | the 8-line header, then the `control` and `figment` aliases | a control's name in `NAMES`: its first alias, since `UnicodeData.txt` calls it `<control>` |
+| `UnicodeData-lemma.txt` | `UnicodeData.txt` | every line in U+0300..03FF, U+0590..05FF, U+1F00..1FFF and U+FB1D..FB4F | `mise/src/lemma/table.rs` (`fold_lemma/1`'s decompositions, combining classes and lowercase), through `bin/gen-lemma.rs` |
 | `BidiBrackets.txt` | `BidiBrackets.txt` | the 8-line header, then every data line | `BRACKETS` and `BRACKET_PAIRS` in `src/unicode/pools.rs` and `galley/sous-unicode.ts`, less any pair with a `Quotation_Mark` side |
 
 Noncharacters (`U+FDD0..=U+FDEF`, every `U+xxFFFE`/`U+xxFFFF`) are a spec
@@ -46,6 +47,7 @@ xxh3-64 of each committed file, so a silent edit is visible:
 | `emoji-data.txt` | `dba1f22ec5cbd739` | 39444 |
 | `confusables.txt` | `3ed75ae6793dff71` | 118538 |
 | `UnicodeData.txt` | `96cf2629cfb20ca7` | 537844 |
+| `UnicodeData-lemma.txt` | `b6f3f8cb8b6a874b` | 44002 |
 | `NameAliases.txt` | `3734aa165302f43f` | 3051 |
 | `BidiBrackets.txt` | `170a299a6c705ffc` | 6300 |
 
@@ -70,6 +72,8 @@ From a directory holding the ten pristine `ucd/` downloads and `confusables.txt`
 { sed -n '1,8p' emoji-data.txt; grep -E '; Extended_Pictographic' emoji-data.txt; } > out/emoji-data.txt
 cp GraphemeBreakProperty.txt GraphemeBreakTest.txt WordBreakTest.txt out/
 awk -F';' '$3 ~ /^([PS]|Cf|Cc|Z)/' UnicodeData.txt > out/UnicodeData.txt
+grep -E '^(03[0-9A-F]{2}|05[9A-F][0-9A-F]|1F[0-9A-F]{2}|FB(1[D-F]|[234][0-9A-F]));' UnicodeData.txt \
+  > out/UnicodeData-lemma.txt
 { sed -n '1,8p' NameAliases.txt; grep -E ';(control|figment)$' NameAliases.txt; } > out/NameAliases.txt
 { sed -n '1,8p' BidiBrackets.txt; grep '^[0-9A-F]' BidiBrackets.txt; } > out/BidiBrackets.txt
 
@@ -109,7 +113,8 @@ The pin must match two other things or the gates disagree with each other:
    `https://www.unicode.org/Public/<VERSION>/security/`, and re-run the trim
    commands above; update the checksum table.
 2. Bump `unicode-segmentation` to the release targeting that version.
-3. `cargo run -p sous-core --bin gen-unicode`.
+3. `cargo run -p sous-core --bin gen-unicode` and `cargo run -p sous-core --bin gen-lemma`
+   (a new version there is `fold_lemma/2`).
 4. `cargo test -p sous-core -p mise` — drift, std cross-check, index-path agreement,
    generator determinism, and every conformance gate must stay green. Run
    `cargo run -p sous-core --release --example atom_fleet` as the calibration

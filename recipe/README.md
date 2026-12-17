@@ -23,6 +23,10 @@ nt.lemma(1546)  → Lemma { strong: "3575", gloss: "Noah", lemma: "Νῶε", cou
 nt.morph(3)     → Morph { tag: "N-PRI", dims: [("number", "singular"), ("gender", "masculine"), ("case", "genitive")] }
 nt.entity(2195) → Entity { ustrong: "H5146", name: "Noah", dstrongs: ["H5146", "G3575"] }
 
+nt.lemma_id("Νῶε")                       → Some(1546)     fold_lemma/1's Key: "νῶε", "Νω\u{342}ε" too
+nt.lemma_ids("λέγω", Fold::Key)          → [65, 156, 681]   every id so spelled; Fold::None compares bytes
+nt.lemma_id("λέγω")                      → None           Strong's numbers λέγω three ways: use lemma_ids or group
+nt.lemmas_like("νωε")                    → [1546]         Fold::Loose: a search, so maybe several
 nt.occurrences_of_lemma(1546)  → [MAT 24:37, MAT 24:38, LUK 3:36, …, 2PE 2:5]  verse ids, ascending; scans the lemma column
 nt.occurrences_of_group(id)    → every verse of any lemma in the group; scans the lemma column
 nt.occurrences_of_entity(2195) → the same eight; scans the names
@@ -177,6 +181,13 @@ nt.tokens_of_lemma(id)   → token indices, ascending; a scan of the lemma colum
   93 when not proper. A names check reads `name || gentilic`.
 - Entity ids are TIPNR record order and are the same in both packs, so Noah in Genesis and
   Noah in Luke are one id.
+- Lemma lookups fold the lemma table's spellings with `mise::lemma::fold_lemma` (re-exported
+  with `Fold`), once per fold level a handle uses, and keep the index in that handle; the pack
+  stores none and keeps MACULA's spelling. `lemma_id` is `None` when the spelling names no id
+  or several. At `Key`, 9 NT keys join different MACULA spellings, every one by case alone: a
+  name and a word (`Γάζα` Gaza and `γάζα` treasury, `Στέφανος` and `στέφανος`, `Ὦ` Omega and
+  `ὦ`). The OT gains none: its lemmas are NFC and carry no cantillation
+  (`examples/lemma_keys.rs`). A token's own `full.lemma(i)` spelling is not indexed.
 - `OpenError`: `Magic`, `Schema { found, supported }`, `Length { stated, actual }`,
   `Section { section, problem }`.
 
@@ -397,6 +408,7 @@ recipe/gen/fetch.sh                                  # downloads data/sources.to
 cargo run --release -p recipe-gen -- packs target/recipe-src target/recipe
 cargo run -p recipe-gen                              # rebuilds fixtures/{nt,ot}{,.full}.recipe
 cargo run --release -p recipe --example greek_clauses -- target/recipe/nt.full.recipe
+cargo run --release -p recipe --example lemma_keys -- target/recipe/nt.recipe target/recipe/ot.recipe
 ```
 
 Every build reads each full pack back: every cell against the TSV's NFC (NT 1,652,892 cells,
@@ -438,6 +450,38 @@ How recipe-gen builds a pack:
   merged or split verse the reference names any occurrence. A token's candidates are the
   lettered claims for its occurrence and every unlettered claim for its verse and number;
   more than one entity among them means none (OT: 7 tokens).
+
+## Data releases
+
+The packs ship as a GitHub release of their own, tagged `original-recipe-v<N>`, apart from
+kitchen's `v*` code releases. `data/published.toml` is the release this reader opens: its tag,
+the pack schema, and each file's name, size and sha256.
+
+```rust
+let release = recipe::published();     // data/published.toml, compiled in
+release.tag     → "original-recipe-v1"          release.schema → 3, this reader's
+let file = release.file("ot.full.recipe")?;
+file.url()      → "https://github.com/WycliffeAssociates/scripture-kitchen/releases/download/original-recipe-v1/ot.full.recipe"
+file.check(&downloaded)   → Ok(()) | Err(CheckError::Size { .. } | CheckError::Sha256 { .. })
+recipe::sha256(b"abc")    → "ba7816bf…f20015ad"    std only, no dependency
+```
+
+| file | bytes | sha256 |
+|---|---:|---|
+| `nt.recipe` | 1,738,988 | `6ebfff7d…ca886` |
+| `ot.recipe` | 4,904,536 | `b88c4b74…ab137` |
+| `nt.full.recipe` | 8,431,173 | `26478245…5fd57` |
+| `ot.full.recipe` | 27,473,384 | `51de62e3…c3f3a` |
+| `NOTICE` | 1,440 | `0d299ea3…bffae` |
+
+The release adds `SHA256SUMS`. Pushing the tag runs `.github/workflows/original-recipe.yml`:
+fetch, build, refuse any file whose size or sha256 is not the manifest's (printing both), then
+`gh release create` with notes naming the MACULA and TIPNR commits and the schema. A manual run
+builds and checks without releasing. A build is the same bytes every time: no hash-map order,
+timestamp or path reaches a pack, and lowfat files are read in manifest order. To cut a new
+release: build, put the new sizes and sha256s and a new tag in `published.toml`, check with
+`cargo run --release -p recipe --example check_published -- target/recipe recipe`, commit,
+and push the tag. A pack of another schema is refused on open, naming both schemas.
 
 ## Sources and licences
 
