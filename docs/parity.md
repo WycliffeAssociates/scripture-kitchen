@@ -112,7 +112,8 @@ BTT Writer projects. Rust: `wa-cargo`. JS: `./bttwriter`.
 | `reference` | references for machines and for people | `wa-cargo` | through galley |
 | `srs` | the Scripture Referencing Standard below the verse | `wa-cargo` | through galley |
 | `mise`, `ticket` | shared leaves: words, the wire vocabulary | `wa-cargo` | — |
-| `recipe`, `sword` | | `publish = false` | — |
+| `recipe` | the original-language texts (MACULA, TIPNR), read from a pack | `wa-cargo` | — |
+| `sword` | | `publish = false` | — |
 
 recipe's packs are data, released apart from the code: each `original-recipe-v<N>` tag is a
 GitHub release with the packs gzipped, `NOTICE` and `SHA256SUMS`, and recipe names the tag
