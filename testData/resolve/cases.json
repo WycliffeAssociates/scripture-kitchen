@@ -340,5 +340,35 @@
     "usfm": "\\id GEN\n\\c 1\n\\li1 \\v 1 a \\v 2 b\n",
     "address": {"kind": "verses", "from": {"chapter": 1, "verse": 2}, "to": {"chapter": 1, "verse": 2}},
     "expect": {"found": {"from": 25, "to": 32, "opening": 25, "covers": {"kind": "verses", "from": {"chapter": 1, "verse": 2}, "to": {"chapter": 1, "verse": 2}}, "coarser": false, "para": {"from": 13, "to": 17}}}
+  },
+  {
+    "name": "para: a heading (\\s1) closes the open line",
+    "usfm": "\\id GEN\n\\c 1\n\\q1 \\v 1 a\n\\s1 Head\n\\v 2 b \\v 3 c\n",
+    "address": {"kind": "verses", "from": {"chapter": 1, "verse": 3}, "to": {"chapter": 1, "verse": 3}},
+    "expect": {"found": {"from": 40, "to": 47, "opening": 40, "covers": {"kind": "verses", "from": {"chapter": 1, "verse": 3}, "to": {"chapter": 1, "verse": 3}}, "coarser": false}}
+  },
+  {
+    "name": "para: a heading (\\s5) closes the open line",
+    "usfm": "\\id GEN\n\\c 1\n\\q1 \\v 1 a\n\\s5\n\\v 2 b \\v 3 c\n",
+    "address": {"kind": "verses", "from": {"chapter": 1, "verse": 3}, "to": {"chapter": 1, "verse": 3}},
+    "expect": {"found": {"from": 35, "to": 42, "opening": 35, "covers": {"kind": "verses", "from": {"chapter": 1, "verse": 3}, "to": {"chapter": 1, "verse": 3}}, "coarser": false}}
+  },
+  {
+    "name": "para: a heading (\\d) closes the open line",
+    "usfm": "\\id GEN\n\\c 1\n\\q1 \\v 1 a\n\\d A psalm\n\\v 2 b \\v 3 c\n",
+    "address": {"kind": "verses", "from": {"chapter": 1, "verse": 3}, "to": {"chapter": 1, "verse": 3}},
+    "expect": {"found": {"from": 42, "to": 49, "opening": 42, "covers": {"kind": "verses", "from": {"chapter": 1, "verse": 3}, "to": {"chapter": 1, "verse": 3}}, "coarser": false}}
+  },
+  {
+    "name": "para: a heading (\\ms) closes the open line",
+    "usfm": "\\id GEN\n\\c 1\n\\q1 \\v 1 a\n\\ms Book Two\n\\v 2 b \\v 3 c\n",
+    "address": {"kind": "verses", "from": {"chapter": 1, "verse": 3}, "to": {"chapter": 1, "verse": 3}},
+    "expect": {"found": {"from": 44, "to": 51, "opening": 44, "covers": {"kind": "verses", "from": {"chapter": 1, "verse": 3}, "to": {"chapter": 1, "verse": 3}}, "coarser": false}}
+  },
+  {
+    "name": "para: a heading (\\r) closes the open line",
+    "usfm": "\\id GEN\n\\c 1\n\\q1 \\v 1 a\n\\r (Mark 1:1)\n\\v 2 b \\v 3 c\n",
+    "address": {"kind": "verses", "from": {"chapter": 1, "verse": 3}, "to": {"chapter": 1, "verse": 3}},
+    "expect": {"found": {"from": 45, "to": 52, "opening": 45, "covers": {"kind": "verses", "from": {"chapter": 1, "verse": 3}, "to": {"chapter": 1, "verse": 3}}, "coarser": false}}
   }
 ]

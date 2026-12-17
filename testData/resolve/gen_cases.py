@@ -228,6 +228,11 @@ s = ID + "\\c 1\n\\li1 \\v 1 a \\v 2 b\n"
 case("para: a list item is a paragraph", s, V(P(1, 2)),
      found(at(s, "\\v 2"), L(s), V(P(1, 2)), para=marker(s, "\\li1")))
 
+for head in ["\\s1 Head", "\\s5", "\\d A psalm", "\\ms Book Two", "\\r (Mark 1:1)"]:
+    s = ID + "\\c 1\n\\q1 \\v 1 a\n" + head + "\n\\v 2 b \\v 3 c\n"
+    case(f"para: a heading ({head.split()[0]}) closes the open line", s, V(P(1, 3)),
+         found(at(s, "\\v 3"), L(s), V(P(1, 3))))
+
 def d(v): return json.dumps(v, ensure_ascii=False, separators=(", ", ": "))
 out = []
 for c in cases:

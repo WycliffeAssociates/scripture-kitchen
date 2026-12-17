@@ -410,9 +410,13 @@ pub fn toc(source: &[u8], tokens: &[Token]) -> Toc {
                         .iter()
                         .position(u8::is_ascii_whitespace)
                         .unwrap_or(bytes.len());
-                    open_para = Some((token.start, token.start + name as u32));
+                    open_para = matches!(opener(token.marker_idx, bytes), Some(Opener::Line))
+                        .then_some((token.start, token.start + name as u32));
                 }
                 MarkerKind::TableRow | MarkerKind::Sidebar | MarkerKind::Periph => {
+                    open_para = None;
+                }
+                _ if is_section(&source[token.start as usize..token.end() as usize]) => {
                     open_para = None;
                 }
                 MarkerKind::Chapter => {
