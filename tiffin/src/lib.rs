@@ -29,7 +29,7 @@ pub use library::{
 pub use piece::{Found, Passage, Piece, Span};
 #[cfg(feature = "sqlite")]
 pub use rusqlite;
-pub use snippet::snippet;
+pub use snippet::{snippet, snippet_hit};
 pub use sql::Value;
 pub use text::{Preset, text};
 pub use usfm_onion::blocks::{Block, Blocks, Show};

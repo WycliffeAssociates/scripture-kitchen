@@ -16,8 +16,19 @@
 
 use unicode_normalization::UnicodeNormalization;
 
-/// Up to `words` words around the first word the query names, the hit bracketed.
+/// Up to `words` words around the first word the query names, the hit
+/// bracketed; the text's first words when it names none.
 pub fn snippet(text: &str, query: &str, words: usize) -> String {
+    shown(text, query, words).0
+}
+
+/// [`snippet`] when the query names a word of the text.
+pub fn snippet_hit(text: &str, query: &str, words: usize) -> Option<String> {
+    let (out, hit) = shown(text, query, words);
+    hit.then_some(out)
+}
+
+fn shown(text: &str, query: &str, words: usize) -> (String, bool) {
     let spans = tokens(text);
     let phrases = phrases(query);
     let mut hit: Option<(usize, usize)> = None;
@@ -43,7 +54,7 @@ pub fn snippet(text: &str, query: &str, words: usize) -> String {
     let first = from.saturating_sub(before);
     let last = (first + words.max(to - from)).min(spans.len());
     if spans.is_empty() {
-        return String::new();
+        return (String::new(), false);
     }
     let mut out = String::new();
     if first > 0 {
@@ -65,7 +76,7 @@ pub fn snippet(text: &str, query: &str, words: usize) -> String {
     if last < spans.len() {
         out.push('…');
     }
-    out
+    (out, hit.is_some())
 }
 
 fn tokens(text: &str) -> Vec<core::ops::Range<usize>> {

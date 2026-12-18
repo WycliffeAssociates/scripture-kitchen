@@ -66,11 +66,10 @@ impl Note {
     /// The words around the query's first hit in the body (heading if none),
     /// the hit in `[…]`.
     pub fn snippet(&self, query: &str) -> String {
-        let body = crate::snippet(&self.text(), query, 12);
-        match &self.heading {
-            Some(heading) if !body.contains('[') => crate::snippet(heading, query, 12),
-            _ => body,
-        }
+        let text = self.text();
+        crate::snippet_hit(&text, query, 12)
+            .or_else(|| crate::snippet_hit(self.heading.as_deref()?, query, 12))
+            .unwrap_or_else(|| crate::snippet(&text, query, 12))
     }
 }
 

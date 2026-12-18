@@ -14,3 +14,27 @@ fn a_hit_is_bracketed_as_unicode61_folds_it() {
     assert_eq!(snippet("ὁ θεός ἦν", "θεόσ", 4), "ὁ [θεός] ἦν");
     assert_eq!(snippet("ὁ θεός ἦν", "θεος", 4), "ὁ θεός ἦν");
 }
+
+#[test]
+fn a_note_hit_only_in_its_heading_shows_the_heading() {
+    let note = tiffin::Note {
+        book: reference::BookKey::new(*b"GEN"),
+        scope: tiffin::notes::Scope::Verse,
+        chapter: 1,
+        verse: 1,
+        to: None,
+        id: None,
+        quote: None,
+        occurrence: None,
+        support: None,
+        heading: Some("In the beginning".into()),
+        fields: None,
+        usfm: "\\p Read as [a] summary.\n".into(),
+    };
+    assert_eq!(note.snippet("beginning"), "In the [beginning]");
+    assert_eq!(note.snippet("summary"), "Read as [a] [summary].");
+    assert_eq!(
+        tiffin::snippet_hit("Read as [a] summary", "beginning", 4),
+        None
+    );
+}
