@@ -133,6 +133,7 @@ pub(super) fn install(
 fn copy(db: &dyn Driver, id: &str, sha256: &str) -> Result<(), Error> {
     let params: [Value; 2] = [id.into(), sha256.into()];
     super::delete_resource(db, id)?;
+    let mut hashless = false;
     for (table, resource, own) in TABLES {
         let columns: Vec<String> = db
             .rows(&format!("PRAGMA prebuilt.table_info({table})"), &[])?
@@ -142,6 +143,7 @@ fn copy(db: &dyn Driver, id: &str, sha256: &str) -> Result<(), Error> {
         if columns.is_empty() {
             continue;
         }
+        hashless |= table == "resources" && !columns.iter().any(|c| c == "notes_sha256");
         let shift = match own {
             Some(own) => db
                 .rows(
@@ -172,6 +174,16 @@ fn copy(db: &dyn Driver, id: &str, sha256: &str) -> Result<(), Error> {
                 select.join(", ")
             ),
             &params[..if table == "resources" { 2 } else { 1 }],
+        )?;
+    }
+    if hashless {
+        db.run(
+            "UPDATE resources SET notes_sha256 = ?2 WHERE id = ?1
+               AND NOT EXISTS (SELECT 1 FROM books WHERE resource = ?1)
+               AND EXISTS (SELECT 1 FROM notes WHERE resource = ?1
+                           UNION ALL SELECT 1 FROM articles WHERE resource = ?1
+                           UNION ALL SELECT 1 FROM word_links WHERE resource = ?1)",
+            &params,
         )?;
     }
     index(db, id)

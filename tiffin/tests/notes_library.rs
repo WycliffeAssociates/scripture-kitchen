@@ -1111,3 +1111,31 @@ fn a_bible_beside_word_links_keeps_their_details_and_an_upgrade_their_hash() {
     drop(reopened);
     let _ = std::fs::remove_file(&path);
 }
+
+#[test]
+fn a_prebuilt_from_before_notes_sha256_installs_with_its_hash() {
+    let path = std::env::temp_dir().join(format!(
+        "tiffin-old-hash-prebuilt-{}-{:?}.sqlite",
+        std::process::id(),
+        std::thread::current().id()
+    ));
+    let _ = std::fs::remove_file(&path);
+    drop(library_at(&path));
+    {
+        let conn = rusqlite::Connection::open(&path).unwrap();
+        conn.execute_batch(
+            "DROP VIEW v1_resources; ALTER TABLE resources DROP COLUMN notes_sha256;
+             DELETE FROM note_text; DELETE FROM article_text; DELETE FROM verse_text; VACUUM;",
+        )
+        .unwrap();
+    }
+    let bytes = std::fs::read(&path).unwrap();
+    let _ = std::fs::remove_file(&path);
+    let target = Library::open(rusqlite::Connection::open_in_memory().unwrap()).unwrap();
+    let sha256 = tiffin::sha256(&bytes);
+    target.install_zip("study", &bytes, &sha256).unwrap();
+    assert_eq!(
+        rows(&target, "SELECT sha256, notes_sha256 FROM v1_resources"),
+        [[Value::Text(sha256.clone()), Value::Text(sha256)]]
+    );
+}
