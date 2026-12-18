@@ -412,7 +412,8 @@ fn the_views_keep_their_columns() {
             "direction",
             "versification",
             "copyright",
-            "sha256"
+            "sha256",
+            "notes_sha256"
         ]
     );
     assert_eq!(

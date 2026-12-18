@@ -27,7 +27,8 @@ CREATE TABLE IF NOT EXISTS resources (
     versification TEXT,
     copyright TEXT,
     sha256 TEXT NOT NULL,
-    schema INTEGER NOT NULL
+    schema INTEGER NOT NULL,
+    notes_sha256 TEXT
 ) STRICT;
 
 -- The original file's bytes are its chunks: size is its length, offsets index it.
@@ -178,7 +179,8 @@ SELECT
     r.direction,
     r.versification,
     r.copyright,
-    r.sha256
+    r.sha256,
+    r.notes_sha256
 FROM resources AS r;
 
 CREATE VIEW IF NOT EXISTS v1_files AS

@@ -79,7 +79,7 @@ kept as named blobs.
 What's stored, per resource:
 
 ```text
-resources   id, title, language, direction, versification, copyright, sha256, schema
+resources   id, title, language, direction, versification, copyright, sha256, schema, notes_sha256
 books       resource, book, path inside the container, size (the original file's length)
 chunks      resource, part (bible | notes), book, chunk, start, end, data (deflated)
 toc         resource, book, kind (intro | chapter | title | verse), chapter, verse, verse_end,
@@ -159,7 +159,7 @@ not changed, and `v2_` views stand where they were. A `v1_` query against them
 fails loudly instead of reading a column that now means something else.
 
 ```text
-v1_resources       id, parts, title, language, direction, versification, copyright, sha256
+v1_resources       id, parts, title, language, direction, versification, copyright, sha256, notes_sha256
 v1_files           resource, path, bytes
 v1_contents        resource, book, sort, scope, chapter, verse, notes
 v1_article_refs    resource, article, kind, book, chapter, verse, to_chapter, to_verse
@@ -387,6 +387,8 @@ tiffin-prep lib.sqlite "Tyndale Open Study Notes" --id tyndale
   → tyndale: 66 books, 16989 items, 423 articles, sha256 3467…; findings: bad-bref 21, …
 install_notes(parts with an unpaired \zitem-s)  → Err(Notes([Problem { at: "GEN", what: "unpaired \zitem-s at byte 812" }]))
 install_notes("tyndale", …) again               → the notes and articles replaced; a Bible under the id untouched
+install_notes over a Bible's id                 → title, language, direction, copyright the Bible's where it has them;
+                                                  sha256 stays the Bible's, notes_sha256 is the notes'
 ```
 
 Before writing, `notes::problems` runs `notes::check` and `notes::lint` over

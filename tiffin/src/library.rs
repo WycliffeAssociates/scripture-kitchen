@@ -43,7 +43,10 @@ pub struct Resource {
     pub direction: Option<String>,
     pub versification: Option<String>,
     pub copyright: Option<String>,
+    /// The Bible's, or the notes' when there is no Bible.
     pub sha256: String,
+    /// The notes', when the resource has notes.
+    pub notes_sha256: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -88,7 +91,7 @@ impl Library {
                     .db
                     .script("PRAGMA auto_vacuum = INCREMENTAL; VACUUM")?;
             }
-            Some(SCHEMA_VERSION) => {}
+            Some(SCHEMA_VERSION) => library.upgrade()?,
             Some(found) => return Err(Error::Schema { found }),
             None => library
                 .db
@@ -97,9 +100,34 @@ impl Library {
         Ok(library)
     }
 
+    /// Brings a schema 3 file from before `notes_sha256` up to date.
+    fn upgrade(&self) -> Result<(), Error> {
+        if self
+            .db
+            .rows("SELECT notes_sha256 FROM v1_resources LIMIT 0", &[])
+            .is_ok()
+        {
+            return Ok(());
+        }
+        self.transaction(|db| {
+            if db
+                .rows("SELECT notes_sha256 FROM resources LIMIT 0", &[])
+                .is_err()
+            {
+                db.script(
+                    "ALTER TABLE resources ADD COLUMN notes_sha256 TEXT;
+                     UPDATE resources SET notes_sha256 = sha256
+                     WHERE id IN (SELECT resource FROM notes UNION SELECT resource FROM articles)
+                       AND id NOT IN (SELECT resource FROM books);",
+                )?;
+            }
+            db.script(&format!("DROP VIEW IF EXISTS v1_resources;\n{SCHEMA}"))
+        })
+    }
+
     pub fn resources(&self) -> Result<Vec<Resource>, Error> {
         let rows = self.db.rows(
-            "SELECT id, title, language, direction, versification, copyright, sha256 FROM resources ORDER BY id",
+            "SELECT id, title, language, direction, versification, copyright, sha256, notes_sha256 FROM resources ORDER BY id",
             &[],
         )?;
         Ok(rows.iter().map(|row| resource(row)).collect())
@@ -107,7 +135,7 @@ impl Library {
 
     pub fn bible(&self, id: &str) -> Result<Bible<'_>, Error> {
         let rows = self.db.rows(
-            "SELECT id, title, language, direction, versification, copyright, sha256 FROM resources WHERE id = ?1",
+            "SELECT id, title, language, direction, versification, copyright, sha256, notes_sha256 FROM resources WHERE id = ?1",
             &[id.into()],
         )?;
         let row = rows
@@ -276,8 +304,13 @@ impl Staged {
         db.run(
             "INSERT INTO resources (id, title, language, direction, versification, copyright, sha256, schema)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
-             ON CONFLICT (id) DO UPDATE SET title = ?2, language = ?3, direction = ?4,
-                 versification = ?5, copyright = ?6, sha256 = ?7, schema = ?8",
+             ON CONFLICT (id) DO UPDATE SET
+                 title = iif(?9, coalesce(title, ?2), ?2),
+                 language = iif(?9, coalesce(language, ?3), ?3),
+                 direction = iif(?9, coalesce(direction, ?4), ?4),
+                 versification = ?5,
+                 copyright = iif(?9, coalesce(copyright, ?6), ?6),
+                 sha256 = ?7, schema = ?8",
             &[
                 id.into(),
                 about.title.as_deref().into(),
@@ -287,6 +320,7 @@ impl Staged {
                 about.copyright.as_deref().into(),
                 sha256.into(),
                 SCHEMA_VERSION.into(),
+                i64::from(has(db, "notes", id)? || has(db, "articles", id)?).into(),
             ],
         )?;
         db.run("DELETE FROM files WHERE resource = ?1", &[id.into()])?;
@@ -312,6 +346,16 @@ impl Staged {
         }
         Ok(())
     }
+}
+
+/// Whether `table` holds rows of `id`.
+fn has(db: &dyn Driver, table: &str, id: &str) -> Result<bool, Error> {
+    Ok(!db
+        .rows(
+            &format!("SELECT 1 FROM {table} WHERE resource = ?1 LIMIT 1"),
+            &[id.into()],
+        )?
+        .is_empty())
 }
 
 fn delete_resource(db: &dyn Driver, id: &str) -> Result<(), Error> {
@@ -360,6 +404,7 @@ fn resource(row: &[Value]) -> Resource {
         versification: text(4),
         copyright: text(5),
         sha256: text(6).unwrap_or_default(),
+        notes_sha256: text(7),
     }
 }
 

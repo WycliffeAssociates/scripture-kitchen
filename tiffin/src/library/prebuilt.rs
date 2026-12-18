@@ -154,6 +154,9 @@ fn copy(db: &dyn Driver, id: &str, sha256: &str) -> Result<(), Error> {
             .map(|column| match column.as_str() {
                 c if c == resource => "?1".to_owned(),
                 "sha256" if table == "resources" => "?2".to_owned(),
+                "notes_sha256" if table == "resources" => {
+                    "iif(notes_sha256 IS NULL, NULL, ?2)".to_owned()
+                }
                 c if Some(c) == own => format!("{c} + {shift}"),
                 c => c.to_owned(),
             })

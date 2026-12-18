@@ -359,9 +359,13 @@ fn a_reinstall_replaces_the_notes_and_a_bible_beside_them_is_untouched() {
     assert_eq!(count("SELECT count(*) FROM note_text"), Value::Int(7));
     assert_eq!(rows(&library, "SELECT count(*) FROM v2_verses"), verses);
     assert_eq!(
-        rows(&library, "SELECT parts, sha256 FROM v1_resources"),
+        rows(
+            &library,
+            "SELECT parts, sha256, notes_sha256 FROM v1_resources"
+        ),
         [[
             Value::Text("bible notes".into()),
+            Value::Text("beef".into()),
             Value::Text("f00d".into())
         ]]
     );
@@ -753,4 +757,80 @@ fn a_prebuilt_installs_to_read_the_same_as_the_install_it_came_from() {
         target.install_zip("x", &bytes, &tiffin::sha256(&bytes)),
         Err(Error::PrebuiltSchema { found: 2 })
     ));
+}
+
+#[test]
+fn notes_and_a_bible_on_one_id_keep_each_others_details_and_hashes() {
+    let library = library();
+    let tit = format!(
+        "{}/../testData/exampleCorpora/examples.bsb/57TITBSB.usfm",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let bible = Container::new(vec![("57TITBSB.usfm".into(), std::fs::read(tit).unwrap())]);
+    library.install("study", &bible, "beef").unwrap();
+    let mut renamed = parts();
+    renamed.title = Some("Renamed Notes".into());
+    renamed.copyright = None;
+    library.install_notes("study", &renamed, "f00d").unwrap();
+    let summary = |library: &Library| {
+        rows(
+            library,
+            "SELECT title, copyright, sha256, notes_sha256 FROM resources",
+        )
+    };
+    let kept = [[
+        Value::Text("Study Notes".into()),
+        Value::Text("CC BY-SA 4.0".into()),
+        Value::Text("beef".into()),
+        Value::Text("f00d".into()),
+    ]];
+    assert_eq!(summary(&library), kept);
+    library.install("study", &bible, "beef").unwrap();
+    assert_eq!(summary(&library), kept);
+
+    let alone = Library::open(rusqlite::Connection::open_in_memory().unwrap()).unwrap();
+    alone.install_notes("study", &renamed, "f00d").unwrap();
+    alone.install_notes("study", &parts(), "c0ffee").unwrap();
+    assert_eq!(
+        summary(&alone),
+        [[
+            Value::Text("Study Notes".into()),
+            Value::Text("CC BY-SA 4.0".into()),
+            Value::Text("c0ffee".into()),
+            Value::Text("c0ffee".into()),
+        ]]
+    );
+}
+
+#[test]
+fn a_schema_3_library_from_before_notes_sha256_gains_it_on_open() {
+    let path = std::env::temp_dir().join(format!(
+        "tiffin-v3-{}-{:?}.sqlite",
+        std::process::id(),
+        std::thread::current().id()
+    ));
+    let _ = std::fs::remove_file(&path);
+    drop(library_at(&path));
+    {
+        let conn = rusqlite::Connection::open(&path).unwrap();
+        conn.execute_batch(
+            "DROP VIEW v1_resources;
+             ALTER TABLE resources DROP COLUMN notes_sha256;
+             CREATE VIEW v1_resources AS SELECT id, sha256 FROM resources;",
+        )
+        .unwrap();
+    }
+    let reopened = Library::open(rusqlite::Connection::open(&path).unwrap()).unwrap();
+    assert_eq!(
+        rows(&reopened, "SELECT sha256, notes_sha256 FROM v1_resources"),
+        [[Value::Text("c0ffee".into()), Value::Text("c0ffee".into())]]
+    );
+    drop(reopened);
+    let _ = std::fs::remove_file(&path);
+}
+
+fn library_at(path: &std::path::Path) -> Library {
+    let library = Library::open(rusqlite::Connection::open(path).unwrap()).unwrap();
+    library.install_notes("study", &parts(), "c0ffee").unwrap();
+    library
 }

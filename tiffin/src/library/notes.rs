@@ -149,10 +149,15 @@ pub(super) fn write(
     sha256: &str,
 ) -> Result<usize, Error> {
     db.run(
-        "INSERT INTO resources (id, title, language, direction, copyright, sha256, schema)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
-         ON CONFLICT (id) DO UPDATE SET title = ?2, language = ?3, direction = ?4,
-             copyright = ?5, sha256 = ?6, schema = ?7",
+        "INSERT INTO resources (id, title, language, direction, copyright, sha256, schema, notes_sha256)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?6)
+         ON CONFLICT (id) DO UPDATE SET
+             title = iif(?8, coalesce(title, ?2), ?2),
+             language = iif(?8, coalesce(language, ?3), ?3),
+             direction = iif(?8, coalesce(direction, ?4), ?4),
+             copyright = iif(?8, coalesce(copyright, ?5), ?5),
+             sha256 = iif(?8, sha256, ?6),
+             schema = ?7, notes_sha256 = ?6",
         &[
             id.into(),
             parts.title.as_deref().into(),
@@ -161,6 +166,7 @@ pub(super) fn write(
             parts.copyright.as_deref().into(),
             sha256.into(),
             SCHEMA_VERSION.into(),
+            i64::from(super::has(db, "books", id)?).into(),
         ],
     )?;
     delete(db, id)?;
