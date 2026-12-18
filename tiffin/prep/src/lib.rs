@@ -326,7 +326,7 @@ fn copyright(rights: Option<&str>, licence: Option<&[u8]>) -> Option<String> {
             Some(quoted.split('"').next()?.trim().to_owned())
         });
     match (rights.map(str::trim).filter(|r| !r.is_empty()), attribution) {
-        (Some(rights), Some(line)) => Some(format!("{rights}. {line}")),
+        (Some(rights), Some(line)) => Some(format!("{}. {line}", rights.trim_end_matches('.'))),
         (rights, line) => rights.map(str::to_owned).or(line),
     }
 }
