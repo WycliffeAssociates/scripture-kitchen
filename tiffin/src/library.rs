@@ -95,12 +95,17 @@ impl Library {
                 .rows("SELECT notes_sha256 FROM resources LIMIT 0", &[])
                 .is_err()
             {
-                db.script(
+                let links = if db.rows("SELECT 1 FROM word_links LIMIT 0", &[]).is_ok() {
+                    " UNION SELECT resource FROM word_links"
+                } else {
+                    ""
+                };
+                db.script(&format!(
                     "ALTER TABLE resources ADD COLUMN notes_sha256 TEXT;
                      UPDATE resources SET notes_sha256 = sha256
-                     WHERE id IN (SELECT resource FROM notes UNION SELECT resource FROM articles)
-                       AND id NOT IN (SELECT resource FROM books);",
-                )?;
+                     WHERE id IN (SELECT resource FROM notes UNION SELECT resource FROM articles{links})
+                       AND id NOT IN (SELECT resource FROM books);"
+                ))?;
             }
             db.script(&format!("DROP VIEW IF EXISTS v1_resources;\n{SCHEMA}"))
         })
@@ -261,7 +266,10 @@ impl Staged {
                 about.copyright.as_deref().into(),
                 sha256.into(),
                 SCHEMA_VERSION.into(),
-                i64::from(has(db, "notes", id)? || has(db, "articles", id)?).into(),
+                i64::from(
+                    has(db, "notes", id)? || has(db, "articles", id)? || has(db, "word_links", id)?,
+                )
+                .into(),
             ],
         )?;
         db.run("DELETE FROM files WHERE resource = ?1", &[id.into()])?;

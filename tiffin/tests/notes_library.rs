@@ -1048,3 +1048,62 @@ fn a_prebuilt_from_before_word_links_still_installs() {
         3
     );
 }
+
+#[test]
+fn a_bible_beside_word_links_keeps_their_details_and_an_upgrade_their_hash() {
+    let links = Parts {
+        title: Some("Word Links".into()),
+        copyright: Some("CC BY-SA 4.0".into()),
+        links: vec![link(b"TIT", 1, 1, Some("Παῦλος"), "names/paul")],
+        ..Parts::default()
+    };
+    let tit = format!(
+        "{}/../testData/exampleCorpora/examples.bsb/57TITBSB.usfm",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let bible = Container::new(vec![("57TITBSB.usfm".into(), std::fs::read(tit).unwrap())]);
+    let path = std::env::temp_dir().join(format!(
+        "tiffin-links-bible-{}-{:?}.sqlite",
+        std::process::id(),
+        std::thread::current().id()
+    ));
+    let _ = std::fs::remove_file(&path);
+    let library = Library::open(rusqlite::Connection::open(&path).unwrap()).unwrap();
+    library.install_notes("twl", &links, "f00d").unwrap();
+    library.install("twl", &bible, "beef").unwrap();
+    library.install_notes("words", &links, "c0ffee").unwrap();
+    assert_eq!(
+        rows(
+            &library,
+            "SELECT title, copyright, sha256 FROM resources WHERE id = 'twl'"
+        ),
+        [[
+            Value::Text("Word Links".into()),
+            Value::Text("CC BY-SA 4.0".into()),
+            Value::Text("beef".into()),
+        ]]
+    );
+    drop(library);
+    {
+        let conn = rusqlite::Connection::open(&path).unwrap();
+        conn.execute_batch(
+            "DROP VIEW v1_resources;
+             ALTER TABLE resources DROP COLUMN notes_sha256;
+             CREATE VIEW v1_resources AS SELECT id, sha256 FROM resources;",
+        )
+        .unwrap();
+    }
+    let reopened = Library::open(rusqlite::Connection::open(&path).unwrap()).unwrap();
+    assert_eq!(
+        rows(
+            &reopened,
+            "SELECT id, notes_sha256 FROM v1_resources ORDER BY id"
+        ),
+        [
+            [Value::Text("twl".into()), Value::Null],
+            [Value::Text("words".into()), Value::Text("c0ffee".into())],
+        ]
+    );
+    drop(reopened);
+    let _ = std::fs::remove_file(&path);
+}
