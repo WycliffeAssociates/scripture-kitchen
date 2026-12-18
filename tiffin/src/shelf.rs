@@ -190,10 +190,16 @@ impl Shelf {
             .resources
             .get_key_value(id)
             .ok_or_else(|| Error::NoResource(id.to_owned()))?;
-        let held = self.notes.get(id).ok_or_else(|| Error::NoPart {
-            id: id.clone(),
-            part: "notes",
-        })?;
+        let held = self
+            .notes
+            .get(id)
+            .filter(|held| {
+                !(held.books.is_empty() && held.articles.is_empty() && held.links.is_empty())
+            })
+            .ok_or_else(|| Error::NoPart {
+                id: id.clone(),
+                part: "notes",
+            })?;
         Ok(Notes { id, held })
     }
 }

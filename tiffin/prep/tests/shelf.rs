@@ -185,4 +185,12 @@ fn a_shelf_reads_what_a_library_reads() {
         assert_eq!(shelf.bible(id).err(), library.bible(id).err(), "{id}");
     }
     assert_eq!(shelf.notes("nothing").err(), library.notes("nothing").err());
+    let empty = tiffin::notes::Parts::default();
+    shelf.add_notes("empty", &empty, "0").unwrap();
+    library.install_notes("empty", &empty, "0").unwrap();
+    assert!(matches!(
+        library.notes("empty").err(),
+        Some(tiffin::Error::NoPart { .. })
+    ));
+    assert_eq!(shelf.notes("empty").err(), library.notes("empty").err());
 }
