@@ -164,3 +164,30 @@ Release build, WAMLAI01, each resource alone in a fresh library, after VACUUM.
 <Followup id="twl-size">word_links is ~100 bytes a row with its reverse index.
 Interning article keys and dropping `resource` from the row (an integer
 resource id) would roughly halve it; not done while the shape settles.</Followup>
+
+## B2: stopped at the size check
+
+uW en_ult (67 books, 106 MB of USFM, 478,216 `\zaln-s`, 136,782 distinct
+strong/lemma/morph/content forms) installs as a plain Bible in 17.0 MB
+(chunks 11.6, verse_text 2.7, toc 2.4), so the ~30% bound is ~5 MB, about
+11 bytes an alignment. Measured shapes, VACUUMed, beside that 17.0 MB:
+
+| Shape | Size | Share |
+|---|---|---|
+| A. The rows as asked: book, chapter, verse, seq, strong, lemma, morph, content, occurrence(s), target start/end | 37.0 MB | 218% |
+| A + indexes for the concordance (strong, lemma) | 65.4 MB | 385% |
+| B. Integer rows + a `forms` table (strong, lemma, morph, content) | 18.7 MB | 110% |
+| B + form, strong, lemma indexes | 29.5 MB | 174% |
+| F. Every column as deflated TSV per chapter (like `chunks`) | 11.7 MB | 69% |
+| C. No rows: contentless FTS5 over each verse's strongs and lemmas | 5.2 MB | 31% |
+| E. C with `detail = none` (which verses, not where in them) | 1.6 MB | 9% |
+| D. Strongs only, `detail = none` | 0.9 MB | 5% |
+
+In C–E, words at a verse (target spans, strong, lemma, morph, occurrence)
+and the twl join come from the stored USFM at read time, which already holds
+every alignment; the index only answers "which verses have this strong or
+lemma". Script: kept outside the repo (Python over the USFM; 13 s).
+
+<Question id="b2-shape">Which shape for B2's words: E (index of verses, words
+parsed on read; 9%), B (integer rows + forms, ~110–175%), or A as asked with
+the bound lifted?</Question>
