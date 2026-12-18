@@ -1014,3 +1014,37 @@ fn word_links_read_back_by_place_and_by_article() {
         [[Value::Int(0)]]
     );
 }
+
+#[test]
+fn a_prebuilt_from_before_word_links_still_installs() {
+    let path = std::env::temp_dir().join(format!(
+        "tiffin-old-prebuilt-{}-{:?}.sqlite",
+        std::process::id(),
+        std::thread::current().id()
+    ));
+    let _ = std::fs::remove_file(&path);
+    drop(library_at(&path));
+    {
+        let conn = rusqlite::Connection::open(&path).unwrap();
+        conn.execute_batch(
+            "DROP VIEW v1_word_links; DROP TABLE word_links;
+             DELETE FROM note_text; DELETE FROM article_text; DELETE FROM verse_text; VACUUM;",
+        )
+        .unwrap();
+    }
+    let bytes = std::fs::read(&path).unwrap();
+    let _ = std::fs::remove_file(&path);
+    let target = Library::open(rusqlite::Connection::open_in_memory().unwrap()).unwrap();
+    target
+        .install_zip("study", &bytes, &tiffin::sha256(&bytes))
+        .unwrap();
+    assert_eq!(
+        target
+            .notes("study")
+            .unwrap()
+            .at_str("GEN 1:5")
+            .unwrap()
+            .len(),
+        3
+    );
+}

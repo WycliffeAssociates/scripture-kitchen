@@ -139,6 +139,9 @@ fn copy(db: &dyn Driver, id: &str, sha256: &str) -> Result<(), Error> {
             .iter()
             .filter_map(|row| row[1].text().map(str::to_owned))
             .collect();
+        if columns.is_empty() {
+            continue;
+        }
         let shift = match own {
             Some(own) => db
                 .rows(
