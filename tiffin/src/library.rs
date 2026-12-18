@@ -77,10 +77,17 @@ impl Library {
         });
         let library = Library { db };
         match found {
-            Some(found @ (1 | 2)) => library.transaction(|db| rebuild::rebuild(db, found))?,
+            Some(found @ (1 | 2)) => {
+                library.transaction(|db| rebuild::rebuild(db, found))?;
+                library
+                    .db
+                    .script("PRAGMA auto_vacuum = INCREMENTAL; VACUUM")?;
+            }
             Some(SCHEMA_VERSION) => {}
             Some(found) => return Err(Error::Schema { found }),
-            None => library.db.script(SCHEMA)?,
+            None => library
+                .db
+                .script(&format!("PRAGMA auto_vacuum = INCREMENTAL;\n{SCHEMA}"))?,
         }
         Ok(library)
     }
@@ -204,8 +211,9 @@ impl Library {
         let done = work(self.db.as_ref()).and_then(|()| self.db.script("COMMIT"));
         if done.is_err() {
             let _ = self.db.script("ROLLBACK");
+            return done;
         }
-        done
+        self.db.rows("PRAGMA incremental_vacuum", &[]).map(drop)
     }
 }
 

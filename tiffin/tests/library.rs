@@ -633,3 +633,27 @@ fn a_text_preset_reads_the_same_in_rust_and_sql() {
     assert!(library.select("SELECT tiffin_text('x', 'bogus')").is_err());
     assert_eq!("structure".parse(), Ok(tiffin::Preset::Structure));
 }
+
+#[test]
+fn a_new_library_vacuums_incrementally_and_a_remove_gives_its_pages_back() {
+    let path = std::env::temp_dir().join(format!("tiffin-vacuum-{}.sqlite", std::process::id()));
+    let _ = std::fs::remove_file(&path);
+    let library = Library::open(rusqlite::Connection::open(&path).unwrap()).unwrap();
+    library.install("en_bsb", &container(GOSPELS), SHA).unwrap();
+    let pragma = |name: &str| int(&library, &format!("SELECT * FROM pragma_{name}"));
+    assert_eq!(pragma("auto_vacuum"), 2);
+    let full = pragma("page_count");
+    library
+        .install("en_bsb", &container(&["57TITBSB.usfm"]), SHA)
+        .unwrap();
+    assert_eq!(pragma("freelist_count"), 0);
+    assert!(
+        pragma("page_count") < full / 4,
+        "{full} → {}",
+        pragma("page_count")
+    );
+    library.remove("en_bsb").unwrap();
+    assert_eq!(pragma("freelist_count"), 0);
+    drop(library);
+    let _ = std::fs::remove_file(&path);
+}

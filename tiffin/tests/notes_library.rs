@@ -638,6 +638,10 @@ fn a_schema_2_library_rebuilds_its_notes_and_articles_from_what_it_stores() {
         notes.article("TheCreation").unwrap().unwrap(),
         parts().articles[0]
     );
+    assert_eq!(
+        rows(&rebuilt, "SELECT * FROM pragma_auto_vacuum"),
+        [[Value::Int(2)]]
+    );
     drop(rebuilt);
     let _ = std::fs::remove_file(&path);
 }

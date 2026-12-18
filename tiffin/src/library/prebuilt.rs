@@ -62,7 +62,7 @@ pub(super) fn export(db: &dyn Driver, id: &str, out: &Path) -> Result<(), Error>
     db.script("DETACH DATABASE prebuilt")?;
     copied?;
     open(&scratch.0)?
-        .execute_batch("VACUUM")
+        .execute_batch("PRAGMA auto_vacuum = NONE; VACUUM")
         .map_err(|e| Error::Sql(e.to_string()))?;
     let bytes = std::fs::read(&scratch.0).map_err(|e| Error::Io(e.to_string()))?;
     std::fs::write(out, gzip(&bytes)).map_err(|e| Error::Io(format!("{}: {e}", out.display())))
