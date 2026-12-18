@@ -112,7 +112,8 @@ CREATE TABLE IF NOT EXISTS items (
     FOREIGN KEY (resource, book) REFERENCES notes (resource, book)
 ) STRICT;
 
-CREATE INDEX IF NOT EXISTS items_place ON items (resource, book, chapter, verse);
+-- scope last: notes.contents() groups by it from the index alone.
+CREATE INDEX IF NOT EXISTS items_place ON items (resource, book, chapter, verse, scope);
 
 -- Contentless: each item's heading and masked body; rowid is items.item.
 CREATE VIRTUAL TABLE IF NOT EXISTS note_text USING fts5 (heading, text, content = '', contentless_delete = 1);
