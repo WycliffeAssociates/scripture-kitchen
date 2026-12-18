@@ -591,3 +591,45 @@ fn a_folder_hashes_as_path_nul_length_bytes() {
     expected.push(b'x');
     assert_eq!(files.sha256(), tiffin::sha256(&expected));
 }
+
+#[test]
+fn a_text_preset_reads_the_same_in_rust_and_sql() {
+    let library = library(&["41MATBSB.usfm"]);
+    let usfm = library
+        .bible("en_bsb")
+        .unwrap()
+        .passage_str("MAT 1:3")
+        .unwrap()
+        .pieces[0]
+        .usfm()
+        .to_owned();
+    let reader = tiffin::text(&usfm, &tiffin::Preset::Reader.filter());
+    assert_eq!(
+        reader,
+        "Judah was the father of Perez and Zerah by Tamar, Perez the father of Hezron, and Hezron the father of Ram."
+    );
+    let with_notes = tiffin::text(&usfm, &tiffin::Preset::Reader.with(Some(true), None));
+    assert!(
+        with_notes.starts_with(&reader) && with_notes.contains("Greek Aram"),
+        "{with_notes}"
+    );
+    assert_eq!(
+        tiffin::text(&usfm, &tiffin::Preset::All.with(Some(false), None)),
+        reader
+    );
+    let skeleton = tiffin::text(&usfm, &tiffin::Preset::Structure.filter());
+    assert!(
+        skeleton.contains("\\v 3") && !skeleton.contains("Judah"),
+        "{skeleton}"
+    );
+    let sql = rows(
+        &library,
+        "SELECT tiffin_text(usfm, 'reader'), text, tiffin_text(usfm) FROM tiffin_verses
+         WHERE book = 'MAT' AND chapter = 1 AND verse = 3",
+    );
+    assert_eq!(sql[0][0], Value::Text(reader.clone()));
+    assert_eq!(sql[0][1], Value::Text(reader));
+    assert!(matches!(&sql[0][2], Value::Text(all) if all.contains("Greek Aram")));
+    assert!(library.select("SELECT tiffin_text('x', 'bogus')").is_err());
+    assert_eq!("structure".parse(), Ok(tiffin::Preset::Structure));
+}

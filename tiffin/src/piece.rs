@@ -138,17 +138,17 @@ impl Piece {
     }
 }
 
-const HEADINGS: &[&str] = &[
-    "s", "s1", "s2", "s3", "s4", "ms", "ms1", "ms2", "ms3", "mr", "r", "sr", "sp", "d", "qa",
-];
-
 fn hidden(show: &Show) -> Vec<(&'static str, Action)> {
     let mut out = Vec::new();
     if !show.verses {
         out.push(("v", Action::Remove));
     }
     if !show.headings {
-        out.extend(HEADINGS.iter().map(|name| (*name, Action::Remove)));
+        out.extend(
+            crate::text::HEADINGS
+                .iter()
+                .map(|name| (*name, Action::Remove)),
+        );
     }
     if !show.notes {
         out.extend([("f", Action::Remove), ("fe", Action::Remove)]);

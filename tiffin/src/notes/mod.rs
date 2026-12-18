@@ -306,15 +306,7 @@ pub fn unescape(text: &str) -> String {
 
 /// A body's words, as search indexes them.
 pub fn text(body: &str) -> String {
-    let parsed = parse(body);
-    let mask = usfm_onion::mask(
-        body.as_bytes(),
-        &parsed.tokens,
-        &parsed.cst,
-        &Filter::text(),
-    );
-    let text = mask.text(body.as_bytes());
-    unescape(&text.split_whitespace().collect::<Vec<_>>().join(" "))
+    crate::text(body, &Filter::text())
 }
 
 /// onion's HTML for a body.

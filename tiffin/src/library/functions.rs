@@ -3,8 +3,9 @@
 //! ```text
 //! tiffin_inflate(articles.body)                       → the article's USFM
 //! tiffin_slice(chunks.data, chunks.start, 9617, 11420) → the part of bytes 9617..11420 the chunk holds
-//! tiffin_verse_text('\v 1 In the \w beginning|…\w* …') → 'In the beginning …'
-//! tiffin_text(note usfm), tiffin_markdown(…), tiffin_html(…) → a note or article body rendered
+//! tiffin_text(note usfm)                              → its words, every one (preset 'all')
+//! tiffin_text('\v 1 In the \w beginning|…\w* …', 'reader') → 'In the beginning …'
+//! tiffin_markdown(…), tiffin_html(…)                  → a note or article body rendered
 //! tiffin_snippet(text, 'melchizedek'[, 12])           → '…priest of [Melchizedek] king…'
 //! ```
 
@@ -51,8 +52,7 @@ pub fn register(conn: &Connection) -> rusqlite::Result<()> {
         ))
     })?;
     type Render = fn(&str) -> String;
-    let render: [(&str, Render); 4] = [
-        ("tiffin_verse_text", super::verse_text),
+    let render: [(&str, Render); 3] = [
         ("tiffin_text", crate::notes::text),
         ("tiffin_markdown", crate::notes::markdown),
         ("tiffin_html", crate::notes::html),
@@ -62,6 +62,13 @@ pub fn register(conn: &Connection) -> rusqlite::Result<()> {
             Ok(text(ctx, 0)?.map(|usfm| render(&usfm)))
         })?;
     }
+    conn.create_scalar_function("tiffin_text", 2, flags(), |ctx| {
+        let preset = text(ctx, 1)?
+            .unwrap_or_else(|| "all".into())
+            .parse::<crate::Preset>()
+            .map_err(|error| rusqlite::Error::UserFunctionError(error.into()))?;
+        Ok(text(ctx, 0)?.map(|usfm| crate::text(&usfm, &preset.filter())))
+    })?;
     for arity in [2, 3] {
         conn.create_scalar_function("tiffin_snippet", arity, flags(), |ctx| {
             let words = if ctx.len() > 2 {

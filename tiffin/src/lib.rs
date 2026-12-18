@@ -18,6 +18,7 @@ pub mod notes;
 mod piece;
 mod snippet;
 mod sql;
+mod text;
 
 pub use container::{Container, sha256};
 #[cfg(feature = "sqlite")]
@@ -30,8 +31,9 @@ pub use piece::{Found, Passage, Piece, Span};
 pub use rusqlite;
 pub use snippet::snippet;
 pub use sql::Value;
-pub use usfm_onion::Filter;
+pub use text::{Preset, text};
 pub use usfm_onion::blocks::{Block, Blocks, Show};
+pub use usfm_onion::{Action, Filter};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Error {

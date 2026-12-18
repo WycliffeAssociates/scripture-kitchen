@@ -228,7 +228,7 @@ JOIN articles AS a ON a.article = f.rowid;
 -- inflates one chunk and returns the part of [from, to) it holds; a body is its chunks' parts in order.
 
 CREATE VIEW IF NOT EXISTS tiffin_verses AS
-SELECT resource, book, chapter, verse, verse_end, usfm, tiffin_verse_text(usfm) AS text
+SELECT resource, book, chapter, verse, verse_end, usfm, tiffin_text(usfm, 'reader') AS text
 FROM (
     SELECT t.resource, t.book, t.chapter, t.verse, t.verse_end, (
         SELECT group_concat(tiffin_slice(c.data, c.start, t.span_start, t.span_end), '')

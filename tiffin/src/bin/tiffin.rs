@@ -2,7 +2,7 @@
 //! tiffin install lib.sqlite eng-asv_usfm.zip --id en_asv
 //! tiffin passage lib.sqlite en_asv "MAT 4:1-11; MRK 1:12-13; LUK 4:1-13" --html
 //! tiffin search lib.sqlite en_asv Melchizedek
-//! tiffin sql lib.sqlite "SELECT book, chapter, verse, tiffin_verse_text(usfm) FROM tiffin_verses WHERE book = 'PSA' AND chapter = 110"
+//! tiffin sql lib.sqlite "SELECT book, chapter, verse, tiffin_text(usfm, 'structure') FROM tiffin_verses WHERE book = 'PSA' AND chapter = 110"
 //! tiffin notes lib.sqlite tyndale "GEN 1:5" --markdown
 //! tiffin notes lib.sqlite tyndale --contents
 //! tiffin notes lib.sqlite tyndale --search Melchizedek
@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use tiffin::notes::{self, Scope};
-use tiffin::{Container, Filter, Found, Library, RefKind, Show, Value};
+use tiffin::{Action, Container, Filter, Found, Library, Preset, RefKind, Show, Value};
 use usage_rs::{Cli, Subcommands};
 
 const EXAMPLES: &str = "Examples:
@@ -68,9 +68,15 @@ enum Command {
         /// The standalone USFM fragment (the default).
         #[usage(long)]
         usfm: bool,
-        /// Verse text through onion's mask: no notes, headings or verse numbers.
-        #[usage(long)]
-        text: bool,
+        /// Text through a preset: reader (the default: no notes, headings or verse numbers),
+        /// all (every word) or structure (the \\c \\p \\v skeleton).
+        #[usage(
+            long,
+            require_equals,
+            default_missing = "reader",
+            choices("reader", "all", "structure")
+        )]
+        text: Option<String>,
         /// An HTML fragment.
         #[usage(long)]
         html: bool,
@@ -80,15 +86,21 @@ enum Command {
         /// USJ.
         #[usage(long)]
         usj: bool,
-        /// Hide verse numbers (html, blocks).
+        /// Hide verse numbers.
         #[usage(long)]
         no_verses: bool,
-        /// Hide footnotes (html, blocks).
+        /// Hide footnotes.
         #[usage(long)]
         no_notes: bool,
-        /// Hide headings (html, blocks).
+        /// Hide headings.
         #[usage(long)]
         no_headings: bool,
+        /// Footnotes back in on top of --text=reader.
+        #[usage(long, conflicts = "--no-notes")]
+        notes: bool,
+        /// Headings back in on top of --text=reader.
+        #[usage(long, conflicts = "--no-headings")]
+        headings: bool,
     },
     /// Print the verses a search finds, best first, each with the words around its hit.
     #[usage(
@@ -125,9 +137,14 @@ enum Command {
         /// The body as an HTML fragment.
         #[usage(long)]
         html: bool,
-        /// The body's words.
-        #[usage(long)]
-        text: bool,
+        /// The body's words through a preset: all (the default), reader or structure.
+        #[usage(
+            long,
+            require_equals,
+            default_missing = "all",
+            choices("reader", "all", "structure")
+        )]
+        text: Option<String>,
         /// The body as stored.
         #[usage(long)]
         usfm: bool,
@@ -151,16 +168,21 @@ enum Command {
         /// The body as an HTML fragment.
         #[usage(long)]
         html: bool,
-        /// The body's words.
-        #[usage(long)]
-        text: bool,
+        /// The body's words through a preset: all (the default), reader or structure.
+        #[usage(
+            long,
+            require_equals,
+            default_missing = "all",
+            choices("reader", "all", "structure")
+        )]
+        text: Option<String>,
         /// The body as stored.
         #[usage(long)]
         usfm: bool,
     },
     /// Run one statement that reads, tab-separated with a header row.
     #[usage(
-        after_long_help = "Plain views, readable by any SQLite: v1_resources, v1_files, v1_contents, v1_article_refs, v2_verses, v2_verse_search, v2_notes, v2_note_search, v2_articles, v2_article_search.\nBodies, through the tiffin_ functions registered here: tiffin_verses, tiffin_notes, tiffin_articles.\nFunctions: tiffin_inflate, tiffin_slice, tiffin_verse_text, tiffin_text, tiffin_markdown, tiffin_html, tiffin_snippet.\n\nExamples:\n  tiffin sql lib.sqlite \"SELECT book, chapter, verse FROM v2_verse_search WHERE search MATCH 'Melchizedek' ORDER BY rank\"\n  tiffin sql lib.sqlite \"SELECT usfm FROM tiffin_verses WHERE resource = 'en_asv' AND book = 'PSA' AND chapter = 110 AND verse = 4\""
+        after_long_help = "Plain views, readable by any SQLite: v1_resources, v1_files, v1_contents, v1_article_refs, v2_verses, v2_verse_search, v2_notes, v2_note_search, v2_articles, v2_article_search.\nBodies, through the tiffin_ functions registered here: tiffin_verses, tiffin_notes, tiffin_articles.\nFunctions: tiffin_inflate, tiffin_slice, tiffin_text (a preset: 'all' the default, 'reader', 'structure'), tiffin_markdown, tiffin_html, tiffin_snippet.\n\nExamples:\n  tiffin sql lib.sqlite \"SELECT book, chapter, verse FROM v2_verse_search WHERE search MATCH 'Melchizedek' ORDER BY rank\"\n  tiffin sql lib.sqlite \"SELECT usfm FROM tiffin_verses WHERE resource = 'en_asv' AND book = 'PSA' AND chapter = 110 AND verse = 4\""
     )]
     Sql {
         library: PathBuf,
@@ -240,8 +262,26 @@ fn run(command: Command) -> Result<(), String> {
             no_verses,
             no_notes,
             no_headings,
+            notes,
+            headings,
         } => {
-            if [usfm, text, html, blocks, usj]
+            let switch = |on: bool, off: bool| match (on, off) {
+                (true, _) => Some(true),
+                (_, true) => Some(false),
+                _ => None,
+            };
+            let text = text
+                .map(|name| name.parse::<Preset>())
+                .transpose()?
+                .map(|preset| {
+                    let mut filter =
+                        preset.with(switch(notes, no_notes), switch(headings, no_headings));
+                    if no_verses {
+                        filter.markers.push(("v".into(), Action::Remove));
+                    }
+                    filter
+                });
+            if [usfm, text.is_some(), html, blocks, usj]
                 .iter()
                 .filter(|on| **on)
                 .count()
@@ -266,8 +306,8 @@ fn run(command: Command) -> Result<(), String> {
                         piece.found
                     );
                 }
-                let out = if text {
-                    piece.text(&Filter::verse_text())
+                let out = if let Some(filter) = &text {
+                    tiffin::text(piece.usfm(), filter)
                 } else if html {
                     piece.html(&show)
                 } else if blocks {
@@ -317,7 +357,7 @@ fn run(command: Command) -> Result<(), String> {
             text,
             usfm,
         } => {
-            let picked = markdown || html || text || usfm;
+            let picked = markdown || html || text.is_some() || usfm;
             let render = Render::pick(markdown, html, text, usfm)?;
             let library = open(&library, false)?;
             let notes = library.notes(&id).map_err(|e| e.to_string())?;
@@ -442,30 +482,36 @@ fn place(
     }
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 enum Render {
     Markdown,
     Html,
-    Text,
+    Text(Filter),
     Usfm,
 }
 
 impl Render {
-    fn pick(markdown: bool, html: bool, text: bool, usfm: bool) -> Result<Render, String> {
+    fn pick(
+        markdown: bool,
+        html: bool,
+        text: Option<String>,
+        usfm: bool,
+    ) -> Result<Render, String> {
+        let text = text.map(|name| name.parse::<Preset>()).transpose()?;
         match (markdown, html, text, usfm) {
-            (_, false, false, false) => Ok(Render::Markdown),
-            (false, true, false, false) => Ok(Render::Html),
-            (false, false, true, false) => Ok(Render::Text),
-            (false, false, false, true) => Ok(Render::Usfm),
+            (_, false, None, false) => Ok(Render::Markdown),
+            (false, true, None, false) => Ok(Render::Html),
+            (false, false, Some(preset), false) => Ok(Render::Text(preset.filter())),
+            (false, false, None, true) => Ok(Render::Usfm),
             _ => Err("pick one of --markdown, --html, --text, --usfm".into()),
         }
     }
 
-    fn body(self, usfm: &str) -> String {
+    fn body(&self, usfm: &str) -> String {
         match self {
             Render::Markdown => notes::markdown(usfm),
             Render::Html => notes::html(usfm),
-            Render::Text => notes::text(usfm),
+            Render::Text(filter) => tiffin::text(usfm, filter),
             Render::Usfm => usfm.trim_end().to_owned(),
         }
     }

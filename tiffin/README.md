@@ -100,8 +100,8 @@ functions on its connection.
 ```text
 tiffin_inflate(blob)                         → the text it deflated (an article's body)
 tiffin_slice(data, start, from, to)          → the part of bytes from..to one chunk holds
-tiffin_verse_text(usfm)                      → the words, as verse_text indexes them
-tiffin_text(usfm), tiffin_markdown(usfm), tiffin_html(usfm)   → a note's or article's body rendered
+tiffin_text(usfm[, preset])                  → its words through a preset (below): 'all' if none
+tiffin_markdown(usfm), tiffin_html(usfm)     → a note's or article's body rendered
 tiffin_snippet(text, query[, words])         → '…priest forever in the [order of Melchizedek]'
 ```
 
@@ -185,7 +185,7 @@ for piece in &harmony.pieces {                 // one per reference, in order
     }
     piece.span();          // Span { path: "41MATBSB.usfm", bytes, sha256 }: splice it yourself
     piece.usfm();          // standalone: an open \q1 is reopened at the start
-    piece.text(&Filter::verse_text());
+    tiffin::text(piece.usfm(), &Preset::Reader.filter());
     piece.blocks(&Show { headings: false, notes: false, ..Show::default() });
     piece.html(&Show::default());
     piece.usj();
@@ -218,7 +218,7 @@ span     the source bytes, unfiltered      editing (you write the file; tiffin n
 usfm     the span made standalone          export, paste, agents
 blocks   typed, render-ready, serde        readers, popovers, non-HTML renderers
 html     a fragment                        the web's happy path
-text     through mask                      search, checks, plain display
+text     through a preset (below)          search, checks, plain display
 usj      the standard tree for the span    anyone who wants the standard
 ```
 
@@ -234,6 +234,40 @@ PSA 80:2   \q2 shine forth\n\v 2 before Ephraim…     → \id PSA\n\c 80\n\q2\n
 
 `html` takes `Show` too: what it hides is cut from the fragment before onion's
 html, which has no options.
+
+### Text presets
+
+Text is onion's mask through one of three presets, named the same in Rust,
+the CLI (`--text=…`) and SQL (`tiffin_text(usfm, '…')`). There are no marker
+lists to pass: a preset, and footnotes and headings switched on or off.
+
+```text
+reader      Filter::verse_text   what a reader reads: no notes, headings, intros or verse numbers
+all         Filter::text         every word, footnotes and headings included
+structure   Filter::structure    the \c \p \v skeleton, no words
+```
+
+```text
+MAT 1:3  --text                    Judah was the father of Perez … and Hezron the father of Ram.
+         --text --notes            … the father of Ram.1:3 Greek Aram, a variant of Ram; also in verse 4; …
+         --text=all --no-notes     Judah was the father of Perez … and Hezron the father of Ram.
+         --text=structure          \id MAT / \c 1 / \b / \q1 / \v 3 / \q1 / \q1   (a piece stands alone)
+MAT 4:1  --text --headings         The Temptation of Jesus (Mark 1:12–13; Luke 4:1–13) Then Jesus was led …
+```
+
+`--no-verses`, `--no-notes` and `--no-headings` mean the same with `--text` as
+with `--html` and `--blocks`; `--notes` and `--headings` bring footnotes or
+headings back on top of reader (`Preset::Reader.with(Some(true), None)`).
+Headings on reader keep every paragraph's words, in a verse or not. Bibles
+default to reader; a note's or article's body to all, since reader keeps only
+verse text and a body has none (`tiffin notes … --text`, `tiffin_text(usfm)`).
+A footnote's words follow the verse's with no space (`Ram.1:3`): that is
+onion's mask.
+
+```sql
+SELECT tiffin_text(usfm, 'reader'), tiffin_text(usfm, 'structure') FROM tiffin_verses
+WHERE resource = 'en_bsb' AND book = 'MAT' AND chapter = 1 AND verse = 3;
+```
 
 ### Where a piece starts and ends
 
@@ -257,10 +291,11 @@ test or stress tiers has one.
 
 ```text
 tiffin install <library> <path> --id <id> [--sha <hex>]
-tiffin passage <library> <id> "<refs>" --usfm|--text|--html|--blocks|--usj [--no-verses] [--no-notes] [--no-headings]
+tiffin passage <library> <id> "<refs>" --usfm|--text[=reader|all|structure]|--html|--blocks|--usj
+               [--no-verses] [--no-notes] [--no-headings] [--notes] [--headings]
 tiffin search <library> <id> "<query>" [--limit <n>]
-tiffin notes <library> <id> ["<refs>"] [--contents] [--search <query>] [--markdown|--html|--text|--usfm]
-tiffin article <library> <id> [<key>] [--at "<refs>"] [--markdown|--html|--text|--usfm]
+tiffin notes <library> <id> ["<refs>"] [--contents] [--search <query>] [--markdown|--html|--text[=all|reader|structure]|--usfm]
+tiffin article <library> <id> [<key>] [--at "<refs>"] [--markdown|--html|--text[=…]|--usfm]
 tiffin sql <library> "<select ...>"
 tiffin-prep <library> <path> --id <id> [--sha <hex>] [--findings]      a notes resource: convert, check, install
 ```
@@ -343,6 +378,8 @@ GEN  verse    1  1  4                  1:1 (4 notes)
 GEN  verse    1  2  3                  1:2 (3 notes)
 ```
 
+`items_place` ends with `scope`, so contents groups from that index alone
+(WA tN: 29 244 entries in 62 ms, was 103 ms; +0.44 MB).
 `tiffin notes lib.sqlite en_tn --contents` prints `GEN intro 1`, `GEN 1 intro 1`,
 `GEN 1:1 4` …; `tiffin sql lib.sqlite "SELECT * FROM v1_resources"` says which
 parts each resource has.

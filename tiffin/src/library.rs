@@ -829,13 +829,7 @@ impl Verse {
 
 /// The words of a stretch of USFM as the verse index has them: notes, markers and attributes gone.
 pub(crate) fn verse_text(usfm: &str) -> String {
-    let tokens = lex(usfm);
-    let cst = usfm_onion::cst::build(&tokens);
-    let mask = usfm_onion::mask(usfm.as_bytes(), &tokens, &cst, &Filter::verse_text());
-    mask.text(usfm.as_bytes())
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ")
+    crate::text(usfm, &Filter::verse_text())
 }
 
 fn partial(missing: Vec<Address>) -> Found {
