@@ -418,8 +418,9 @@ GEN  verse    1  1  4                  1:1 (4 notes)
 GEN  verse    1  2  3                  1:2 (3 notes)
 ```
 
-`items_place` ends with `scope`, so contents groups from that index alone
-(WA tN: 29 244 entries in 62 ms, was 103 ms; +0.44 MB).
+Contents is a table counted at install, keyed in reading order, so it reads
+without grouping or sorting (WA tN: 29 244 entries in 17 ms, was 103 ms;
++0.58 MB, and about 0.3 s more install).
 `tiffin notes lib.sqlite en_tn --contents` prints `GEN intro 1`, `GEN 1 intro 1`,
 `GEN 1:1 4` …; `tiffin sql lib.sqlite "SELECT * FROM v1_resources"` says which
 parts each resource has.
@@ -531,6 +532,7 @@ Study". A whole chapter is stored from its title, verse 0, to its last verse
 ### The tables
 
 ```text
+contents      resource, sort, chapter, place (0 intro, 1 chapter intro, 2 title or verse), verse, notes
 notes         resource, book, sort, size (the converted book, as checked, is in chunks, part 'notes')
 items         item, resource, book, scope (intro | chapter | title | verse), chapter, verse,
               to_chapter, to_verse, id, quote, occurrence, support, heading,

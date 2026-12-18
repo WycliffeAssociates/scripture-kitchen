@@ -163,9 +163,9 @@ Reads are at par or faster, except a Bible search with snippets
 
 Then (Will's ok, same branch):
 
-- **Contents** groups from `items_place` with `scope` added: WA tN 103 → 62 ms,
-  +0.44 MB. A contents table counted at install reads in 17 ms but adds
-  0.58 MB; it waits on branch `tiffin-compact-contents-table`.
+- **Contents** is a table counted at install: WA tN 103 → 17 ms, +0.58 MB
+  (Tyndale 29 → 9 ms, +0.59 MB). Widening `items_place` instead gave 62 ms
+  for +0.44 MB.
 - **Text presets** reader / all / structure, the same in Rust (`Preset`),
   the CLI (`--text[=…]`, `--notes`, `--headings`) and SQL
   (`tiffin_text(usfm, 'all')`). Bibles default to reader, bodies to all.
@@ -175,7 +175,7 @@ Then (Will's ok, same branch):
 - **Round-trip check** on every deflate (WA tN +90 ms), and
   **incremental auto-vacuum** for new and rebuilt libraries.
 
-<Question id="contents-table">Keep the `items_place` index (62 ms, +0.44 MB),
+<Question id="contents-table" answer="The contents table (Will, 2026-12-18).">Keep the `items_place` index (62 ms, +0.44 MB),
 or take the contents table (17 ms, +0.58 MB; Tyndale +0.59 MB)?</Question>
 
 <Followup id="loadable-extension">A loadable SQLite extension (`.load tiffin`)
