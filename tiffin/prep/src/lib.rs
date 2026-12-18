@@ -41,6 +41,7 @@
 mod markdown;
 mod md;
 mod out;
+mod tagged;
 mod tsv;
 mod tw;
 mod tyndale;
@@ -135,6 +136,43 @@ impl std::error::Error for Error {}
 pub(crate) enum Kind {
     Notes,
     Questions,
+}
+
+/// An aligned Bible tiffin-prep made: USFM files for `Library::install`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Aligned {
+    pub files: Vec<(String, Vec<u8>)>,
+    pub findings: Vec<Finding>,
+    /// English pieces the source tags, and how many were found in the verse text.
+    pub pieces: usize,
+    pub placed: usize,
+}
+
+/// WA's tagged ULB (`44-JHN.xml` …) as USFM 3 with `\zaln` alignment;
+/// `None` when the container holds none.
+pub fn aligned(container: &Container) -> Result<Option<Aligned>, Error> {
+    let mut out = Aligned {
+        files: Vec::new(),
+        findings: Vec::new(),
+        pieces: 0,
+        placed: 0,
+    };
+    for (path, bytes) in &container.files {
+        if !path.ends_with(".xml") || !tagged::is_tagged(bytes) {
+            continue;
+        }
+        let text = std::str::from_utf8(bytes).map_err(|_| Error::NotUtf8(path.clone()))?;
+        let book = tagged::convert(path, text, &mut out.findings)?;
+        out.pieces += book.pieces;
+        out.placed += book.placed;
+        let name = path
+            .rsplit('/')
+            .next()
+            .unwrap_or(path)
+            .replace(".xml", ".usfm");
+        out.files.push((name, book.usfm.into_bytes()));
+    }
+    Ok((!out.files.is_empty()).then_some(out))
 }
 
 /// Converts every book a container holds.
