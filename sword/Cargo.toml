@@ -10,7 +10,7 @@ publish = false
 workspace = true
 
 [dependencies]
-canon = { path = "../canon", version = "0.1.31" }
+canon = { path = "../canon", version = "0.1.32" }
 miniz_oxide.workspace = true
 # The writer and the marker table; the exports stay out.
-usfm_onion = { path = "../onion", version = "0.1.31", default-features = false }
+usfm_onion = { path = "../onion", version = "0.1.32", default-features = false }
