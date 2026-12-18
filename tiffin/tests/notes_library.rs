@@ -872,3 +872,21 @@ fn a_handle_opens_only_on_the_part_it_reads() {
     ));
     assert!(library.notes("study").is_ok() && library.bible("bsb").is_ok());
 }
+
+#[test]
+fn a_whole_book_ref_reads_back_as_the_book() {
+    let mut whole = parts();
+    whole.articles[0].refs = vec![Reference {
+        book: key(b"GEN"),
+        address: Address::Book,
+    }];
+    let library = Library::open(rusqlite::Connection::open_in_memory().unwrap()).unwrap();
+    library.install_notes("study", &whole, "c0ffee").unwrap();
+    let article = library
+        .notes("study")
+        .unwrap()
+        .article("TheCreation")
+        .unwrap()
+        .unwrap();
+    assert_eq!(article.refs, whole.articles[0].refs);
+}

@@ -380,10 +380,14 @@ fn bounds(reference: &Reference) -> Option<((u16, u16), (u16, u16))> {
     })
 }
 
-/// [`bounds`] read back: a whole chapter run is `Chapters` again.
+/// [`bounds`] read back: the whole book is `Book` again, a whole chapter run
+/// `Chapters`.
 pub(super) fn reference(book: BookKey, from: (u16, u16), to: (u16, u16)) -> Reference {
+    let last = last_chapter(book);
     let address = if from == (0, 0) && to == (0, 0) {
         Address::Intro
+    } else if from == (0, 0) && to == (last, last_verse(book, last)) {
+        Address::Book
     } else if from.1 == 0 && to.1 == last_verse(book, to.0) {
         Address::Chapters {
             from: from.0,
