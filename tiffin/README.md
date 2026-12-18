@@ -196,29 +196,36 @@ sha its listing gave, then installs.
 
 ## Notes (spike, no tables yet)
 
-tN, tQ and study notes are read into one USFM book per Bible book, with the
-`\z` vocabulary in `vocabulary.ext` (`\zitem-s/-e`, `\zh`, `\zq`,
-`\zquestion`, `\zanswer`; `x-id x-quote x-occurrence x-support x-to`).
-The readers (`src/read/`) build without the `sqlite` feature.
+A notes book is one USFM book per Bible book, with the `\z` vocabulary in
+`vocabulary.ext` (`\zitem-s/-e`, `\zh`, `\zq`, `\zquestion`, `\zanswer`;
+`x-id x-quote x-occurrence x-support x-to`). tiffin owns the format: the
+vocabulary, the check, the lint, items and the renderers. Converting a source
+(uW TSV, markdown folders, Tyndale XML) into it is `tiffin-prep`
+(`prep/README.md`), which depends on tiffin, never the other way.
 
 ```text
-read::read(&Container::read("en_tn")?)?   → books: [Book { book: GEN, usfm }], findings
-notes::items(usfm)                        → [Item { scope, chapter, verse, to, id, quote, heading, body }]
-notes::markdown(&usfm[item.body])         → "This is a command. (See: [figs-imperative](rc://…))"
-notes::lint(usfm), read::check::check(usfm) → [] for every converted book
+tiffin_prep::prepare(&Container::read("en_tn")?)?  → books: [Book { book: GEN, usfm }], findings
+notes::lint(usfm), notes::check::check(usfm)       → [] for every converted book
+notes::items(usfm)                                 → [Item { scope, chapter, verse, to, id, quote, heading, body }]
+notes::markdown(&usfm[item.body])                  → "This is a command. (See: [figs-imperative](rc://…))"
+notes::html(..), notes::text(..)                   → onion's HTML; the words, as search indexes them
 ```
 
 ```text
-\p \v 28
-\zitem-s |x-to="29"\*                  one \v per start verse, ascending, never bridged
-\zh Be fruitful, and multiply
-\p God told the man and the woman …
+\c 7
+\s1 Psalm 7 General Notes              chapter intro: \s \p \li, never inside \zitem
+\zitem-s\*                             verse 0, the title: after \c, before the first \v
+\p Cush was hostile …
+\zitem-e\*
+\p \v 1
+\zitem-s |x-to="2"\*                   one \v per start verse, ascending, never bridged
+\zh Take refuge
+\li1 2. The accounts of the Patriarchs  a numbered list item keeps its number → "2. The accounts…"
 \zitem-e\*
 ```
 
 `notes::lint` turns off `verse-gap`, `missing-verse-one` and `chapter-gap`: a
-notes book has the verses that have notes. Goldens: `tests/read/expected/`.
-Whole resources: `cargo run --release -p tiffin --example notes_corpus -- <dir>…`.
+notes book has the verses that have notes.
 
 ## Later
 
