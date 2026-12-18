@@ -1,0 +1,24 @@
+\marker zitem
+\category milestone
+\description One note or question. Version 1.
+\attribute x-id
+\attribute x-quote
+\attribute x-occurrence
+\attribute x-support
+\attribute x-to
+
+\marker zh
+\category sectionpara
+\description The heading shown above a note.
+
+\marker zq
+\category char
+\description Words quoted from the Bible text.
+
+\marker zquestion
+\category versepara
+\description A question.
+
+\marker zanswer
+\category versepara
+\description The answer to the question before it.
