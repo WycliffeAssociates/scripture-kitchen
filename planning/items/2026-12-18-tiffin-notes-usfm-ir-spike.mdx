@@ -5,7 +5,7 @@ kind: plan
 status: in-progress
 created: 2026-12-18
 updated: 2026-12-18
-sha: c7b7ce6
+sha: 997344c
 tags: [tiffin, notes]
 related: [4cebfbb0-3802-4628-b8a6-057e31ddd01e, 1f46061b-6f54-4b2f-b612-1c4736b5f782]
 source: Will, 2026-12-17/18
@@ -160,6 +160,23 @@ Branch `tiffin-compact`. Approved by Will: a smaller library, the same reads.
 
 Reads are at par or faster, except a Bible search with snippets
 (130–190 → 340–520 µs).
+
+Then (Will's ok, same branch):
+
+- **Contents** groups from `items_place` with `scope` added: WA tN 103 → 62 ms,
+  +0.44 MB. A contents table counted at install reads in 17 ms but adds
+  0.58 MB; it waits on branch `tiffin-compact-contents-table`.
+- **Text presets** reader / all / structure, the same in Rust (`Preset`),
+  the CLI (`--text[=…]`, `--notes`, `--headings`) and SQL
+  (`tiffin_text(usfm, 'all')`). Bibles default to reader, bodies to all.
+- **Prebuilts**: `export` writes one resource as a gzipped schema 3 library
+  without search entries; `install_zip` takes it (sha256, schema checked),
+  copies rows and rebuilds search. WA tN 6.9 MB gz, 1.2 s against 3.0 s.
+- **Round-trip check** on every deflate (WA tN +90 ms), and
+  **incremental auto-vacuum** for new and rebuilt libraries.
+
+<Question id="contents-table">Keep the `items_place` index (62 ms, +0.44 MB),
+or take the contents table (17 ms, +0.58 MB; Tyndale +0.59 MB)?</Question>
 
 <Followup id="loadable-extension">A loadable SQLite extension (`.load tiffin`)
 of the same pure functions: a cdylib, rusqlite's `loadable_extension` or a C

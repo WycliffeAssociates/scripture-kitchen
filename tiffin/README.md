@@ -18,6 +18,8 @@ Nephos owns `library.sqlite`: it picks the path, opens the connection and hands 
 ```rust
 let library = Library::open(rusqlite::Connection::open(path)?)?;   // creates the tables if new
 library.install_zip("en_asv", &zip_bytes, listed_sha256)?;          // checks the sha256, then adds or replaces
+library.install_zip("en_tn", &prebuilt_gz, listed_sha256)?;         // a prebuilt: rows copied, not read from USFM
+library.export("en_tn", Path::new("en_tn.sqlite.gz"))?;             // writes one
 library.install("en_asv", &Container::read(folder)?, sha256)?;      // a folder: the sha is recorded as given
 library.install_book("en_asv", "41-MATeng-asv.usfm", bytes)?;      // one book
 library.remove("en_asv")?;
@@ -28,7 +30,44 @@ install("en_bsb", examples.bsb/, sha)   → 66 books, 7 files     21ECCBSB.usfm 
 install("en_bsb", examples.bsb/, sha)   → the same rows again   one transaction: all of it or none
 install("en_bsb", only MAT, sha)        → MRK's rows are gone   a book the resource no longer has is deleted
 install_zip("en_asv", bytes, wrong)     → Err(Sha256 { expected, found })   nothing is read or written
+install_zip("en_tn", gz of schema 2, sha) → Err(PrebuiltSchema { found: 2 })  install the zip instead
 ```
+
+### Prebuilts
+
+A prebuilt is one resource as a library of its own: schema 3, its rows, no
+search entries, gzipped (`<id>.sqlite.gz`). `export` writes one; `install_zip`
+knows one by its header (gzip of a SQLite file, or a bare SQLite file),
+checks the sha256 it was given as it does a zip's, refuses another schema
+(`PrebuiltSchema`: the caller installs the zip), then ATTACHes it and copies
+the rows in one transaction, moving toc, item and article ids past the
+library's own, and fills the search indexes from the copied chunks
+(`Library::reindex` does that step on its own). The resource takes the id the
+caller installs it as.
+
+```text
+                 prebuilt raw   gz        from source            from prebuilt   of it, search entries
+en_ulb           4.9 MB         2.6 MB    1.0 s (a folder)       0.44 s          nearly all
+WA tN            13.1 MB        6.9 MB    3.0 s (read + install) 1.2 s           ≈ 1.2 s
+Tyndale          7.8 MB         4.0 MB    1.7 s                  0.63 s          ≈ 0.6 s
+```
+
+Search entries are most of a prebuilt install: masking every verse or note
+again. Shipping them would add the index (WA tN's `note_text` is 9.7 MB) to
+the download. An export takes 1.3–2.3 s (copy, VACUUM, gzip -9).
+
+### Integrity and space
+
+Every chunk and article body is inflated again and compared with its bytes
+before it is written; a mismatch fails the install (`Error::Stored`). That is
+one inflate of the whole resource: en_ulb 30 ms, WA tN 90 ms, ASV 100 ms.
+
+A new library is `auto_vacuum = INCREMENTAL`, and every install, reinstall or
+remove ends with `PRAGMA incremental_vacuum`, so removed rows give their pages
+back: WA tN removed from beside en_ulb takes the file from 30.9 MB to 7.8 MB.
+The pointer map costs 0.03 MB on WA tN. The mode can only change with a full
+VACUUM, so a schema 1 or 2 file gets one at the end of its rebuild (0.2–0.3 s
+on WA tN or the ASV).
 
 A book is its `\id`'s; a file with none is the book its manifest lists it as,
 else the one its Paratext name says (`21ECCBSB.usfm`, `41-MAT.usfm`). The
@@ -77,11 +116,11 @@ bracketed.
 en_ulb                   13.9 MB      7.6 MB      1.6 → 1.1 s   132 → 83 µs       161 → 336 µs
 BSB                      13.6 MB      7.7 MB      1.5 → 1.1 s   126 → 104 µs      194 → 379 µs
 ASV (\w, Strong's)       28.8 MB      9.5 MB      1.9 → 1.7 s   296 → 88 µs       130 → 518 µs
-WA tN (72 254 notes)     45.2 MB      22.4 MB     2.1 → 2.5 s   ROM 8: 295 → 239 µs   1.6 ms → 578 µs
-Tyndale (17 k + 423)     22.9 MB      12.6 MB     1.2 → 1.5 s   ROM 8: 73 → 51 µs     933 → 746 µs
+WA tN (72 254 notes)     45.2 MB      22.8 MB     2.1 → 2.5 s   ROM 8: 295 → 239 µs   1.6 ms → 578 µs
+Tyndale (17 k + 423)     22.9 MB      12.7 MB     1.2 → 1.5 s   ROM 8: 73 → 51 µs     933 → 746 µs
 ```
 
-A passage is `MAT 4:1-11; LUK 4:1-13`; opening a library and the first read
+Notes sizes include the contents index (below) and the pointer map. A passage is `MAT 4:1-11; LUK 4:1-13`; opening a library and the first read
 cost about 1 ms either way (`examples/library_measure.rs`). Search is slower
 for Bibles because each hit's chapter is inflated and its verse masked to
 place the snippet; FTS5's own `snippet()` needed the stored text.
@@ -296,6 +335,7 @@ tiffin passage <library> <id> "<refs>" --usfm|--text[=reader|all|structure]|--ht
 tiffin search <library> <id> "<query>" [--limit <n>]
 tiffin notes <library> <id> ["<refs>"] [--contents] [--search <query>] [--markdown|--html|--text[=all|reader|structure]|--usfm]
 tiffin article <library> <id> [<key>] [--at "<refs>"] [--markdown|--html|--text[=…]|--usfm]
+tiffin export <library> <id> <out.sqlite.gz>                       a prebuilt; tiffin install takes it like a zip
 tiffin sql <library> "<select ...>"
 tiffin-prep <library> <path> --id <id> [--sha <hex>] [--findings]      a notes resource: convert, check, install
 ```
@@ -547,7 +587,8 @@ notes.
 `Library::open` on a schema 1 or 2 file rebuilds it as schema 3: every
 resource's stored books and files become a container again and install as on
 day one, and a schema 2 notes resource's checked books, fields and articles
-install again as parts, all in one transaction (WA tN: 2.1 s). Everything derived (toc, items, the FTS5 indexes, article refs)
+install again as parts, all in one transaction, then one VACUUM switches the
+file to incremental auto-vacuum (WA tN: 45.2 → 22.8 MB in 2.4 s). Everything derived (toc, items, the FTS5 indexes, article refs)
 is rebuilt from stored originals: a Bible's files, a notes resource's checked
 books and article bodies.
 
