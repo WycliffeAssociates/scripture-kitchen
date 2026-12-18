@@ -19,6 +19,7 @@ use std::cell::Cell;
 
 use reference::{BookKey, Reference};
 
+use crate::read::words::{Match, Target, Word};
 use crate::read::{
     self, Book, Installed, Resource, Row, Rows, Shelved, Staged, Verse, verse_text, verse_words,
 };
@@ -80,16 +81,19 @@ impl Library {
         Ok(library)
     }
 
-    /// Brings a schema 3 file from before `notes_sha256`, `kind` or `word_links`
-    /// up to date: every table and view it lacks, `v1_resources` anew.
+    /// Brings a schema 3 file from before `notes_sha256`, `kind`, `word_links`
+    /// or `word_text` up to date: every table and view it lacks, `v1_resources`
+    /// anew, each Bible's words indexed.
     fn upgrade(&self) -> Result<(), Error> {
         let probes = [
             "SELECT kind, notes_sha256 FROM v1_resources LIMIT 0",
             "SELECT article FROM v1_word_links LIMIT 0",
+            "SELECT search FROM v2_word_search LIMIT 0",
         ];
         if probes.iter().all(|sql| self.db.rows(sql, &[]).is_ok()) {
             return Ok(());
         }
+        let words = self.db.rows("SELECT 1 FROM word_text LIMIT 0", &[]).is_ok();
         self.transaction(|db| {
             if db
                 .rows("SELECT notes_sha256 FROM resources LIMIT 0", &[])
@@ -107,7 +111,13 @@ impl Library {
                        AND id NOT IN (SELECT resource FROM books);"
                 ))?;
             }
-            db.script(&format!("DROP VIEW IF EXISTS v1_resources;\n{SCHEMA}"))
+            db.script(&format!("DROP VIEW IF EXISTS v1_resources;\n{SCHEMA}"))?;
+            if !words {
+                for row in db.rows("SELECT DISTINCT resource FROM books", &[])? {
+                    prebuilt::index_words(db, row[0].text().unwrap_or_default())?;
+                }
+            }
+            Ok(())
         })
     }
 
@@ -177,6 +187,7 @@ impl Library {
         self.transaction(|db| {
             for (fts, sql) in [
                 ("verse_text", "SELECT id FROM toc WHERE resource = ?1"),
+                ("word_text", "SELECT id FROM toc WHERE resource = ?1"),
                 ("note_text", "SELECT item FROM items WHERE resource = ?1"),
                 (
                     "article_text",
@@ -309,10 +320,12 @@ fn has(db: &dyn Driver, table: &str, id: &str) -> Result<bool, Error> {
 
 fn delete_resource(db: &dyn Driver, id: &str) -> Result<(), Error> {
     notes::delete(db, id)?;
-    db.run(
-        "DELETE FROM verse_text WHERE rowid IN (SELECT id FROM toc WHERE resource = ?1)",
-        &[id.into()],
-    )?;
+    for fts in ["verse_text", "word_text"] {
+        db.run(
+            &format!("DELETE FROM {fts} WHERE rowid IN (SELECT id FROM toc WHERE resource = ?1)"),
+            &[id.into()],
+        )?;
+    }
     db.run("DELETE FROM toc WHERE resource = ?1", &[id.into()])?;
     for table in ["books", "files", "chunks"] {
         db.run(
@@ -338,10 +351,14 @@ fn resource(row: &[Value]) -> Resource {
 }
 
 fn delete_book(db: &dyn Driver, id: &str, code: &str) -> Result<(), Error> {
-    db.run(
-        "DELETE FROM verse_text WHERE rowid IN (SELECT id FROM toc WHERE resource = ?1 AND book = ?2)",
-        &[id.into(), code.into()],
-    )?;
+    for fts in ["verse_text", "word_text"] {
+        db.run(
+            &format!(
+                "DELETE FROM {fts} WHERE rowid IN (SELECT id FROM toc WHERE resource = ?1 AND book = ?2)"
+            ),
+            &[id.into(), code.into()],
+        )?;
+    }
     store::delete(db, id, Part::Bible, code)?;
     db.run(
         "DELETE FROM toc WHERE resource = ?1 AND book = ?2",
@@ -407,6 +424,12 @@ impl Book {
                     &[row.into(), text.as_str().into()],
                 )?;
             }
+            if let Some(words) = &place.words {
+                db.run(
+                    "INSERT INTO word_text (rowid, words) VALUES (?1, ?2)",
+                    &[row.into(), words.as_str().into()],
+                )?;
+            }
         }
         Ok(())
     }
@@ -467,6 +490,42 @@ impl Bible<'_> {
 
     fn piece(&self, reference: Reference) -> Result<Piece, Error> {
         read::piece(self, reference)
+    }
+
+    /// The original-language words each verse of the reference aligns or tags,
+    /// parsed from its stored USFM.
+    pub fn words_at(&self, reference: &Reference) -> Result<Vec<Word>, Error> {
+        read::aligned_at(self, *reference)
+    }
+
+    pub fn words_at_str(&self, references: &str) -> Result<Vec<Word>, Error> {
+        let mut out = Vec::new();
+        for reference in reference::parse(references).map_err(Error::Reference)? {
+            out.extend(self.words_at(&reference)?);
+        }
+        Ok(out)
+    }
+
+    /// Where a word's targets sit: bytes in the book, UTF-16 in the verse text.
+    pub fn targets(&self, word: &Word) -> Result<Vec<Target>, Error> {
+        read::targets_of(self, word)
+    }
+
+    /// Up to `limit` words a Strong's number (`G2316`, `b:H7225`) or a lemma
+    /// names, in canon order: word_text finds the verses, their USFM the words.
+    pub fn concordance(&self, key: &str, limit: u32) -> Result<Vec<Word>, Error> {
+        read::concordance(self, key, limit)
+    }
+
+    /// The words a twl link's quote names at its verse; `original` the
+    /// original-language Bible's words there, when there is one.
+    pub fn link_words(
+        &self,
+        link: &crate::notes::Link,
+        original: Option<&[Word]>,
+    ) -> Result<Vec<Match>, Error> {
+        let aligned = self.words_at(&read::verse_of(link))?;
+        Ok(read::words::link_words(link, &aligned, original))
     }
 }
 
@@ -532,6 +591,35 @@ impl Shelved for Bible<'_> {
                     .int()
                     .zip(row[7].int())
                     .map(|(s, e)| s as u32..e as u32),
+            })
+            .collect())
+    }
+
+    fn word_verses(&self, token: &str) -> Result<Vec<(String, Row)>, Error> {
+        let found = self.db.rows(
+            "SELECT t.book, t.kind, t.chapter, t.verse, t.verse_end, t.opening, t.span_end
+             FROM word_text AS f JOIN toc AS t ON t.id = f.rowid
+             WHERE word_text MATCH ?2 AND t.resource = ?1",
+            &[
+                self.resource.id.as_str().into(),
+                Value::Text(format!("\"{token}\"")),
+            ],
+        )?;
+        Ok(found
+            .iter()
+            .map(|row| {
+                (
+                    row[0].text().unwrap_or_default().to_owned(),
+                    Row {
+                        kind: row[1].text().unwrap_or_default().to_owned(),
+                        chapter: small(&row[2]),
+                        verse: small(&row[3]),
+                        verse_end: small(&row[4]),
+                        opening: offset(&row[5]),
+                        end: offset(&row[6]),
+                        para: None,
+                    },
+                )
             })
             .collect())
     }

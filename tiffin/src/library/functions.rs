@@ -7,6 +7,8 @@
 //! tiffin_text('\v 1 In the \w beginning|…\w* …', 'reader') → 'In the beginning …'
 //! tiffin_markdown(…), tiffin_html(…)                  → a note or article body rendered
 //! tiffin_snippet(text, 'melchizedek'[, 12])           → '…priest of [Melchizedek] king…'
+//! tiffin_words(verse usfm)                            → '[{"seq":1,"strong":"G1063",…,"text":"For","targets":[0]}]'
+//! tiffin_lemma_token('θεός')                          → 'l…': the lemma's token in word_text
 //! ```
 
 use rusqlite::Connection;
@@ -68,6 +70,19 @@ pub fn register(conn: &Connection) -> rusqlite::Result<()> {
             .parse::<crate::Preset>()
             .map_err(|error| rusqlite::Error::UserFunctionError(error.into()))?;
         Ok(text(ctx, 0)?.map(|usfm| crate::text(&usfm, &preset.filter())))
+    })?;
+    conn.create_scalar_function("tiffin_words", 1, flags(), |ctx| {
+        Ok(text(ctx, 0)?.map(|usfm| {
+            crate::words_json(&crate::read::words::at(
+                &usfm,
+                reference::BookKey::new(*b"GEN"),
+                0,
+                0,
+            ))
+        }))
+    })?;
+    conn.create_scalar_function("tiffin_lemma_token", 1, flags(), |ctx| {
+        Ok(text(ctx, 0)?.map(|lemma| crate::read::words::lemma_token(&lemma)))
     })?;
     for arity in [2, 3] {
         conn.create_scalar_function("tiffin_snippet", arity, flags(), |ctx| {

@@ -14,7 +14,7 @@ INSERT OR IGNORE INTO tiffin (key, value) VALUES ('readme',
 Every view named v1_ or v2_ is plain SQL and works in any sqlite3: what a resource holds,
 places, headings, quotes, fields, article titles and refs, search hits with rank.
 Bodies are not plain text: books, notes and articles are USFM, deflated (zlib) per chapter,
-in chunks and articles.body. Views named tiffin_ (tiffin_verses, tiffin_notes, tiffin_articles)
+in chunks and articles.body. Views named tiffin_ (tiffin_verses, tiffin_verse_words, tiffin_notes, tiffin_articles)
 call tiffin_ SQL functions and fail with "no such function" without them. Read them with
 `tiffin sql <file> "<select>"`, the tiffin Rust crate (Library::open registers the functions),
 or a loadable extension once one is built.');
@@ -75,6 +75,12 @@ CREATE INDEX IF NOT EXISTS toc_place ON toc (resource, book, chapter, verse);
 
 -- Contentless: tiffin indexes each verse's masked text at install; rowid is toc.id.
 CREATE VIRTUAL TABLE IF NOT EXISTS verse_text USING fts5 (text, content = '', contentless_delete = 1);
+
+-- Contentless, which verses only: each verse's Strong's keys (g2316, h7225) and a token per
+-- lemma (tiffin_lemma_token). The words themselves are parsed from the verse's USFM.
+CREATE VIRTUAL TABLE IF NOT EXISTS word_text USING fts5 (
+    words, content = '', contentless_delete = 1, detail = none
+);
 
 CREATE TABLE IF NOT EXISTS files (
     resource TEXT NOT NULL REFERENCES resources (id),
@@ -244,6 +250,12 @@ SELECT t.resource, t.book, t.chapter, t.verse, t.verse_end, f.text AS search, f.
 FROM verse_text AS f
 JOIN toc AS t ON t.id = f.rowid;
 
+-- `WHERE search MATCH 'g2316'`: the verses that hold a Strong's number.
+CREATE VIEW IF NOT EXISTS v2_word_search AS
+SELECT t.resource, t.book, t.chapter, t.verse, t.verse_end, f.word_text AS search
+FROM word_text AS f
+JOIN toc AS t ON t.id = f.rowid;
+
 CREATE VIEW IF NOT EXISTS v2_notes AS
 SELECT
     resource, book, scope, chapter, verse, to_chapter, to_verse, id, quote, occurrence, support,
@@ -284,6 +296,25 @@ FROM (
     ) AS usfm
     FROM toc AS t
     WHERE t.kind = 'verse'
+    LIMIT -1
+);
+
+-- A row per verse and per psalm title (verse 0). words: a JSON array, one object per original word (strong, lemma, morph, content,
+-- occurrence, occurrences, position, text, targets: the verse text's words under words/1, from 0).
+CREATE VIEW IF NOT EXISTS tiffin_verse_words AS
+SELECT resource, book, chapter, verse, verse_end, tiffin_words(usfm) AS words
+FROM (
+    SELECT t.resource, t.book, t.chapter, t.verse, t.verse_end, (
+        SELECT group_concat(tiffin_slice(c.data, c.start, t.opening, t.span_end), '')
+        FROM (
+            SELECT data, start FROM chunks
+            WHERE resource = t.resource AND part = 'bible' AND book = t.book
+              AND start < t.span_end AND "end" > t.opening
+            ORDER BY chunk
+        ) AS c
+    ) AS usfm
+    FROM toc AS t
+    WHERE t.kind IN ('title', 'verse')
     LIMIT -1
 );
 

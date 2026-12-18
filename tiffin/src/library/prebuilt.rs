@@ -189,8 +189,9 @@ fn copy(db: &dyn Driver, id: &str, sha256: &str) -> Result<(), Error> {
     index(db, id)
 }
 
-/// The three search indexes for `id`, from what its chunks and articles hold.
+/// The search and word indexes for `id`, from what its chunks and articles hold.
 pub(super) fn index(db: &dyn Driver, id: &str) -> Result<(), Error> {
+    index_words(db, id)?;
     let text = |value: &Value| value.text().unwrap_or_default().to_owned();
     for row in db.rows("SELECT book FROM books WHERE resource = ?1", &[id.into()])? {
         let code = text(&row[0]);
@@ -354,4 +355,44 @@ fn crc32(bytes: &[u8]) -> u32 {
         }
     }
     !crc
+}
+
+/// word_text for `id`'s Bible: each verse's words parsed from its stored book.
+pub(super) fn index_words(db: &dyn Driver, id: &str) -> Result<(), Error> {
+    for row in db.rows("SELECT book FROM books WHERE resource = ?1", &[id.into()])? {
+        let code = row[0].text().unwrap_or_default().to_owned();
+        let Some(key) = mise::books::upper3(code.as_bytes()).map(reference::BookKey::new) else {
+            continue;
+        };
+        let usfm = book(db, id, Part::Bible, &code)?;
+        let verses = db.rows(
+            "SELECT id, opening, span_end, chapter, verse FROM toc
+             WHERE resource = ?1 AND book = ?2 AND kind IN ('title', 'verse')",
+            &[id.into(), code.as_str().into()],
+        )?;
+        let tiles: Vec<_> = verses
+            .iter()
+            .map(|row| {
+                (
+                    super::offset(&row[1])..super::offset(&row[2]),
+                    key,
+                    super::small(&row[3]),
+                    super::small(&row[4]),
+                )
+            })
+            .collect();
+        let tokens = usfm_onion::lex(&usfm);
+        for (row, words) in verses
+            .iter()
+            .zip(crate::read::words::tiles(&usfm, &tokens, &tiles))
+        {
+            if let Some(words) = crate::read::words::index_text(&words) {
+                db.run(
+                    "INSERT INTO word_text (rowid, words) VALUES (?1, ?2)",
+                    &[row[0].clone(), Value::Text(words)],
+                )?;
+            }
+        }
+    }
+    Ok(())
 }

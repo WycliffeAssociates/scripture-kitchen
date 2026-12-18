@@ -1,0 +1,30 @@
+\id PSA unfoldingWord® Hebrew Bible
+\usfm 3.0
+\ide UTF-8
+\h Psalms
+\toc1 The Book of Psalms
+\toc2 Psalms
+\toc3 Psa
+\mt Psalms
+
+\c 3
+
+\d
+\va 1\va*
+\w מִזְמ֥וֹר|lemma="מִזְמוֹר" strong="H4210" x-morph="He,Ncmsa"\w*
+\w לְ⁠דָוִ֑ד|lemma="דָּוִד" strong="l:H1732" x-morph="He,R:Np"\w*
+\w בְּ֝⁠בָרְח֗⁠וֹ|lemma="בָּרַח" strong="b:H1272" x-morph="He,R:Vqc:Sp3ms"\w*
+\w מִ⁠פְּנֵ֤י|lemma="פָּנִים" strong="m:H6440" x-morph="He,R:Ncbpc"\w* ׀
+\w אַבְשָׁל֬וֹם|lemma="אֲבִישָׁלוֹם" strong="H0053" x-morph="He,Np"\w*
+\w בְּנֽ⁠וֹ|lemma="בֵּן" strong="H1121a" x-morph="He,Ncmsc:Sp3ms"\w*׃
+
+\p
+\v 1
+\va 2\va*
+\w יְ֭הוָה|lemma="יְהֹוָה" strong="H3068" x-morph="He,Np"\w*
+\w מָֽה|lemma="מָה" strong="H4100" x-morph="He,Ti"\w*־\w רַבּ֣וּ|lemma="רָבַב" strong="H7231" x-morph="He,Vqp3cp"\w*
+\w צָרָ֑⁠י|lemma="צַר" strong="H6862c" x-morph="He,Ncmpc:Sp1cs"\w*
+\w רַ֝בִּ֗ים|lemma="רַב" strong="H7227a" x-morph="He,Aampa"\w*
+\w קָמִ֥ים|lemma="קוּם" strong="H6965b" x-morph="He,Vqrmpa"\w*
+\w עָלָֽ⁠י|lemma="עַל" strong="H5921a" x-morph="He,R:Sp1cs"\w*׃
+

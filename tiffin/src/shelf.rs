@@ -23,6 +23,7 @@ use crate::query::Query;
 use crate::read::notes::{
     Entry, Listing, Note, NotesInstalled, RefKind, bounds, reference, scope_name, scope_of, touches,
 };
+use crate::read::words::{self, Match, Target, Word};
 use crate::read::{self, Book, Installed, Resource, Row, Rows, Shelved, Staged, Verse, verse_text};
 use crate::{Container, Error, Passage};
 
@@ -221,6 +222,36 @@ impl Bible<'_> {
         Ok(Passage { pieces })
     }
 
+    /// The original-language words each verse of the reference aligns or tags.
+    pub fn words_at(&self, reference: &Reference) -> Result<Vec<Word>, Error> {
+        read::aligned_at(self, *reference)
+    }
+
+    pub fn words_at_str(&self, references: &str) -> Result<Vec<Word>, Error> {
+        let mut out = Vec::new();
+        for reference in reference::parse(references).map_err(Error::Reference)? {
+            out.extend(self.words_at(&reference)?);
+        }
+        Ok(out)
+    }
+
+    /// Where a word's targets sit: bytes in the book, UTF-16 in the verse text.
+    pub fn targets(&self, word: &Word) -> Result<Vec<Target>, Error> {
+        read::targets_of(self, word)
+    }
+
+    /// Up to `limit` words a Strong's number or a lemma names, in canon order.
+    pub fn concordance(&self, key: &str, limit: u32) -> Result<Vec<Word>, Error> {
+        read::concordance(self, key, limit)
+    }
+
+    /// The words a twl link's quote names at its verse; `original` the
+    /// original-language Bible's words there, when there is one.
+    pub fn link_words(&self, link: &Link, original: Option<&[Word]>) -> Result<Vec<Match>, Error> {
+        let aligned = self.words_at(&read::verse_of(link))?;
+        Ok(words::link_words(link, &aligned, original))
+    }
+
     /// Verses the query names a word of, in canon order (no rank); up to `limit`.
     pub fn search(&self, query: &str, limit: u32) -> Result<Vec<Verse>, Error> {
         let query = Query::parse(query)?;
@@ -297,6 +328,24 @@ impl Shelved for Bible<'_> {
         };
         let range = bytes.start as usize..(bytes.end as usize).min(book.bytes.len());
         String::from_utf8(book.bytes[range].to_vec()).map_err(|_| Error::NotUtf8(book.path.clone()))
+    }
+
+    fn word_verses(&self, token: &str) -> Result<Vec<(String, Row)>, Error> {
+        Ok(self
+            .books
+            .iter()
+            .flat_map(|(code, book)| {
+                book.places
+                    .iter()
+                    .filter(|place| {
+                        place
+                            .words
+                            .as_deref()
+                            .is_some_and(|words| words.split(' ').any(|t| t == token))
+                    })
+                    .map(|place| (code.clone(), place.row()))
+            })
+            .collect())
     }
 }
 

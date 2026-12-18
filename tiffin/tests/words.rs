@@ -1,0 +1,340 @@
+//! Aligned and original-language Bibles read back as words: at a verse, by
+//! Strong's number or lemma, and by a twl quote. Fixtures are verses cut from
+//! unfoldingWord's en_ult, UGNT and UHB (CC BY-SA 4.0).
+
+use std::path::PathBuf;
+
+use reference::BookKey;
+use tiffin::notes::Link;
+use tiffin::{Container, Library, Value, Word};
+
+fn fixture(name: &str) -> Container {
+    Container::read(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures/words")
+            .join(name),
+    )
+    .unwrap()
+}
+
+fn library() -> Library {
+    let library = Library::open(rusqlite::Connection::open_in_memory().unwrap()).unwrap();
+    for name in ["en_ult", "ugnt", "uhb"] {
+        library.install(name, &fixture(name), "0").unwrap();
+    }
+    library
+}
+
+fn link(book: &[u8; 3], chapter: u16, verse: u16, quote: &str, occurrence: i32) -> Link {
+    Link {
+        book: BookKey::new(*book),
+        chapter,
+        verse,
+        id: None,
+        tags: None,
+        quote: Some(quote.to_owned()),
+        occurrence: Some(occurrence),
+        article: String::new(),
+    }
+}
+
+fn shown(words: &[Word]) -> Vec<String> {
+    words
+        .iter()
+        .map(|w| {
+            format!(
+                "{} {}:{} {} {}/{} {} {:?}",
+                w.book,
+                w.chapter,
+                w.verse,
+                w.content,
+                w.occurrence,
+                w.occurrences,
+                w.strong.as_deref().unwrap_or("-"),
+                w.text
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn an_aligned_verse_reads_as_its_original_words_and_their_english() {
+    let library = library();
+    let ult = library.bible("en_ult").unwrap();
+    let words = ult.words_at_str("JHN 3:16").unwrap();
+    assert_eq!(
+        shown(&words[..4]),
+        [
+            "JHN 3:16 γὰρ 1/1 G1063 \"For\"",
+            "JHN 3:16 ὁ 1/2 G3588 \"God\"",
+            "JHN 3:16 Θεὸς 1/1 G2316 \"God\"",
+            "JHN 3:16 οὕτως 1/1 G3779 \"so\"",
+        ]
+    );
+    assert_eq!(words[1].targets, words[2].targets);
+    let perish = words.iter().find(|w| w.content == "ἀπόληται").unwrap();
+    assert_eq!(
+        (perish.targets.len(), perish.text.as_str()),
+        (2, "would perish")
+    );
+    let only = words.iter().find(|w| w.content == "μονογενῆ").unwrap();
+    assert_eq!(
+        (only.targets.len(), only.text.as_str()),
+        (3, "One and Only")
+    );
+    assert_eq!(words[2].targets, [1]);
+    let book = ult.passage_str("JHN 3").unwrap().pieces[0]
+        .usfm()
+        .to_owned();
+    let usfm = ult.passage_str("JHN").unwrap().pieces[0].usfm().to_owned();
+    let targets = ult.targets(&words[2]).unwrap();
+    assert_eq!(targets.len(), 1);
+    let target = &targets[0];
+    assert_eq!(
+        (target.word, target.text.as_str(), target.utf16.clone()),
+        (1, "God", 5..8)
+    );
+    assert_eq!(
+        &usfm[target.bytes.start as usize..target.bytes.end as usize],
+        "God"
+    );
+    let perished = ult.targets(perish).unwrap();
+    assert_eq!(
+        perished.iter().map(|t| t.text.as_str()).collect::<Vec<_>>(),
+        ["would", "perish"]
+    );
+    assert_eq!(words[2].lemma.as_deref(), Some("θεός"));
+    assert_eq!(words[2].morph.as_deref(), Some("Gr,N,,,,,NMS,"));
+    assert!(words.iter().all(|w| w.position.is_none()));
+    let text = tiffin::text(&book, &tiffin::Preset::Reader.filter());
+    assert!(
+        text.contains("For God so loved the world") && !text.contains("θεός"),
+        "{text}"
+    );
+}
+
+#[test]
+fn an_original_language_bible_is_its_own_words_in_order() {
+    let library = library();
+    let words = library
+        .bible("ugnt")
+        .unwrap()
+        .words_at_str("JHN 3:16")
+        .unwrap();
+    assert_eq!(
+        shown(&words[..5]),
+        [
+            "JHN 3:16 οὕτως 1/1 G3779 \"οὕτως\"",
+            "JHN 3:16 γὰρ 1/1 G1063 \"γὰρ\"",
+            "JHN 3:16 ἠγάπησεν 1/1 G0025 \"ἠγάπησεν\"",
+            "JHN 3:16 ὁ 1/2 G3588 \"ὁ\"",
+            "JHN 3:16 Θεὸς 1/1 G2316 \"Θεὸς\"",
+        ]
+    );
+    assert_eq!(words[4].position, Some(5));
+    let hebrew = library
+        .bible("uhb")
+        .unwrap()
+        .words_at_str("GEN 1:1")
+        .unwrap();
+    assert_eq!(hebrew[0].strong.as_deref(), Some("H7225"));
+    let title = library
+        .bible("uhb")
+        .unwrap()
+        .words_at_str("PSA 3:0")
+        .unwrap();
+    assert_eq!(title[0].strong.as_deref(), Some("H4210"));
+}
+
+#[test]
+fn a_concordance_finds_a_strongs_number_or_a_lemma_in_canon_order() {
+    let library = library();
+    let ult = library.bible("en_ult").unwrap();
+    let god = shown(&ult.concordance("G2316", 100).unwrap());
+    assert_eq!(god, shown(&ult.concordance("G23160", 100).unwrap()));
+    assert_eq!(god, shown(&ult.concordance("θεός", 100).unwrap()));
+    assert_eq!(
+        god.iter()
+            .map(|w| w.split(' ').take(3).collect::<Vec<_>>().join(" "))
+            .collect::<Vec<_>>(),
+        ["JHN 1:1 Θεόν", "JHN 1:1 Θεὸς", "JHN 3:16 Θεὸς"]
+    );
+    assert_eq!(ult.concordance("G2316", 2).unwrap().len(), 2);
+    assert!(ult.concordance("G2316", 0).unwrap().is_empty());
+    let beginning = ult.concordance("b:H7225", 100).unwrap();
+    assert_eq!(beginning.len(), 1);
+    assert_eq!(
+        (beginning[0].strong.as_deref(), beginning[0].text.as_str()),
+        (Some("H7225"), "In the beginning")
+    );
+    assert_eq!(
+        library
+            .bible("uhb")
+            .unwrap()
+            .concordance("H7225", 100)
+            .unwrap()
+            .len(),
+        1
+    );
+    assert!(ult.concordance("G9999", 100).unwrap().is_empty());
+}
+
+#[test]
+fn a_twl_quote_finds_its_words_exactly_with_the_original_and_approximately_without() {
+    let library = library();
+    let ult = library.bible("en_ult").unwrap();
+    let ugnt = library.bible("ugnt").unwrap();
+    let original = ugnt.words_at_str("JHN 3:16").unwrap();
+    let god = link(b"JHN", 3, 16, "ὁ Θεὸς", 1);
+    let exact = ult.link_words(&god, Some(&original)).unwrap();
+    assert_eq!(exact.len(), 1);
+    assert!(exact[0].exact);
+    assert_eq!(
+        shown(&exact[0].words),
+        [
+            "JHN 3:16 ὁ 1/2 G3588 \"God\"",
+            "JHN 3:16 Θεὸς 1/1 G2316 \"God\""
+        ]
+    );
+    let near = ult.link_words(&god, None).unwrap();
+    assert_eq!((near.len(), near[0].exact), (1, false));
+    assert_eq!(near[0].words, exact[0].words);
+    let world = ult
+        .link_words(&link(b"JHN", 3, 16, "κόσμον", 1), None)
+        .unwrap();
+    assert!(world[0].exact);
+    let both = link(b"JHN", 3, 16, "ὁ", -1);
+    assert_eq!(ult.link_words(&both, Some(&original)).unwrap().len(), 2);
+    let apart = link(b"JHN", 3, 16, "ἠγάπησεν & κόσμον", 1);
+    let found = ult.link_words(&apart, Some(&original)).unwrap();
+    assert_eq!(found[0].words.len(), 2);
+    assert!(
+        ult.link_words(&link(b"JHN", 3, 16, "κόσμον ἠγάπησεν", 1), Some(&original))
+            .unwrap()
+            .is_empty()
+    );
+    assert!(
+        ult.link_words(&link(b"JHN", 3, 16, "ὁ Θεὸς", 2), Some(&original))
+            .unwrap()
+            .is_empty()
+    );
+    let uhb = library.bible("uhb").unwrap();
+    let title = link(b"PSA", 3, 0, "לְ\u{2060}דָוִ֑ד", 1);
+    let found = ult
+        .link_words(&title, Some(&uhb.words_at_str("PSA 3:0").unwrap()))
+        .unwrap();
+    assert_eq!(found[0].words[0].text, "of David");
+}
+
+#[test]
+fn the_word_index_is_plain_sql_and_the_words_come_through_a_tiffin_view() {
+    let library = library();
+    let (_, rows) = library
+        .select(
+            "SELECT resource, book, chapter, verse FROM v2_word_search
+             WHERE search MATCH 'g2316' ORDER BY resource, book, chapter, verse",
+        )
+        .unwrap();
+    let text = |v: &Value| match v {
+        Value::Text(t) => t.clone(),
+        Value::Int(n) => n.to_string(),
+        other => format!("{other:?}"),
+    };
+    let found: Vec<String> = rows
+        .iter()
+        .map(|r| r.iter().map(text).collect::<Vec<_>>().join(" "))
+        .collect();
+    assert_eq!(
+        found,
+        [
+            "en_ult JHN 1 1",
+            "en_ult JHN 3 16",
+            "ugnt JHN 1 1",
+            "ugnt JHN 3 16"
+        ]
+    );
+    let (_, rows) = library
+        .select(
+            "SELECT words FROM tiffin_verse_words
+             WHERE resource = 'en_ult' AND book = 'JHN' AND chapter = 3 AND verse = 16",
+        )
+        .unwrap();
+    let json = text(&rows[0][0]);
+    assert!(
+        json.starts_with(r#"[{"seq":1,"strong":"G1063","lemma":"γάρ","morph":"Gr,CC,,,,,,,,","content":"γὰρ","occurrence":1,"occurrences":1,"text":"For","targets":[0]},{"seq":2,"#),
+        "{json}"
+    );
+    let (_, rows) = library.select("SELECT tiffin_lemma_token('θεός')").unwrap();
+    let token = text(&rows[0][0]);
+    let (_, rows) = library
+        .select(&format!(
+            "SELECT count(*) FROM v2_word_search WHERE search MATCH '{token}'"
+        ))
+        .unwrap();
+    assert_eq!(rows[0][0], Value::Int(4));
+}
+
+#[test]
+fn the_word_index_follows_removes_reindexes_prebuilts_and_upgrades() {
+    let path = std::env::temp_dir().join(format!(
+        "tiffin-words-{}-{:?}.sqlite",
+        std::process::id(),
+        std::thread::current().id()
+    ));
+    let _ = std::fs::remove_file(&path);
+    let count = |library: &Library| match &library
+        .select("SELECT count(*) FROM word_text")
+        .unwrap()
+        .1[0][0]
+    {
+        Value::Int(n) => *n,
+        other => panic!("{other:?}"),
+    };
+    {
+        let library = Library::open(rusqlite::Connection::open(&path).unwrap()).unwrap();
+        library.install("en_ult", &fixture("en_ult"), "0").unwrap();
+        let indexed = count(&library);
+        assert!(indexed > 0);
+        library.reindex("en_ult").unwrap();
+        assert_eq!(count(&library), indexed);
+        library.install("ugnt", &fixture("ugnt"), "0").unwrap();
+        assert!(library.remove("ugnt").unwrap());
+        assert_eq!(count(&library), indexed);
+    }
+    {
+        let conn = rusqlite::Connection::open(&path).unwrap();
+        conn.execute_batch(
+            "DROP VIEW v2_word_search; DROP VIEW tiffin_verse_words; DROP TABLE word_text;",
+        )
+        .unwrap();
+    }
+    let reopened = Library::open(rusqlite::Connection::open(&path).unwrap()).unwrap();
+    assert_eq!(
+        reopened
+            .bible("en_ult")
+            .unwrap()
+            .concordance("G2316", 10)
+            .unwrap()
+            .len(),
+        3
+    );
+    let out = path.with_extension("tiffin.gz");
+    reopened.export("en_ult", &out).unwrap();
+    let bytes = std::fs::read(&out).unwrap();
+    let fresh = Library::open(rusqlite::Connection::open_in_memory().unwrap()).unwrap();
+    fresh
+        .install_zip("en_ult", &bytes, &tiffin::sha256(&bytes))
+        .unwrap();
+    assert_eq!(
+        fresh
+            .bible("en_ult")
+            .unwrap()
+            .concordance("θεός", 10)
+            .unwrap()
+            .len(),
+        3
+    );
+    drop(reopened);
+    let _ = std::fs::remove_file(&path);
+    let _ = std::fs::remove_file(&out);
+}

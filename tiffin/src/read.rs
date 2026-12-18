@@ -5,9 +5,12 @@
 //! ```text
 //! Staged::read(&container)?        → about (manifest, Settings.xml), books: [Book { code, bytes, places }]
 //! piece(&source, MAT 4:1-11)?     → Piece: the toc rows the reference needs, the bytes they span
+//! words_at(&source, JHN 3:16)?    → [Word]: each verse's aligned or tagged words, parsed from its bytes
+//! concordance(&source, "G2316", 100)? → [Word]: the words the index says, in canon order
 //! ```
 
 pub(crate) mod notes;
+pub(crate) mod words;
 
 use core::ops::Range;
 
@@ -129,6 +132,8 @@ pub(crate) struct Place {
     pub(crate) span: Range<u32>,
     pub(crate) para: Option<Range<u32>>,
     pub(crate) text: Option<String>,
+    /// What the word index holds for the verse.
+    pub(crate) words: Option<String>,
 }
 
 impl Book {
@@ -179,7 +184,29 @@ impl Book {
                     .then(|| toc.open_para(place.from))
                     .flatten(),
                 text: verse_text,
+                words: None,
             });
+        }
+        let verses: Vec<usize> = (0..places.len())
+            .filter(|&n| matches!(places[n].kind, "title" | "verse"))
+            .collect();
+        let tiles: Vec<_> = verses
+            .iter()
+            .map(|&n| {
+                let place = &places[n];
+                (
+                    place.opening..place.span.end,
+                    code,
+                    place.chapter,
+                    place.verse.unwrap_or(0),
+                )
+            })
+            .collect();
+        for (n, found) in verses
+            .into_iter()
+            .zip(words::tiles(source, &tokens, &tiles))
+        {
+            places[n].words = words::index_text(&found);
         }
         Ok(Some(Book {
             code,
@@ -392,6 +419,102 @@ pub(crate) trait Shelved {
     fn rows(&self, code: &str, rows: Rows) -> Result<Vec<Row>, Error>;
     fn last_verse(&self, code: &str, chapter: u16) -> Result<u16, Error>;
     fn slice(&self, code: &str, bytes: Range<u32>) -> Result<String, Error>;
+    /// The verses whose word index holds `token`, with their book codes.
+    fn word_verses(&self, token: &str) -> Result<Vec<(String, Row)>, Error>;
+}
+
+/// The one verse a word link sits at.
+pub(crate) fn verse_of(link: &crate::notes::Link) -> Reference {
+    let at = Point::verse(link.chapter, link.verse);
+    Reference {
+        book: link.book,
+        address: Address::Verses { from: at, to: at },
+    }
+}
+
+/// The words of each verse a reference names, in order.
+pub(crate) fn aligned_at(
+    source: &impl Shelved,
+    reference: Reference,
+) -> Result<Vec<words::Word>, Error> {
+    let code = String::from_utf8_lossy(&reference.book.as_bytes()).into_owned();
+    if source.book(&code)?.is_none() {
+        return Ok(Vec::new());
+    }
+    let rows = match reference.address {
+        Address::Intro => return Ok(Vec::new()),
+        Address::Book => Rows::Chapters(0, u16::MAX),
+        Address::Chapters { from, to } => Rows::Chapters(from, to),
+        Address::Verses { from, to } => Rows::Verses(from, to),
+    };
+    let mut out = Vec::new();
+    for row in source
+        .rows(&code, rows)?
+        .iter()
+        .filter(|row| matches!(row.kind.as_str(), "title" | "verse"))
+    {
+        out.extend(verse_words_of(source, &code, reference.book, row)?);
+    }
+    Ok(out)
+}
+
+fn verse_words_of(
+    source: &impl Shelved,
+    code: &str,
+    book: BookKey,
+    row: &Row,
+) -> Result<Vec<words::Word>, Error> {
+    let usfm = source.slice(code, row.opening..row.end)?;
+    Ok(words::at(&usfm, book, row.chapter, row.verse))
+}
+
+/// Where a word's targets sit in its book and its verse's text.
+pub(crate) fn targets_of(
+    source: &impl Shelved,
+    word: &words::Word,
+) -> Result<Vec<words::Target>, Error> {
+    let code = String::from_utf8_lossy(&word.book.as_bytes()).into_owned();
+    let at = Point::verse(word.chapter, word.verse);
+    let rows = source.rows(&code, Rows::Verses(at, at))?;
+    let kind = if word.verse == 0 { "title" } else { "verse" };
+    let Some(row) = rows
+        .iter()
+        .find(|row| row.kind == kind && row.verse == word.verse)
+    else {
+        return Ok(Vec::new());
+    };
+    let usfm = source.slice(&code, row.opening..row.end)?;
+    Ok(words::targets(&usfm, row.opening, word))
+}
+
+/// Up to `limit` words a Strong's number (`G2316`, `b:H7225`) or a lemma
+/// names, in canon order.
+pub(crate) fn concordance(
+    source: &impl Shelved,
+    key: &str,
+    limit: u32,
+) -> Result<Vec<words::Word>, Error> {
+    let mut rows = source.word_verses(&words::key_token(key))?;
+    rows.sort_by_key(|(code, row)| {
+        let rank = mise::books::upper3(code.as_bytes())
+            .map(|c| mise::books::canonical_rank(BookKey::new(c)));
+        (rank, row.chapter, row.verse)
+    });
+    let mut out = Vec::new();
+    for (code, row) in rows {
+        let Some(book) = mise::books::upper3(code.as_bytes()).map(BookKey::new) else {
+            continue;
+        };
+        for word in verse_words_of(source, &code, book, &row)? {
+            if out.len() >= limit as usize {
+                return Ok(out);
+            }
+            if words::answers(&word, key) {
+                out.push(word);
+            }
+        }
+    }
+    Ok(out)
 }
 
 impl Place {
