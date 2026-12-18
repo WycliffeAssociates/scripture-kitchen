@@ -24,6 +24,7 @@ use reference::cite::Finder;
 use super::md::{self, Block, Source};
 use super::out::{self, BookOut};
 use super::{Error, Finding, Kind, Sink, last_verse};
+use tiffin::notes::Book;
 
 #[derive(Default)]
 struct Chapter<'a> {
@@ -41,7 +42,7 @@ pub(crate) fn read(
     files: &[(&str, &[u8])],
     finder: Option<&Finder<'_>>,
     sink: &mut Sink,
-) -> Result<String, Error> {
+) -> Result<Book, Error> {
     let finder = finder.filter(|_| kind == Kind::Notes);
     let mut out = BookOut::default();
     let mut chapters: BTreeMap<u16, Chapter<'_>> = BTreeMap::new();
@@ -99,18 +100,16 @@ pub(crate) fn read(
         for (&(name, bytes), (verse, to)) in files.verses.values().zip(ends) {
             let to = to.map(|to| (chapter, to));
             for (heading, body) in items(kind, &blocks(name, bytes, sink)?) {
-                out.item(chapter, verse, to, Vec::new(), {
-                    let mut text = String::new();
-                    if let Some(heading) = heading {
-                        out::line(&mut text, heading.0, &heading.1);
-                    }
-                    text.push_str(&body);
-                    text
-                });
+                let mut text = String::new();
+                if let Some(heading) = heading {
+                    out::line(&mut text, heading.0, &heading.1);
+                }
+                text.push_str(&body);
+                out.item(chapter, verse, to, Vec::new(), text, None);
             }
         }
     }
-    Ok(out.write(book, title))
+    Ok(out.finish(book, title))
 }
 
 type Heading = Option<(&'static str, String)>;

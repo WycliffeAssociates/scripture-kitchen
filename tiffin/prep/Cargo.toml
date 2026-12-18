@@ -21,4 +21,5 @@ pulldown-cmark = { version = "0.13", default-features = false }
 quick-xml = "0.42"
 
 [dev-dependencies]
+tiffin = { path = "..", features = ["sqlite"] }
 usfm_onion = { path = "../../onion", version = "0.1.33" }

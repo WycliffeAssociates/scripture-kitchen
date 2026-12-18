@@ -16,6 +16,7 @@
 //! 1:1 i4zd … What did God create?  God created the heavens and the earth.
 //!   → \zquestion What did God create? \zanswer God created the heavens and the earth.
 //! front:intro, 1:intro → the book's and chapter 1's introductions
+//! Tags keyterm         → fields {"Tags":"keyterm"}, beside the item
 //! ```
 
 use mise::books::BookKey;
@@ -24,6 +25,7 @@ use reference::Address;
 use super::md::{self, Block, Source};
 use super::out::{self, BookOut};
 use super::{Error, Finding, Sink};
+use tiffin::notes::Book;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Variant {
@@ -66,7 +68,7 @@ pub(crate) fn read(
     path: &str,
     text: &str,
     sink: &mut Sink,
-) -> Result<String, Error> {
+) -> Result<Book, Error> {
     let mut lines = text.lines();
     let header = lines.next().unwrap_or("");
     let variant = variant(header).ok_or_else(|| Error::Header {
@@ -118,13 +120,6 @@ pub(crate) fn read(
                 ..Row::default()
             },
         };
-        if !row.tags.is_empty() {
-            sink.findings.push(Finding::new(
-                "unkept-column",
-                &at,
-                &format!("Tags={}", row.tags),
-            ));
-        }
         let refs = match reference::parse_helps(book, &row.reference) {
             Ok(refs) => refs,
             Err(error) => {
@@ -197,6 +192,7 @@ pub(crate) fn read(
                     Some((to.chapter, to.verse)),
                     attrs,
                     body,
+                    out::json(&[("Tags", row.tags)]),
                 );
             }
             _ => sink
@@ -204,7 +200,7 @@ pub(crate) fn read(
                 .push(Finding::new("chapter-reference", &at, &row.reference)),
         }
     }
-    Ok(out.write(book, title))
+    Ok(out.finish(book, title))
 }
 
 fn blocks(cell: &str, path: &str, base: &str, sink: &mut Sink) -> Vec<Block> {

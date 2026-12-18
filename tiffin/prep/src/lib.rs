@@ -25,6 +25,13 @@
 //! \p Some languages must use a verb (\bd began\bd*) …
 //! \zitem-e\*
 //! ```
+//! Profiles.xml and ThemeNotes.xml beside Tyndale's StudyNotes.xml are its articles:
+//!
+//! ```text
+//! <item name="AdamAndEve" typename="Profile">   Article { key: "AdamAndEve", title: "Adam and Eve",
+//!   <refs>Gen.2.7-4.2</refs>                              refs: [GEN 2:7-4:2], further: [GEN 1:26-31, …],
+//!   <p class="profile-body-fl">Adam was …                usfm: "\m Adam was …\n…" }
+//! ```
 //!
 //! Readers are pure: bytes in, USFM and findings out. Every book they write
 //! passes [`tiffin::notes::lint`] and [`tiffin::notes::check::check`].
@@ -40,6 +47,7 @@ use reference::Catalogue;
 use reference::cite::Finder;
 
 use tiffin::Container;
+use tiffin::notes::Parts;
 
 /// One thing a reader could not carry into the USFM, or carried with a change.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -65,24 +73,21 @@ pub(crate) struct Sink {
     pub(crate) findings: Vec<Finding>,
     pub(crate) citations: usize,
     pub(crate) bare_references: usize,
+    pub(crate) link_ranges: usize,
     pub(crate) source_bytes: usize,
-}
-
-/// One Bible book of a resource, as USFM.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Book {
-    pub book: BookKey,
-    pub usfm: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Prepared {
-    pub books: Vec<Book>,
+    /// What `Library::install_notes` takes: the books, the articles, the title.
+    pub notes: Parts,
     pub findings: Vec<Finding>,
     /// Citations `reference::cite::Finder` turned into `\ref`s.
     pub citations: usize,
     /// `1:6`-shaped references left as text: they name no book.
     pub bare_references: usize,
+    /// Links to a chunk whose `loc` is the range their text names.
+    pub link_ranges: usize,
     /// The bytes of the files the reader took text from.
     pub source_bytes: usize,
 }
@@ -132,17 +137,18 @@ pub(crate) enum Kind {
 /// Converts every book a container holds.
 pub fn prepare(container: &Container) -> Result<Prepared, Error> {
     let mut sink = Sink::default();
-    let books = books(container, &mut sink)?;
+    let notes = parts(container, &mut sink)?;
     Ok(Prepared {
-        books,
+        notes,
         findings: sink.findings,
         citations: sink.citations,
         bare_references: sink.bare_references,
+        link_ranges: sink.link_ranges,
         source_bytes: sink.source_bytes,
     })
 }
 
-fn books(container: &Container, sink: &mut Sink) -> Result<Vec<Book>, Error> {
+fn parts(container: &Container, sink: &mut Sink) -> Result<Parts, Error> {
     let root: Vec<&str> = container
         .files
         .iter()
@@ -217,15 +223,23 @@ fn books(container: &Container, sink: &mut Sink) -> Result<Vec<Book>, Error> {
                 sink,
             )?
         };
-        out.push(Book {
-            book: entry.book,
-            usfm,
-        });
+        out.push(usfm);
     }
     if out.is_empty() {
         return Err(unsupported(subject));
     }
-    Ok(out)
+    Ok(Parts {
+        title: Some(title),
+        language: Some(manifest.language.tag.clone()).filter(|tag| !tag.is_empty()),
+        direction: Some(match manifest.language.direction {
+            bento::Direction::Ltr => "ltr".to_owned(),
+            bento::Direction::Rtl => "rtl".to_owned(),
+        })
+        .filter(|_| !manifest.language.tag.is_empty()),
+        copyright: manifest.rights.clone(),
+        books: out,
+        articles: Vec::new(),
+    })
 }
 
 /// The last verse of a chapter, for a range that runs to the chapter's end.

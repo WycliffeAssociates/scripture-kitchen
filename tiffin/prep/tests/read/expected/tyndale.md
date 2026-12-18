@@ -1,4 +1,4 @@
-<!-- book intro -->
+<!-- book intro fields={"typename":"BookIntro"} -->
 
 # Genesis
 
@@ -114,79 +114,79 @@ Genesis begins with the presupposition that God exists and that he has revealed 
 
 Genesis is the fitting introduction to the founding of theocracy, the rule of God over all creation that was to be established through his chosen people. Genesis lays down the initial revelation of God’s sovereignty. He is the Lord of the universe who will move heaven and earth to bring about his plan. He desires to bless people, but he will not tolerate rebellion and unbelief. His promises are great, and he is fully able to bring them to fruition. To participate in his plan has always required faith, for without faith it is impossible to please him ([Heb 11:6](<HEB 11:6>)).
 
-<!-- 1:1-2:3 -->
+<!-- 1:1-2:3 fields={"typename":"StudyNote"} -->
 
 These verses introduce the Pentateuch (Genesis—Deuteronomy) and teach Israel that the world was created, ordered, and populated by the one true God and not by the gods of surrounding nations. • God blessed three specific things: animal life ([1:22-25](<GEN 1:22-25>)), human life ([1:27](<GEN 1:27>)), and the Sabbath day ([2:3](<GEN 2:3>)). This trilogy of blessings highlights the Creator’s plan: Humankind was made in God’s image to enjoy sovereign dominion over the creatures of the earth and to participate in God’s Sabbath rest.
 
-<!-- 1:1 -->
+<!-- 1:1 fields={"typename":"StudyNote"} -->
 
 *In the beginning God created the heavens and the earth:* This statement summarizes the entire creation account (1:3–2:3). Already a key question—Who created the world?—is answered (see also [Prov 8:22-31](<PRO 8:22-31>); [John 1:1-3](<JHN 1:1-3>)). Although the modern naturalistic mindset rejects this question and that of creation’s purpose, Genesis affirms God’s role and purpose in creation. • The common name for *God* (Hebrew _’elohim_) emphasizes his grand supremacy. The word _’elohim_ is plural, but the verbs used with it are usually singular, reflecting the consistent scriptural proclamation of a single, all-powerful God. • *created* (Hebrew _bara’_): In the Old Testament, God is always the agent of creation expressed by this verb. It describes the making of something fresh and new—notably the cosmos ([1:1](<GEN 1:1>), [21](<GEN 1:21>); [2:3](<GEN 2:3>)), humankind ([1:27](<GEN 1:27>)), the Israelite nation ([Isa 43:1](<ISA 43:1>)), and the future new creation ([Isa 65:17](<ISA 65:17>)). • *The heavens and the earth* are the entire ordered cosmos.
 
-<!-- 1:2 -->
+<!-- 1:2 fields={"typename":"StudyNote"} -->
 
 This verse gives the background for the summary in [1:1](<GEN 1:1>) and the detailed description in 1:3–2:3. God’s creative utterances bring order to the chaotic state of the universe. • *formless . . . empty* (Hebrew _tohu . . . bohu_): This terse idiom means something like “wild and waste.” It sets a stark contrast to the final ordered state of the heavens and the earth ([1:1](<GEN 1:1>)). • *deep waters* (Hebrew _tehom_): Some scholars say this alludes to the Mesopotamian goddess Tiamat (representing chaos), but Genesis views _tehom_ as inhospitable chaos, not as a deity or goddess that God engaged in cosmic battle. • *the Spirit of God:* God directly superintended the creation process.
 
-<!-- 1:3-13 -->
+<!-- 1:3-13 fields={"typename":"StudyNote"} -->
 
 In the first three days, God formed the chaos into a habitable world.
 
-<!-- 1:3 -->
+<!-- 1:3 fields={"typename":"StudyNote"} -->
 
 *Then God said:* Nothing in ch [1](<GEN 1:1-31>) is created apart from God’s powerful word (cp. [Ps 33:6](<PSA 33:6>), [9](<PSA 33:9>)). • *“Let there be . . .” and there was:* God’s command enacted his will to create the world. God is not a part of creation or limited by it; he is the supreme ruler over everything (cp. [Neh 9:6](<NEH 9:6>)).
 
-<!-- 1:4 -->
+<!-- 1:4 fields={"typename":"StudyNote"} -->
 
 *Light* is antithetical to chaotic *darkness* ([1:2](<GEN 1:2>)); the light is declared *good* but the darkness is not (cp. [John 1:5](<JHN 1:5>)). God is the source of this light (cp. [Gen 1:14-19](<GEN 1:14-19>)). God *separated* the light, as he did water (cp. [1:6-8](<GEN 1:6-8>)), by his creative word. Light is associated with life and blessing ([Job 38:19-20](<JOB 38:19-20>); [Pss 19:1-6](<PSA 19:1-6>); [97:11](<PSA 97:11>); [104:19-20](<PSA 104:19-20>); [Isa 60:19-20](<ISA 60:19-20>)) and sets a boundary on the darkness that would destroy cosmic order. Darkness often typifies terror, death, and evil (see [Gen 15:12](<GEN 15:12>); [Job 18:6](<JOB 18:6>), [18](<JOB 18:18>); [Ps 88:12](<PSA 88:12>); [Eph 5:11-12](<EPH 5:11-12>); [1 Jn 1:5](<1JN 1:5>)).
 
-<!-- 1:5 -->
+<!-- 1:5 fields={"typename":"StudyNote"} -->
 
 *God called* (or *named*): To name something is to exercise authority over it (see also [2:19-20](<GEN 2:19-20>)). • *day:* The Hebrew _yom_ can refer to daylight ([1:5a](<GEN 1:5>)), to a 24-hour period ([1:5b](<GEN 1:5>)), or to an unspecified time period ([2:4b](<GEN 2:4>), “When,” literally *in the day;* cp. [Exod 20:8-11](<EXO 20:8-11>)). • *evening . . . morning:* The Hebrew day began at sundown, just as the first day began with darkness and brought the first morning light.
 
-<!-- 1:6-8 -->
+<!-- 1:6-8 fields={"typename":"StudyNote"} -->
 
-The creation account describes the appearance of things from a human perspective. The *sky* is viewed as a shiny dome that is a buffer between two collections of water (cp. [Job 37:18](<JOB 37:18>); [Ezek 1:22](<EZK 1:22>)). In the ancient Near East, the cosmos was understood as a three-tier system, with rain originating from the outermost tier (see [Gen 7:11-12](<GEN 7:11-12>) and [study note](?item=Gen.7.11-12_StudyNote_Filament)).
+The creation account describes the appearance of things from a human perspective. The *sky* is viewed as a shiny dome that is a buffer between two collections of water (cp. [Job 37:18](<JOB 37:18>); [Ezek 1:22](<EZK 1:22>)). In the ancient Near East, the cosmos was understood as a three-tier system, with rain originating from the outermost tier (see [Gen 7:11-12](<GEN 7:11-12>) and [study note](<GEN 7:11-12>)).
 
-<!-- 1:9-10 -->
+<!-- 1:9-10 fields={"typename":"StudyNote"} -->
 
-*Let the waters . . . flow together:* Other ancient cultures viewed the sea as a hostile force. Genesis shows God as further restraining chaos (see [study note on 1:2](?item=Gen.1.2_StudyNote_Filament)) by prescribing specific boundaries for the sea. The flood—an act of God’s judgment ([6:7](<GEN 6:7>))—undid these boundaries and returned the earth to chaos ([7:1-24](<GEN 7:1-24>)).
+*Let the waters . . . flow together:* Other ancient cultures viewed the sea as a hostile force. Genesis shows God as further restraining chaos (see [study note on 1:2](<GEN 1:2>)) by prescribing specific boundaries for the sea. The flood—an act of God’s judgment ([6:7](<GEN 6:7>))—undid these boundaries and returned the earth to chaos ([7:1-24](<GEN 7:1-24>)).
 
-<!-- 1:14-31 -->
+<!-- 1:14-31 fields={"typename":"StudyNote"} -->
 
 On days 4–6, God filled the domains that had been formed during days 1–3 ([1:3-13](<GEN 1:3-13>)).
 
-<!-- 1:14 -->
+<!-- 1:14 fields={"typename":"StudyNote"} -->
 
 *Let them . . . mark the seasons, days, and years:* The movement of the heavenly bodies defined Israel’s liturgical calendar, whose roots in creation gave a sacred timing to Israel’s festivals and celebrations (see [Exod 23:15](<EXO 23:15>); [Lev 23:4](<LEV 23:4>)).
 
-<!-- 1:16 -->
+<!-- 1:16 fields={"typename":"StudyNote"} -->
 
 In the surrounding pagan cultures, the *two great lights* were worshiped as deities, but in Genesis they serve God and humanity (see [Ps 136:7-9](<PSA 136:7-9>); [Jer 31:35](<JER 31:35>)). The sun and moon are not named; they are simply called *the larger one* and *the smaller one*. Not including their names may have reminded Israel that they were not gods. • *govern:* Cp. [1:26](<GEN 1:26>), [28](<GEN 1:28>); [Ps 136:9](<PSA 136:9>). • *the stars:* The starry heavens testify to God’s creative power as they proclaim his glory ([Pss 19:1](<PSA 19:1>); [148:3](<PSA 148:3>)). They do not predict the future, as Israel’s neighbors believed (see [Jer 10:2](<JER 10:2>)).
 
-<!-- 1:21 -->
+<!-- 1:21 fields={"typename":"StudyNote"} -->
 
 Contrary to the pagan idea that the *great sea creatures* were co-eternal with God, Genesis states that *God created* them and is sovereign over them. The Hebrew word _tanninim_ (“*creatures*”) elsewhere refers to crocodiles ([Ezek 29:3](<EZK 29:3>)), powerful monsters ([Jer 51:34](<JER 51:34>)), or the sea creature Leviathan ([Isa 27:1](<ISA 27:1>); cp. [Job 41:1-34](<JOB 41:1-34>)).
 
-<!-- 1:22 -->
+<!-- 1:22 fields={"typename":"StudyNote"} -->
 
-*God blessed them:* God’s blessing commissions and enables the fulfillment of what God has spoken (see “[Blessing](?item=Blessing_ThemeNote_Filament)” Theme Note). • *Let the fish . . . let the birds:* These directives define the blessing. The fish and birds are fertile by God’s command, not by pagan ritual, as some of Israel’s neighbors thought.
+*God blessed them:* God’s blessing commissions and enables the fulfillment of what God has spoken (see “[Blessing](article:Blessing)” Theme Note). • *Let the fish . . . let the birds:* These directives define the blessing. The fish and birds are fertile by God’s command, not by pagan ritual, as some of Israel’s neighbors thought.
 
-<!-- 1:26 -->
+<!-- 1:26 fields={"typename":"StudyNote"} -->
 
 *Let us make* is more personal than the remote “Let there be” (e.g., [1:3](<GEN 1:3>), [6](<GEN 1:6>)). • The plural *us* has inspired several explanations: (1) the Trinity; (2) the plural to denote majesty; (3) a plural to show deliberation with the self; and (4) God speaking with his heavenly court of angels. The concept of the Trinity—one true God who exists eternally in three distinct persons—was revealed at a later stage in redemptive history, making it unlikely that the human author intended that here. Hebrew scholars generally dismiss the plural of majesty view because the grammar does not clearly support it (the plural of majesty has not been demonstrated to be communicated purely through a plural verb). The plural of self-deliberation also lacks evidence; the only clear examples refer to Israel as a corporate unity (e.g., [2 Sam 24:14](<2SA 24:14>)). God’s speaking to the heavenly court, however, is well-attested in the Old Testament (see [Gen 3:22](<GEN 3:22>); [11:7](<GEN 11:7>); [1 Kgs 22:19-22](<1KI 22:19-22>); [Job 1:6-12](<JOB 1:6-12>); [2:1-6](<JOB 2:1-6>); [38:7](<JOB 38:7>); [Ps 89:5-6](<PSA 89:5-6>); [Isa 6:1-8](<ISA 6:1-8>); [Dan 10:12-13](<DAN 10:12-13>)). • The descriptors *in our image* and*like us* are virtually synonymous in Hebrew. Humans enjoy a unique relationship with God. • *They will reign:* Humans represent the Creator as his ambassadors, vice-regents, and administrators on earth.
 
-<!-- 1:27 -->
+<!-- 1:27 fields={"typename":"StudyNote"} -->
 
 The first poetry of Genesis reflectively celebrates God’s climactic feat in creating humankind. • *human beings:* This term (Hebrew _ha-’adam,_ “the man”) is often used to denote humanity collectively (see [6:1](<GEN 6:1>), [5-7](<GEN 6:5-7>); [9:5-6](<GEN 9:5-6>)). Though traditionally translated “man,” gender is not at issue here; both *male and female* are included.
 
-<!-- 1:28 -->
+<!-- 1:28 fields={"typename":"StudyNote"} -->
 
-*God blessed them:* See [study note on 1:22](?item=Gen.1.22_StudyNote_Filament); see also [17:16](<GEN 17:16>); [48:16](<GEN 48:16>); [Deut 7:13](<DEU 7:13>). • *said:* God’s message to humankind is direct and intimate; we are stewards of his delegated authority. • *govern. . . . Reign:* As God’s vice-regents, humans are entrusted with the care and management of the world God created (see also [Gen 9:2](<GEN 9:2>); [Ps 8:5-8](<PSA 8:5-8>)).
+*God blessed them:* See [study note on 1:22](<GEN 1:22>); see also [17:16](<GEN 17:16>); [48:16](<GEN 48:16>); [Deut 7:13](<DEU 7:13>). • *said:* God’s message to humankind is direct and intimate; we are stewards of his delegated authority. • *govern. . . . Reign:* As God’s vice-regents, humans are entrusted with the care and management of the world God created (see also [Gen 9:2](<GEN 9:2>); [Ps 8:5-8](<PSA 8:5-8>)).
 
-<!-- 1:29-30 -->
+<!-- 1:29-30 fields={"typename":"StudyNote"} -->
 
 These verses highlight the extent (*throughout the earth*) and variety (*every seed-bearing plant . . . all the fruit trees*) of God’s provision for humans, *animals*, and *birds*.
 
-<!-- 1:31 -->
+<!-- 1:31 fields={"typename":"StudyNote"} -->
 
 The Creator declares his work *good* seven times in ch [1](<GEN 1:1-31>); following the creation of human beings, God declares it all *very good*.
 

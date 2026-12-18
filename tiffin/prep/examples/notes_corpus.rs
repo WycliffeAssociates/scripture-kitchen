@@ -28,7 +28,7 @@ fn main() {
         let mut checks = Vec::new();
         let mut items = 0;
         let mut usfm_bytes = 0;
-        for book in &read.books {
+        for book in &read.notes.books {
             usfm_bytes += book.usfm.len();
             for o in notes::lint(&book.usfm).observations {
                 *lint.entry(o.code.row().name.to_owned()).or_default() += 1;
@@ -69,7 +69,7 @@ fn main() {
         println!(
             "{}: {} books, {} source bytes → {} USFM bytes ({:.3}), read {:.2?}, lint+check+items {:.2?}",
             path.display(),
-            read.books.len(),
+            read.notes.books.len(),
             read.source_bytes,
             usfm_bytes,
             usfm_bytes as f64 / read.source_bytes as f64,

@@ -32,102 +32,102 @@ The following outline shows these two main divisions in the book of Genesis: (1)
 
 Creation
 
-- God creates the universe and everything in it ([1:1–2:3](<GEN 1:1>))
-- Adam and Eve and the Garden of Eden ([2:4–25](<GEN 2:4>))\*
+- God creates the universe and everything in it ([1:1–2:3](<GEN 1:1-2:3>))
+- Adam and Eve and the Garden of Eden ([2:4–25](<GEN 2:4-25>))\*
 
 The Fall
 
-- The first sin and God’s judgment; prophecy of Christ ([3:1–24](<GEN 3:1>)) - **promise**
-- Cain and Abel: the first murder; Cain’s descendants ([4:1–26](<GEN 4:1>))
-- The descendants of Adam to Noah ([5:1–32](<GEN 5:1>))\*
+- The first sin and God’s judgment; prophecy of Christ ([3:1–24](<GEN 3:1-24>)) - **promise**
+- Cain and Abel: the first murder; Cain’s descendants ([4:1–26](<GEN 4:1-26>))
+- The descendants of Adam to Noah ([5:1–32](<GEN 5:1-32>))\*
 
 The Flood
 
-- God destroys the world with a flood, puts rainbow in the sky - **covenant** ([6:1–9:17](<GEN 6:1>))\*
-- Noah curses his son Ham and his grandson Canaan, blesses other sons ([9:18–27](<GEN 9:18>))
-- The descendants of Noah’s sons Shem, Ham, and Japheth ([10:1–32](<GEN 10:1>))\*
+- God destroys the world with a flood, puts rainbow in the sky - **covenant** ([6:1–9:17](<GEN 6:1-9:17>))\*
+- Noah curses his son Ham and his grandson Canaan, blesses other sons ([9:18–27](<GEN 9:18-27>))
+- The descendants of Noah’s sons Shem, Ham, and Japheth ([10:1–32](<GEN 10:1-32>))\*
 
 Tower of Babel
 
-- Mankind rebels against God at Babel, so God creates many different languages and scatters the people over the earth ([11:1–9](<GEN 11:1>))
+- Mankind rebels against God at Babel, so God creates many different languages and scatters the people over the earth ([11:1–9](<GEN 11:1-9>))
 
 ### Division 2: The History about the Ancestors of God’s Chosen People
 
 The history about **Abraham** [Genesis 11:10–25:11](<GEN 11:10>)
 
-- The descendants of Shem to Abram ([11:10–26](<GEN 11:10>))\*
-- Terah and his three sons’ families in Haran; Terah dies ([11:27–32](<GEN 11:27>))\*
-- Abram travels to Canaan with Sarai and his nephew Lot ([12:1–9](<GEN 12:1>)) - **promise**
-- Abram lies about Sarai to Pharaoh, king of Egypt ([12:10–20](<GEN 12:10>))
-- Back in the Negeb Desert, Abram and Lot part ways ([13:1–18](<GEN 13:1>)) - **promise**
-- War of the kings; Abram rescues Lot and the other citizens of Sodom ([14:1–17](<GEN 14:1>))
-- Melchizedek blesses Abram; Abram refuses bounty from king of Sodom ([14:18–24](<GEN 14:18>))
-- God’s **covenant** with Abram ([15:1–21](<GEN 15:1>)) - **promise**
-- Hagar and Ishmael ([16:1–16](<GEN 16:1>))
-- New names: Abraham and Sarah; **covenant** of circumcision ([17:1–27](<GEN 17:1>)) - **promise**
-- Three men visit Abram, Yahweh renews promise, Sarah laughs ([18:1–15](<GEN 18:1>)) - **promise**
-- Abram pleads with Yahweh to spare Sodom ([18:16–33](<GEN 18:16>))
-- Lot and two daughters escape destruction of Sodom and Gomorrah ([19:1–29](<GEN 19:1>))
-- Lot’s grandsons: the ancestors of the Moabites and Ammonites ([19:30–38](<GEN 19:30>))
-- Abraham lies about Sarah to Abimelech, king of the Philistines ([20:1–18](<GEN 20:1>))
-- Isaac is born to Sarah; Ishmael grows up in the desert ([21:1–21](<GEN 21:1>))
-- Abraham makes a treaty with King Abimelech at Beersheba ([21:22–34](<GEN 21:22>))
-- God tests Abraham by commanding him to sacrifice Isaac ([22:1–19](<GEN 22:1>)) - **promise**
-- Sarah dies and Abraham buys burial property in the land of Canaan ([23:1–20](<GEN 23:1>))
-- God provides Rebekah as a wife for Isaac ([24:1–67](<GEN 24:1>))
-- Abraham’s descendants by second wife Keturah ([25:1–6](<GEN 25:1>))
-- Abraham dies and is buried by Isaac and Ishmael ([25:7–11](<GEN 25:7>))
+- The descendants of Shem to Abram ([11:10–26](<GEN 11:10-26>))\*
+- Terah and his three sons’ families in Haran; Terah dies ([11:27–32](<GEN 11:27-32>))\*
+- Abram travels to Canaan with Sarai and his nephew Lot ([12:1–9](<GEN 12:1-9>)) - **promise**
+- Abram lies about Sarai to Pharaoh, king of Egypt ([12:10–20](<GEN 12:10-20>))
+- Back in the Negeb Desert, Abram and Lot part ways ([13:1–18](<GEN 13:1-18>)) - **promise**
+- War of the kings; Abram rescues Lot and the other citizens of Sodom ([14:1–17](<GEN 14:1-17>))
+- Melchizedek blesses Abram; Abram refuses bounty from king of Sodom ([14:18–24](<GEN 14:18-24>))
+- God’s **covenant** with Abram ([15:1–21](<GEN 15:1-21>)) - **promise**
+- Hagar and Ishmael ([16:1–16](<GEN 16:1-16>))
+- New names: Abraham and Sarah; **covenant** of circumcision ([17:1–27](<GEN 17:1-27>)) - **promise**
+- Three men visit Abram, Yahweh renews promise, Sarah laughs ([18:1–15](<GEN 18:1-15>)) - **promise**
+- Abram pleads with Yahweh to spare Sodom ([18:16–33](<GEN 18:16-33>))
+- Lot and two daughters escape destruction of Sodom and Gomorrah ([19:1–29](<GEN 19:1-29>))
+- Lot’s grandsons: the ancestors of the Moabites and Ammonites ([19:30–38](<GEN 19:30-38>))
+- Abraham lies about Sarah to Abimelech, king of the Philistines ([20:1–18](<GEN 20:1-18>))
+- Isaac is born to Sarah; Ishmael grows up in the desert ([21:1–21](<GEN 21:1-21>))
+- Abraham makes a treaty with King Abimelech at Beersheba ([21:22–34](<GEN 21:22-34>))
+- God tests Abraham by commanding him to sacrifice Isaac ([22:1–19](<GEN 22:1-19>)) - **promise**
+- Sarah dies and Abraham buys burial property in the land of Canaan ([23:1–20](<GEN 23:1-20>))
+- God provides Rebekah as a wife for Isaac ([24:1–67](<GEN 24:1-67>))
+- Abraham’s descendants by second wife Keturah ([25:1–6](<GEN 25:1-6>))
+- Abraham dies and is buried by Isaac and Ishmael ([25:7–11](<GEN 25:7-11>))
 
 The history about **Ishmael** and **Isaac** [Genesis 25:12–35:29](<GEN 25:12>)
 
-- Ishmael’s descendants and his death ([25:12–18](<GEN 25:12>))\*
-- Isaac’s sons Esau and Jacob; Esau sells his birthright ([25:19–34](<GEN 25:19>))\*
-- Isaac lies about Rebekah to Abimelech, king of the Philistines ([26:1–22](<GEN 26:1>)) - **promise**
-- God’s **covenant** with Isaac in Beersheba; treaty with Abimelech ([26:23–33](<GEN 26:23>))
+- Ishmael’s descendants and his death ([25:12–18](<GEN 25:12-18>))\*
+- Isaac’s sons Esau and Jacob; Esau sells his birthright ([25:19–34](<GEN 25:19-34>))\*
+- Isaac lies about Rebekah to Abimelech, king of the Philistines ([26:1–22](<GEN 26:1-22>)) - **promise**
+- God’s **covenant** with Isaac in Beersheba; treaty with Abimelech ([26:23–33](<GEN 26:23-33>))
 
 The history about **Esau** and **Jacob** [Genesis 26:34–36:43](<GEN 26:34>)
 
-- Jacob steals Esau’s blessing; Esau plans revenge ([26:34–27:46](<GEN 26:34>))
-- Jacob flees and heads to Haran; stairway to heaven at Bethel ([28:1–22](<GEN 28:1>)) - **promise**
-- Jacob works for Laban to marry his wives Leah and Rachel ([29:1–30](<GEN 29:1>))
-- Jacob’s wives have his first eleven sons ([29:31–30:24](<GEN 29:31>))
-- Jacob becomes wealthy while working for Laban ([30:25–43](<GEN 30:25>))
-- Jacob and his family flee from Laban; Jacob’s treaty with Laban ([31:1–55](<GEN 31:1>))
-- Jacob wrestles with God, who names him **Israel** ([32:1–32](<GEN 32:1>))
-- Jacob and Esau reconcile, and Jacob settles in the city of Shechem ([33:1–20](<GEN 33:1>))
-- Shechem rapes Dinah, and Jacob’s sons take revenge ([34:1–31](<GEN 34:1>))
-- God blesses Jacob at Bethel ([35:1–15](<GEN 35:1>)) - **promise**
-- Rachel dies giving birth to Benjamin ([35:16–20](<GEN 35:16>))
-- List of Jacob’s twelve sons; Isaac dies and is buried by Esau and Jacob ([35:16–29](<GEN 35:16>))
-- Esau’s descendants, the Edomites ([36:1–43](<GEN 36:1>))\*
+- Jacob steals Esau’s blessing; Esau plans revenge ([26:34–27:46](<GEN 26:34-27:46>))
+- Jacob flees and heads to Haran; stairway to heaven at Bethel ([28:1–22](<GEN 28:1-22>)) - **promise**
+- Jacob works for Laban to marry his wives Leah and Rachel ([29:1–30](<GEN 29:1-30>))
+- Jacob’s wives have his first eleven sons ([29:31–30:24](<GEN 29:31-30:24>))
+- Jacob becomes wealthy while working for Laban ([30:25–43](<GEN 30:25-43>))
+- Jacob and his family flee from Laban; Jacob’s treaty with Laban ([31:1–55](<GEN 31:1-55>))
+- Jacob wrestles with God, who names him **Israel** ([32:1–32](<GEN 32:1-32>))
+- Jacob and Esau reconcile, and Jacob settles in the city of Shechem ([33:1–20](<GEN 33:1-20>))
+- Shechem rapes Dinah, and Jacob’s sons take revenge ([34:1–31](<GEN 34:1-31>))
+- God blesses Jacob at Bethel ([35:1–15](<GEN 35:1-15>)) - **promise**
+- Rachel dies giving birth to Benjamin ([35:16–20](<GEN 35:16-20>))
+- List of Jacob’s twelve sons; Isaac dies and is buried by Esau and Jacob ([35:16–29](<GEN 35:16-29>))
+- Esau’s descendants, the Edomites ([36:1–43](<GEN 36:1-43>))\*
 
 The history about **Jacob** and **Joseph** [Genesis 37–50](<GEN 37:1>)
 
-- Jacob’s family; Joseph’s dreams anger his brothers ([37:1–11](<GEN 37:1>))\*
-- Joseph sold as a slave and taken to the country of Egypt ([37:12–36](<GEN 37:12>))
-- **Judah** and his daughter-in-law Tamar have children ([38:1–30](<GEN 38:1>))
-- Potiphar’s wife falsely accuses Joseph, and he is imprisoned ([39:1–23](<GEN 39:1>))
-- In the prison, Joseph interprets dreams for Pharaoh’s officials ([40:1–23](<GEN 40:1>))
-- Joseph interprets Pharaoh’s dreams about famine ([41:1–40](<GEN 41:1>))
-- As governor over Egypt, Joseph stores up grain; he has two sons ([41:41–57](<GEN 41:41>))
-- Joseph’s brothers come to Egypt to buy grain, then return to Jacob ([42:1–38](<GEN 42:1>))
-- All Joseph’s brothers return to Egypt and have a meal with him ([43:1–34](<GEN 43:1>))
-- Joseph tests his brothers with his silver cup ([44:1–17](<GEN 44:1>))
-- Judah pleads with Joseph for Benjamin’s freedom ([44:18–34](<GEN 44:18>))
-- Joseph reveals his identity to his brothers; they give the news to Jacob ([45:1–28](<GEN 45:1>))
-- Jacob and his family move to Egypt; list of his descendants ([46:1–27](<GEN 46:1>))
-- Joseph settles Jacob and his family in the land of Goshen ([47:1–12](<GEN 47:1>))
-- Joseph sells grain to all the people of Egypt ([37:13–31](<GEN 37:13>))
-- Jacob blesses Joseph’s sons Ephraim and Manasseh ([48:1–22](<GEN 48:1>))
-- Jacob blesses each of his 12 sons ([49:1–28](<GEN 49:1>))
-- Jacob’s death ([49:29–33](<GEN 49:29>))
-- Joseph has his father Jacob embalmed and buries him in Canaan ([50:1–14](<GEN 50:1>))
-- Joseph reassures his brothers that he has forgiven them ([50:15–21](<GEN 50:15>))
-- Joseph’s death Genesis ([50:22–26](<GEN 50:22>))
+- Jacob’s family; Joseph’s dreams anger his brothers ([37:1–11](<GEN 37:1-11>))\*
+- Joseph sold as a slave and taken to the country of Egypt ([37:12–36](<GEN 37:12-36>))
+- **Judah** and his daughter-in-law Tamar have children ([38:1–30](<GEN 38:1-30>))
+- Potiphar’s wife falsely accuses Joseph, and he is imprisoned ([39:1–23](<GEN 39:1-23>))
+- In the prison, Joseph interprets dreams for Pharaoh’s officials ([40:1–23](<GEN 40:1-23>))
+- Joseph interprets Pharaoh’s dreams about famine ([41:1–40](<GEN 41:1-40>))
+- As governor over Egypt, Joseph stores up grain; he has two sons ([41:41–57](<GEN 41:41-57>))
+- Joseph’s brothers come to Egypt to buy grain, then return to Jacob ([42:1–38](<GEN 42:1-38>))
+- All Joseph’s brothers return to Egypt and have a meal with him ([43:1–34](<GEN 43:1-34>))
+- Joseph tests his brothers with his silver cup ([44:1–17](<GEN 44:1-17>))
+- Judah pleads with Joseph for Benjamin’s freedom ([44:18–34](<GEN 44:18-34>))
+- Joseph reveals his identity to his brothers; they give the news to Jacob ([45:1–28](<GEN 45:1-28>))
+- Jacob and his family move to Egypt; list of his descendants ([46:1–27](<GEN 46:1-27>))
+- Joseph settles Jacob and his family in the land of Goshen ([47:1–12](<GEN 47:1-12>))
+- Joseph sells grain to all the people of Egypt ([37:13–31](<GEN 37:13-31>))
+- Jacob blesses Joseph’s sons Ephraim and Manasseh ([48:1–22](<GEN 48:1-22>))
+- Jacob blesses each of his 12 sons ([49:1–28](<GEN 49:1-28>))
+- Jacob’s death ([49:29–33](<GEN 49:29-33>))
+- Joseph has his father Jacob embalmed and buries him in Canaan ([50:1–14](<GEN 50:1-14>))
+- Joseph reassures his brothers that he has forgiven them ([50:15–21](<GEN 50:15-21>))
+- Joseph’s death Genesis ([50:22–26](<GEN 50:22-26>))
 
 ### Special formatting
 
-The book of Genesis sometimes uses poetic language to emphasize what is being said. Many translations use a special format to identify these passages as poetry by indenting each clause on a new line. Many other translations do not do this, but rather use regular paragraph formatting everywhere, including for poetry. It may be helpful to look at a translation in the national language of your country that uses poetry formatting, to help you decide whether or not you want to do something similar in your translation. Some translations put some of the following passages in poetry format since these verses have certain features of poetry such as parallelisms and metaphors: Genesis [1:27](<GEN 1:27>); [2:23](<GEN 2:23>); [3:14–16](<GEN 3:14>), [17b–19](<GEN 3:17>); [4:23–24](<GEN 4:23>); [8:22](<GEN 8:22>); [9:6](<GEN 9:6>), [9:25–27](<GEN 9:25>); [12:2–3](<GEN 12:2>); [14:19–20](<GEN 14:19>); [15:1](<GEN 15:1>); [16:11–12](<GEN 16:11>); [24:60](<GEN 24:60>); [25:23](<GEN 25:23>); [27:27–29](<GEN 27:27>), [27:39–40](<GEN 27:39>); [48:15–16](<GEN 48:15>), [48:20](<GEN 48:20>); [49:1–27](<GEN 49:1>). You may not want to put all these passages in poetry format since some of them have parallelisms that are not necessarily poetry but may just be emphasizing certain events in the narrative or certain points in a prophecy.
+The book of Genesis sometimes uses poetic language to emphasize what is being said. Many translations use a special format to identify these passages as poetry by indenting each clause on a new line. Many other translations do not do this, but rather use regular paragraph formatting everywhere, including for poetry. It may be helpful to look at a translation in the national language of your country that uses poetry formatting, to help you decide whether or not you want to do something similar in your translation. Some translations put some of the following passages in poetry format since these verses have certain features of poetry such as parallelisms and metaphors: Genesis [1:27](<GEN 1:27>); [2:23](<GEN 2:23>); [3:14–16](<GEN 3:14-16>), [17b–19](<GEN 3:17>); [4:23–24](<GEN 4:23-24>); [8:22](<GEN 8:22>); [9:6](<GEN 9:6>), [9:25–27](<GEN 9:25-27>); [12:2–3](<GEN 12:2-3>); [14:19–20](<GEN 14:19-20>); [15:1](<GEN 15:1>); [16:11–12](<GEN 16:11-12>); [24:60](<GEN 24:60>); [25:23](<GEN 25:23>); [27:27–29](<GEN 27:27-29>), [27:39–40](<GEN 27:39-40>); [48:15–16](<GEN 48:15-16>), [48:20](<GEN 48:20>); [49:1–27](<GEN 49:1-27>). You may not want to put all these passages in poetry format since some of them have parallelisms that are not necessarily poetry but may just be emphasizing certain events in the narrative or certain points in a prophecy.
 
 <!-- 1 intro -->
 

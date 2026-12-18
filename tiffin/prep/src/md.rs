@@ -10,6 +10,7 @@
 //!                                Para("(See: \jmp figs-idiom|href=\"rc://en/ta/man/jit/figs-idiom\"\jmp*)")
 //! see Exodus 3:14                Para("see \ref Exodus 3:14|loc=\"EXO 3:14\"\ref*")   citations on
 //! # Genesis 1 General Notes       Heading(1, "Genesis 1 General Notes")   never in a heading
+//! [10:1–32](../10/01.md)          \ref 10:1–32|loc="GEN 10:1-32"\ref*      the text's range, same book
 //! ```
 //!
 //! Each reader lays the blocks out with its own paragraph markers. What has no
@@ -214,9 +215,18 @@ impl Walk<'_, '_> {
             }
             TagEnd::Emphasis | TagEnd::Strong => self.close_char(),
             TagEnd::Link => {
-                if let Some(Some((marker, attr, from))) = self.links.pop() {
+                if let Some(Some((marker, mut attr, from))) = self.links.pop() {
                     self.chars.pop();
                     let plus = if self.chars.is_empty() { "" } else { "+" };
+                    let text = self
+                        .open
+                        .as_ref()
+                        .map_or(String::new(), |(_, s)| s[from.min(s.len())..].to_owned());
+                    if marker == "ref"
+                        && let Some(loc) = self.link_range(&text, &attr)
+                    {
+                        attr = format!("loc=\"{loc}\"");
+                    }
                     if self.open.as_ref().is_some_and(|(_, s)| s.len() == from) {
                         let mut text = String::new();
                         out::text(&mut text, attr.split('"').nth(1).unwrap_or(""));
@@ -227,6 +237,39 @@ impl Walk<'_, '_> {
             }
             _ => {}
         }
+    }
+
+    /// A link to a chunk names its first verse; its text may name the range:
+    /// `[10:1–32](../10/01.md)` → `GEN 10:1-32`. Taken when the text reads
+    /// as one passage of the same book, else `None` and the path stands.
+    fn link_range(&mut self, text: &str, attr: &str) -> Option<String> {
+        let loc = attr.strip_prefix("loc=\"")?.strip_suffix('"')?;
+        let target = *reference::parse(loc).ok()?.first()?;
+        let Address::Verses { from: point, .. } = target.address else {
+            return None;
+        };
+        let text = text.replace(['–', '—'], "-");
+        let text = text.trim();
+        if text.is_empty() || text.contains('\\') {
+            return None;
+        }
+        let hits = self.source.cite.map(|finder| finder.find(text));
+        let refs = match hits.as_deref() {
+            Some([(_, cited)]) => cited.refs.clone(),
+            _ => reference::parse_in(target.book, text).ok()?,
+        };
+        let [found] = refs[..] else { return None };
+        let Address::Verses { from, .. } = found.address else {
+            return None;
+        };
+        if found.book != target.book || found == target {
+            return None;
+        }
+        if from.chapter != point.chapter {
+            self.finding("link-text-chapter", &format!("{text} → {loc}"));
+        }
+        self.sink.link_ranges += 1;
+        Some(found.to_string())
     }
 
     fn open_char(&mut self, marker: &'static str) {

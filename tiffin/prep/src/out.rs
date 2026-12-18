@@ -33,12 +33,15 @@
 use std::collections::BTreeMap;
 
 use mise::books::BookKey;
+use tiffin::notes::{self, Book, Scope};
 
 use super::Finding;
 
 #[derive(Debug, Default)]
 pub(crate) struct BookOut {
     pub(crate) intro: String,
+    /// The book intro's fields, a JSON object.
+    pub(crate) intro_fields: Option<String>,
     pub(crate) chapters: BTreeMap<u16, ChapterOut>,
 }
 
@@ -52,6 +55,7 @@ pub(crate) struct ChapterOut {
 struct ItemOut {
     attrs: Vec<(&'static str, String)>,
     body: String,
+    fields: Option<String>,
 }
 
 /// Where an item's range ends, when past the verse it starts at.
@@ -69,6 +73,7 @@ impl BookOut {
         to: To,
         mut attrs: Vec<(&'static str, String)>,
         body: String,
+        fields: Option<String>,
     ) {
         attrs.retain(|(_, value)| !value.is_empty());
         if let Some((to_chapter, to_verse)) = to
@@ -85,10 +90,37 @@ impl BookOut {
             .verses
             .entry(verse)
             .or_default()
-            .push(ItemOut { attrs, body });
+            .push(ItemOut {
+                attrs,
+                body,
+                fields,
+            });
     }
 
-    pub(crate) fn write(&self, book: BookKey, title: &str) -> String {
+    /// The book written, its fields lined up with [`notes::items`]: the
+    /// intro's, none for a chapter intro, then each item's in the order written.
+    pub(crate) fn finish(&self, book: BookKey, title: &str) -> Book {
+        let usfm = self.write(book, title);
+        let mut written = self
+            .chapters
+            .values()
+            .flat_map(|ch| ch.verses.values().flatten())
+            .map(|item| item.fields.clone());
+        let mut fields: Vec<Option<String>> = notes::items(&usfm)
+            .iter()
+            .map(|item| match item.scope {
+                Scope::BookIntro => self.intro_fields.clone(),
+                Scope::ChapterIntro => None,
+                Scope::Verse => written.next().flatten(),
+            })
+            .collect();
+        if fields.iter().all(Option::is_none) {
+            fields.clear();
+        }
+        Book { book, usfm, fields }
+    }
+
+    fn write(&self, book: BookKey, title: &str) -> String {
         let name = canon::book(book).map_or("", |b| b.english);
         let mut out = format!("\\id {book} {title}\n\\usfm 3.1\n\\h {name}\n");
         out.push_str(&self.intro);
@@ -160,4 +192,32 @@ pub(crate) fn line(out: &mut String, marker: &str, content: &str) {
         out.push_str(content);
     }
     out.push('\n');
+}
+
+/// A JSON object of string values, `None` when every value is empty:
+/// `[("Tags", "keyterm")]` → `{"Tags":"keyterm"}`.
+pub(crate) fn json(pairs: &[(&str, &str)]) -> Option<String> {
+    let mut out = String::from("{");
+    for (name, value) in pairs.iter().filter(|(_, value)| !value.is_empty()) {
+        if out.len() > 1 {
+            out.push(',');
+        }
+        for (i, text) in [name, value].into_iter().enumerate() {
+            out.push('"');
+            for c in text.chars() {
+                match c {
+                    '"' => out.push_str("\\\""),
+                    '\\' => out.push_str("\\\\"),
+                    c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
+                    c => out.push(c),
+                }
+            }
+            out.push('"');
+            if i == 0 {
+                out.push(':');
+            }
+        }
+    }
+    out.push('}');
+    (out.len() > 2).then_some(out)
 }

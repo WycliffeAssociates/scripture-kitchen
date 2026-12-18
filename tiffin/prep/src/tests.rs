@@ -1,4 +1,5 @@
 use mise::books::BookKey;
+use reference::cite::Finder;
 
 use tiffin::notes;
 
@@ -55,7 +56,7 @@ fn a_tyndale_note_across_chapters_ends_with_chapter_and_verse() {
     let read = tyndale(
         "<item name=\"Gen.1.1-2.3\" typename=\"StudyNote\" product=\"TyndaleOpenStudyNotes\"><body><p class=\"sn-text\">a</p></body></item>\n",
     );
-    let usfm = &read.books[0].usfm;
+    let usfm = &read.notes.books[0].usfm;
     assert!(
         usfm.contains("\\p \\v 1\n\\zitem-s |x-to=\"2:3\"\\*\n\\p a\n"),
         "{usfm}"
@@ -81,7 +82,7 @@ fn an_unknown_tyndale_class_is_a_finding_and_keeps_its_text() {
             ("unknown-class", "span.odd")
         ]
     );
-    assert!(read.books[0].usfm.contains("\\p a b\n"));
+    assert!(read.notes.books[0].usfm.contains("\\p a b\n"));
 }
 
 #[test]
@@ -149,7 +150,7 @@ fn a_psalm_title_note_is_an_item_at_verse_0_before_the_first_verse() {
     let read = tyndale(
         "<item name=\"Ps.7.title\" typename=\"StudyNote\" product=\"TyndaleOpenStudyNotes\"><body><p class=\"sn-text\"><span class=\"sn-excerpt\">Cush</span> was hostile.</p></body></item>\n<item name=\"Ps.7.1\" typename=\"StudyNote\" product=\"TyndaleOpenStudyNotes\"><body><p class=\"sn-text\">Refuge.</p></body></item>\n",
     );
-    let usfm = &read.books[0].usfm;
+    let usfm = &read.notes.books[0].usfm;
     assert!(
         usfm.contains(
             "\\c 7\n\\zitem-s\\*\n\\p \\zq Cush\\zq* was hostile.\n\\zitem-e\\*\n\\p \\v 1\n"
@@ -172,4 +173,90 @@ fn a_psalm_title_note_is_an_item_at_verse_0_before_the_first_verse() {
     );
     assert!(notes::lint(usfm).observations.is_empty(), "{usfm}");
     assert_eq!(tiffin::notes::check::check(usfm), vec![]);
+}
+
+#[test]
+fn a_link_to_a_chunk_takes_the_range_its_text_names_in_the_same_book() {
+    let catalogue = reference::Catalogue::english();
+    let finder = Finder::new(&catalogue);
+    let mut sink = Sink::default();
+    let loc = |markdown: &str, base: &str, sink: &mut Sink| -> String {
+        let blocks = md::blocks(
+            markdown,
+            &md::Source {
+                path: "x.md",
+                base,
+                cite: Some(&finder),
+            },
+            sink,
+        );
+        let text = blocks[0].content();
+        let at = text.find("loc=\"").unwrap() + 5;
+        text[at..at + text[at..].find('"').unwrap()].to_owned()
+    };
+    let base = "gen/05/01.md";
+    assert_eq!(
+        loc("[1:22–25](../01/22.md)", base, &mut sink),
+        "GEN 1:22-25"
+    );
+    assert_eq!(
+        loc("[Genesis 1:23](../01/22.md)", base, &mut sink),
+        "GEN 1:23"
+    );
+    assert_eq!(
+        loc("[Exodus 3:1](../01/22.md)", base, &mut sink),
+        "GEN 1:22"
+    );
+    assert_eq!(loc("[the note](../01/22.md)", base, &mut sink), "GEN 1:22");
+    assert_eq!(loc("[1:22](../01/22.md)", base, &mut sink), "GEN 1:22");
+    assert_eq!(loc("[>>](../06/intro.md)", base, &mut sink), "GEN 6");
+    assert_eq!(sink.link_ranges, 2);
+    assert!(sink.findings.is_empty(), "{:?}", sink.findings);
+    assert_eq!(
+        loc("[Song of Songs 1:13](./12.md)", "sng/05/01.md", &mut sink),
+        "SNG 1:13"
+    );
+    assert_eq!(sink.findings[0].kind, "link-text-chapter");
+}
+
+#[test]
+fn a_tsv_tags_column_is_kept_as_the_items_fields() {
+    let mut sink = Sink::default();
+    let tsv = "Reference\tID\tTags\tSupportReference\tQuote\tOccurrence\tNote\n\
+               front:intro\tab12\t\t\t\t0\t# Genesis\n\
+               1:1\tcd34\tkeyterm\t\tא\t1\tA \"key\" term.\n\
+               1:2\tef56\t\t\t\t0\tPlain.\n";
+    let book = tsv::read(genesis(), "t", "tn_GEN.tsv", tsv, &mut sink).unwrap();
+    assert_eq!(
+        book.fields,
+        [None, Some("{\"Tags\":\"keyterm\"}".to_owned()), None]
+    );
+    assert!(sink.findings.is_empty(), "{:?}", sink.findings);
+    assert_eq!(
+        out::json(&[("a", "say \"hi\"\\"), ("b", ""), ("c", "\n")]).as_deref(),
+        Some("{\"a\":\"say \\\"hi\\\"\\\\\",\"c\":\"\\u000a\"}")
+    );
+    assert_eq!(out::json(&[("a", "")]), None);
+}
+
+#[test]
+fn a_tyndale_item_link_resolves_inside_the_resource_or_stays_text() {
+    let read = tyndale(
+        "<item name=\"Gen.1.1\" typename=\"StudyNote\" product=\"TyndaleOpenStudyNotes\"><body><p class=\"sn-text\">\
+         <a href=\"?item=Gen.2.4_StudyNote_Filament\">2:4</a> \
+         <a href=\"?item=ISamIntro_BookIntro_Filament\">1 Samuel</a> \
+         <a href=\"?item=Gen_BookIntro_ISB\">Genesis</a> \
+         <a href=\"?item=Nobody_ThemeNote_Filament\">Nobody</a></p></body></item>\n",
+    );
+    let usfm = &read.notes.books[0].usfm;
+    assert!(
+        usfm.contains("\\p \\ref 2:4|loc=\"GEN 2:4\"\\ref* \\ref 1 Samuel|loc=\"1SA 0\"\\ref* \\ref Genesis|loc=\"GEN 0\"\\ref* Nobody\n"),
+        "{usfm}"
+    );
+    let kinds: Vec<&str> = read.findings.iter().map(|f| f.kind).collect();
+    assert_eq!(kinds, ["bad-item-name", "unresolved-item-link"]);
+    assert_eq!(
+        read.notes.books[0].fields,
+        [Some("{\"typename\":\"StudyNote\"}".to_owned())]
+    );
 }
