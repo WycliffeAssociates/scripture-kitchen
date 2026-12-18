@@ -93,7 +93,7 @@ These phrases were used by the narrator to refer to the time when he was writing
 
 <!-- 1 intro -->
 
-# [Genesis 1](<GEN 1>) General Notes
+# Genesis 1 General Notes
 
 ## Structure and formatting
 

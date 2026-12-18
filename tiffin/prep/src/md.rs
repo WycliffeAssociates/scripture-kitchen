@@ -8,6 +8,7 @@
 //! (See: [[rc://en/ta/man/jit/figs-idiom]])
 //!                                Para("(See: \jmp figs-idiom|href=\"rc://en/ta/man/jit/figs-idiom\"\jmp*)")
 //! see Exodus 3:14                Para("see \ref Exodus 3:14|loc=\"EXO 3:14\"\ref*")   citations on
+//! # Genesis 1 General Notes       Heading(1, "Genesis 1 General Notes")   never in a heading
 //! ```
 //!
 //! Each reader lays the blocks out with its own paragraph markers. What has no
@@ -335,7 +336,8 @@ impl Walk<'_, '_> {
 
     fn plain(&mut self, out: &mut String, text: &str, in_link: bool) {
         let digits = text.bytes().any(|b| b.is_ascii_digit());
-        let Some(finder) = self.source.cite.filter(|_| !in_link && digits) else {
+        let heading = matches!(self.open, Some((Open::Heading(_), _)));
+        let Some(finder) = self.source.cite.filter(|_| !in_link && !heading && digits) else {
             out::text(out, text);
             return;
         };
