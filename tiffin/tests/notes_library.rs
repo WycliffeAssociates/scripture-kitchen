@@ -641,3 +641,112 @@ fn a_schema_2_library_rebuilds_its_notes_and_articles_from_what_it_stores() {
     drop(rebuilt);
     let _ = std::fs::remove_file(&path);
 }
+
+#[test]
+fn a_prebuilt_installs_to_read_the_same_as_the_install_it_came_from() {
+    let bsb = |name: &str| {
+        std::fs::read(format!(
+            "{}/../testData/exampleCorpora/examples.bsb/{name}",
+            env!("CARGO_MANIFEST_DIR")
+        ))
+        .unwrap()
+    };
+    let source = library();
+    source
+        .install(
+            "study",
+            &Container::new(vec![("57TITBSB.usfm".into(), bsb("57TITBSB.usfm"))]),
+            "c0ffee",
+        )
+        .unwrap();
+    let out = std::env::temp_dir().join(format!(
+        "tiffin-prebuilt-test-{}-{:?}.sqlite.gz",
+        std::process::id(),
+        std::thread::current().id()
+    ));
+    source.export("study", &out).unwrap();
+    let gz = std::fs::read(&out).unwrap();
+    let _ = std::fs::remove_file(&out);
+    assert_eq!(gz[..2], [0x1f, 0x8b]);
+
+    let target = Library::open(rusqlite::Connection::open_in_memory().unwrap()).unwrap();
+    target
+        .install(
+            "other",
+            &Container::new(vec![("66JUDBSB.usfm".into(), bsb("66JUDBSB.usfm"))]),
+            "beef",
+        )
+        .unwrap();
+    target.install_notes("other", &parts(), "beef").unwrap();
+    assert!(matches!(
+        target.install_zip("study", &gz, "0000"),
+        Err(Error::Sha256 { .. })
+    ));
+    let sha = tiffin::sha256(&gz);
+    let installed = target.install_zip("study", &gz, &sha).unwrap();
+    assert_eq!(installed.books, [key(b"TIT")]);
+
+    for sql in [
+        "SELECT id, parts, title, language, direction, versification, copyright FROM v1_resources WHERE id = 'study'",
+        "SELECT * FROM tiffin_verses WHERE resource = 'study'",
+        "SELECT * FROM tiffin_notes WHERE resource = 'study'",
+        "SELECT * FROM v1_contents WHERE resource = 'study'",
+        "SELECT * FROM tiffin_articles WHERE resource = 'study'",
+        "SELECT * FROM v1_article_refs WHERE resource = 'study' ORDER BY article, kind, book, chapter",
+        "SELECT book, chapter, verse FROM v2_verse_search WHERE resource = 'study' AND search MATCH 'grace' ORDER BY rank",
+        "SELECT id FROM v2_note_search WHERE resource = 'study' AND search MATCH 'light OR beginning' ORDER BY rank",
+        "SELECT key FROM v2_article_search WHERE resource = 'study' AND search MATCH 'creation' ORDER BY rank",
+    ] {
+        assert_eq!(rows(&target, sql), rows(&source, sql), "{sql}");
+    }
+    assert_eq!(
+        rows(
+            &target,
+            "SELECT sha256 FROM v1_resources WHERE id = 'study'"
+        ),
+        [[Value::Text(sha.clone())]]
+    );
+    let read = |library: &Library| {
+        let bible = library.bible("study").unwrap();
+        let notes = library.notes("study").unwrap();
+        (
+            bible.passage_str("TIT 2:11-14").unwrap().pieces[0]
+                .usfm()
+                .to_owned(),
+            bible
+                .search("grace", 10)
+                .unwrap()
+                .iter()
+                .map(|v| v.snippet("grace"))
+                .collect::<Vec<_>>(),
+            shape(&notes.at_str("GEN 1:5").unwrap()),
+            shape(&notes.search("light", 10).unwrap()),
+            notes.contents().unwrap(),
+            notes.article("TheCreation").unwrap(),
+        )
+    };
+    assert_eq!(read(&target), read(&source));
+    assert_eq!(
+        shape(&target.notes("other").unwrap().at_str("GEN 1:5").unwrap()).len(),
+        3
+    );
+    assert!(!read(&target).1.is_empty());
+
+    let raw = std::env::temp_dir().join(format!(
+        "tiffin-prebuilt-test-{}-{:?}.sqlite",
+        std::process::id(),
+        std::thread::current().id()
+    ));
+    let _ = std::fs::remove_file(&raw);
+    drop(Library::open(rusqlite::Connection::open(&raw).unwrap()).unwrap());
+    rusqlite::Connection::open(&raw)
+        .unwrap()
+        .execute("UPDATE tiffin SET value = '2' WHERE key = 'schema'", [])
+        .unwrap();
+    let bytes = std::fs::read(&raw).unwrap();
+    let _ = std::fs::remove_file(&raw);
+    assert!(matches!(
+        target.install_zip("x", &bytes, &tiffin::sha256(&bytes)),
+        Err(Error::PrebuiltSchema { found: 2 })
+    ));
+}

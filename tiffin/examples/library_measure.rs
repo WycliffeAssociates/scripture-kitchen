@@ -11,6 +11,8 @@
 //!   notes at JHN 3:16  cold …  warm …
 //! ```
 //!
+//! `prebuilt:FILE=ID` exports ID from FILE and installs the prebuilt into an empty library.
+//!
 //! Cold is open + the first read; warm is the median of 15 on an open handle.
 
 use std::collections::BTreeMap;
@@ -36,7 +38,8 @@ fn main() {
         match kind {
             "bible" => bible(left, Path::new(right)),
             "notes" => notes(Path::new(left), right),
-            _ => panic!("bible: or notes:"),
+            "prebuilt" => prebuilt(Path::new(left), right),
+            _ => panic!("bible:, notes: or prebuilt:"),
         }
     }
 }
@@ -138,6 +141,28 @@ fn notes(file: &Path, id: &str) {
         });
         println!("  articles at GEN 12  warm {warm:>9.2?}");
     }
+}
+
+/// Export `id` from `file`, install the prebuilt into an empty library, and time its search rebuild.
+fn prebuilt(file: &Path, id: &str) {
+    let source = Library::open(Connection::open(file).unwrap()).unwrap();
+    let out = std::env::temp_dir().join(format!("tiffin-measure-{id}.sqlite.gz"));
+    let export = once(|| source.export(id, &out).unwrap());
+    let gz = std::fs::read(&out).unwrap();
+    let raw = u32::from_le_bytes(gz[gz.len() - 4..].try_into().unwrap());
+    let sha = tiffin::sha256(&gz);
+    let target = std::env::temp_dir().join(format!("tiffin-measure-{id}-from-prebuilt.sqlite"));
+    let _ = std::fs::remove_file(&target);
+    let library = Library::open(Connection::open(&target).unwrap()).unwrap();
+    let install = once(|| {
+        library.install_zip(id, &gz, &sha).unwrap();
+    });
+    let reindex = once(|| library.reindex(id).unwrap());
+    println!(
+        "{id} (prebuilt): export {export:.2?}; {:.2} MB raw, {:.2} MB gz; install {install:.2?}, of it search entries ≈ {reindex:.2?}",
+        mb(u64::from(raw)),
+        mb(gz.len() as u64)
+    );
 }
 
 fn once(work: impl FnOnce()) -> Duration {

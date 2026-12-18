@@ -49,6 +49,11 @@ pub enum Error {
     Schema {
         found: i64,
     },
+    /// A prebuilt of another schema: install the resource's zip instead.
+    PrebuiltSchema {
+        found: i64,
+    },
+    Prebuilt(String),
     Io(String),
     Zip(&'static str),
     /// What [`notes::problems`] found; nothing was installed.
@@ -80,9 +85,16 @@ impl core::fmt::Display for Error {
             Error::Schema { found } => {
                 write!(
                     f,
-                    "the library is schema {found}; this tiffin reads up to 2"
+                    "the library is schema {found}; this tiffin reads up to {}",
+                    library::SCHEMA_VERSION
                 )
             }
+            Error::PrebuiltSchema { found } => write!(
+                f,
+                "the prebuilt is schema {found}; this tiffin installs schema {} prebuilts: install the zip",
+                library::SCHEMA_VERSION
+            ),
+            Error::Prebuilt(message) => write!(f, "prebuilt: {message}"),
             Error::Notes(problems) => {
                 write!(f, "{} problems, nothing installed", problems.len())?;
                 for p in problems.iter().take(10) {

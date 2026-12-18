@@ -10,6 +10,7 @@
 
 mod functions;
 mod notes;
+mod prebuilt;
 mod rebuild;
 mod store;
 
@@ -115,6 +116,10 @@ impl Library {
     /// A downloaded zip, checked against the sha256 its listing gave before
     /// anything is read; a mismatch is [`Error::Sha256`] and the library is
     /// left as it was. Then as [`Library::install`].
+    ///
+    /// A prebuilt (`<id>.sqlite.gz`, or a bare SQLite file) is recognised by
+    /// its header and copied in instead; its search indexes are built here. One
+    /// of another schema is [`Error::PrebuiltSchema`]: install the zip.
     pub fn install_zip(&self, id: &str, bytes: &[u8], sha256: &str) -> Result<Installed, Error> {
         let found = crate::sha256(bytes);
         if !found.eq_ignore_ascii_case(sha256.trim()) {
@@ -123,7 +128,36 @@ impl Library {
                 found,
             });
         }
+        if prebuilt::is_prebuilt(bytes) {
+            return prebuilt::install(self, id, bytes, &found);
+        }
         self.install(id, &Container::zip(bytes)?, &found)
+    }
+
+    /// One resource as a prebuilt: its rows in a schema 3 library of its own,
+    /// search indexes empty (install fills them), gzipped into `out`.
+    pub fn export(&self, id: &str, out: &std::path::Path) -> Result<(), Error> {
+        prebuilt::export(self.db.as_ref(), id, out)
+    }
+
+    /// Empties and refills a resource's search entries from its stored text.
+    pub fn reindex(&self, id: &str) -> Result<(), Error> {
+        self.transaction(|db| {
+            for (fts, sql) in [
+                ("verse_text", "SELECT id FROM toc WHERE resource = ?1"),
+                ("note_text", "SELECT item FROM items WHERE resource = ?1"),
+                (
+                    "article_text",
+                    "SELECT article FROM articles WHERE resource = ?1",
+                ),
+            ] {
+                db.run(
+                    &format!("DELETE FROM {fts} WHERE rowid IN ({sql})"),
+                    &[id.into()],
+                )?;
+            }
+            prebuilt::index(db, id)
+        })
     }
 
     /// Adds the resource, or replaces it, in one transaction;
@@ -158,21 +192,7 @@ impl Library {
             .db
             .rows("SELECT 1 FROM resources WHERE id = ?1", &[id.into()])?
             .is_empty();
-        self.transaction(|db| {
-            notes::delete(db, id)?;
-            db.run(
-                "DELETE FROM verse_text WHERE rowid IN (SELECT id FROM toc WHERE resource = ?1)",
-                &[id.into()],
-            )?;
-            db.run("DELETE FROM toc WHERE resource = ?1", &[id.into()])?;
-            for table in ["books", "files", "chunks"] {
-                db.run(
-                    &format!("DELETE FROM {table} WHERE resource = ?1"),
-                    &[id.into()],
-                )?;
-            }
-            db.run("DELETE FROM resources WHERE id = ?1", &[id.into()])
-        })?;
+        self.transaction(|db| delete_resource(db, id))?;
         Ok(had)
     }
 
@@ -280,6 +300,42 @@ impl Staged {
     }
 }
 
+fn delete_resource(db: &dyn Driver, id: &str) -> Result<(), Error> {
+    notes::delete(db, id)?;
+    db.run(
+        "DELETE FROM verse_text WHERE rowid IN (SELECT id FROM toc WHERE resource = ?1)",
+        &[id.into()],
+    )?;
+    db.run("DELETE FROM toc WHERE resource = ?1", &[id.into()])?;
+    for table in ["books", "files", "chunks"] {
+        db.run(
+            &format!("DELETE FROM {table} WHERE resource = ?1"),
+            &[id.into()],
+        )?;
+    }
+    db.run("DELETE FROM resources WHERE id = ?1", &[id.into()])
+}
+
+/// Each span's words as verse_text indexes them, the book masked once.
+fn verse_words(usfm: &str, spans: &[Range<u32>]) -> Vec<String> {
+    let tokens = lex(usfm);
+    let cst = usfm_onion::cst::build(&tokens);
+    let mask = usfm_onion::mask(usfm.as_bytes(), &tokens, &cst, &Filter::verse_text());
+    let text = mask.text(usfm.as_bytes());
+    spans
+        .iter()
+        .map(|span| words_at(&mask, &text, span.clone()))
+        .collect()
+}
+
+fn words_at(mask: &usfm_onion::Mask, text: &str, span: Range<u32>) -> String {
+    let at = mask.project_source(span).unwrap_or(0..0);
+    text[at.start as usize..at.end as usize]
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 fn resource(row: &[Value]) -> Resource {
     let text = |at: usize| row[at].text().map(str::to_owned);
     Resource {
@@ -363,13 +419,8 @@ impl Book {
                 }
                 Address::Book => continue,
             };
-            let verse_text = (kind == "verse").then(|| {
-                let at = mask.project_source(place.from..place.to).unwrap_or(0..0);
-                text[at.start as usize..at.end as usize]
-                    .split_whitespace()
-                    .collect::<Vec<_>>()
-                    .join(" ")
-            });
+            let verse_text =
+                (kind == "verse").then(|| words_at(&mask, &text, place.from..place.to));
             places.push(Place {
                 kind,
                 chapter,

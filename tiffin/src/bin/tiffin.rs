@@ -8,6 +8,7 @@
 //! tiffin notes lib.sqlite tyndale --search Melchizedek
 //! tiffin article lib.sqlite tyndale AdamAndEve --markdown
 //! tiffin article lib.sqlite tyndale --at "GEN 12"
+//! tiffin export lib.sqlite en_tn en_tn.sqlite.gz
 //! ```
 
 use std::path::{Path, PathBuf};
@@ -179,6 +180,18 @@ enum Command {
         /// The body as stored.
         #[usage(long)]
         usfm: bool,
+    },
+    /// Write one resource as a prebuilt: a gzipped schema 3 library of its rows,
+    /// without search entries. `tiffin install` takes it like a zip.
+    #[usage(
+        after_long_help = "Example:\n  tiffin export lib.sqlite en_tn en_tn.sqlite.gz\n  tiffin install other.sqlite en_tn.sqlite.gz --id en_tn"
+    )]
+    Export {
+        library: PathBuf,
+        /// The resource id.
+        id: String,
+        /// Where the .sqlite.gz goes.
+        out: PathBuf,
     },
     /// Run one statement that reads, tab-separated with a header row.
     #[usage(
@@ -435,6 +448,16 @@ fn run(command: Command) -> Result<(), String> {
                 }
                 (Some(_), Some(_)) => return Err("give a key or --at, not both".into()),
             }
+        }
+        Command::Export { library, id, out } => {
+            let library = open(&library, false)?;
+            library.export(&id, &out).map_err(|e| e.to_string())?;
+            let size = std::fs::metadata(&out).map_err(|e| e.to_string())?.len();
+            println!(
+                "{id} → {}: {size} bytes, sha256 {}",
+                out.display(),
+                tiffin::sha256(&std::fs::read(&out).map_err(|e| e.to_string())?)
+            );
         }
         Command::Sql { library, select } => {
             let (columns, rows) = open(&library, false)?
