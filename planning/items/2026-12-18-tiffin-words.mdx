@@ -127,11 +127,18 @@ the `sqlite` feature off, same calls and return types.
 - **D13. The harmony example lives in tiffin-prep** (`tiffin/prep/examples/harmony.rs`),
   not tiffin: it converts WA tN markdown, and tiffin must not depend on
   tiffin-prep, even for an example.
-- **D14. Search on a shelf is a scan in book order**, hits by the snippet
-  folding (FTS5 unicode61's), no rank; the library's FTS5 order differs.
-- `tiffin --no-default-features` builds; tiffin's own tests always run with
-  `sqlite` on (its dev-dependency on itself turns on `cli`), so the shelf's
-  tests run beside the library's.
+- **D14. Search on a shelf is a scan in book order with the same hits as
+  the library's FTS5, in another order** (no rank). `tiffin::query` matches
+  FTS5's terms (AND implicit), `"phrases"`, `+`, `OR`, `NOT`, `prefix*` and
+  parentheses, folding as unicode61 does; `NEAR`, column filters and `^` are
+  `Error::Query` on a shelf rather than approximated. The equality test holds
+  the hit sets equal for Bible and notes search (B1.5 review #1).
+- `tiffin --no-default-features` builds, and CI now lints it
+  (`cargo clippy -p tiffin --lib`). tiffin's own tests always run with
+  `sqlite` on (its dev-dependency on itself turns on `cli`, even for
+  `cargo test --lib --no-default-features`). Follow-up: run the shelf's tests
+  without sqlite, by `[[test]] required-features` in place of the
+  self-dependency (minding the silent-skip trap) or a small test crate.
 - tray (print-tray) is the first caller: Shelf::add, add_notes,
   bible(id).passage_str, Piece::text/blocks/html, notes(id).at_str,
   articles_at_str.

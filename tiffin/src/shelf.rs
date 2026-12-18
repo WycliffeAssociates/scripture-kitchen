@@ -19,6 +19,7 @@ use mise::books::{BookKey, canonical_rank};
 use reference::Reference;
 
 use crate::notes::{self, Article, Item, Link, Parts};
+use crate::query::Query;
 use crate::read::notes::{
     Entry, Listing, Note, NotesInstalled, RefKind, bounds, reference, scope_name, scope_of, touches,
 };
@@ -216,13 +217,17 @@ impl Bible<'_> {
 
     /// Verses the query names a word of, in canon order (no rank); up to `limit`.
     pub fn search(&self, query: &str, limit: u32) -> Result<Vec<Verse>, Error> {
+        let query = Query::parse(query)?;
         let mut books: Vec<&Book> = self.books.values().collect();
         books.sort_by_key(|book| canonical_rank(book.code));
         let mut out = Vec::new();
+        if limit == 0 {
+            return Ok(out);
+        }
         for book in books {
             for place in book.places.iter().filter(|p| p.kind == "verse") {
                 let Some(words) = &place.text else { continue };
-                if crate::snippet_hit(words, query, 1).is_none() {
+                if !query.matches(&[words]) {
                     continue;
                 }
                 let usfm = self.slice(&book.code_str(), place.span.clone())?;
@@ -368,16 +373,15 @@ impl Notes<'_> {
     /// Notes whose heading or body the query names a word of, in book order
     /// (no rank); up to `limit`.
     pub fn search(&self, query: &str, limit: u32) -> Result<Vec<Note>, Error> {
+        let query = Query::parse(query)?;
         let mut out = Vec::new();
+        if limit == 0 {
+            return Ok(out);
+        }
         for book in &self.held.books {
             for at in 0..book.items.len() {
                 let note = Notes::note(book, at);
-                let hit = crate::snippet_hit(&note.text(), query, 1).is_some()
-                    || note
-                        .heading
-                        .as_deref()
-                        .is_some_and(|h| crate::snippet_hit(h, query, 1).is_some());
-                if hit {
+                if query.matches(&[note.heading.as_deref().unwrap_or(""), &note.text()]) {
                     out.push(note);
                     if out.len() >= limit as usize {
                         return Ok(out);

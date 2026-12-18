@@ -38,6 +38,11 @@ jobs:
       # onion's serde derives are off by default, so the pass above never lints them.
       - name: clippy (onion's serde feature)
         run: cargo clippy -p usfm_onion --all-targets --features serde -- -D warnings
+      # tiffin's shelf is its sqlite-free build; every other pass turns sqlite
+      # on (tiffin's tests through its dev-dependency on itself), so only this
+      # one compiles the crate without it. `--lib` skips the dev-dependencies.
+      - name: clippy (tiffin without sqlite)
+        run: cargo clippy -p tiffin --lib -- -D warnings
 
       # onion/Cargo.toml advertises usj/usx/html as compile-time optional, and
       # every other job builds them all ON. Without this, no build in CI ever

@@ -79,7 +79,7 @@ fn shown(text: &str, query: &str, words: usize) -> (String, bool) {
     (out, hit.is_some())
 }
 
-fn tokens(text: &str) -> Vec<core::ops::Range<usize>> {
+pub(crate) fn tokens(text: &str) -> Vec<core::ops::Range<usize>> {
     let mut out = Vec::new();
     let mut start = None;
     for (at, c) in text.char_indices() {
@@ -101,7 +101,7 @@ fn tokens(text: &str) -> Vec<core::ops::Range<usize>> {
     out
 }
 
-fn fold(word: &str) -> String {
+pub(crate) fn fold(word: &str) -> String {
     let mut out = String::with_capacity(word.len());
     for c in word.chars().flat_map(char::to_lowercase) {
         if is_latin(c) {

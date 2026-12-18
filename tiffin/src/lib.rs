@@ -16,6 +16,7 @@ mod container;
 mod library;
 pub mod notes;
 mod piece;
+mod query;
 mod read;
 pub mod shelf;
 mod snippet;
@@ -75,6 +76,8 @@ pub enum Error {
         expected: String,
         found: String,
     },
+    /// A search query a shelf can't match (`NEAR`, a column filter, `^`) or can't parse.
+    Query(String),
 }
 
 impl core::fmt::Display for Error {
@@ -120,6 +123,7 @@ impl core::fmt::Display for Error {
             }
             Error::Io(message) => write!(f, "{message}"),
             Error::Zip(message) => write!(f, "zip: {message}"),
+            Error::Query(message) => write!(f, "query: {message}"),
             Error::Sha256 { expected, found } => {
                 write!(f, "sha256 is {found}, not the expected {expected}")
             }

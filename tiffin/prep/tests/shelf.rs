@@ -20,6 +20,21 @@ fn genesis() -> Container {
     Container::new(vec![("01GENBSB.usfm".into(), std::fs::read(path).unwrap())])
 }
 
+const QUERIES: [&str; 12] = [
+    "firmament OR expanse",
+    "bread wine",
+    "bread AND wine",
+    "god NOT earth",
+    "light NOT darkness",
+    "\"let there be\"",
+    "\"be light\"",
+    "firm*",
+    "\"let there b\"*",
+    "bread OR wine",
+    "(light OR darkness) NOT evening",
+    "Gód let",
+];
+
 #[test]
 fn a_shelf_reads_what_a_library_reads() {
     let library = Library::open(tiffin::rusqlite::Connection::open_in_memory().unwrap()).unwrap();
@@ -88,10 +103,26 @@ fn a_shelf_reads_what_a_library_reads() {
             .usfm()
             .contains("\\v 5")
     );
-    assert_eq!(
-        hits(s.search("firmament OR expanse", 100).unwrap()),
-        hits(l.search("firmament OR expanse", 100).unwrap())
+    for query in QUERIES {
+        let found = hits(l.search(query, 10_000).unwrap());
+        assert_eq!(hits(s.search(query, 10_000).unwrap()), found, "{query}");
+    }
+    assert!(
+        hits(l.search("bread wine", 100).unwrap()).len()
+            < hits(l.search("bread OR wine", 100).unwrap()).len()
     );
+    assert!(
+        s.search("firmament", 0).unwrap().is_empty()
+            && l.search("firmament", 0).unwrap().is_empty()
+    );
+    assert!(matches!(
+        s.search("NEAR(light darkness)", 10),
+        Err(tiffin::Error::Query(_))
+    ));
+    assert!(matches!(
+        s.search("text:light", 10),
+        Err(tiffin::Error::Query(_))
+    ));
 
     let (s, l) = (
         shelf.notes("wa_tn").unwrap(),
@@ -102,6 +133,18 @@ fn a_shelf_reads_what_a_library_reads() {
     }
     assert!(l.at_str("GEN 1:26-28").unwrap().len() > 2 && !l.at_str("GEN 0").unwrap().is_empty());
     assert_eq!(s.contents().unwrap(), l.contents().unwrap());
+    let notes = |found: Vec<tiffin::Note>| -> Vec<String> {
+        let mut out: Vec<String> = found.iter().map(|n| format!("{n:?}")).collect();
+        out.sort();
+        out
+    };
+    for query in QUERIES {
+        let found = notes(l.search(query, 10_000).unwrap());
+        assert_eq!(notes(s.search(query, 10_000).unwrap()), found, "{query}");
+    }
+    assert!(!l.search("\"let there be\"", 100).unwrap().is_empty());
+    assert!(!l.search("\"let there b\"*", 100).unwrap().is_empty());
+    assert!(s.search("god", 0).unwrap().is_empty());
 
     let (s, l) = (
         shelf.notes("wa_tw").unwrap(),
