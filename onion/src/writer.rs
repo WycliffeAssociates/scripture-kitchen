@@ -488,7 +488,7 @@ pub fn unescape(span: &str) -> Cow<'_, str> {
 }
 
 /// The character an escape names, and its length after the backslash.
-fn escaped(after: &str) -> Option<(char, usize)> {
+pub(crate) fn escaped(after: &str) -> Option<(char, usize)> {
     let first = after.chars().next()?;
     if matches!(first, '\\' | '|' | '~' | '/' | '"' | '=') {
         return Some((first, 1));

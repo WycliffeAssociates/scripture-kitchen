@@ -1600,6 +1600,7 @@ mod tests {
             r#"<div class="usfm-p" data-marker="p">a b c</div><div class="usfm-p" data-marker="p">d</div>"#
         );
         assert!(render("\\p a~b").contains("a\u{a0}b"));
+        assert!(render(r"\p a\~b \| c\\d \u00E9").contains(r"a~b | c\d é"));
     }
 
     #[test]

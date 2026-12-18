@@ -4,6 +4,7 @@
 //! ```text
 //! canonical("son of  david")   ->  "son of david"     every ws run is ONE space
 //! canonical("a~b")             ->  "a\u{a0}b"          `~` is the NBSP it names
+//! canonical("a\\~b \\| c")      ->  "a~b | c"          an escape is the character it names
 //! marker_name(b"\\+nd ")       ->  "nd"               the AUTHOR's spelling
 //! ```
 //!
@@ -68,14 +69,16 @@ pub(crate) fn trim(text: &str) -> &str {
 }
 
 /// One text token, canonicalized the way the fixtures are: every run of
-/// structural whitespace becomes ONE space, and `~` becomes the non-breaking
-/// space it names.
+/// structural whitespace becomes ONE space, `~` becomes the non-breaking space
+/// it names, and an escape (`\~`, `\|`, `\\`, `\u00A0`) is the character it
+/// names.
 pub(crate) fn canonical(text: &str) -> Cow<'_, str> {
     // Borrow on the common case: allocating per TEXT TOKEN would allocate once
     // per word of scripture.
     let bytes = text.as_bytes();
     let untouched = !bytes.iter().enumerate().any(|(at, &byte)| {
         byte == b'~'
+            || byte == b'\\'
             || (is_ws(byte) && (byte != b' ' || bytes.get(at + 1).is_some_and(|next| is_ws(*next))))
     });
     if untouched {
@@ -83,7 +86,18 @@ pub(crate) fn canonical(text: &str) -> Cow<'_, str> {
     }
     let mut out = String::with_capacity(text.len());
     let mut in_ws = false;
-    for byte in text.chars() {
+    let mut chars = text.char_indices();
+    while let Some((at, byte)) = chars.next() {
+        if byte == '\\'
+            && let Some((named, len)) = crate::writer::escaped(&text[at + 1..])
+        {
+            out.push(named);
+            in_ws = false;
+            for _ in 0..text[at + 1..at + 1 + len].chars().count() {
+                chars.next();
+            }
+            continue;
+        }
         match byte {
             ch if ch.is_ascii() && is_ws(ch as u8) => {
                 if !in_ws {
