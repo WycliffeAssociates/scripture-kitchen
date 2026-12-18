@@ -100,11 +100,11 @@ impl Library {
         Ok(library)
     }
 
-    /// Brings a schema 3 file from before `notes_sha256` up to date.
+    /// Brings a schema 3 file from before `notes_sha256` and `kind` up to date.
     fn upgrade(&self) -> Result<(), Error> {
         if self
             .db
-            .rows("SELECT notes_sha256 FROM v1_resources LIMIT 0", &[])
+            .rows("SELECT kind, notes_sha256 FROM v1_resources LIMIT 0", &[])
             .is_ok()
         {
             return Ok(());

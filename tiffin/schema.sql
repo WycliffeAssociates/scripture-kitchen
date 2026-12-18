@@ -169,6 +169,11 @@ SELECT value AS readme FROM tiffin WHERE key = 'readme';
 CREATE VIEW IF NOT EXISTS v1_resources AS
 SELECT
     r.id,
+    CASE
+        WHEN EXISTS (SELECT 1 FROM books AS b WHERE b.resource = r.id) THEN 'bible'
+        WHEN EXISTS (SELECT 1 FROM notes AS n WHERE n.resource = r.id) THEN 'notes'
+        ELSE 'articles'
+    END AS kind,
     trim(
         iif(EXISTS (SELECT 1 FROM books AS b WHERE b.resource = r.id), 'bible ', '')
         || iif(EXISTS (SELECT 1 FROM notes AS n WHERE n.resource = r.id), 'notes ', '')

@@ -923,3 +923,30 @@ fn a_hostile_gzip_header_is_an_error_not_a_panic() {
         Err(Error::Prebuilt(_))
     ));
 }
+
+#[test]
+fn a_v1_reader_still_finds_kind_second_in_v1_resources() {
+    let library = library();
+    let tit = format!(
+        "{}/../testData/exampleCorpora/examples.bsb/57TITBSB.usfm",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let bible = Container::new(vec![("57TITBSB.usfm".into(), std::fs::read(tit).unwrap())]);
+    library.install("bsb", &bible, "beef").unwrap();
+    let mut articles = parts();
+    articles.books.clear();
+    library.install_notes("ta", &articles, "f00d").unwrap();
+    let (columns, rows) = library
+        .select("SELECT * FROM v1_resources ORDER BY id")
+        .unwrap();
+    assert_eq!(columns[..2], ["id", "kind"]);
+    let kinds: Vec<_> = rows.iter().map(|row| row[1].clone()).collect();
+    assert_eq!(
+        kinds,
+        [
+            Value::Text("bible".into()),
+            Value::Text("notes".into()),
+            Value::Text("articles".into())
+        ]
+    );
+}

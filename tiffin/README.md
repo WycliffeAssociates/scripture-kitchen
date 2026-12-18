@@ -157,9 +157,12 @@ keeps its name only while it keeps its columns: schema 3 took `usfm` and `text`
 out of the plain views, so `v1_verses`, `v1_notes` and `v1_articles` are gone,
 not changed, and `v2_` views stand where they were. A `v1_` query against them
 fails loudly instead of reading a column that now means something else.
+`v1_resources` keeps schema 1's `kind` (`bible` when the resource has books,
+else `notes` or `articles`) beside `parts`, the whole list, so a schema 1
+reader that asks by name still works.
 
 ```text
-v1_resources       id, parts, title, language, direction, versification, copyright, sha256, notes_sha256
+v1_resources       id, kind, parts, title, language, direction, versification, copyright, sha256, notes_sha256
 v1_files           resource, path, bytes
 v1_contents        resource, book, sort, scope, chapter, verse, notes
 v1_article_refs    resource, article, kind, book, chapter, verse, to_chapter, to_verse

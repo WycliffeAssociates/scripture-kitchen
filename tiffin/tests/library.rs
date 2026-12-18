@@ -406,6 +406,7 @@ fn the_views_keep_their_columns() {
         columns("v1_resources"),
         [
             "id",
+            "kind",
             "parts",
             "title",
             "language",
