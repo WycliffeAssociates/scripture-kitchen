@@ -297,26 +297,27 @@ fn gunzip(bytes: &[u8]) -> Result<Vec<u8>, Error> {
         return Err(bad("not gzip"));
     }
     let flags = bytes[3];
+    let end = bytes.len() - 8;
+    let header = || bad("header");
     let mut at = 10;
     if flags & 4 != 0 {
-        let extra = usize::from(u16::from_le_bytes([bytes[at], bytes[at + 1]]));
-        at += 2 + extra;
+        let extra = bytes.get(at..at + 2).ok_or_else(header)?;
+        at += 2 + usize::from(u16::from_le_bytes([extra[0], extra[1]]));
     }
     for flag in [8, 16] {
         if flags & flag != 0 {
-            at += bytes[at..]
-                .iter()
-                .position(|b| *b == 0)
-                .ok_or_else(|| bad("header"))?
+            at += bytes
+                .get(at..end)
+                .and_then(|field| field.iter().position(|b| *b == 0))
+                .ok_or_else(header)?
                 + 1;
         }
     }
     if flags & 2 != 0 {
         at += 2;
     }
-    let end = bytes.len() - 8;
     if at > end {
-        return Err(bad("header"));
+        return Err(header());
     }
     let out =
         miniz_oxide::inflate::decompress_to_vec(&bytes[at..end]).map_err(|_| bad("deflate"))?;

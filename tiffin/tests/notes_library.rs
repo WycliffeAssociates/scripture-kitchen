@@ -890,3 +890,36 @@ fn a_whole_book_ref_reads_back_as_the_book() {
         .unwrap();
     assert_eq!(article.refs, whole.articles[0].refs);
 }
+
+#[test]
+fn a_hostile_gzip_header_is_an_error_not_a_panic() {
+    let library = library();
+    let mut seed = 0x2545_f491_u32;
+    let mut next = move || {
+        seed ^= seed << 13;
+        seed ^= seed >> 17;
+        seed ^= seed << 5;
+        seed
+    };
+    for flags in 0..32u8 {
+        for len in 10..40 {
+            let mut bytes = vec![0x1f, 0x8b, 8, flags, 0, 0, 0, 0, 2, 0xff];
+            while bytes.len() < len {
+                let byte = next() as u8;
+                bytes.push(if next() % 4 == 0 { 0 } else { byte });
+            }
+            let sha = tiffin::sha256(&bytes);
+            assert!(matches!(
+                library.install_zip("x", &bytes, &sha),
+                Err(Error::Prebuilt(_) | Error::Zip(_) | Error::NoBooks)
+            ));
+        }
+    }
+    let mut extra = vec![0x1f, 0x8b, 8, 4 | 8, 0, 0, 0, 0, 2, 0xff, 0xff, 0xff];
+    extra.resize(20, 1);
+    let sha = tiffin::sha256(&extra);
+    assert!(matches!(
+        library.install_zip("x", &extra, &sha),
+        Err(Error::Prebuilt(_))
+    ));
+}
