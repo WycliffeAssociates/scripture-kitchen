@@ -62,6 +62,7 @@ members = [
     "sous-chef/core",
     "sous-chef/cli",
     "tiffin",
+    "tiffin/prep",
 ]
 resolver = "2"
 

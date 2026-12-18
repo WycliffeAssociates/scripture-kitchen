@@ -1,0 +1,24 @@
+[package]
+name = "tiffin-prep"
+version.workspace = true
+license.workspace = true
+edition.workspace = true
+description = "Converts notes, questions and study notes (unfoldingWord TSV, markdown folders, Tyndale XML) into tiffin's notes format: one USFM book per Bible book."
+
+[lib]
+name = "tiffin_prep"
+
+[lints]
+workspace = true
+
+[dependencies]
+bento = { path = "../../bento", version = "0.1.31" }
+canon = { path = "../../canon", version = "0.1.31" }
+mise = { path = "../../mise", version = "0.1.31" }
+reference = { path = "../../reference", version = "0.1.31" }
+tiffin = { path = "..", version = "0.1.31" }
+pulldown-cmark = { version = "0.13", default-features = false }
+quick-xml = "0.42"
+
+[dev-dependencies]
+usfm_onion = { path = "../../onion", version = "0.1.31" }

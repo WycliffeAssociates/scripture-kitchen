@@ -1591,14 +1591,26 @@ dependencies = [
  "canon",
  "miniz_oxide 0.8.9",
  "mise",
- "pulldown-cmark",
- "quick-xml",
  "reference",
  "rusqlite",
  "serde_json",
  "sha2",
  "tiffin",
  "usage-rs",
+ "usfm_onion",
+]
+
+[[package]]
+name = "tiffin-prep"
+version = "0.1.31"
+dependencies = [
+ "bento",
+ "canon",
+ "mise",
+ "pulldown-cmark",
+ "quick-xml",
+ "reference",
+ "tiffin",
  "usfm_onion",
 ]
 

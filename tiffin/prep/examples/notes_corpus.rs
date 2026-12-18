@@ -1,7 +1,7 @@
 //! Converts whole notes resources and reports what came out.
 //!
 //! ```text
-//! cargo run --release -p tiffin --example notes_corpus -- ~/Downloads/en_tn ~/Downloads/"Tyndale Open Study Notes"
+//! cargo run --release -p tiffin-prep --example notes_corpus -- ~/Downloads/en_tn ~/Downloads/"Tyndale Open Study Notes"
 //!
 //! en_tn: 66 books, 1 234 567 source bytes → 1 111 111 USFM bytes (0.90), read 0.8 s, lint+check 0.3 s
 //!   items 31 000; lint 0; check 0; lint off: verse-gap 12 000 …
@@ -14,14 +14,13 @@ use std::time::Instant;
 
 use tiffin::Container;
 use tiffin::notes;
-use tiffin::read;
 
 fn main() {
     for arg in std::env::args().skip(1) {
         let path = Path::new(&arg);
         let container = Container::read(path).expect("read the container");
         let started = Instant::now();
-        let read = read::read(&container).expect("a notes resource");
+        let read = tiffin_prep::prepare(&container).expect("a notes resource");
         let reading = started.elapsed();
         let started = Instant::now();
         let mut lint: BTreeMap<String, usize> = BTreeMap::new();
@@ -47,7 +46,7 @@ fn main() {
                     *off.entry(o.code.row().name.to_owned()).or_default() += 1;
                 }
             }
-            for problem in read::check::check(&book.usfm) {
+            for problem in notes::check::check(&book.usfm) {
                 checks.push(format!("{} {}", book.book, problem.what));
             }
             items += notes::items(&book.usfm).len();

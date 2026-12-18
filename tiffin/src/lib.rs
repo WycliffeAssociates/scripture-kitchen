@@ -13,7 +13,6 @@ mod container;
 mod library;
 pub mod notes;
 mod piece;
-pub mod read;
 mod sql;
 
 pub use container::{Container, sha256};

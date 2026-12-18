@@ -27,7 +27,7 @@ use reference::{Address, Point, Reference};
 
 use super::out::{self, BookOut};
 use super::{Book, Error, Finding, Sink};
-use crate::Container;
+use tiffin::Container;
 
 pub(crate) const TITLE: &str = "Tyndale Open Study Notes";
 

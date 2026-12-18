@@ -1,18 +1,18 @@
 use mise::books::BookKey;
 
-use super::check::check;
+use tiffin::notes;
+
 use super::*;
-use crate::notes;
 
 fn genesis() -> BookKey {
     canon::parse_book("GEN").unwrap()
 }
 
-fn tyndale(items: &str) -> Read {
+fn tyndale(items: &str) -> Prepared {
     let xml = format!(
         "<items release=\"1.25\">\n<item name=\"x\" typename=\"StudyNote\" product=\"TyndaleOpenStudyNotes\"></item>\n{items}</items>"
     );
-    read(&Container::new(vec![(
+    prepare(&Container::new(vec![(
         "StudyNotes.xml".into(),
         xml.into_bytes(),
     )]))
@@ -85,49 +85,6 @@ fn an_unknown_tyndale_class_is_a_finding_and_keeps_its_text() {
 }
 
 #[test]
-fn check_finds_an_unpaired_milestone_and_an_unknown_x_attribute() {
-    let head = "\\id GEN\n\\c 1\n\\p \\v 1\n";
-    assert_eq!(
-        check(&format!("{head}\\zitem-s\\*\n\\p a\n\\zitem-e\\*\n")),
-        vec![]
-    );
-    let what = |usfm: &str| -> Vec<String> {
-        check(&format!("{head}{usfm}"))
-            .into_iter()
-            .map(|p| p.what)
-            .collect()
-    };
-    assert_eq!(what("\\zitem-s\\*\n\\p a\n"), ["unpaired \\zitem-s"]);
-    assert_eq!(
-        what("\\zitem-s\\*\n\\p a\n\\zitem-e\\*\n\\zitem-e\\*\n"),
-        ["unpaired \\zitem-e"]
-    );
-    assert_eq!(
-        what("\\zitem-s |x-set=\"StudyNote\"\\*\n\\p a\n\\zitem-e\\*\n"),
-        ["x-set on \\zitem-s is not in the vocabulary"]
-    );
-    assert_eq!(
-        what("\\zitem-s\\*\n\\p a \\zfoo b\\zfoo*\n\\zitem-e\\*\n"),
-        [
-            "\\zfoo is not in the vocabulary",
-            "\\zfoo is not in the vocabulary"
-        ]
-    );
-    assert_eq!(
-        what("\\zitem-s\\*\n\\zitem-e\\*\n\\p \\v 1\n\\zitem-s\\*\n\\zitem-e\\*\n"),
-        ["\\v 1 does not ascend"]
-    );
-    assert_eq!(
-        what("\\zitem-s\\*\n\\zitem-e\\*\n\\p \\v 2-3\n\\zitem-s\\*\n\\zitem-e\\*\n"),
-        ["\\v 2-3 is a bridge"]
-    );
-    assert_eq!(
-        what("\\zitem-s\\*\n\\zitem-e\\*\n\\p \\v 2\n\\p \\v 3\n\\zitem-s\\*\n\\zitem-e\\*\n"),
-        ["\\v 2 has no item"]
-    );
-}
-
-#[test]
 fn relative_links_resolve_against_the_notes_own_path() {
     use md::resolve;
     assert_eq!(
@@ -168,18 +125,6 @@ fn text_that_reads_as_markup_is_escaped_and_comes_back() {
             .observations
             .is_empty()
     );
-}
-
-#[test]
-fn bodies_render_as_markdown_html_and_text() {
-    let body = "\\zh Head\n\\p A \\bd b\\bd* \\zq q \\+nd Lord\\+nd*\\zq* \\jmp m|href=\"rc://x/y\"\\jmp* \\ref 1:2|loc=\"GEN 1:2\"\\ref*.\n\\li1 one\n\\li2 two\n";
-    assert_eq!(
-        notes::markdown(body),
-        "# Head\n\nA **b** *q Lord* [m](rc://x/y) [1:2](<GEN 1:2>).\n\n- one\n  - two"
-    );
-    assert_eq!(notes::text(body), "Head A b q Lord m 1:2. one two");
-    let html = notes::html(body);
-    assert!(html.contains("<a class=\"usfm-ref\""), "{html}");
 }
 
 #[test]

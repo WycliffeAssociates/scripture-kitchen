@@ -1,4 +1,5 @@
-//! Notes, questions and study notes, read into one USFM book per Bible book.
+//! Notes, questions and study notes, converted into tiffin's notes format: one
+//! USFM book per Bible book.
 //!
 //! ```text
 //! manifest.yaml, Translation Notes, ./tn_GEN.tsv     → tsv: 7-column notes
@@ -26,9 +27,8 @@
 //! ```
 //!
 //! Readers are pure: bytes in, USFM and findings out. Every book they write
-//! passes onion's lint with [`crate::notes::vocabulary`] and [`check::check`].
+//! passes [`tiffin::notes::lint`] and [`tiffin::notes::check::check`].
 
-pub mod check;
 mod markdown;
 mod md;
 mod out;
@@ -37,7 +37,7 @@ mod tyndale;
 
 use mise::books::BookKey;
 
-use crate::Container;
+use tiffin::Container;
 
 /// One thing a reader could not carry into the USFM, or carried with a change.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -74,7 +74,7 @@ pub struct Book {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Read {
+pub struct Prepared {
     pub books: Vec<Book>,
     pub findings: Vec<Finding>,
     /// Citations `reference::find_citations` turned into `\ref`s.
@@ -127,11 +127,11 @@ pub(crate) enum Kind {
     Questions,
 }
 
-/// Reads every book a container holds.
-pub fn read(container: &Container) -> Result<Read, Error> {
+/// Converts every book a container holds.
+pub fn prepare(container: &Container) -> Result<Prepared, Error> {
     let mut sink = Sink::default();
     let books = books(container, &mut sink)?;
-    Ok(Read {
+    Ok(Prepared {
         books,
         findings: sink.findings,
         citations: sink.citations,

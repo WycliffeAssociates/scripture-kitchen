@@ -20,6 +20,8 @@
 //! and `\it` → `*…*`; `\bd` → `**…**`; `\tl` → `_…_`; `\ref` and `\jmp` →
 //! `[text](<loc>)` or `[text](href)`. Every other marker leaves its text.
 
+pub mod check;
+
 use std::ops::Range;
 use std::sync::OnceLock;
 
@@ -33,7 +35,7 @@ use usfm_onion::wire::{ParseOptions, Parsed, parse_with};
 use usfm_onion::{Filter, Token, TokenKind};
 
 /// The `\z` markers and `x-` attributes a notes book may use, as `markers.ext`.
-pub const VOCABULARY: &str = include_str!("../vocabulary.ext");
+pub const VOCABULARY: &str = include_str!("../../vocabulary.ext");
 pub const VOCABULARY_VERSION: u32 = 1;
 
 pub fn markers() -> &'static [CustomMarker] {

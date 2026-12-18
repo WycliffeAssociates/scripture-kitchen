@@ -8,14 +8,13 @@
 //! ```
 //!
 //! Every book lints with 0 findings (the vocabulary registered) and passes
-//! `read::check`. `UPDATE_GOLDENS=1` rewrites the goldens.
+//! `notes::check`. `UPDATE_GOLDENS=1` rewrites the goldens.
 
 use std::fmt::Write as _;
 use std::path::PathBuf;
 
 use tiffin::Container;
 use tiffin::notes::{self, Scope};
-use tiffin::read;
 
 fn dir(rest: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -74,7 +73,7 @@ fn markdown(usfm: &str) -> String {
 
 fn source(name: &str) {
     let container = Container::read(&dir("sources").join(name)).unwrap();
-    let read = read::read(&container).unwrap();
+    let read = tiffin_prep::prepare(&container).unwrap();
     assert_eq!(read.books.len(), 1, "{name}: one book, GEN");
     let book = &read.books[0];
     assert_eq!(book.book.to_string(), "GEN");
@@ -84,7 +83,7 @@ fn source(name: &str) {
         "{name}: {:?}",
         lint.observations
     );
-    assert_eq!(read::check::check(&book.usfm), vec![], "{name}");
+    assert_eq!(notes::check::check(&book.usfm), vec![], "{name}");
     golden(&format!("{name}.usfm"), &book.usfm);
     golden(&format!("{name}.md"), &markdown(&book.usfm));
     let mut findings = format!(
