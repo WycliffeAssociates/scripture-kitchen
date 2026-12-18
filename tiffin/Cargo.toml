@@ -9,20 +9,20 @@ description = "One read API over scripture resources: Bibles installed into an a
 workspace = true
 
 [dependencies]
-bento = { path = "../bento", version = "0.1.32" }
-canon = { path = "../canon", version = "0.1.32" }
-mise = { path = "../mise", version = "0.1.32" }
-reference = { path = "../reference", version = "0.1.32" }
-usfm_onion = { path = "../onion", version = "0.1.32" }
+bento = { path = "../bento", version = "0.1.33" }
+canon = { path = "../canon", version = "0.1.33" }
+mise = { path = "../mise", version = "0.1.33" }
+reference = { path = "../reference", version = "0.1.33" }
+usfm_onion = { path = "../onion", version = "0.1.33" }
 miniz_oxide.workspace = true
 rusqlite = { version = ">=0.32, <0.45", features = ["bundled"], optional = true }
 sha2 = "0.10"
 serde_json = { version = "1", optional = true }
-usage = { workspace = true, optional = true }
+usage-rs = { workspace = true, optional = true }
 
 [features]
 sqlite = ["dep:rusqlite"]
-cli = ["sqlite", "dep:serde_json", "dep:usage", "usfm_onion/serde"]
+cli = ["sqlite", "dep:serde_json", "dep:usage-rs", "usfm_onion/serde"]
 
 [dev-dependencies]
 tiffin = { path = ".", features = ["cli"] }
