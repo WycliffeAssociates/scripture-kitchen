@@ -581,7 +581,7 @@ impl Notes<'_> {
                     id: text(3),
                     tags: text(4),
                     quote: text(5),
-                    occurrence: row[6].int().and_then(|n| u16::try_from(n).ok()),
+                    occurrence: row[6].int().and_then(|n| i32::try_from(n).ok()),
                     article: text(7)?,
                 })
             })

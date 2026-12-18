@@ -383,6 +383,14 @@ pub(crate) fn links(book: BookKey, path: &str, text: &str, sink: &mut Sink) -> V
             continue;
         };
         let text = |s: &str| Some(s.trim().to_owned()).filter(|s| !s.is_empty());
+        let occurrence = text(occurrence).and_then(|o| {
+            let n = o.parse::<i32>().ok().filter(|&n| n >= -1);
+            if n.is_none() {
+                sink.findings
+                    .push(Finding::new("bad-occurrence", path, line));
+            }
+            n
+        });
         out.push(Link {
             book,
             chapter,
@@ -390,7 +398,7 @@ pub(crate) fn links(book: BookKey, path: &str, text: &str, sink: &mut Sink) -> V
             id: text(id),
             tags: text(tags),
             quote: text(quote),
-            occurrence: occurrence.trim().parse().ok(),
+            occurrence,
             article,
         });
     }
@@ -436,5 +444,19 @@ mod tests {
         assert_eq!(links.len(), 1);
         assert_eq!(links[0].article, "other/lion");
         assert_eq!(sink.findings[0].kind, "ambiguous-link");
+    }
+
+    #[test]
+    fn a_twl_occurrence_of_minus_one_is_every_one_and_a_bad_one_is_a_finding() {
+        let tsv = "Reference\tID\tTags\tOrigWords\tOccurrence\tTWLink\n\
+                   3:16\taz74\tkeyterm\tὁ Θεὸς\t-1\trc://*/tw/dict/bible/kt/god\n\
+                   3:16\taz75\tkeyterm\tκόσμον\tx\trc://*/tw/dict/bible/kt/world\n";
+        let jhn = BookKey::new(*b"JHN");
+        let mut sink = Sink::default();
+        let links = links(jhn, "twl_JHN.tsv", tsv, &mut sink);
+        assert_eq!(links[0].occurrence, Some(-1));
+        assert_eq!(links[1].occurrence, None);
+        assert_eq!(sink.findings.len(), 1);
+        assert_eq!(sink.findings[0].kind, "bad-occurrence");
     }
 }

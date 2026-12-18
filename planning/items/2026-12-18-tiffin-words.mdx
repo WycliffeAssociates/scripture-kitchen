@@ -104,6 +104,10 @@ round trip to USFM 3 and makes the rows the source of truth.
   per addition, then the schema script again). The schema number stays 3 on
   this exploration branch; a release that ships it should decide whether that
   is 4.
+- **D15 (B1 review). A twl `Occurrence` of -1 means every occurrence** and is
+  kept as -1 (`Link.occurrence: Option<i32>`); anything else that is not a
+  whole number ≥ -1 is a `bad-occurrence` finding and the link keeps no
+  occurrence.
 
 ## B1.5: the shelf (tiffin without SQLite)
 

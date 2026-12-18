@@ -32,8 +32,8 @@ pub struct Parts {
 }
 
 /// A word or verse sent to an article by key: a twl row (`quote` and
-/// `occurrence` say which word) or a tW's verse list (both `None`). The key
-/// may name an article of another resource.
+/// `occurrence` say which word, -1 every one) or a tW's verse list (both
+/// `None`). The key may name an article of another resource.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Link {
     pub book: BookKey,
@@ -42,7 +42,7 @@ pub struct Link {
     pub id: Option<String>,
     pub tags: Option<String>,
     pub quote: Option<String>,
-    pub occurrence: Option<u16>,
+    pub occurrence: Option<i32>,
     pub article: String,
 }
 
