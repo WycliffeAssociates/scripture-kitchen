@@ -17,7 +17,10 @@ mod sql;
 
 pub use container::{Container, sha256};
 #[cfg(feature = "sqlite")]
-pub use library::{Bible, Installed, Library, Resource, SCHEMA_VERSION};
+pub use library::{
+    Bible, Entry, Installed, Library, Listing, Note, Notes, NotesInstalled, RefKind, Resource,
+    SCHEMA_VERSION,
+};
 pub use piece::{Found, Passage, Piece, Span};
 #[cfg(feature = "sqlite")]
 pub use rusqlite;
@@ -41,6 +44,8 @@ pub enum Error {
     },
     Io(String),
     Zip(&'static str),
+    /// What [`notes::problems`] found; nothing was installed.
+    Notes(Vec<notes::Problem>),
     /// The bytes aren't the ones the listing promised.
     Sha256 {
         expected: String,
@@ -66,7 +71,17 @@ impl core::fmt::Display for Error {
             ),
             Error::NotUtf8(path) => write!(f, "{path} is not UTF-8"),
             Error::Schema { found } => {
-                write!(f, "the library is schema {found}; this tiffin reads 1")
+                write!(
+                    f,
+                    "the library is schema {found}; this tiffin reads up to 2"
+                )
+            }
+            Error::Notes(problems) => {
+                write!(f, "{} problems, nothing installed", problems.len())?;
+                for p in problems.iter().take(10) {
+                    write!(f, "\n  {}: {}", p.at, p.what)?;
+                }
+                Ok(())
             }
             Error::Io(message) => write!(f, "{message}"),
             Error::Zip(message) => write!(f, "zip: {message}"),

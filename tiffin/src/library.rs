@@ -8,6 +8,8 @@
 //! library.remove("en_bsb")                                → every row with that id
 //! ```
 
+mod notes;
+
 use core::ops::Range;
 
 use reference::{Address, BookKey, Point, Reference};
@@ -16,8 +18,10 @@ use usfm_onion::{Filter, lex, toc};
 use crate::sql::{Driver, Value};
 use crate::{Container, Error, Found, Passage, Piece, Span};
 
+pub use notes::{Entry, Listing, Note, Notes, NotesInstalled, RefKind};
+
 const SCHEMA: &str = include_str!("../schema.sql");
-pub const SCHEMA_VERSION: i64 = 1;
+pub const SCHEMA_VERSION: i64 = 2;
 
 pub struct Library {
     db: Box<dyn Driver>,
@@ -58,17 +62,18 @@ impl Library {
             "SELECT value FROM sqlite_master JOIN tiffin ON key = 'schema' WHERE name = 'tiffin'",
             &[],
         );
-        if let Ok(rows) = existing
-            && let Some(found) = rows
-                .first()
+        let found: Option<i64> = existing.ok().and_then(|rows| {
+            rows.first()
                 .and_then(|row| row[0].text())
                 .and_then(|v| v.parse().ok())
-            && found != SCHEMA_VERSION
-        {
-            return Err(Error::Schema { found });
+        });
+        let library = Library { db };
+        match found {
+            Some(1) => library.transaction(rebuild_from_1)?,
+            Some(found) if found != SCHEMA_VERSION => return Err(Error::Schema { found }),
+            _ => library.db.script(SCHEMA)?,
         }
-        db.script(SCHEMA)?;
-        Ok(Library { db })
+        Ok(library)
     }
 
     pub fn resources(&self) -> Result<Vec<Resource>, Error> {
@@ -121,6 +126,66 @@ impl Library {
         container: &Container,
         sha256: &str,
     ) -> Result<Installed, Error> {
+        let staged = Staged::read(container)?;
+        self.transaction(|db| staged.write(db, id, sha256))?;
+        Ok(Installed {
+            books: staged.books.iter().map(|book| book.code).collect(),
+            files: staged.files.iter().map(|(path, _)| path.clone()).collect(),
+            skipped: staged.skipped,
+        })
+    }
+
+    /// Replaces one book of an installed resource, in one transaction.
+    pub fn install_book(&self, id: &str, path: &str, bytes: &[u8]) -> Result<BookKey, Error> {
+        self.bible(id)?;
+        let book = Book::read(path, bytes, None)?.ok_or(Error::NoBooks)?;
+        self.transaction(|db| book.write(db, id))?;
+        Ok(book.code)
+    }
+
+    /// False when nothing had the id.
+    pub fn remove(&self, id: &str) -> Result<bool, Error> {
+        let had = !self
+            .db
+            .rows("SELECT 1 FROM resources WHERE id = ?1", &[id.into()])?
+            .is_empty();
+        self.transaction(|db| {
+            notes::delete(db, id)?;
+            db.run("DELETE FROM toc WHERE resource = ?1", &[id.into()])?;
+            for table in ["books", "files"] {
+                db.run(
+                    &format!("DELETE FROM {table} WHERE resource = ?1"),
+                    &[id.into()],
+                )?;
+            }
+            db.run("DELETE FROM resources WHERE id = ?1", &[id.into()])
+        })?;
+        Ok(had)
+    }
+
+    fn transaction(
+        &self,
+        work: impl FnOnce(&dyn Driver) -> Result<(), Error>,
+    ) -> Result<(), Error> {
+        self.db.script("BEGIN IMMEDIATE")?;
+        let done = work(self.db.as_ref()).and_then(|()| self.db.script("COMMIT"));
+        if done.is_err() {
+            let _ = self.db.script("ROLLBACK");
+        }
+        done
+    }
+}
+
+/// A container read into what a Bible install writes.
+struct Staged {
+    about: About,
+    books: Vec<Book>,
+    files: Vec<(String, Vec<u8>)>,
+    skipped: Vec<String>,
+}
+
+impl Staged {
+    fn read(container: &Container) -> Result<Staged, Error> {
         let about = About::read(container);
         let mut books: Vec<Book> = Vec::new();
         let mut skipped = Vec::new();
@@ -145,94 +210,99 @@ impl Library {
         if books.is_empty() {
             return Err(Error::NoBooks);
         }
-        let files: Vec<&(String, Vec<u8>)> = container
+        let files = container
             .files
             .iter()
             .filter(|(path, bytes)| !path.contains('/') && !is_usfm(path) && bytes.len() <= 1 << 20)
+            .cloned()
             .collect();
-
-        self.transaction(|db| {
-            db.run(
-                "INSERT INTO resources (id, kind, title, language, direction, versification, copyright, sha256, schema)
-                 VALUES (?1, 'bible', ?2, ?3, ?4, ?5, ?6, ?7, ?8)
-                 ON CONFLICT (id) DO UPDATE SET title = ?2, language = ?3, direction = ?4,
-                     versification = ?5, copyright = ?6, sha256 = ?7, schema = ?8",
-                &[
-                    id.into(),
-                    about.title.as_deref().into(),
-                    about.language.as_deref().into(),
-                    about.direction.into(),
-                    about.versification.into(),
-                    about.copyright.as_deref().into(),
-                    sha256.into(),
-                    SCHEMA_VERSION.into(),
-                ],
-            )?;
-            db.run("DELETE FROM files WHERE resource = ?1", &[id.into()])?;
-            for (path, bytes) in &files {
-                db.run(
-                    "INSERT INTO files (resource, path, bytes) VALUES (?1, ?2, ?3)",
-                    &[id.into(), path.as_str().into(), Value::Blob(bytes.clone())],
-                )?;
-            }
-            let installed: Vec<String> = db
-                .rows("SELECT book FROM books WHERE resource = ?1", &[id.into()])?
-                .iter()
-                .filter_map(|row| row[0].text().map(str::to_owned))
-                .collect();
-            for gone in installed.iter().filter(|code| !books.iter().any(|book| book.code_str() == **code)) {
-                delete_book(db, id, gone)?;
-            }
-            for book in &books {
-                book.write(db, id)?;
-            }
-            Ok(())
-        })?;
-        Ok(Installed {
-            books: books.iter().map(|book| book.code).collect(),
-            files: files.iter().map(|(path, _)| path.clone()).collect(),
+        Ok(Staged {
+            about,
+            books,
+            files,
             skipped,
         })
     }
 
-    /// Replaces one book of an installed resource, in one transaction.
-    pub fn install_book(&self, id: &str, path: &str, bytes: &[u8]) -> Result<BookKey, Error> {
-        self.bible(id)?;
-        let book = Book::read(path, bytes, None)?.ok_or(Error::NoBooks)?;
-        self.transaction(|db| book.write(db, id))?;
-        Ok(book.code)
-    }
-
-    /// False when nothing had the id.
-    pub fn remove(&self, id: &str) -> Result<bool, Error> {
-        let had = !self
-            .db
-            .rows("SELECT 1 FROM resources WHERE id = ?1", &[id.into()])?
-            .is_empty();
-        self.transaction(|db| {
-            db.run("DELETE FROM toc WHERE resource = ?1", &[id.into()])?;
-            for table in ["books", "files"] {
-                db.run(
-                    &format!("DELETE FROM {table} WHERE resource = ?1"),
-                    &[id.into()],
-                )?;
-            }
-            db.run("DELETE FROM resources WHERE id = ?1", &[id.into()])
-        })?;
-        Ok(had)
-    }
-
-    fn transaction(
-        &self,
-        work: impl FnOnce(&dyn Driver) -> Result<(), Error>,
-    ) -> Result<(), Error> {
-        self.db.script("BEGIN IMMEDIATE")?;
-        let done = work(self.db.as_ref()).and_then(|()| self.db.script("COMMIT"));
-        if done.is_err() {
-            let _ = self.db.script("ROLLBACK");
+    fn write(&self, db: &dyn Driver, id: &str, sha256: &str) -> Result<(), Error> {
+        let about = &self.about;
+        db.run(
+            "INSERT INTO resources (id, title, language, direction, versification, copyright, sha256, schema)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+             ON CONFLICT (id) DO UPDATE SET title = ?2, language = ?3, direction = ?4,
+                 versification = ?5, copyright = ?6, sha256 = ?7, schema = ?8",
+            &[
+                id.into(),
+                about.title.as_deref().into(),
+                about.language.as_deref().into(),
+                about.direction.into(),
+                about.versification.into(),
+                about.copyright.as_deref().into(),
+                sha256.into(),
+                SCHEMA_VERSION.into(),
+            ],
+        )?;
+        db.run("DELETE FROM files WHERE resource = ?1", &[id.into()])?;
+        for (path, bytes) in &self.files {
+            db.run(
+                "INSERT INTO files (resource, path, bytes) VALUES (?1, ?2, ?3)",
+                &[id.into(), path.as_str().into(), Value::Blob(bytes.clone())],
+            )?;
         }
-        done
+        let installed: Vec<String> = db
+            .rows("SELECT book FROM books WHERE resource = ?1", &[id.into()])?
+            .iter()
+            .filter_map(|row| row[0].text().map(str::to_owned))
+            .collect();
+        for gone in installed
+            .iter()
+            .filter(|code| !self.books.iter().any(|book| book.code_str() == **code))
+        {
+            delete_book(db, id, gone)?;
+        }
+        for book in &self.books {
+            book.write(db, id)?;
+        }
+        Ok(())
     }
+}
+
+/// A schema 1 library's Bibles, reinstalled from their stored books and files.
+fn rebuild_from_1(db: &dyn Driver) -> Result<(), Error> {
+    let mut resources = Vec::new();
+    for row in db.rows("SELECT id, sha256 FROM resources ORDER BY id", &[])? {
+        let id = row[0].text().unwrap_or_default().to_owned();
+        let sha = row[1].text().unwrap_or_default().to_owned();
+        let mut files = Vec::new();
+        for table in ["books", "files"] {
+            let column = if table == "books" { "usfm" } else { "bytes" };
+            for file in db.rows(
+                &format!("SELECT path, {column} FROM {table} WHERE resource = ?1"),
+                &[id.as_str().into()],
+            )? {
+                let mut file = file.into_iter();
+                let path = file.next().and_then(|v| v.text().map(str::to_owned));
+                let bytes = file.next().and_then(Value::into_blob);
+                files.extend(path.zip(bytes));
+            }
+        }
+        resources.push((id, sha, Container::new(files)));
+    }
+    let staged: Vec<(String, String, Staged)> = resources
+        .into_iter()
+        .map(|(id, sha, container)| Ok((id, sha, Staged::read(&container)?)))
+        .collect::<Result<_, Error>>()?;
+    db.script(
+        "DROP VIEW IF EXISTS v1_resources; DROP VIEW IF EXISTS v1_verses; DROP VIEW IF EXISTS v1_files;
+         DROP TRIGGER IF EXISTS toc_text_insert; DROP TRIGGER IF EXISTS toc_text_delete;
+         DROP TABLE IF EXISTS verse_text; DROP TABLE IF EXISTS toc; DROP TABLE IF EXISTS books;
+         DROP TABLE IF EXISTS files; DROP TABLE IF EXISTS resources; DROP TABLE IF EXISTS tiffin;",
+    )?;
+    db.script(SCHEMA)?;
+    for (id, sha, staged) in &staged {
+        staged.write(db, id, sha)?;
+    }
+    Ok(())
 }
 
 fn resource(row: &[Value]) -> Resource {

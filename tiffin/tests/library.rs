@@ -334,7 +334,7 @@ fn the_v1_views_keep_their_columns() {
         columns("v1_resources"),
         [
             "id",
-            "kind",
+            "parts",
             "title",
             "language",
             "direction",
@@ -358,7 +358,11 @@ fn the_v1_views_keep_their_columns() {
     assert_eq!(columns("v1_files"), ["resource", "path", "bytes"]);
     assert_eq!(
         rows(&library, "SELECT value FROM tiffin WHERE key = 'schema'"),
-        [[Value::Text("1".into())]]
+        [[Value::Text("2".into())]]
+    );
+    assert_eq!(
+        rows(&library, "SELECT parts FROM v1_resources"),
+        [[Value::Text("bible".into())]]
     );
     assert!(library.select("DELETE FROM resources").is_err());
 }

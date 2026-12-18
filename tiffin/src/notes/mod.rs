@@ -29,6 +29,9 @@
 //! `[text](<loc>)` or `[text](href)`. Every other marker leaves its text.
 
 pub mod check;
+mod parts;
+
+pub use parts::{Article, Book, Parts, Problem, article_links, problems};
 
 use std::ops::Range;
 use std::sync::OnceLock;

@@ -1,0 +1,480 @@
+//! Notes and articles in a library: install refuses what fails the check,
+//! replaces on reinstall, and reads back by place, contents, search and article.
+//! The parts are written by hand here; tiffin-prep's tests install real ones.
+
+use reference::{Address, BookKey, Point, Reference};
+use tiffin::notes::{Article, Book, Parts, Scope};
+use tiffin::{Container, Entry, Error, Library, RefKind, Value};
+
+const GEN: &str = "\\id GEN Notes\n\\usfm 3.1\n\\h Genesis\n\\imt1 Introduction to Genesis\n\\ip Beginnings.\n\
+\\c 1\n\\s1 Genesis 1 notes\n\\p The creation.\n\
+\\p \\v 1\n\\zitem-s |x-id=\"a1\" x-to=\"2:3\"\\*\n\\p The whole week. See \\jmp Creation|href=\"article:TheCreation\"\\jmp*.\n\\zitem-e\\*\n\
+\\zitem-s |x-id=\"a2\" x-quote=\"בְּרֵאשִׁית\" x-occurrence=\"1\" x-support=\"rc://*/ta/man/translate/figs-abstractnouns\"\\*\n\\zh In the beginning\n\\p A \\bd beginning\\bd*.\n\\zitem-e\\*\n\
+\\p \\v 3\n\\zitem-s |x-id=\"a3\" x-to=\"5\"\\*\n\\p Light on the first day.\n\\zitem-e\\*\n\
+\\p \\v 5\n\\zitem-s |x-id=\"a4\"\\*\n\\p Evening and morning.\n\\zitem-e\\*\n\
+\\c 2\n\\p \\v 4\n\\zitem-s |x-id=\"a5\"\\*\n\\p Generations.\n\\zitem-e\\*\n";
+
+const PSA: &str = "\\id PSA Notes\n\\c 3\n\\zitem-s\\*\n\\p A psalm of David, fleeing Absalom.\n\\zitem-e\\*\n\\p \\v 1\n\\zitem-s\\*\n\\p Foes.\n\\zitem-e\\*\n";
+
+fn key(code: &[u8; 3]) -> BookKey {
+    BookKey::new(*code)
+}
+
+fn verses(book: &[u8; 3], c: u16, v: u16, c2: u16, v2: u16) -> Reference {
+    Reference {
+        book: key(book),
+        address: Address::Verses {
+            from: Point::verse(c, v),
+            to: Point::verse(c2, v2),
+        },
+    }
+}
+
+fn parts() -> Parts {
+    Parts {
+        title: Some("Study Notes".into()),
+        language: Some("en".into()),
+        direction: Some("ltr".into()),
+        copyright: Some("CC BY-SA 4.0".into()),
+        books: vec![
+            Book {
+                book: key(b"GEN"),
+                usfm: GEN.into(),
+                fields: vec![
+                    Some("{\"typename\":\"BookIntro\"}".into()),
+                    None,
+                    Some("{\"typename\":\"StudyNote\"}".into()),
+                    Some("{\"Tags\":\"keyterm\"}".into()),
+                    None,
+                    None,
+                    None,
+                ],
+            },
+            Book {
+                book: key(b"PSA"),
+                usfm: PSA.into(),
+                fields: Vec::new(),
+            },
+        ],
+        articles: vec![
+            Article {
+                key: "TheCreation".into(),
+                title: "The Creation".into(),
+                usfm: "\\p God made \\it all\\it* things.\n\\s1 Passages for Further Study\n\\p \\ref Ps 33:6-9|loc=\"PSA 33:6-9\"\\ref*\n".into(),
+                refs: vec![Reference {
+                    book: key(b"GEN"),
+                    address: Address::Chapters { from: 1, to: 2 },
+                }],
+                further: vec![verses(b"PSA", 33, 6, 33, 9)],
+                fields: Some("{\"typename\":\"ThemeNote\"}".into()),
+            },
+            Article {
+                key: "Abraham".into(),
+                title: "Abraham".into(),
+                usfm: "\\p Father of many. \\jmp The Creation|href=\"article:TheCreation\"\\jmp*\n".into(),
+                refs: vec![verses(b"GEN", 11, 26, 25, 11)],
+                further: vec![verses(b"GEN", 1, 28, 1, 28)],
+                fields: None,
+            },
+        ],
+    }
+}
+
+fn library() -> Library {
+    let library = Library::open(rusqlite::Connection::open_in_memory().unwrap()).unwrap();
+    library.install_notes("study", &parts(), "c0ffee").unwrap();
+    library
+}
+
+fn rows(library: &Library, sql: &str) -> Vec<Vec<Value>> {
+    library.select(sql).unwrap().1
+}
+
+fn shape(notes: &[tiffin::Note]) -> Vec<String> {
+    notes
+        .iter()
+        .map(|n| {
+            let to = n.to.map_or(String::new(), |(c, v)| format!("-{c}:{v}"));
+            format!("{} {}:{}{to} {}", n.book, n.chapter, n.verse, n.text())
+        })
+        .collect()
+}
+
+#[test]
+fn notes_for_a_verse_are_every_range_that_touches_it() {
+    let library = library();
+    let notes = library.notes("study").unwrap();
+    assert_eq!(
+        shape(&notes.at_str("GEN 1:5").unwrap()),
+        [
+            "GEN 1:1-2:3 The whole week. See Creation.",
+            "GEN 1:3-1:5 Light on the first day.",
+            "GEN 1:5 Evening and morning.",
+        ]
+    );
+    assert_eq!(
+        shape(&notes.at_str("GEN 2:4").unwrap()),
+        ["GEN 2:4 Generations."]
+    );
+    let first = &notes.at_str("GEN 1:1").unwrap()[1];
+    assert_eq!(first.id.as_deref(), Some("a2"));
+    assert_eq!(first.heading.as_deref(), Some("In the beginning"));
+    assert_eq!(first.quote.as_deref(), Some("בְּרֵאשִׁית"));
+    assert_eq!(first.fields.as_deref(), Some("{\"Tags\":\"keyterm\"}"));
+    assert_eq!(first.usfm, "\\p A \\bd beginning\\bd*.\n");
+    assert_eq!(first.markdown(), "A **beginning**.");
+    assert!(
+        first.html().contains("<b class=\"usfm-bd\""),
+        "{}",
+        first.html()
+    );
+    assert_eq!(
+        shape(&notes.at_str("PSA 3:0").unwrap()),
+        ["PSA 3:0 A psalm of David, fleeing Absalom."]
+    );
+    assert_eq!(shape(&notes.at_str("PSA 3:1").unwrap()), ["PSA 3:1 Foes."]);
+    assert_eq!(
+        shape(&notes.at_str("GEN 0").unwrap()),
+        ["GEN 0:0 Introduction to Genesis Beginnings."]
+    );
+    let chapter: Vec<(Scope, u16)> = notes
+        .at_str("GEN 2")
+        .unwrap()
+        .iter()
+        .map(|n| (n.scope, n.verse))
+        .collect();
+    assert_eq!(chapter, [(Scope::Verse, 1), (Scope::Verse, 4)]);
+    assert!(notes.at_str("EXO 1:1").unwrap().is_empty());
+}
+
+#[test]
+fn contents_lists_intros_titles_and_verses_with_counts() {
+    let library = library();
+    let contents = library.notes("study").unwrap().contents().unwrap();
+    let entry = |book: &[u8; 3], scope, chapter, verse, notes| Entry {
+        book: key(book),
+        scope,
+        chapter,
+        verse,
+        notes,
+    };
+    assert_eq!(
+        contents,
+        [
+            entry(b"GEN", Scope::BookIntro, 0, 0, 1),
+            entry(b"GEN", Scope::ChapterIntro, 1, 0, 1),
+            entry(b"GEN", Scope::Verse, 1, 1, 2),
+            entry(b"GEN", Scope::Verse, 1, 3, 1),
+            entry(b"GEN", Scope::Verse, 1, 5, 1),
+            entry(b"GEN", Scope::Verse, 2, 4, 1),
+            entry(b"PSA", Scope::Verse, 3, 0, 1),
+            entry(b"PSA", Scope::Verse, 3, 1, 1),
+        ]
+    );
+    assert_eq!(
+        rows(
+            &library,
+            "SELECT book, scope, chapter, verse, notes FROM v1_contents WHERE resource = 'study' AND book = 'PSA' ORDER BY verse"
+        ),
+        [
+            [
+                Value::Text("PSA".into()),
+                Value::Text("title".into()),
+                Value::Int(3),
+                Value::Int(0),
+                Value::Int(1)
+            ],
+            [
+                Value::Text("PSA".into()),
+                Value::Text("verse".into()),
+                Value::Int(3),
+                Value::Int(1),
+                Value::Int(1)
+            ],
+        ]
+    );
+}
+
+#[test]
+fn search_reaches_headings_and_bodies() {
+    let library = library();
+    let notes = library.notes("study").unwrap();
+    assert_eq!(
+        shape(&notes.search("beginning", 10).unwrap()),
+        ["GEN 1:1 A beginning."]
+    );
+    assert_eq!(
+        rows(
+            &library,
+            "SELECT book, chapter, verse, heading FROM v1_notes WHERE resource = 'study' AND heading MATCH 'beginning'"
+        ),
+        [[
+            Value::Text("GEN".into()),
+            Value::Int(1),
+            Value::Int(1),
+            Value::Text("In the beginning".into())
+        ]]
+    );
+    assert_eq!(
+        rows(
+            &library,
+            "SELECT usfm FROM v1_notes WHERE resource = 'study' AND text MATCH 'generations'"
+        ),
+        [[Value::Text("\\p Generations.\n".into())]]
+    );
+}
+
+#[test]
+fn an_article_opens_by_key_and_is_found_by_its_passages() {
+    let library = library();
+    let notes = library.notes("study").unwrap();
+    let article = notes.article("TheCreation").unwrap().unwrap();
+    assert_eq!(article, parts().articles[0]);
+    assert_eq!(
+        article.markdown(),
+        "God made *all* things.\n\n# Passages for Further Study\n\n[Ps 33:6-9](<PSA 33:6-9>)"
+    );
+    assert_eq!(notes.article("Nobody").unwrap(), None);
+    let at = |r: &str| -> Vec<(String, RefKind)> {
+        notes
+            .articles_at_str(r)
+            .unwrap()
+            .into_iter()
+            .map(|l| (l.key, l.kind))
+            .collect()
+    };
+    assert_eq!(
+        at("GEN 1:28"),
+        [
+            ("TheCreation".into(), RefKind::Refs),
+            ("Abraham".into(), RefKind::Further)
+        ]
+    );
+    assert_eq!(at("GEN 12"), [("Abraham".into(), RefKind::Refs)]);
+    assert_eq!(at("PSA 33:9"), [("TheCreation".into(), RefKind::Further)]);
+    assert_eq!(at("PSA 33:10"), []);
+    assert_eq!(
+        rows(
+            &library,
+            "SELECT DISTINCT a.key FROM v1_article_refs AS r JOIN v1_articles AS a USING (resource)
+             WHERE a.key = r.article AND r.book = 'GEN' AND r.chapter <= 12 AND r.to_chapter >= 12"
+        ),
+        [[Value::Text("Abraham".into())]]
+    );
+    assert_eq!(
+        rows(
+            &library,
+            "SELECT key FROM v1_articles WHERE resource = 'study' AND title MATCH 'creation'"
+        ),
+        [[Value::Text("TheCreation".into())]]
+    );
+}
+
+#[test]
+fn install_refuses_parts_that_fail_the_check_and_writes_nothing() {
+    let library = Library::open(rusqlite::Connection::open_in_memory().unwrap()).unwrap();
+    let mut bad = parts();
+    bad.books[0].usfm = bad.books[0]
+        .usfm
+        .replace("\\zitem-e\\*\n\\p \\v 3", "\\p \\v 3");
+    bad.books[1].fields = vec![None];
+    bad.articles[1].usfm = "\\p \\jmp x|href=\"article:Nobody\"\\jmp*\n".into();
+    let Err(Error::Notes(problems)) = library.install_notes("study", &bad, "c0ffee") else {
+        panic!("installed");
+    };
+    let what: Vec<String> = problems
+        .iter()
+        .map(|p| format!("{}: {}", p.at, p.what))
+        .collect();
+    assert!(
+        what.iter()
+            .any(|w| w.starts_with("GEN: unpaired \\zitem-s at byte")),
+        "{what:?}"
+    );
+    assert!(
+        what.contains(&"PSA: 1 fields for 2 items".to_owned()),
+        "{what:?}"
+    );
+    assert!(
+        what.contains(&"Abraham: article:Nobody names no article".to_owned()),
+        "{what:?}"
+    );
+    assert!(rows(&library, "SELECT * FROM v1_resources").is_empty());
+    assert!(rows(&library, "SELECT * FROM items").is_empty());
+}
+
+#[test]
+fn a_reinstall_replaces_the_notes_and_a_bible_beside_them_is_untouched() {
+    let library = library();
+    let bsb = format!(
+        "{}/../testData/exampleCorpora/examples.bsb/57TITBSB.usfm",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    library
+        .install(
+            "study",
+            &Container::new(vec![("57TITBSB.usfm".into(), std::fs::read(bsb).unwrap())]),
+            "beef",
+        )
+        .unwrap();
+    assert_eq!(
+        rows(&library, "SELECT parts FROM v1_resources"),
+        [[Value::Text("bible notes articles".into())]]
+    );
+    let verses = rows(&library, "SELECT count(*) FROM v1_verses");
+    let mut fewer = parts();
+    fewer.books.truncate(1);
+    fewer.articles.clear();
+    fewer.books[0].usfm = fewer.books[0]
+        .usfm
+        .replace("article:TheCreation", "https://x");
+    let installed = library.install_notes("study", &fewer, "f00d").unwrap();
+    assert_eq!((installed.items, installed.articles), (7, 0));
+    let count = |sql: &str| rows(&library, sql)[0][0].clone();
+    assert_eq!(count("SELECT count(*) FROM items"), Value::Int(7));
+    assert_eq!(count("SELECT count(*) FROM v1_notes"), Value::Int(7));
+    assert_eq!(count("SELECT count(*) FROM article_refs"), Value::Int(0));
+    assert_eq!(count("SELECT count(*) FROM note_text"), Value::Int(7));
+    assert_eq!(rows(&library, "SELECT count(*) FROM v1_verses"), verses);
+    assert_eq!(
+        rows(&library, "SELECT parts, sha256 FROM v1_resources"),
+        [[
+            Value::Text("bible notes".into()),
+            Value::Text("f00d".into())
+        ]]
+    );
+    assert!(library.remove("study").unwrap());
+    for table in [
+        "items",
+        "notes",
+        "articles",
+        "article_refs",
+        "note_text",
+        "books",
+    ] {
+        assert_eq!(
+            count(&format!("SELECT count(*) FROM {table}")),
+            Value::Int(0),
+            "{table}"
+        );
+    }
+}
+
+#[test]
+fn the_notes_views_keep_their_columns() {
+    let library = library();
+    let columns = |view: &str| library.select(&format!("SELECT * FROM {view}")).unwrap().0;
+    assert_eq!(
+        columns("v1_notes"),
+        [
+            "resource",
+            "book",
+            "scope",
+            "chapter",
+            "verse",
+            "to_chapter",
+            "to_verse",
+            "id",
+            "quote",
+            "occurrence",
+            "support",
+            "heading",
+            "fields",
+            "usfm",
+            "text"
+        ]
+    );
+    assert_eq!(
+        columns("v1_contents"),
+        [
+            "resource", "book", "sort", "scope", "chapter", "verse", "notes"
+        ]
+    );
+    assert_eq!(
+        columns("v1_articles"),
+        ["resource", "key", "title", "fields", "usfm", "text"]
+    );
+    assert_eq!(
+        columns("v1_article_refs"),
+        [
+            "resource",
+            "article",
+            "kind",
+            "book",
+            "chapter",
+            "verse",
+            "to_chapter",
+            "to_verse"
+        ]
+    );
+}
+
+#[test]
+fn a_schema_1_library_rebuilds_its_bibles_from_their_stored_books() {
+    let path = std::env::temp_dir().join(format!(
+        "tiffin-v1-{}-{:?}.sqlite",
+        std::process::id(),
+        std::thread::current().id()
+    ));
+    let _ = std::fs::remove_file(&path);
+    let bsb = |name: &str| {
+        std::fs::read(format!(
+            "{}/../testData/exampleCorpora/examples.bsb/{name}",
+            env!("CARGO_MANIFEST_DIR")
+        ))
+        .unwrap()
+    };
+    {
+        let conn = rusqlite::Connection::open(&path).unwrap();
+        conn.execute_batch(include_str!("fixtures/schema_v1.sql"))
+            .unwrap();
+        conn.execute(
+            "INSERT INTO resources (id, kind, sha256, schema) VALUES ('en_bsb', 'bible', 'c0ffee', 1)",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO books (resource, book, path, usfm) VALUES ('en_bsb', 'TIT', '57TITBSB.usfm', ?1)",
+            [bsb("57TITBSB.usfm")],
+        )
+        .unwrap();
+        for name in ["metadata.json", "Settings.xml"] {
+            conn.execute(
+                "INSERT INTO files (resource, path, bytes) VALUES ('en_bsb', ?1, ?2)",
+                rusqlite::params![name, bsb(name)],
+            )
+            .unwrap();
+        }
+    }
+    let library = Library::open(rusqlite::Connection::open(&path).unwrap()).unwrap();
+    assert_eq!(
+        rows(
+            &library,
+            "SELECT id, parts, title, versification, sha256 FROM v1_resources"
+        ),
+        [[
+            Value::Text("en_bsb".into()),
+            Value::Text("bible".into()),
+            Value::Text("Berean Standard Bible".into()),
+            Value::Text("eng".into()),
+            Value::Text("c0ffee".into())
+        ]]
+    );
+    assert_eq!(
+        rows(&library, "SELECT value FROM tiffin WHERE key = 'schema'"),
+        [[Value::Text("2".into())]]
+    );
+    let piece = &library
+        .bible("en_bsb")
+        .unwrap()
+        .passage_str("TIT 1:1")
+        .unwrap()
+        .pieces[0];
+    assert!(
+        piece.usfm().contains("\\v 1 Paul, a servant of God"),
+        "{}",
+        piece.usfm()
+    );
+    drop(library);
+    let _ = std::fs::remove_file(&path);
+}
