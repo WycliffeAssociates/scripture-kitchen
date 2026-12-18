@@ -198,7 +198,7 @@ the bound lifted?</Question>
 - **D16. Words are parsed from the stored USFM; `word_text` indexes which
   verses** (shape E above). Contentless FTS5, `detail = none`, one row per
   verse and psalm title: Strong's keys (`g2316`) and a token per lemma
-  (`l` + 10 hex of SHA-256 of its NFC; FTS5 splits pointed Hebrew and has no
+  (`l` + 10 hex of SHA-256 of its `fold_lemma/1` key; FTS5 splits pointed Hebrew and has no
   phrases at `detail = none`). Every hit is checked against the parsed words.
   Plain: `v2_word_search` (MATCH by Strong's); bodies: `tiffin_words(usfm)`,
   `tiffin_verse_words`, `tiffin_lemma_token`. Fallback if bare-SQL
@@ -233,6 +233,15 @@ the bound lifted?</Question>
   occurrence, the rest the nearest alignment, `exact: false` (one-word quotes
   stay exact). An original word aligned in two places is one word with two
   targets.
+- **D20 (B2 review, Will). Lemmas key by mise's `fold_lemma/1`**: the
+  index token, the concordance and lexicon lookups compare `Fold::Key`
+  (grave = acute, final sigma, one apostrophe, cantillation and joiners
+  gone, canonical order; points and case kept), not NFC. A twl quote's
+  approximate fallback compares `Fold::Loose`; `exact: true` stays the
+  surface form. The library's `tiffin` row `words` holds `words/1
+  fold_lemma/1`; on open, other rules (or none) mean every Bible's words are
+  reindexed. Strong's keys keep tiffin's rule (mise has none). twl on
+  en_ult: 114,821 exact (one more than NFC).
 - **D19. WA's tagged ULB converts in tiffin-prep** (`tiffin_prep::aligned`):
   each `<w>` a `\zaln-s` with `x-ognt-sort`; a Greek word no English renders
   an empty `\zaln-s…\zaln-e` at the verse end, so the order is whole; English
@@ -249,7 +258,7 @@ the bound lifted?</Question>
 | concordance G2316 / θεός (1,313 words) | 120–130 ms warm; H0430 (2,598) 255 ms; b:H7225 (51) 11 ms |
 | twl on en_ult with UGNT/UHB | 114,851 quotes: 114,820 found exactly (99.97%); 31 unfound are Hebrew suffix words ULT splits from UHB's word |
 | multi-word quotes (12,574) | the approximation picks the exact words in 12,457 of 12,554 (99.2%) |
-| twl on WA tagged NT, own order | 24,415 of 25,003 found (97.6%): 23,211 exact (92.8%), the rest only with case folded (`exact: false`); the unfound are OpenGNT/UGNT spelling (Βαρνάβας / Βαρναβᾶς) |
+| twl on WA tagged NT, own order | 24,537 of 25,003 found (98.1%): 23,211 exact (92.8%), the rest only under `fold_lemma` Loose (`exact: false`); the unfound are OpenGNT/UGNT spelling (Βαρνάβας / Βαρναβᾶς). Case-only fold was 24,415 (97.6%) |
 
 <Followup id="concordance-speed">A concordance parses every verse it hits
 (~0.1 ms each): 255 ms for H0430's 2,598 words. Fine for a lookup; a word

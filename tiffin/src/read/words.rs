@@ -10,7 +10,7 @@
 //! \w Βίβλος|lemma="βίβλος" strong="G09760" x-morph="Gr,N,,,,,NFS,"\w*     an original's own word
 //!     → Word { strong: "G0976", content: "Βίβλος", occurrence: 1, position: Some(1), … }
 //! strong_key("b:H7225") → "H7225", ("G00250") → "G0025", ("H1254A") → "H1254a"
-//! index_text([θεός G2316, …]) → "g2316 l4b5a0c19e7 …": what word_text holds for a verse
+//! index_text([θεός G2316, …]) → "g2316 l…": what word_text holds for a verse (l + a hash of the lemma's key)
 //! ```
 //!
 //! Targets are word indexes, from 0, under mise's `words/1` over the verse's
@@ -23,8 +23,12 @@
 //! original verse's order is known (an original's own words, WA's
 //! `x-ognt-sort`, or an original-language Bible given alongside), else by the
 //! nearest alignment, marked `exact: false`. Words compare by surface form,
-//! case included, as `x-occurrence` counts them; a quote found only with case
-//! folded (OpenGNT capitalises where UGNT does not) is also `exact: false`.
+//! case included, as `x-occurrence` counts them; a quote found only under
+//! `fold_lemma/1`'s loose fold (every mark gone, lowercase: OpenGNT
+//! capitalises and accents where UGNT does not) is also `exact: false`.
+//! Lemmas compare, index and look up by `fold_lemma/1`'s key, so θεὸς and
+//! θεός, or a cantillated and a plain Hebrew lemma, are one; the library
+//! records `words/1 fold_lemma/1` and reindexes when either changes.
 
 use core::ops::Range;
 
@@ -481,11 +485,22 @@ pub(crate) fn index_text(words: &[Word]) -> Option<String> {
     (!tokens.is_empty()).then(|| tokens.join(" "))
 }
 
+/// The rules the word index is built by; a library built by others reindexes.
+#[cfg(feature = "sqlite")]
+pub(crate) fn rules() -> String {
+    format!("{} {}", mise::words::VERSION, mise::lemma::VERSION)
+}
+
+/// A lemma as compared: `fold_lemma/1`'s key (θεὸς and θεός meet, cantillation
+/// goes; points, breathings and case stay).
+pub(crate) fn lemma_key(lemma: &str) -> String {
+    mise::lemma::fold_lemma(lemma.trim(), mise::lemma::Fold::Key).into_owned()
+}
+
 /// A lemma as one ASCII token: FTS5 splits pointed Hebrew, and `detail = none`
 /// has no phrases. Hits are checked against the parsed words.
 pub(crate) fn lemma_token(lemma: &str) -> String {
-    let nfc: String = lemma.nfc().collect();
-    let hash = Sha256::digest(nfc.as_bytes());
+    let hash = Sha256::digest(lemma_key(lemma).as_bytes());
     let hex: String = hash[..5].iter().map(|b| format!("{b:02x}")).collect();
     format!("l{hex}")
 }
@@ -501,7 +516,7 @@ pub(crate) fn key_token(key: &str) -> String {
 pub(crate) fn answers(word: &Word, key: &str) -> bool {
     match strong_key(key) {
         Some(strong) => word.strong.as_deref() == Some(strong.as_str()),
-        None => word.lemma.as_deref() == Some(key.nfc().collect::<String>().as_str()),
+        None => word.lemma.as_deref().map(lemma_key) == Some(lemma_key(key)),
     }
 }
 
@@ -578,11 +593,12 @@ pub(crate) fn link_words(link: &Link, aligned: &[Word], original: Option<&[Word]
         let mut exact = true;
         let mut found = places(&order, &parts);
         if found.is_empty() {
+            let loose = |w: &str| mise::lemma::fold_lemma(w, mise::lemma::Fold::Loose).into_owned();
             let folded: Vec<(String, Option<&Word>)> =
-                order.iter().map(|(k, w)| (k.to_lowercase(), *w)).collect();
+                order.iter().map(|(k, w)| (loose(k), *w)).collect();
             let parts: Vec<Vec<String>> = parts
                 .iter()
-                .map(|part| part.iter().map(|w| w.to_lowercase()).collect())
+                .map(|part| part.iter().map(|w| loose(w)).collect())
                 .collect();
             found = places(&folded, &parts);
             exact = false;

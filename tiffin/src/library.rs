@@ -78,12 +78,13 @@ impl Library {
                 .db
                 .script(&format!("PRAGMA auto_vacuum = INCREMENTAL;\n{SCHEMA}"))?,
         }
+        library.refold()?;
         Ok(library)
     }
 
     /// Brings a schema 3 file from before `notes_sha256`, `kind`, `word_links`
     /// or `word_text` up to date: every table and view it lacks, `v1_resources`
-    /// anew, each Bible's words indexed.
+    /// anew; [`Library::refold`] then indexes the words.
     fn upgrade(&self) -> Result<(), Error> {
         let probes = [
             "SELECT kind, notes_sha256 FROM v1_resources LIMIT 0",
@@ -113,10 +114,35 @@ impl Library {
             }
             db.script(&format!("DROP VIEW IF EXISTS v1_resources;\n{SCHEMA}"))?;
             if !words {
-                for row in db.rows("SELECT DISTINCT resource FROM books", &[])? {
-                    prebuilt::index_words(db, row[0].text().unwrap_or_default())?;
-                }
+                db.run("DELETE FROM tiffin WHERE key = 'words'", &[])?;
             }
+            Ok(())
+        })
+    }
+
+    /// Reindexes every Bible's words when the library's were split or folded
+    /// by other rules than today's (`tiffin.words`: `words/1 fold_lemma/1`).
+    fn refold(&self) -> Result<(), Error> {
+        let rules = crate::read::words::rules();
+        let current = self.db.rows(
+            "SELECT 1 FROM tiffin WHERE key = 'words' AND value = ?1",
+            &[rules.as_str().into()],
+        )?;
+        if !current.is_empty() {
+            return Ok(());
+        }
+        self.transaction(|db| {
+            db.run(
+                "DELETE FROM word_text WHERE rowid IN (SELECT id FROM toc)",
+                &[],
+            )?;
+            for row in db.rows("SELECT DISTINCT resource FROM books", &[])? {
+                prebuilt::index_words(db, row[0].text().unwrap_or_default())?;
+            }
+            db.run(
+                "INSERT OR REPLACE INTO tiffin (key, value) VALUES ('words', ?1)",
+                &[rules.as_str().into()],
+            )?;
             Ok(())
         })
     }

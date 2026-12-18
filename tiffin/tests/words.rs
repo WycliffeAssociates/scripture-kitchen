@@ -430,3 +430,46 @@ fn a_strongs_letter_suffix_is_one_key_in_either_case() {
     assert_eq!(created.len(), 1);
     assert_eq!(uhb.concordance("H1254A", 10).unwrap(), created);
 }
+
+#[test]
+fn a_lemma_is_one_key_however_it_is_accented_or_cantillated() {
+    let usfm = "\\id TIT\n\\c 1\n\\p \\v 1 \\w θεὸς|lemma=\"θεὸς\" strong=\"G2316\"\\w*\n\\v 2 \\w θεός|lemma=\"θεός\" strong=\"G2316\"\\w*\n\\v 3 \\w אָמַ֣ר|lemma=\"אָמַ֣ר\" strong=\"H0559\"\\w*\n";
+    let library = inline("t", usfm);
+    let bible = library.bible("t").unwrap();
+    let grave = bible.concordance("θεὸς", 10).unwrap();
+    assert_eq!(grave.len(), 2);
+    assert_eq!(grave, bible.concordance("θεός", 10).unwrap());
+    let plain = bible.concordance("אָמַר", 10).unwrap();
+    assert_eq!(plain.len(), 1);
+    assert_eq!(plain[0].verse, 3);
+    let (_, rows) = library
+        .select("SELECT value FROM tiffin WHERE key = 'words'")
+        .unwrap();
+    assert_eq!(rows[0][0], Value::Text("words/1 fold_lemma/1".into()));
+}
+
+#[test]
+fn a_library_indexed_by_other_rules_reindexes_its_words_on_open() {
+    let path = std::env::temp_dir().join(format!("tiffin-refold-{}.sqlite", std::process::id()));
+    let _ = std::fs::remove_file(&path);
+    {
+        let library = Library::open(rusqlite::Connection::open(&path).unwrap()).unwrap();
+        library.install("ugnt", &fixture("ugnt"), "0").unwrap();
+    }
+    {
+        let conn = rusqlite::Connection::open(&path).unwrap();
+        conn.execute_batch(
+            "DELETE FROM word_text; UPDATE tiffin SET value = 'words/1' WHERE key = 'words';",
+        )
+        .unwrap();
+    }
+    let reopened = Library::open(rusqlite::Connection::open(&path).unwrap()).unwrap();
+    let found = reopened
+        .bible("ugnt")
+        .unwrap()
+        .concordance("θεὸς", 10)
+        .unwrap();
+    assert_eq!(found.len(), 3);
+    drop(reopened);
+    let _ = std::fs::remove_file(&path);
+}

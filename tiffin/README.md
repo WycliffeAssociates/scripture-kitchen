@@ -650,14 +650,20 @@ SELECT words FROM tiffin_verse_words WHERE resource = 'en_ult' AND book = 'JHN' 
   Bible's words passed in. Without it, the rarest quote word is fixed by the
   occurrence and the others are the alignments nearest it (`exact: false`).
   On en_ult with UGNT/UHB, 99.97% of twl's 114,851 quotes find their words;
-  on WA's tagged NT by its own order, 97.6% (92.8% exact; the rest match
-  only with case folded, `exact: false`, as OpenGNT capitalises where UGNT
-  does not; the unfound are OpenGNT/UGNT spelling differences).
+  on WA's tagged NT by its own order, 98.1% (92.8% exact; the rest match
+  only under mise's loose lemma fold, every mark gone and lowercase,
+  `exact: false`, as OpenGNT capitalises and accents where UGNT does not;
+  the unfound are OpenGNT/UGNT spelling differences).
+- **Lemmas compare by mise's `fold_lemma/1` key**: θεὸς and θεός, or a
+  cantillated and a plain Hebrew lemma, are one lemma to the concordance
+  and the index; points, breathings and case stay. The library records the
+  rules its word index was built by (`tiffin` row `words`: `words/1
+  fold_lemma/1`) and reindexes every Bible's words on open when they change.
 - **WA's converted tagged ULB** places each Greek word no English renders as
   an empty `\zaln-s…\zaln-e\*` pair at the verse end, so the verse's
   original order is whole; such a word has no targets.
 - `word_text` is contentless FTS5, `detail = none`: Strong's keys as written
-  (`g2316`), each lemma as one token (`tiffin_lemma_token('θεός')`), since
+  (`g2316`), each lemma's key as one token (`tiffin_lemma_token('θεός')`), since
   FTS5 splits pointed Hebrew. Hits are checked against the parsed words.
 
 Sources: uW en_ult, UGNT, UHB (git.door43.org/unfoldingWord, CC BY-SA 4.0;
