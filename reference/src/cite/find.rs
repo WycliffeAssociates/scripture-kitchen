@@ -27,29 +27,47 @@ const LEADS: [&str; 8] = ["cf", "e.g", "i.e", "viz", "vs", "esp", "ff", "v"];
 ///
 /// Books are the catalogue's whole names, never prefixes, so `assumed` is
 /// always empty. Markup is prose here: a caller skips its own code and links.
+/// Many short texts: build one [`Finder`] and call [`Finder::find`].
 pub fn find_citations(text: &str, catalogue: &Catalogue) -> Vec<(Range<usize>, Cited)> {
-    let names = Names::new(catalogue);
-    let mut out = Vec::new();
-    let mut at = 0;
-    while let Some(c) = text[at..].chars().next() {
-        if c.is_alphanumeric()
-            && starts_word(&text[..at])
-            && let Some(head) = names.head(text, at)
-            && let Some((end, refs)) = names.numbers(text, &head)
-        {
-            out.push((
-                at..end,
-                Cited {
-                    refs,
-                    assumed: Vec::new(),
-                },
-            ));
-            at = end;
-            continue;
+    Finder::new(catalogue).find(text)
+}
+
+/// [`find_citations`] with the catalogue's names indexed once.
+pub struct Finder<'c> {
+    names: Names<'c>,
+}
+
+impl<'c> Finder<'c> {
+    pub fn new(catalogue: &'c Catalogue) -> Finder<'c> {
+        Finder {
+            names: Names::new(catalogue),
         }
-        at += c.len_utf8();
     }
-    out
+
+    pub fn find(&self, text: &str) -> Vec<(Range<usize>, Cited)> {
+        let names = &self.names;
+        let mut out = Vec::new();
+        let mut at = 0;
+        while let Some(c) = text[at..].chars().next() {
+            if c.is_alphanumeric()
+                && starts_word(&text[..at])
+                && let Some(head) = names.head(text, at)
+                && let Some((end, refs)) = names.numbers(text, &head)
+            {
+                out.push((
+                    at..end,
+                    Cited {
+                        refs,
+                        assumed: Vec::new(),
+                    },
+                ));
+                at = end;
+                continue;
+            }
+            at += c.len_utf8();
+        }
+        out
+    }
 }
 
 /// A book's name with a number after it.

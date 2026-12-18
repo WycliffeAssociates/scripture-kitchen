@@ -22,7 +22,7 @@
 //! Lenient, and says so: every guess a reading makes is an [`Assumption`].
 
 mod find;
-pub use find::find_citations;
+pub use find::{Finder, find_citations};
 
 use canon::Form;
 

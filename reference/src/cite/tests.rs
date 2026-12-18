@@ -347,3 +347,21 @@ fn a_catalogues_languages_are_found_in_prose() {
         assert_eq!(found(text, &catalogue), want, "{text}");
     }
 }
+
+#[test]
+fn one_finder_reads_many_texts_as_find_citations_does() {
+    let catalogue = Catalogue::english();
+    let finder = Finder::new(&catalogue);
+    for text in [
+        "see Rom 1:1",
+        "no citation here",
+        "Genesis 13 General Notes",
+        "1 Chronicles 4:41, 43; 5:26",
+    ] {
+        assert_eq!(
+            finder.find(text),
+            find_citations(text, &catalogue),
+            "{text:?}"
+        );
+    }
+}
