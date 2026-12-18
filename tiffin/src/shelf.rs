@@ -292,10 +292,9 @@ impl Shelved for Bible<'_> {
     }
 
     fn slice(&self, code: &str, bytes: Range<u32>) -> Result<String, Error> {
-        let book = self
-            .books
-            .get(code)
-            .ok_or_else(|| Error::NoResource(code.to_owned()))?;
+        let Some(book) = self.books.get(code) else {
+            return Ok(String::new());
+        };
         let range = bytes.start as usize..(bytes.end as usize).min(book.bytes.len());
         String::from_utf8(book.bytes[range].to_vec()).map_err(|_| Error::NotUtf8(book.path.clone()))
     }
@@ -508,5 +507,26 @@ impl Notes<'_> {
             .collect();
         out.sort_by_key(|l| (canonical_rank(l.book), l.chapter, l.verse));
         Ok(out)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_slice_of_a_book_the_bible_lacks_is_empty_as_in_the_library() {
+        let usfm = b"\\id TIT\n\\c 1\n\\v 1 Paul\n".to_vec();
+        let mut shelf = Shelf::new();
+        shelf
+            .add(
+                "bible",
+                &Container::new(vec![("TIT.usfm".into(), usfm)]),
+                "0",
+            )
+            .unwrap();
+        let bible = shelf.bible("bible").unwrap();
+        assert_eq!(bible.slice("EXO", 0..10).unwrap(), "");
+        assert!(bible.slice("TIT", 0..7).unwrap().starts_with("\\id TIT"));
     }
 }
