@@ -834,3 +834,41 @@ fn library_at(path: &std::path::Path) -> Library {
     library.install_notes("study", &parts(), "c0ffee").unwrap();
     library
 }
+
+#[test]
+fn a_handle_opens_only_on_the_part_it_reads() {
+    let library = library();
+    assert!(matches!(
+        library.bible("study"),
+        Err(Error::NoPart { ref id, part: "bible" }) if id == "study"
+    ));
+    let genesis = b"\\id GEN\n\\c 1\n\\p\n\\v 1 In the beginning.\n";
+    assert!(matches!(
+        library.install_book("study", "01GEN.usfm", genesis),
+        Err(Error::NoPart { part: "bible", .. })
+    ));
+    assert_eq!(
+        rows(&library, "SELECT count(*) FROM books"),
+        [[Value::Int(0)]]
+    );
+    let tit = format!(
+        "{}/../testData/exampleCorpora/examples.bsb/57TITBSB.usfm",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    library
+        .install(
+            "bsb",
+            &Container::new(vec![("57TITBSB.usfm".into(), std::fs::read(tit).unwrap())]),
+            "beef",
+        )
+        .unwrap();
+    assert!(matches!(
+        library.notes("bsb"),
+        Err(Error::NoPart { part: "notes", .. })
+    ));
+    assert!(matches!(
+        library.notes("nothing"),
+        Err(Error::NoResource(_))
+    ));
+    assert!(library.notes("study").is_ok() && library.bible("bsb").is_ok());
+}

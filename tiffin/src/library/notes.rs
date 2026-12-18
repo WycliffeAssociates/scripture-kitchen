@@ -133,6 +133,13 @@ impl Library {
         {
             return Err(Error::NoResource(id.to_owned()));
         }
+        let db = self.db.as_ref();
+        if !super::has(db, "notes", id)? && !super::has(db, "articles", id)? {
+            return Err(Error::NoPart {
+                id: id.to_owned(),
+                part: "notes",
+            });
+        }
         Ok(Notes {
             db: self.db.as_ref(),
             id: id.to_owned(),

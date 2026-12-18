@@ -40,6 +40,11 @@ pub enum Error {
     Sql(String),
     Reference(reference::Error),
     NoResource(String),
+    /// The resource is installed but lacks the part asked for: "bible" or "notes".
+    NoPart {
+        id: String,
+        part: &'static str,
+    },
     NoBooks,
     DuplicateBook {
         book: mise::books::BookKey,
@@ -75,6 +80,7 @@ impl core::fmt::Display for Error {
                 write!(f, "reference: {:?} at byte {}", error.kind, error.at)
             }
             Error::NoResource(id) => write!(f, "no resource is installed as {id}"),
+            Error::NoPart { id, part } => write!(f, "{id} is installed without {part}"),
             Error::NoBooks => write!(f, "no USFM file has a book's \\id"),
             Error::DuplicateBook { book, paths } => write!(
                 f,

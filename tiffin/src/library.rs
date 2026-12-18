@@ -141,6 +141,12 @@ impl Library {
         let row = rows
             .first()
             .ok_or_else(|| Error::NoResource(id.to_owned()))?;
+        if !has(self.db.as_ref(), "books", id)? {
+            return Err(Error::NoPart {
+                id: id.to_owned(),
+                part: "bible",
+            });
+        }
         Ok(Bible {
             db: self.db.as_ref(),
             resource: resource(row),

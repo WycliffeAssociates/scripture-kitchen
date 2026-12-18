@@ -212,7 +212,7 @@ HEB  7   15   …clear if another priest like [Melchizedek] appears,
 A Gospel harmony asks for the temptation in three books of one Bible:
 
 ```rust
-let asv = library.bible("en_asv")?;
+let asv = library.bible("en_asv")?;      // NoResource if nothing has the id; NoPart if it holds only notes
 let harmony = asv.passage_str("MAT 4:1-11; MRK 1:12-13; LUK 4:1-13")?;
 
 for piece in &harmony.pieces {                 // one per reference, in order
