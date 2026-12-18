@@ -16,7 +16,8 @@
 //! ```
 //!
 //! Markdown: `\zh`, `\zquestion`, `\s1`, `\imt1` → `#`; `\s2`, `\is1` → `##`;
-//! `\s3`, `\is2` → `###`; `\li1`, `\ili1` → `- `, deeper lists indent; `\zq`
+//! `\s3`, `\is2` → `###`; `\li1`, `\ili1` → `- `, or `N. ` when its text
+//! starts with a number (`\li1 2. Abram` → `2. Abram`), deeper lists indent; `\zq`
 //! and `\it` → `*…*`; `\bd` → `**…**`; `\tl` → `_…_`; `\ref` and `\jmp` →
 //! `[text](<loc>)` or `[text](href)`. Every other marker leaves its text.
 
@@ -320,10 +321,10 @@ pub fn markdown(body: &str) -> String {
             TokenKind::Marker { .. } => {
                 let name = marker_name(span);
                 match generated::kind(token.marker_idx) {
-                    MarkerKind::Paragraph => {
-                        let prefix = block(name);
-                        md.block(prefix, prefix.ends_with("- "));
-                    }
+                    MarkerKind::Paragraph => match list_depth(name) {
+                        Some(depth) => md.item(depth),
+                        None => md.block(block(name), false),
+                    },
                     MarkerKind::Meta if name == "cat" => skip += 1,
                     MarkerKind::Character => {
                         let target = match name {
@@ -355,12 +356,18 @@ fn block(name: &str) -> &'static str {
         "zh" | "zquestion" | "s1" | "imt1" | "imt" | "mt1" => "# ",
         "s2" | "is1" | "is" => "## ",
         "s3" | "is2" => "### ",
-        "li1" | "ili1" | "li" | "ili" => "- ",
-        "li2" | "ili2" => "  - ",
-        "li3" => "    - ",
-        "li4" => "      - ",
         "ipq" | "pi1" | "pi" => "> ",
         _ => "",
+    }
+}
+
+fn list_depth(name: &str) -> Option<usize> {
+    match name {
+        "li1" | "ili1" | "li" | "ili" => Some(1),
+        "li2" | "ili2" => Some(2),
+        "li3" | "ili3" => Some(3),
+        "li4" | "ili4" => Some(4),
+        _ => None,
     }
 }
 
@@ -404,17 +411,33 @@ struct Markdown {
     line: String,
     list: bool,
     open: Vec<(&'static str, String)>,
+    /// Per list depth, the column its items' text starts at.
+    columns: Vec<usize>,
+    /// A list item whose text hasn't started: its depth and indent.
+    item: Option<(usize, usize)>,
 }
 
 impl Markdown {
     fn block(&mut self, prefix: &str, list: bool) {
         self.end_line();
+        self.item = None;
         if !self.out.is_empty() {
             self.out
                 .push_str(if list && self.list { "\n" } else { "\n\n" });
         }
         self.list = list;
         self.line.push_str(prefix);
+    }
+
+    /// `- ` at the parent item's text column; `N. ` instead when the item's
+    /// text starts with its number.
+    fn item(&mut self, depth: usize) {
+        self.block("", true);
+        self.columns.truncate(depth - 1);
+        let indent = self.columns.last().copied().unwrap_or(0);
+        self.line.push_str(&" ".repeat(indent));
+        self.line.push_str("- ");
+        self.item = Some((depth, indent));
     }
 
     fn end_line(&mut self) {
@@ -446,6 +469,23 @@ impl Markdown {
 
     fn text(&mut self, span: &str) {
         let text = unescape(span);
+        if let Some((depth, indent)) = self.item
+            && !text.trim().is_empty()
+        {
+            self.item = None;
+            let digits = text
+                .trim_start()
+                .bytes()
+                .take_while(u8::is_ascii_digit)
+                .count();
+            let numbered = digits > 0 && text.trim_start()[digits..].starts_with(". ");
+            if numbered && self.line.len() == indent + 2 {
+                self.line.truncate(indent);
+            }
+            let width = if numbered { digits + 2 } else { 2 };
+            self.columns.truncate(depth - 1);
+            self.columns.push(indent + width);
+        }
         let mut last_space = self.line.ends_with(' ') || self.line.is_empty();
         for c in text.chars() {
             if c.is_whitespace() {

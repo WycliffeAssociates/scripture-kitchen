@@ -57,3 +57,12 @@ fn bodies_render_as_markdown_html_and_text() {
     let html = notes::html(body);
     assert!(html.contains("<a class=\"usfm-ref\""), "{html}");
 }
+
+#[test]
+fn a_list_item_that_starts_with_its_number_renders_as_a_numbered_item() {
+    let body = "\\ili1 1. From the Creation\n\\ili2 The account of Adam\n\\ili1 12. The Patriarchs\n\\ili2 Abraham\n\\li1 one\n\\li2 two\n";
+    assert_eq!(
+        notes::markdown(body),
+        "1. From the Creation\n   - The account of Adam\n12. The Patriarchs\n    - Abraham\n- one\n  - two"
+    );
+}

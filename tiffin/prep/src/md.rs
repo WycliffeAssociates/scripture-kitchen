@@ -4,6 +4,7 @@
 //! # Head                         Heading(1, "Head")
 //! A **b** *c* [d](../01/22.md)   Para("A \bd b\bd* \it c\it* \ref d|loc=\"GEN 1:22\"\ref*")
 //! * one                          Item(1, "one")
+//! 3. three                       Item(1, "3. three")                     the source's number, as text
 //!     * two                      Item(2, "two")
 //! (See: [[rc://en/ta/man/jit/figs-idiom]])
 //!                                Para("(See: \jmp figs-idiom|href=\"rc://en/ta/man/jit/figs-idiom\"\jmp*)")
@@ -54,6 +55,7 @@ pub(crate) fn blocks(markdown: &str, source: &Source<'_>, sink: &mut Sink) -> Ve
         links: Vec::new(),
         pending: String::new(),
         depth: 0,
+        numbers: Vec::new(),
         in_item: 0,
     };
     let options = Options::ENABLE_TABLES;
@@ -81,6 +83,8 @@ struct Walk<'s, 'k> {
     links: Vec<Option<(&'static str, String, usize)>>,
     pending: String,
     depth: u8,
+    /// Per open list: the next item's number, `None` for a bullet list.
+    numbers: Vec<Option<u64>>,
     in_item: u8,
 }
 
@@ -143,14 +147,20 @@ impl Walk<'_, '_> {
                 self.close();
                 self.begin(Open::Heading(level_of(level)));
             }
-            Tag::List(_) => {
+            Tag::List(start) => {
                 self.close();
                 self.depth += 1;
+                self.numbers.push(start);
             }
             Tag::Item => {
                 self.close();
                 self.in_item += 1;
                 self.begin(Open::Item(self.depth.max(1)));
+                if let Some(Some(n)) = self.numbers.last_mut() {
+                    let number = format!("{n}. ");
+                    *n += 1;
+                    self.push(&number);
+                }
             }
             Tag::BlockQuote(_) => self.finding("block-quote", ""),
             Tag::CodeBlock(_) => {
@@ -194,7 +204,10 @@ impl Walk<'_, '_> {
             TagEnd::Heading(_) | TagEnd::CodeBlock | TagEnd::TableHead | TagEnd::TableRow => {
                 self.close()
             }
-            TagEnd::List(_) => self.depth = self.depth.saturating_sub(1),
+            TagEnd::List(_) => {
+                self.depth = self.depth.saturating_sub(1);
+                self.numbers.pop();
+            }
             TagEnd::Item => {
                 self.close();
                 self.in_item = self.in_item.saturating_sub(1);

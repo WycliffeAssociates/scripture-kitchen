@@ -6,18 +6,18 @@
 
 ### Outline of Genesis
 
-- From the Creation to the Tower of Babel
-  - The account of the creation of the heavens and the earth (1:1–4:26)
-  - The account of Adam (5:1–6:8)
-  - The account of Noah (6:9–11:9)
-  - The account of Shem (11:10–11:26)
-  - The account of Terah (11:27–11:32)
-- The accounts of the Patriarchs
-  - The account of Abraham (12:1-25:11)
-  - The account of Ishmael (25:12–25:18)
-  - The account of Isaac, focusing on Jacob (25:19–35:29)
-  - The account of Esau (36:1–37:1)
-  - The account of Jacob, focusing on Joseph (37:2–50:26)
+1. From the Creation to the Tower of Babel
+   - The account of the creation of the heavens and the earth (1:1–4:26)
+   - The account of Adam (5:1–6:8)
+   - The account of Noah (6:9–11:9)
+   - The account of Shem (11:10–11:26)
+   - The account of Terah (11:27–11:32)
+2. The accounts of the Patriarchs
+   - The account of Abraham (12:1-25:11)
+   - The account of Ishmael (25:12–25:18)
+   - The account of Isaac, focusing on Jacob (25:19–35:29)
+   - The account of Esau (36:1–37:1)
+   - The account of Jacob, focusing on Joseph (37:2–50:26)
 
 ### What is Genesis about?
 
