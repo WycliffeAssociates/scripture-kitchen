@@ -1,0 +1,56 @@
+---
+id: 4be731e8-33d3-44fa-8c74-c6925ec18ff9
+title: "tiffin notes: USFM as the body IR (spike)"
+kind: plan
+status: planned
+created: 2026-12-18
+updated: 2026-12-18
+sha: 14db129
+tags: [tiffin, notes]
+related: [4cebfbb0-3802-4628-b8a6-057e31ddd01e, 1f46061b-6f54-4b2f-b612-1c4736b5f782]
+source: Will, 2026-12-17/18
+---
+
+Every item is typed fields (columns) plus an optional body. The body is
+stored once as a USFM subset with a closed, versioned `\z` vocabulary, its
+text is indexed for search, and callers ask for markdown, HTML, text or
+blocks; nobody parses the USFM but tiffin.
+
+```text
+before \c 1                      book intro      \imt \is \ip \im \io \ior
+after \c, before the first \v    chapter intro   \is \ip
+after \p \v N (or N-M)           verse / range   \zitem-s … \zitem-e around \zh \p \zquestion \zanswer
+```
+
+Vocabulary: `\zitem-s/-e` (milestone; `x-id x-quote x-occurrence x-support
+x-to`), `\zh` (sectionpara), `\zq` (char: words quoted from the Bible text),
+`\zquestion` and `\zanswer` (versepara). Source extras go in a `fields` JSON
+column, never new `x-` attributes. Links: `\ref …|loc="GEN 1:3"`,
+`\jmp …|href="rc://…"` (3.2; `\xt|link-href` is deprecated).
+
+Six examples (uW tN 7- and 9-column, uW tQ, WA tN, WA tQ, Tyndale) lint with
+0 findings once the five markers are registered. onion's lint catches unknown
+markers, unknown plain attributes and an unclosed `\zq`; it does not catch an
+unpaired `\zitem-s` or an unknown `x-` attribute, so tiffin adds that check.
+
+## Spike
+
+1. Vocabulary file and tiffin's own check (milestones pair, only the vocabulary).
+2. Converters for uW TSV, WA markdown and Tyndale, GEN 1; the six examples become fixtures.
+3. `reference::find_citations` over WA bodies → `\ref`; on only if its fixture's hits look right.
+4. Bodies out as markdown (new exporter), HTML (onion's) and text.
+5. Measure: Tyndale StudyNotes.xml bytes vs its USFM; install time for WA's full tN.
+
+## Stop and reconsider if
+
+- a converter drops meaning no marker can hold;
+- onion's lint or toc needs notes-only special cases;
+- the USFM is bigger than the source;
+- markdown out reads worse than the source markdown.
+
+## Later kinds
+
+entries (tW, Strong's, TIPNR: key + typed fields + body in a `GLO` book),
+articles (tA, Tyndale profiles and themes: path or name, `article_refs`
+rows), OBS as a Bible-like book (story = `\c`, frame = `\v`), apparatus as
+typed rows keyed by word id. tA is the hard markdown test.

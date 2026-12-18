@@ -1,0 +1,36 @@
+---
+id: 1f46061b-6f54-4b2f-b612-1c4736b5f782
+title: "tiffin: containers beyond SQLite (web)"
+kind: idea
+status: idea
+created: 2026-12-18
+updated: 2026-12-18
+sha: 14db129
+tags: [tiffin, web]
+related: [4cebfbb0-3802-4628-b8a6-057e31ddd01e, 4be731e8-33d3-44fa-8c74-c6925ec18ff9]
+source: Will, 2026-12-18
+---
+
+Not until a JS caller exists. Nephos on SQLite is fine.
+
+The install (sniff, convert, index) is the expensive, shared part; SQLite is
+only where its result is written. So `read/` returns an in-memory resource
+(USFM bodies + index rows with byte ranges) that knows nothing of SQLite, and
+any container can be written from it:
+
+```text
+source → read/ → in-memory resource ─→ library.sqlite          native, Nephos, CLI   (now)
+                                     ├→ one SQLite per resource → sqlite-wasm, or HTTP range reads
+                                     └→ .tiffin pack           only if the above is too heavy
+```
+
+- **First try: no new format.** The per-resource SQLite files the hosted plan
+  already keeps in R2, opened read-only by sqlite-wasm (~1 MB of wasm), maybe
+  over HTTP range requests (sql.js-httpvfs does this). Untested on our files.
+- **Then, if needed, a pack:** magic + version header, string table,
+  fixed-width index records, USFM bodies; sliced from an `ArrayBuffer`
+  without parsing it all. Search is a small inverted index or a scan with
+  onion's find (a Bible is ~4 MB).
+- **Not JSON** for big resources: you parse 10 MB to read one note.
+- Web never runs converters: packs or SQLite files are built once (CI or
+  hosted) and downloaded. `handle = tiffin.open(bytes)` is the JS shape.
