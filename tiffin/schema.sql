@@ -90,6 +90,8 @@ CREATE TABLE IF NOT EXISTS notes (
     PRIMARY KEY (resource, book)
 ) STRICT;
 
+CREATE UNIQUE INDEX IF NOT EXISTS notes_sort ON notes (resource, sort);
+
 -- One row per notes::items(): an intro, a title (verse 0) or a note at a verse.
 -- to_chapter, to_verse is where its range ends; the start when it has none.
 CREATE TABLE IF NOT EXISTS items (
@@ -112,8 +114,19 @@ CREATE TABLE IF NOT EXISTS items (
     FOREIGN KEY (resource, book) REFERENCES notes (resource, book)
 ) STRICT;
 
--- scope last: notes.contents() groups by it from the index alone.
-CREATE INDEX IF NOT EXISTS items_place ON items (resource, book, chapter, verse, scope);
+CREATE INDEX IF NOT EXISTS items_place ON items (resource, book, chapter, verse);
+
+-- Counted at install, in reading order: place 0 is a book or chapter intro (chapter 0 or not),
+-- 1 a chapter intro, 2 a title (verse 0) or a verse. Book and scope come from notes and place.
+CREATE TABLE IF NOT EXISTS contents (
+    resource TEXT NOT NULL,
+    sort INTEGER NOT NULL,
+    chapter INTEGER NOT NULL,
+    place INTEGER NOT NULL,
+    verse INTEGER NOT NULL,
+    notes INTEGER NOT NULL,
+    PRIMARY KEY (resource, sort, chapter, place, verse)
+) WITHOUT ROWID, STRICT;
 
 -- Contentless: each item's heading and masked body; rowid is items.item.
 CREATE VIRTUAL TABLE IF NOT EXISTS note_text USING fts5 (heading, text, content = '', contentless_delete = 1);
@@ -174,16 +187,15 @@ FROM files;
 
 CREATE VIEW IF NOT EXISTS v1_contents AS
 SELECT
-    i.resource,
-    i.book,
-    n.sort,
-    i.scope,
-    i.chapter,
-    i.verse,
-    count(*) AS notes
-FROM items AS i
-JOIN notes AS n ON n.resource = i.resource AND n.book = i.book
-GROUP BY i.resource, i.book, i.scope, i.chapter, i.verse;
+    c.resource,
+    n.book,
+    c.sort,
+    CASE c.place WHEN 0 THEN 'intro' WHEN 1 THEN 'chapter' ELSE CASE c.verse WHEN 0 THEN 'title' ELSE 'verse' END END AS scope,
+    c.chapter,
+    c.verse,
+    c.notes
+FROM contents AS c
+JOIN notes AS n ON n.resource = c.resource AND n.sort = c.sort;
 
 CREATE VIEW IF NOT EXISTS v1_article_refs AS
 SELECT resource, article, kind, book, chapter, verse, to_chapter, to_verse

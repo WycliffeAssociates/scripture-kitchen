@@ -168,6 +168,15 @@ pub(super) fn write(
     for book in &parts.books {
         items += write_book(db, id, book)?;
     }
+    db.run(
+        "INSERT INTO contents (resource, sort, chapter, place, verse, notes)
+         SELECT i.resource, n.sort, i.chapter,
+                CASE i.scope WHEN 'intro' THEN 0 WHEN 'chapter' THEN 1 ELSE 2 END, i.verse, count(*)
+         FROM items AS i JOIN notes AS n ON n.resource = i.resource AND n.book = i.book
+         WHERE i.resource = ?1
+         GROUP BY i.book, i.scope, i.chapter, i.verse",
+        &[id.into()],
+    )?;
     for article in &parts.articles {
         write_article(db, id, article)?;
     }
@@ -187,7 +196,7 @@ pub(super) fn delete(db: &dyn Driver, id: &str) -> Result<(), Error> {
         "DELETE FROM chunks WHERE resource = ?1 AND part = 'notes'",
         &[id.into()],
     )?;
-    for table in ["items", "notes", "article_refs", "articles"] {
+    for table in ["contents", "items", "notes", "article_refs", "articles"] {
         db.run(
             &format!("DELETE FROM {table} WHERE resource = ?1"),
             &[id.into()],
@@ -477,8 +486,10 @@ impl Notes<'_> {
     /// title and each verse that has notes, with how many.
     pub fn contents(&self) -> Result<Vec<Entry>, Error> {
         let rows = self.db.rows(
-            "SELECT book, scope, chapter, verse, notes FROM v1_contents WHERE resource = ?1
-             ORDER BY sort, chapter, scope <> 'intro', scope <> 'chapter', verse",
+            "SELECT n.book, CASE c.place WHEN 0 THEN 'intro' WHEN 1 THEN 'chapter' ELSE 'verse' END,
+                    c.chapter, c.verse, c.notes
+             FROM contents AS c JOIN notes AS n ON n.resource = c.resource AND n.sort = c.sort
+             WHERE c.resource = ?1 ORDER BY c.sort, c.chapter, c.place, c.verse",
             &[self.id.as_str().into()],
         )?;
         Ok(rows
