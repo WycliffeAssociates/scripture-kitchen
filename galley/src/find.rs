@@ -226,6 +226,7 @@ impl<'n> Find<'n> {
 static EMPTY_MASK: Mask = Mask {
     ranges: Vec::new(),
     starts: Vec::new(),
+    notes: Vec::new(),
 };
 
 // ---------------------------------------------------------------- the search
@@ -498,6 +499,7 @@ mod tests {
         Mask {
             ranges: std::iter::once(0..text.len() as u32).collect(),
             starts: vec![0],
+            notes: Vec::new(),
         }
     }
 
@@ -511,6 +513,7 @@ mod tests {
         let mask = Mask {
             ranges: vec![5..16, 31..39],
             starts: vec![0, 11],
+            notes: Vec::new(),
         };
         let source = b"\\v 1 Jesus wept.\\f + \\ft why\\f* Then\xE2\x80\xA6";
         let found: Vec<Hit> = Find::literal("wept").in_projection(&mask, source).collect();
@@ -524,6 +527,7 @@ mod tests {
         let mask = Mask {
             ranges: vec![5..16, 31..39],
             starts: vec![0, 11],
+            notes: Vec::new(),
         };
         let source = b"\\v 1 Jesus wept.\\f + \\ft why\\f* Then\xE2\x80\xA6";
         let found: Vec<Hit> = Find::literal("wept. Then")

@@ -104,7 +104,8 @@ impl fmt::Display for Preset {
 /// skeleton (no text kept) keeps its lines.
 pub fn text(usfm: &str, filter: &Filter) -> String {
     let parsed = notes::parse(usfm);
-    let kept = mask(usfm.as_bytes(), &parsed.tokens, &parsed.cst, filter).text(usfm.as_bytes());
+    let kept =
+        mask(usfm.as_bytes(), &parsed.tokens, &parsed.cst, filter).spaced_text(usfm.as_bytes());
     if filter.text == TextRule::None {
         return kept
             .lines()

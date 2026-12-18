@@ -265,6 +265,9 @@ pub struct Mask {
     /// `ranges`' zip-mate: `ranges[i]`'s bytes sit at `starts[i]..` in the mask,
     /// so `starts[i] == sum(len(ranges[..i]))`.
     pub starts: Vec<u32>,
+    /// Mask-space spans of the footnotes and cross-references that kept bytes,
+    /// in order: where [`Mask::spaced_text`] puts a word boundary.
+    pub notes: Vec<Range<u32>>,
 }
 
 /// Which source bytes survive `filter`.
@@ -298,7 +301,7 @@ pub fn mask(source: &[u8], tokens: &[Token], cst: &Cst, filter: &Filter) -> Mask
     };
 
     let mut out = Mask::default();
-    let mut keep = |start: u32, end: u32| {
+    let keep = |out: &mut Mask, start: u32, end: u32| {
         if start >= end {
             return;
         }
@@ -324,6 +327,7 @@ pub fn mask(source: &[u8], tokens: &[Token], cst: &Cst, filter: &Filter) -> Mask
         keep_own: false,
         sidebar: false,
         heading: false,
+        note: None,
     };
     let mut stack: Vec<Cursor> = Vec::new();
     let mut state = Extent::default();
@@ -339,6 +343,9 @@ pub fn mask(source: &[u8], tokens: &[Token], cst: &Cst, filter: &Filter) -> Mask
             }
             if cur.heading {
                 state.heading = false;
+            }
+            if let Some(start) = cur.note.filter(|start| out.len() > *start) {
+                out.notes.push(start..out.len());
             }
             cur = parent;
             continue;
@@ -386,6 +393,8 @@ pub fn mask(source: &[u8], tokens: &[Token], cst: &Cst, filter: &Filter) -> Mask
                 keep_own: action == Action::Keep,
                 sidebar,
                 heading,
+                note: (!transparent && generated::kind(opener.marker_idx) == MarkerKind::Note)
+                    .then(|| out.len()),
             };
             continue;
         }
@@ -440,7 +449,7 @@ pub fn mask(source: &[u8], tokens: &[Token], cst: &Cst, filter: &Filter) -> Mask
             },
         };
         if survives {
-            keep(from, token.end());
+            keep(&mut out, from, token.end());
         }
     }
 
@@ -475,6 +484,8 @@ struct Cursor {
     sidebar: bool,
     /// This frame is a heading paragraph, so its close ends the heading.
     heading: bool,
+    /// This frame is a footnote or cross-reference: the mask length it opened at.
+    note: Option<u32>,
 }
 
 /// The verse-extent state [`TextRule::VerseExtent`] reads — usx.rs's `vid`
@@ -527,6 +538,47 @@ impl Mask {
         for part in self.iter(source) {
             out.push_str(part);
         }
+        out
+    }
+
+    /// [`Mask::text`] with each kept footnote or cross-reference set off as
+    /// words: a space before it unless the text before ends in whitespace, and
+    /// after it when the next character is a letter or digit. The spaces are not
+    /// source bytes, so offsets into this string are not mask offsets; a mask
+    /// that keeps no notes (`verse_text`) reads exactly as [`Mask::text`].
+    ///
+    /// ```text
+    /// \v 3 … Ram.\f + \fr 1:3 \ft Greek Aram.\f*\v 4 Ram
+    ///   text          "… Ram.1:3 Greek Aram.Ram"
+    ///   spaced_text   "… Ram. 1:3 Greek Aram. Ram"
+    /// ```
+    pub fn spaced_text(&self, source: &[u8]) -> String {
+        let text = self.text(source);
+        if self.notes.is_empty() {
+            return text;
+        }
+        let mut out = String::with_capacity(text.len() + 2 * self.notes.len());
+        let mut at = 0;
+        for note in &self.notes {
+            let (start, end) = (note.start as usize, note.end as usize);
+            if start < at || end > text.len() {
+                continue;
+            }
+            out.push_str(&text[at..start]);
+            if out.chars().last().is_some_and(|c| !c.is_whitespace()) {
+                out.push(' ');
+            }
+            out.push_str(&text[start..end]);
+            if text[end..]
+                .chars()
+                .next()
+                .is_some_and(char::is_alphanumeric)
+            {
+                out.push(' ');
+            }
+            at = end;
+        }
+        out.push_str(&text[at..]);
         out
     }
 
@@ -1004,6 +1056,37 @@ mod tests {
     fn every_kind_has_an_action_in_both_recipes() {
         for recipe in [Filter::verse_text(), Filter::structure()] {
             assert_eq!(recipe.kinds.len(), MarkerKind::COUNT);
+        }
+    }
+
+    #[test]
+    fn a_kept_note_is_set_off_as_words_and_a_dropped_one_changes_nothing() {
+        let spaced = |source: &str, filter: &Filter| {
+            let m = built(source, filter);
+            check_invariants(source.as_bytes(), &m);
+            m.spaced_text(source.as_bytes())
+        };
+        let ram = "\\c 1\n\\q1 \\v 3 and Hezron the father of Ram.\\f + \\fr 1:3 \\ft Greek Aram; see \\+xt 1 Chronicles 2:9\\+xt*.\\f*\n\\q1 \\v 4 Ram was\n";
+        assert_eq!(
+            masked(ram, &Filter::text()),
+            "\nand Hezron the father of Ram.1:3 Greek Aram; see 1 Chronicles 2:9.\nRam was\n"
+        );
+        assert_eq!(
+            spaced(ram, &Filter::text()),
+            "\nand Hezron the father of Ram. 1:3 Greek Aram; see 1 Chronicles 2:9.\nRam was\n"
+        );
+        let end = "\\p \\v 1 Jesus wept.\\f + \\ft Or cried.\\f*\\v 2 Then \\x - \\xt John 11:35\\x*the Jews said";
+        assert_eq!(
+            spaced(end, &Filter::text()),
+            "Jesus wept. Or cried. Then John 11:35 the Jews said"
+        );
+        for source in [ram, end] {
+            assert_eq!(
+                spaced(source, &Filter::verse_text()),
+                verse_text(source),
+                "{source}"
+            );
+            assert!(built(source, &Filter::verse_text()).notes.is_empty());
         }
     }
 }

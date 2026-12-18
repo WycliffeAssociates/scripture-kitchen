@@ -288,7 +288,7 @@ structure   Filter::structure    the \c \p \v skeleton, no words
 
 ```text
 MAT 1:3  --text                    Judah was the father of Perez … and Hezron the father of Ram.
-         --text --notes            … the father of Ram.1:3 Greek Aram, a variant of Ram; also in verse 4; …
+         --text --notes            … the father of Ram. 1:3 Greek Aram, a variant of Ram; also in verse 4; …
          --text=all --no-notes     Judah was the father of Perez … and Hezron the father of Ram.
          --text=structure          \id MAT / \c 1 / \b / \q1 / \v 3 / \q1 / \q1   (a piece stands alone)
 MAT 4:1  --text --headings         The Temptation of Jesus (Mark 1:12–13; Luke 4:1–13) Then Jesus was led …
@@ -300,8 +300,8 @@ headings back on top of reader (`Preset::Reader.with(Some(true), None)`).
 Headings on reader keep every paragraph's words, in a verse or not. Bibles
 default to reader; a note's or article's body to all, since reader keeps only
 verse text and a body has none (`tiffin notes … --text`, `tiffin_text(usfm)`).
-A footnote's words follow the verse's with no space (`Ram.1:3`): that is
-onion's mask.
+A kept footnote or cross-reference is set off as words (`Ram. 1:3 Greek
+Aram`): onion's `Mask::spaced_text`, whose spaces are not source bytes.
 
 ```sql
 SELECT tiffin_text(usfm, 'reader'), tiffin_text(usfm, 'structure') FROM tiffin_verses

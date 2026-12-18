@@ -101,6 +101,7 @@ fn hin2017(bencher: divan::Bencher) {
     let mask = Mask {
         ranges: std::iter::once(0..text.len() as u32).collect(),
         starts: vec![0],
+        notes: Vec::new(),
     };
     let find = Find::literal(HINDI);
     bencher
