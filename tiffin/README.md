@@ -194,6 +194,32 @@ app       the library's path and connection, which resources to offer
 tiffin has no network. The app downloads; tiffin checks the bytes against the
 sha its listing gave, then installs.
 
+## Notes (spike, no tables yet)
+
+tN, tQ and study notes are read into one USFM book per Bible book, with the
+`\z` vocabulary in `vocabulary.ext` (`\zitem-s/-e`, `\zh`, `\zq`,
+`\zquestion`, `\zanswer`; `x-id x-quote x-occurrence x-support x-to`).
+The readers (`src/read/`) build without the `sqlite` feature.
+
+```text
+read::read(&Container::read("en_tn")?)?   → books: [Book { book: GEN, usfm }], findings
+notes::items(usfm)                        → [Item { scope, chapter, verse, to, id, quote, heading, body }]
+notes::markdown(&usfm[item.body])         → "This is a command. (See: [figs-imperative](rc://…))"
+notes::lint(usfm), read::check::check(usfm) → [] for every converted book
+```
+
+```text
+\p \v 28
+\zitem-s |x-to="29"\*                  one \v per start verse, ascending, never bridged
+\zh Be fruitful, and multiply
+\p God told the man and the woman …
+\zitem-e\*
+```
+
+`notes::lint` turns off `verse-gap`, `missing-verse-one` and `chapter-gap`: a
+notes book has the verses that have notes. Goldens: `tests/read/expected/`.
+Whole resources: `cargo run --release -p tiffin --example notes_corpus -- <dir>…`.
+
 ## Later
 
 - **Notes** (tN, tQ, commentaries; keyed by address), **Glossary** (tW,
