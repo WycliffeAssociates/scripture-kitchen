@@ -208,6 +208,7 @@ v1_article_refs    resource, article, kind, book, chapter, verse, to_chapter, to
 v1_word_links      resource, book, chapter, verse, id, tags, quote, occurrence, article
 v2_verses          resource, book, chapter, verse, verse_end, span_start, span_end
 v2_verse_search    resource, book, chapter, verse, verse_end, search, rank
+v2_word_search     resource, book, chapter, verse, verse_end, search (Strong's keys, lemma tokens; no rank)
 v2_notes           resource, book, scope, chapter, verse, to_chapter, to_verse, id, quote,
                    occurrence, support, heading, fields, body_start, body_end
 v2_note_search     resource, book, scope, chapter, verse, to_chapter, to_verse, id, heading,
@@ -218,6 +219,7 @@ readme             the note above
 
 need tiffin:
 tiffin_verses      resource, book, chapter, verse, verse_end, usfm, text
+tiffin_verse_words resource, book, chapter, verse, verse_end, words (JSON, tiffin_words(usfm))
 tiffin_notes       v2_notes' columns but the offsets, usfm, markdown, text
 tiffin_articles    resource, key, title, fields, usfm, markdown, text
 ```
@@ -603,6 +605,57 @@ CC BY-SA 4.0, "Original work available at https://door43.org/"), uW en_twl
 (git.door43.org/unfoldingWord/en_twl, CC BY-SA 4.0). Each resource row's
 `copyright` carries its line.
 
+### Aligned Bibles: the words under a verse
+
+A Bible whose USFM aligns (`\zaln-s` around `\w`, unfoldingWord's ULT) or
+tags (`\w word|lemma strong`, UGNT, UHB) original-language words installs as
+any Bible: the reader text is the English (onion masks the alignment), and the
+words are parsed from the stored verse when asked. The library keeps only an
+index of which verses hold which Strong's numbers and lemmas (`word_text`).
+
+```text
+tiffin install lib.sqlite en_ult --id en_ult        → 67 books, 4.7 s; the words index is ~10% of the library
+tiffin-prep lib.sqlite en_ulb_tagged/Checked --id wa_ulb  → WA's tagged ULB (NT) as \zaln USFM, then installed
+```
+
+```rust
+let ult = library.bible("en_ult")?;
+ult.words_at_str("JHN 3:16")?    // [Word { content: "γὰρ", strong: "G1063", lemma: "γάρ", occurrence: 1,
+                                 //         targets: [0], text: "For" }, Word { content: "Θεὸς", targets: [1], text: "God" }, …]
+ult.targets(&word)?              // [Target { word: 1, text: "God", bytes: its range in the book, utf16: 5..8 in the verse text }]
+ult.concordance("G2316", 100)?   // the words, in canon order; a lemma ("θεός") or b:H7225 works too
+let ugnt = library.bible("ugnt")?.words_at_str("JHN 3:16")?;
+ult.link_words(&twl_link, Some(&ugnt))?   // [Match { words: [ὁ, Θεὸς], exact: true }]
+ult.link_words(&twl_link, None)?          // the same words, exact: false (no original order)
+```
+
+```sql
+SELECT resource, book, chapter, verse FROM v2_word_search WHERE search MATCH 'g2316';
+SELECT words FROM tiffin_verse_words WHERE resource = 'en_ult' AND book = 'JHN' AND chapter = 3 AND verse = 16;
+```
+
+- **Targets are word indexes**, from 0, under mise's `words/1` over the
+  verse's text (a psalm title's whole text), not offsets into `\zaln`
+  markup, so the API holds when alignments come from a pack instead.
+  `targets()` turns them into bytes in the book and UTF-16 in the verse text.
+- **Strong's keys** are D5's: `G00250`, `G25` → `G0025`; `b:H7225` → `H7225`.
+- **A twl quote** finds its words exactly when the original verse's order is
+  known: an original's own words, WA's `x-ognt-sort`, or an original-language
+  Bible's words passed in. Without it, the rarest quote word is fixed by the
+  occurrence and the others are the alignments nearest it (`exact: false`).
+  On en_ult with UGNT/UHB, 99.97% of twl's 114,851 quotes find their words;
+  on WA's tagged NT by its own order, 97.8% (the rest are OpenGNT/UGNT
+  spelling differences).
+- `word_text` is contentless FTS5, `detail = none`: Strong's keys as written
+  (`g2316`), each lemma as one token (`tiffin_lemma_token('θεός')`), since
+  FTS5 splits pointed Hebrew. Hits are checked against the parsed words.
+
+Sources: uW en_ult, UGNT, UHB (git.door43.org/unfoldingWord, CC BY-SA 4.0;
+WA has no aligned OT nor an original-language text); WA en_ulb_tagged
+(content.bibletranslationtools.org/WycliffeAssociates/en_ulb_tagged, no licence
+file; ULB and OpenGNT are CC BY-SA 4.0, so the tagging is too). tiffin-prep
+writes that line into the aligned Bible's manifest.
+
 ### The tables
 
 ```text
@@ -616,6 +669,7 @@ articles      article, resource, key, title, size, body (deflated USFM), fields 
 article_text  FTS5, contentless: title and notes::text(body); rowid is article
 article_refs  resource, article, kind (refs | further), book, chapter, verse, to_chapter, to_verse
 word_links    resource, book, chapter, verse, seq, id, tags, quote, occurrence, article (a key)
+word_text     FTS5, contentless, detail none: a verse's Strong's keys and lemma tokens; rowid is toc.id
 ```
 
 `items` is `notes::items` over the book: offsets are the stored book's. `fields` is a JSON object for

@@ -181,6 +181,8 @@ fn a_shelf_reads_what_a_library_reads() {
     assert!(l.links_to("kt/god").unwrap().len() > 2);
     assert_eq!(s.links_to("kt/god").unwrap(), l.links_to("kt/god").unwrap());
 
+    words_read_the_same(&mut shelf, &library);
+
     for id in ["nothing", "wa_tw"] {
         assert_eq!(shelf.bible(id).err(), library.bible(id).err(), "{id}");
     }
@@ -193,4 +195,67 @@ fn a_shelf_reads_what_a_library_reads() {
         Some(tiffin::Error::NoPart { .. })
     ));
     assert_eq!(shelf.notes("empty").err(), library.notes("empty").err());
+}
+
+fn words_read_the_same(shelf: &mut Shelf, library: &Library) {
+    for name in ["en_ult", "ugnt", "uhb"] {
+        let container = Container::read(
+            &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                .join("../tests/fixtures/words")
+                .join(name),
+        )
+        .unwrap();
+        assert_eq!(
+            shelf.add(name, &container, "0").unwrap(),
+            library.install(name, &container, "0").unwrap()
+        );
+    }
+    let (s, l) = (
+        shelf.bible("en_ult").unwrap(),
+        library.bible("en_ult").unwrap(),
+    );
+    for refs in ["JHN 3:16", "JHN 1-3", "GEN", "PSA 3:0-1", "EXO 1"] {
+        let words = l.words_at_str(refs).unwrap();
+        assert_eq!(s.words_at_str(refs).unwrap(), words, "{refs}");
+        for word in &words {
+            assert_eq!(s.targets(word).unwrap(), l.targets(word).unwrap());
+        }
+    }
+    assert!(!l.words_at_str("PSA 3:0").unwrap().is_empty());
+    for key in ["G2316", "θεός", "b:H7225", "H1732", "G3588", "G9999"] {
+        for limit in [0, 2, 1000] {
+            assert_eq!(
+                s.concordance(key, limit).unwrap(),
+                l.concordance(key, limit).unwrap(),
+                "{key} {limit}"
+            );
+        }
+    }
+    let parts = tiffin_prep::prepare(&source("uw_twl")).unwrap().notes;
+    let mut exact = 0;
+    for link in parts.links.iter().filter(|link| link.quote.is_some()) {
+        let original_id = if mise::books::canonical_rank(link.book) < 39 {
+            "uhb"
+        } else {
+            "ugnt"
+        };
+        let at = format!("{} {}:{}", link.book, link.chapter, link.verse);
+        let original = library
+            .bible(original_id)
+            .unwrap()
+            .words_at_str(&at)
+            .unwrap();
+        assert_eq!(
+            original,
+            shelf.bible(original_id).unwrap().words_at_str(&at).unwrap()
+        );
+        let found = l.link_words(link, Some(&original)).unwrap();
+        assert_eq!(s.link_words(link, Some(&original)).unwrap(), found, "{at}");
+        assert_eq!(
+            s.link_words(link, None).unwrap(),
+            l.link_words(link, None).unwrap()
+        );
+        exact += found.iter().filter(|m| m.exact).count();
+    }
+    assert!(exact > 5, "{exact}");
 }

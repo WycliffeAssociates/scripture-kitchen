@@ -148,6 +148,22 @@ pub struct Aligned {
     pub placed: usize,
 }
 
+/// The aligned Bible's resource row: WA ships no licence file; ULB and
+/// OpenGNT are both CC BY-SA 4.0, so the tagging is too (share-alike).
+const TAGGED_MANIFEST: &str = "dublin_core:
+  conformsto: 'rc0.2'
+  format: 'text/usfm3'
+  identifier: 'ulb-tagged'
+  language:
+    direction: 'ltr'
+    identifier: 'en'
+    title: 'English'
+  rights: 'CC BY-SA 4.0. Unlocked Literal Bible and its tagging by Wycliffe Associates; Greek from OpenGNT (Eliran Wong, CC BY-SA 4.0)'
+  title: 'Unlocked Literal Bible, tagged to OpenGNT'
+  type: 'bundle'
+projects:
+";
+
 /// WA's tagged ULB (`44-JHN.xml` …) as USFM 3 with `\zaln` alignment;
 /// `None` when the container holds none.
 pub fn aligned(container: &Container) -> Result<Option<Aligned>, Error> {
@@ -172,7 +188,16 @@ pub fn aligned(container: &Container) -> Result<Option<Aligned>, Error> {
             .replace(".xml", ".usfm");
         out.files.push((name, book.usfm.into_bytes()));
     }
-    Ok((!out.files.is_empty()).then_some(out))
+    if out.files.is_empty() {
+        return Ok(None);
+    }
+    let mut manifest = String::from(TAGGED_MANIFEST);
+    for (path, _) in &out.files {
+        manifest.push_str(&format!("- path: './{path}'\n"));
+    }
+    out.files
+        .push(("manifest.yaml".into(), manifest.into_bytes()));
+    Ok(Some(out))
 }
 
 /// Converts every book a container holds.

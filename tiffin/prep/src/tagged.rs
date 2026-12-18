@@ -7,7 +7,7 @@
 //!   <ULB>Paul, a servant of God …</ULB>              \p
 //!   <w OGNTsort="114632" strongs="G3972"             \v 1 \zaln-s |x-strong="G3972" x-lemma="Παῦλος"
 //!      morph="N-NSM-P" lemma="Παῦλος"                  x-morph="N-NSM-P" x-occurrence="1" x-occurrences="1"
-//!      text="Παῦλος">Paul,</w>                          x-content="Παῦλος"\*\w Paul\w*\zaln-e\*, …
+//!      text="Παῦλος">Paul,</w>                          x-content="Παῦλος" x-ognt-sort="114632"\*\w Paul\w*\zaln-e\*, …
 //!   <phrase><w …>√</w><w …>√</w>                    one English run, two words: nested \zaln-s
 //!     <phraseWords>that agrees with</phraseWords></phrase>
 //!   <w … text="ἡμέρας">for [1] days.</w>            [1] is the <phrase sub="[1]"> (or <w sub="[1]">)
@@ -16,7 +16,9 @@
 //!
 //! The ULB text is the verse: each English piece is found in it, in order, and
 //! wrapped; what no piece claims stays plain. `x-occurrence` counts the Greek
-//! surface form in OpenGNT order. `√` alone is a word no English renders.
+//! surface form in OpenGNT order, and `x-ognt-sort` keeps that order, so a twl
+//! quote finds its words exactly. A Greek word no English renders (`√`, or a
+//! piece not found in the verse) is an empty `\zaln-s…\zaln-e` at the verse's end.
 
 use std::collections::BTreeMap;
 
@@ -201,15 +203,7 @@ fn verse_usfm(verse: &Verse, path: &str, findings: &mut Vec<Finding>) -> (String
         let mut sorted: Vec<&Greek> = greek.iter().collect();
         sorted.sort_by_key(|g| g.sort);
         for g in &sorted {
-            out.push_str(&format!(
-                "\\zaln-s |x-strong=\"{}\" x-lemma=\"{}\" x-morph=\"{}\" x-occurrence=\"{}\" x-occurrences=\"{}\" x-content=\"{}\"\\*",
-                g.strong,
-                g.lemma,
-                g.morph,
-                occurrence.get(&g.sort).copied().unwrap_or(1),
-                counts.get(g.text.as_str()).copied().unwrap_or(1),
-                g.text
-            ));
+            out.push_str(&milestone(g, &occurrence, &counts));
         }
         words(&mut out, &verse.ulb[*start..*end]);
         for _ in &sorted {
@@ -218,33 +212,44 @@ fn verse_usfm(verse: &Verse, path: &str, findings: &mut Vec<Finding>) -> (String
         at = *end;
     }
     plain(&mut out, &verse.ulb[at..]);
+    let rendered: Vec<u32> = claimed
+        .iter()
+        .flat_map(|(_, _, greek)| greek.iter().map(|g| g.sort))
+        .collect();
+    for g in all.iter().filter(|g| !rendered.contains(&g.sort)) {
+        out.push_str(&milestone(g, &occurrence, &counts));
+        out.push_str("\\zaln-e\\*");
+    }
     (out.trim_end().to_owned(), pieces.len(), placed)
 }
 
-/// `brothers,` → `\w brothers\w*,`: letters and digits (with `'` `’` `-`
-/// inside a word) are words; the rest stays between them.
+/// One Greek word's `\zaln-s`, its OpenGNT sort kept as `x-ognt-sort`.
+fn milestone(g: &Greek, occurrence: &BTreeMap<u32, u16>, counts: &BTreeMap<&str, u16>) -> String {
+    format!(
+        "\\zaln-s |x-strong=\"{}\" x-lemma=\"{}\" x-morph=\"{}\" x-occurrence=\"{}\" x-occurrences=\"{}\" x-content=\"{}\" x-ognt-sort=\"{}\"\\*",
+        g.strong,
+        g.lemma,
+        g.morph,
+        occurrence.get(&g.sort).copied().unwrap_or(1),
+        counts.get(g.text.as_str()).copied().unwrap_or(1),
+        g.text,
+        g.sort
+    )
+}
+
+/// `brothers,` → `\w brothers\w*,`: each `words/1` word (mise) is a `\w`, so a
+/// target's word index is the verse text's; the rest stays between them.
 fn words(out: &mut String, english: &str) {
-    let chars: Vec<char> = english.chars().collect();
-    let mut i = 0;
-    while i < chars.len() {
-        if chars[i].is_alphanumeric() {
-            let mut j = i;
-            while j < chars.len()
-                && (chars[j].is_alphanumeric()
-                    || (matches!(chars[j], '\'' | '’' | '-')
-                        && chars.get(j + 1).is_some_and(|c| c.is_alphanumeric())))
-            {
-                j += 1;
-            }
-            out.push_str("\\w ");
-            out.extend(&chars[i..j]);
-            out.push_str("\\w*");
-            i = j;
-        } else {
-            out.push(chars[i]);
-            i += 1;
-        }
-    }
+    let mut at = 0;
+    mise::words::for_each_word(english, |start, end| {
+        let (start, end) = (start as usize, end as usize);
+        out.push_str(&english[at..start]);
+        out.push_str("\\w ");
+        out.push_str(&english[start..end]);
+        out.push_str("\\w*");
+        at = end;
+    });
+    out.push_str(&english[at..]);
 }
 
 fn read(path: &str, text: &str) -> Result<Vec<Verse>, Error> {

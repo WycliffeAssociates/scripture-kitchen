@@ -37,6 +37,7 @@ Everything else is decided here, in the ledger, and the work goes on.
 | B1 | [unfoldingWord en_twl](https://git.door43.org/unfoldingWord/en_twl) `twl_*.tsv`: WA has no word links | CC BY-SA 4.0, © unfoldingWord |
 | B2 | [WA en_ulb_tagged](https://content.bibletranslationtools.org/WycliffeAssociates/en_ulb_tagged) `Checked/*.xml`: the NT ULB tagged word by word to OpenGNT | no licence file; ULB and OpenGNT are both CC BY-SA 4.0, so the tagging is too (share-alike) |
 | B2 | [unfoldingWord en_ult](https://git.door43.org/unfoldingWord/en_ult) USFM 3 `\zaln`: the OT, which WA has not tagged | CC BY-SA 4.0, © unfoldingWord |
+| B2 | [unfoldingWord UGNT](https://git.door43.org/unfoldingWord/el-x-koine_ugnt), [UHB](https://git.door43.org/unfoldingWord/hbo_uhb): the original order a twl quote is found in (WA has no equivalent) | CC BY-SA 4.0, © unfoldingWord |
 | B3 | [UBS open dictionaries](https://github.com/ubsicap/ubs-open-license/tree/main/dictionaries) Greek 1.1, Hebrew 0.9.4, JSON | CC BY-SA 4.0; "UBS Dictionary of … © United Bible Societies" as each README words it |
 | B5 | [STEPBible TAGNT/TAHOT](https://github.com/STEPBible/STEPBible-Data) | CC BY 4.0, "STEPBible.org" |
 
@@ -188,6 +189,56 @@ and the twl join come from the stored USFM at read time, which already holds
 every alignment; the index only answers "which verses have this strong or
 lemma". Script: kept outside the repo (Python over the USFM; 13 s).
 
-<Question id="b2-shape">Which shape for B2's words: E (index of verses, words
+<Question id="b2-shape" answer="E (Will via thr_nze9iim73g, 2026-12-18): words are an index like toc; the stored USFM is the source of truth; a tiffin_words function and tiffin_ view like the bodies. B is the fallback if bare-SQL concordance is needed later. Recorded as D16.">Which shape for B2's words: E (index of verses, words
 parsed on read; 9%), B (integer rows + forms, ~110–175%), or A as asked with
 the bound lifted?</Question>
+
+## B2: aligned Bibles
+
+- **D16. Words are parsed from the stored USFM; `word_text` indexes which
+  verses** (shape E above). Contentless FTS5, `detail = none`, one row per
+  verse and psalm title: Strong's keys (`g2316`) and a token per lemma
+  (`l` + 10 hex of SHA-256 of its NFC; FTS5 splits pointed Hebrew and has no
+  phrases at `detail = none`). Every hit is checked against the parsed words.
+  Plain: `v2_word_search` (MATCH by Strong's); bodies: `tiffin_words(usfm)`,
+  `tiffin_verse_words`, `tiffin_lemma_token`. Fallback if bare-SQL
+  concordance is wanted: B, integer rows + `forms` (~110–175%).
+- **D17. Targets are word indexes under `words/1`, not `\zaln` offsets**
+  (Will via thr_nze9iim73g): `Word { strong, lemma, morph, content,
+  occurrence, occurrences, position, targets: [word index from 0], text }`,
+  counted over the verse's `Filter::verse_text` (a psalm title's whole text,
+  a heading to that filter). `Bible::targets(&word)` derives bytes in the book
+  and UTF-16 in the verse text. The API does not say where alignments live,
+  so an alignment pack ([pairing](/items/2026-10-20-pairing-from-the-lab-a-trained-aligner-cold-pass-m),
+  "The alignment pack") can feed it later; ULT could then be stored clean plus
+  a pack. alignpack is not ported.
+- **D18. A twl quote is found exactly when the original order is known**:
+  the Bible's own (`position`: an original's words, WA's `x-ognt-sort`), else
+  an original-language Bible's words at the verse passed in (UGNT for the NT,
+  UHB for the OT). The quote (parts split at `&`, words at spaces and maqaf,
+  case folded) is found in that order; its words map to alignments by exact
+  form and occurrence. Without an order: the rarest quote word fixed by the
+  occurrence, the rest the nearest alignment, `exact: false` (one-word quotes
+  stay exact). An original word aligned in two places is one word with two
+  targets.
+- **D19. WA's tagged ULB converts in tiffin-prep** (`tiffin_prep::aligned`):
+  each `<w>` a `\zaln-s` with `x-ognt-sort`; a Greek word no English renders
+  an empty `\zaln-s…\zaln-e` at the verse end, so the order is whole; English
+  split into `\w` by `words/1`; a generated rc manifest carries title and
+  licence line.
+
+| B2 (release) | |
+|---|---|
+| en_ult install | 4.7 s (4.1 s without words); 67 books |
+| en_ult + UGNT + UHB + WA tagged NT | 36.9 MB; word_text 3.49 MB (9.5%) |
+| WA tagged NT | converted 0.39 s; 129,344 of 129,593 English pieces placed (99.8%); install 1.4 s |
+| words at JHN 3:16 (25 words) | 0.10–0.14 ms warm |
+| concordance G2316 / θεός (1,313 words) | 120–130 ms warm; H0430 (2,598) 255 ms; b:H7225 (51) 11 ms |
+| twl on en_ult with UGNT/UHB | 114,851 quotes: 114,820 found exactly (99.97%); 31 unfound are Hebrew suffix words ULT splits from UHB's word |
+| multi-word quotes (12,574) | the approximation picks the exact words in 12,457 of 12,554 (99.2%) |
+| twl on WA tagged NT, own order | 24,465 of 25,003 (97.8%); the rest OpenGNT/UGNT spelling (Βαρνάβας / Βαρναβᾶς) |
+
+<Followup id="concordance-speed">A concordance parses every verse it hits
+(~0.1 ms each): 255 ms for H0430's 2,598 words. Fine for a lookup; a word
+list UI that pages would ask with a limit. Caching parsed verses per Bible
+handle would halve repeat reads if it matters.</Followup>
