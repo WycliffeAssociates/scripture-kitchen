@@ -182,7 +182,8 @@ SELECT
     f.heading AS heading,
     i.fields,
     CAST(substr(n.usfm, i.body_start + 1, i.body_end - i.body_start) AS TEXT) AS usfm,
-    f.text AS text
+    f.text AS text,
+    f.rank AS rank
 FROM note_text AS f
 JOIN items AS i ON i.item = f.rowid
 JOIN notes AS n ON n.resource = i.resource AND n.book = i.book;
@@ -207,7 +208,8 @@ SELECT
     f.title AS title,
     a.fields,
     CAST(a.usfm AS TEXT) AS usfm,
-    f.text AS text
+    f.text AS text,
+    f.rank AS rank
 FROM article_text AS f
 JOIN articles AS a ON a.article = f.rowid;
 

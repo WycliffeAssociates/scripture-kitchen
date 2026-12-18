@@ -2,21 +2,30 @@
 //! tiffin install lib.sqlite eng-asv_usfm.zip --id en_asv
 //! tiffin passage lib.sqlite en_asv "MAT 4:1-11; MRK 1:12-13; LUK 4:1-13" --html
 //! tiffin sql lib.sqlite "SELECT book, chapter, verse FROM v1_verses WHERE text MATCH 'Melchizedek'"
+//! tiffin notes lib.sqlite tyndale "GEN 1:5" --markdown
+//! tiffin notes lib.sqlite tyndale --contents
+//! tiffin notes lib.sqlite tyndale --search Melchizedek
+//! tiffin article lib.sqlite tyndale AdamAndEve --markdown
+//! tiffin article lib.sqlite tyndale --at "GEN 12"
 //! ```
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use tiffin::{Container, Filter, Found, Library, Show, Value};
+use tiffin::notes::{self, Scope};
+use tiffin::{Container, Filter, Found, Library, RefKind, Show, Value};
 use usage_rs::{Cli, Subcommands};
 
 const EXAMPLES: &str = "Examples:
   tiffin install lib.sqlite eng-asv_usfm.zip --id en_asv
   tiffin passage lib.sqlite en_asv \"MAT 4:1-11; MRK 1:12-13; LUK 4:1-13\" --html
   tiffin passage lib.sqlite en_asv \"PSA 23\" --text
-  tiffin sql lib.sqlite \"SELECT * FROM v1_verses WHERE text MATCH 'Melchizedek'\"";
+  tiffin sql lib.sqlite \"SELECT * FROM v1_verses WHERE text MATCH 'Melchizedek'\"
+  tiffin notes lib.sqlite tyndale \"GEN 1:5\" --markdown
+  tiffin article lib.sqlite tyndale --at \"GEN 12\"";
 
-/// Bibles in an app's SQLite library: install them, read passages, query the v1_ views.
+/// Bibles, notes and articles in an app's SQLite library: install Bibles, read
+/// passages, notes and articles, query the v1_ views. Notes install with tiffin-prep.
 #[derive(Cli)]
 #[usage(bin = "tiffin", version = "0.1.0", after_help = EXAMPLES)]
 struct Args {
@@ -79,9 +88,64 @@ enum Command {
         #[usage(long)]
         no_headings: bool,
     },
+    /// Print the notes touching each reference, the resource's contents, or a search's best notes.
+    #[usage(
+        after_long_help = "Each note prints as a header line (place, id, heading, fields) and its body.\n\nExamples:\n  tiffin notes lib.sqlite tyndale \"GEN 1:5\" --markdown\n  tiffin notes lib.sqlite en_tn --contents\n  tiffin notes lib.sqlite en_tn --search \"Melchizedek\" --text"
+    )]
+    Notes {
+        library: PathBuf,
+        /// The resource id.
+        id: String,
+        /// GEN 1:5; GEN 0 is the book intro, GEN 1 the chapter's notes.
+        references: Option<String>,
+        /// Every book, chapter intro, title and verse that has notes, with how many.
+        #[usage(long)]
+        contents: bool,
+        /// FTS5 over headings and bodies: the 20 best.
+        #[usage(long)]
+        search: Option<String>,
+        /// The body as markdown (the default).
+        #[usage(long)]
+        markdown: bool,
+        /// The body as an HTML fragment.
+        #[usage(long)]
+        html: bool,
+        /// The body's words.
+        #[usage(long)]
+        text: bool,
+        /// The body as stored.
+        #[usage(long)]
+        usfm: bool,
+    },
+    /// Print an article, the articles touching a passage, or every article's key and title.
+    #[usage(
+        after_long_help = "Examples:\n  tiffin article lib.sqlite tyndale AdamAndEve --markdown\n  tiffin article lib.sqlite tyndale --at \"GEN 12\"\n  tiffin article lib.sqlite tyndale"
+    )]
+    Article {
+        library: PathBuf,
+        /// The resource id.
+        id: String,
+        /// The article's key: AdamAndEve.
+        key: Option<String>,
+        /// The articles about these passages, then those that send a reader there.
+        #[usage(long)]
+        at: Option<String>,
+        /// The body as markdown (the default).
+        #[usage(long)]
+        markdown: bool,
+        /// The body as an HTML fragment.
+        #[usage(long)]
+        html: bool,
+        /// The body's words.
+        #[usage(long)]
+        text: bool,
+        /// The body as stored.
+        #[usage(long)]
+        usfm: bool,
+    },
     /// Run one statement that reads, tab-separated with a header row.
     #[usage(
-        after_long_help = "Readers use the v1_ views: v1_resources, v1_verses, v1_files.\n\nExample:\n  tiffin sql lib.sqlite \"SELECT * FROM v1_verses WHERE text MATCH 'Melchizedek'\""
+        after_long_help = "Readers use the v1_ views: v1_resources, v1_verses, v1_files, v1_notes, v1_contents, v1_articles, v1_article_refs.\n\nExample:\n  tiffin sql lib.sqlite \"SELECT * FROM v1_verses WHERE text MATCH 'Melchizedek'\""
     )]
     Sql {
         library: PathBuf,
@@ -201,6 +265,91 @@ fn run(command: Command) -> Result<(), String> {
                 println!("{out}");
             }
         }
+        Command::Notes {
+            library,
+            id,
+            references,
+            contents,
+            search,
+            markdown,
+            html,
+            text,
+            usfm,
+        } => {
+            let render = Render::pick(markdown, html, text, usfm)?;
+            let library = open(&library, false)?;
+            let notes = library.notes(&id).map_err(|e| e.to_string())?;
+            if contents {
+                for entry in notes.contents().map_err(|e| e.to_string())? {
+                    let place = place(entry.book, entry.scope, entry.chapter, entry.verse, None);
+                    println!("{place}\t{}", entry.notes);
+                }
+                return Ok(());
+            }
+            let found = match (search, references) {
+                (Some(query), None) => notes.search(&query, 20),
+                (None, Some(references)) => notes.at_str(&references),
+                _ => return Err("give references, --contents or --search".into()),
+            }
+            .map_err(|e| e.to_string())?;
+            for note in found {
+                let mut head = format!(
+                    "## {}",
+                    place(note.book, note.scope, note.chapter, note.verse, note.to)
+                );
+                for value in [&note.id, &note.heading, &note.fields]
+                    .into_iter()
+                    .flatten()
+                {
+                    head.push_str(&format!("  {value}"));
+                }
+                println!("{head}\n{}\n", render.body(&note.usfm));
+            }
+        }
+        Command::Article {
+            library,
+            id,
+            key,
+            at,
+            markdown,
+            html,
+            text,
+            usfm,
+        } => {
+            let render = Render::pick(markdown, html, text, usfm)?;
+            let library = open(&library, false)?;
+            let notes = library.notes(&id).map_err(|e| e.to_string())?;
+            match (key, at) {
+                (Some(key), None) => {
+                    let article = notes
+                        .article(&key)
+                        .map_err(|e| e.to_string())?
+                        .ok_or_else(|| format!("{id} has no article {key}"))?;
+                    println!(
+                        "# {}\nrefs: {}\nfurther: {}\n\n{}",
+                        article.title,
+                        reference::format(&article.refs),
+                        reference::format(&article.further),
+                        render.body(&article.usfm)
+                    );
+                }
+                (None, Some(at)) => {
+                    for listing in notes.articles_at_str(&at).map_err(|e| e.to_string())? {
+                        let kind = match listing.kind {
+                            RefKind::Refs => "refs",
+                            RefKind::Further => "further",
+                        };
+                        println!("{}\t{}\t{kind}", listing.key, listing.title);
+                    }
+                }
+                (None, None) => {
+                    for (key, title) in notes.articles().map_err(|e| e.to_string())? {
+                        println!("{key}\t{title}");
+                    }
+                }
+                (Some(_), Some(_)) => return Err("give a key or --at, not both".into()),
+            }
+        }
         Command::Sql { library, select } => {
             let (columns, rows) = open(&library, false)?
                 .select(&select)
@@ -222,4 +371,56 @@ fn run(command: Command) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+/// `GEN intro`, `GEN 1 intro`, `PSA 3 title`, `GEN 1:3-5`, `GEN 1:1-2:3`.
+fn place(
+    book: reference::BookKey,
+    scope: Scope,
+    chapter: u16,
+    verse: u16,
+    to: Option<(u16, u16)>,
+) -> String {
+    let to = to.map_or(String::new(), |(c, v)| {
+        if c == chapter {
+            format!("-{v}")
+        } else {
+            format!("-{c}:{v}")
+        }
+    });
+    match scope {
+        Scope::BookIntro => format!("{book} intro"),
+        Scope::ChapterIntro => format!("{book} {chapter} intro"),
+        Scope::Verse if verse == 0 => format!("{book} {chapter} title"),
+        Scope::Verse => format!("{book} {chapter}:{verse}{to}"),
+    }
+}
+
+#[derive(Clone, Copy)]
+enum Render {
+    Markdown,
+    Html,
+    Text,
+    Usfm,
+}
+
+impl Render {
+    fn pick(markdown: bool, html: bool, text: bool, usfm: bool) -> Result<Render, String> {
+        match (markdown, html, text, usfm) {
+            (_, false, false, false) => Ok(Render::Markdown),
+            (false, true, false, false) => Ok(Render::Html),
+            (false, false, true, false) => Ok(Render::Text),
+            (false, false, false, true) => Ok(Render::Usfm),
+            _ => Err("pick one of --markdown, --html, --text, --usfm".into()),
+        }
+    }
+
+    fn body(self, usfm: &str) -> String {
+        match self {
+            Render::Markdown => notes::markdown(usfm),
+            Render::Html => notes::html(usfm),
+            Render::Text => notes::text(usfm),
+            Render::Usfm => usfm.trim_end().to_owned(),
+        }
+    }
 }

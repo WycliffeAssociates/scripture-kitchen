@@ -381,7 +381,8 @@ fn the_notes_views_keep_their_columns() {
             "heading",
             "fields",
             "usfm",
-            "text"
+            "text",
+            "rank"
         ]
     );
     assert_eq!(
@@ -392,7 +393,7 @@ fn the_notes_views_keep_their_columns() {
     );
     assert_eq!(
         columns("v1_articles"),
-        ["resource", "key", "title", "fields", "usfm", "text"]
+        ["resource", "key", "title", "fields", "usfm", "text", "rank"]
     );
     assert_eq!(
         columns("v1_article_refs"),

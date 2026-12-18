@@ -19,7 +19,16 @@ reference = { path = "../../reference", version = "0.1.33" }
 tiffin = { path = "..", version = "0.1.33" }
 pulldown-cmark = { version = "0.13", default-features = false }
 quick-xml = "0.42"
+usage-rs = { workspace = true, optional = true }
+
+[features]
+cli = ["tiffin/sqlite", "dep:usage-rs"]
 
 [dev-dependencies]
 tiffin = { path = "..", features = ["sqlite"] }
+tiffin-prep = { path = ".", features = ["cli"] }
 usfm_onion = { path = "../../onion", version = "0.1.33" }
+
+[[bin]]
+name = "tiffin-prep"
+required-features = ["cli"]
