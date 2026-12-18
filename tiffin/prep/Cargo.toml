@@ -12,13 +12,13 @@ name = "tiffin_prep"
 workspace = true
 
 [dependencies]
-bento = { path = "../../bento", version = "0.1.32" }
-canon = { path = "../../canon", version = "0.1.32" }
-mise = { path = "../../mise", version = "0.1.32" }
-reference = { path = "../../reference", version = "0.1.32" }
-tiffin = { path = "..", version = "0.1.32" }
+bento = { path = "../../bento", version = "0.1.33" }
+canon = { path = "../../canon", version = "0.1.33" }
+mise = { path = "../../mise", version = "0.1.33" }
+reference = { path = "../../reference", version = "0.1.33" }
+tiffin = { path = "..", version = "0.1.33" }
 pulldown-cmark = { version = "0.13", default-features = false }
 quick-xml = "0.42"
 
 [dev-dependencies]
-usfm_onion = { path = "../../onion", version = "0.1.32" }
+usfm_onion = { path = "../../onion", version = "0.1.33" }
