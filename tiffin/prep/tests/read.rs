@@ -239,12 +239,11 @@ fn wa_tw_and_uw_twl() {
             .iter()
             .find(|a| a.key == "kt/grace")
     );
-    assert!(
-        grace
-            .fields
-            .as_deref()
-            .unwrap()
-            .contains("\"strongs\":\"H2580")
+    assert_eq!(
+        grace.fields.as_deref(),
+        Some(
+            r#"{"strongs":["H2580","H2587","H2589","H2603","G5485","G5543"],"forms":["act of grace","generous","grace","gracious","graciously","graciously given"],"related":["generous","gracious","graciously"]}"#
+        )
     );
     let abraham = tw.article("names/abraham").unwrap().unwrap();
     assert!(

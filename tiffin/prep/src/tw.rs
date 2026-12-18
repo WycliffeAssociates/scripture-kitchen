@@ -3,8 +3,8 @@
 //!
 //! ```text
 //! bible/kt/grace.md                        Article { key: "kt/grace", title: "grace",
-//!   # grace                                  fields: {"strongs":"H2580, … G5485","forms":"grace, gracious",
-//!   ## Related Ideas: generous, gracious              "related":"generous, gracious"},
+//!   # grace                                  fields: {"strongs":["H2580",…,"G5485"],"forms":["grace","gracious"],
+//!   ## Related Ideas: generous, gracious              "related":["generous","gracious"]},
 //!   ## Bible References:                     refs: [ACT 4:33, GEN 43:28-29, …],
 //!   * [Genesis 43:28-29](rc://en/tn/help/gen/43/28)    usfm: "\s1 Related Ideas:\n\p generous…\n
 //!   ## Word Data: * Strong's: H2580, G5485          \li1 \ref Genesis 43:28-29|loc="GEN 43:28-29"\ref*…" }
@@ -128,10 +128,10 @@ fn article(key: &str, path: &str, text: &str, sink: &mut Sink) -> Article {
         usfm,
         refs,
         further: Vec::new(),
-        fields: out::json(&[
-            ("strongs", &strongs),
-            ("forms", &forms),
-            ("related", &related),
+        fields: out::json_lists(&[
+            ("strongs", list(&strongs)),
+            ("forms", list(&forms)),
+            ("related", list(&related)),
         ]),
     }
 }
@@ -403,6 +403,14 @@ pub(crate) fn links(book: BookKey, path: &str, text: &str, sink: &mut Sink) -> V
         });
     }
     out
+}
+
+fn list(text: &str) -> Vec<String> {
+    text.split(',')
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned)
+        .collect()
 }
 
 fn squeeze(text: &str) -> String {

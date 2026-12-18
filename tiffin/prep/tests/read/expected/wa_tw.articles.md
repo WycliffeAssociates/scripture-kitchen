@@ -1,4 +1,4 @@
-<!-- kt/god refs=1JN 1:7; 1SA 10:7-8; 1TI 4:10; COL 1:16; DEU 29:14-16; EZR 3:1-2; GEN 1:2; HOS 4:11-12; ISA 36:6-7; JAS 2:20; JER 5:5; JHN 1:3; JOS 3:9-11; LAM 3:43; MIC 4:5; PHP 2:6; PRO 24:12; PSA 47:9 further= fields={"strongs":"H136, H410, H426, H430, H433, H2623, H3069, H4136, H6697, G112, G516, G932, G935, G2098, G2124, G2128, G2152, G2153, G2299, G2304, G2312, G2314, G2315, G2316, G2317, G2318, G2319, G2320, G4151, G5207, G5377, G5463, G5537, G5538","forms":"God, God's, the living God","related":"the living God"} -->
+<!-- kt/god refs=1JN 1:7; 1SA 10:7-8; 1TI 4:10; COL 1:16; DEU 29:14-16; EZR 3:1-2; GEN 1:2; HOS 4:11-12; ISA 36:6-7; JAS 2:20; JER 5:5; JHN 1:3; JOS 3:9-11; LAM 3:43; MIC 4:5; PHP 2:6; PRO 24:12; PSA 47:9 further= fields={"strongs":["H136","H410","H426","H430","H433","H2623","H3069","H4136","H6697","G112","G516","G932","G935","G2098","G2124","G2128","G2152","G2153","G2299","G2304","G2312","G2314","G2315","G2316","G2317","G2318","G2319","G2320","G4151","G5207","G5377","G5463","G5537","G5538"],"forms":["God","God's","the living God"],"related":["the living God"]} -->
 
 # God
 
@@ -52,7 +52,7 @@ In the Bible, the term "God" refers to the eternal being who created the univers
 - [Proverbs 24:12](<PRO 24:12>)
 - [Psalms 47:9](<PSA 47:9>)
 
-<!-- kt/grace refs=ACT 4:33; ACT 6:8; ACT 14:4; COL 4:6; COL 4:18; GEN 43:28-29; JAS 4:7; JHN 1:16; PHP 4:21-23; REV 22:20-21 further= fields={"strongs":"H2580, H2587, H2589, H2603, G5485, G5543","forms":"act of grace, generous, grace, gracious, graciously, graciously given","related":"generous, gracious, graciously"} -->
+<!-- kt/grace refs=ACT 4:33; ACT 6:8; ACT 14:4; COL 4:6; COL 4:18; GEN 43:28-29; JAS 4:7; JHN 1:16; PHP 4:21-23; REV 22:20-21 further= fields={"strongs":["H2580","H2587","H2589","H2603","G5485","G5543"],"forms":["act of grace","generous","grace","gracious","graciously","graciously given"],"related":["generous","gracious","graciously"]} -->
 
 # grace
 
@@ -87,7 +87,7 @@ The word "grace" refers to help or blessing that is given to someone who has not
 - [Philippians 4:21-23](<PHP 4:21>)
 - [Revelation 22:20-21](<REV 22:20>)
 
-<!-- kt/love refs=1CO 13:7; 1JN 3:2; 1TH 4:10; GAL 5:23; GEN 29:18; ISA 56:6; JER 2:2; JHN 3:16; MAT 10:37; NEH 9:32-34; PHP 1:9; SNG 1:2 further= fields={"strongs":"H157, H158, H159, H160, H1730, H2245, H2532, H2617, H2836, H3039, H4261, H5689, H5690, H7355, H7356, H7453, H7474, G25, G26, G5360, G5361, G5362, G5363, G5365, G5367, G5368, G5369, G5377, G5383, G5388","forms":"brotherly love, love, loved, loves, loving","related":"brotherly love"} -->
+<!-- kt/love refs=1CO 13:7; 1JN 3:2; 1TH 4:10; GAL 5:23; GEN 29:18; ISA 56:6; JER 2:2; JHN 3:16; MAT 10:37; NEH 9:32-34; PHP 1:9; SNG 1:2 further= fields={"strongs":["H157","H158","H159","H160","H1730","H2245","H2532","H2617","H2836","H3039","H4261","H5689","H5690","H7355","H7356","H7453","H7474","G25","G26","G5360","G5361","G5362","G5363","G5365","G5367","G5368","G5369","G5377","G5383","G5388"],"forms":["brotherly love","love","loved","loves","loving"],"related":["brotherly love"]} -->
 
 # love
 
@@ -135,7 +135,7 @@ To love another person is to care for that person and do things that will benefi
 - [Philippians 1:9](<PHP 1:9>)
 - [Song of Solomon 1:2](<SNG 1:2>)
 
-<!-- names/abraham refs=GAL 3:8; GEN 11:29-30; GEN 21:4; GEN 22:2; JAS 2:23; MAT 1:2 further= fields={"strongs":"H87, H85, G11","forms":"Abraham, Abraham's, Abram","related":"Abram"} -->
+<!-- names/abraham refs=GAL 3:8; GEN 11:29-30; GEN 21:4; GEN 22:2; JAS 2:23; MAT 1:2 further= fields={"strongs":["H87","H85","G11"],"forms":["Abraham","Abraham's","Abram"],"related":["Abram"]} -->
 
 # Abraham
 

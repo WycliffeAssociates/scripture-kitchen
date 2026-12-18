@@ -588,7 +588,7 @@ tiffin-prep lib.sqlite en_twl --id en_twl    → 114696 word links (uW twl: quot
 let twl = library.notes("en_twl")?;
 twl.links_at_str("JHN 3:16")?        // [Link { id: "az74", quote: "ὁ Θεὸς", occurrence: 1, article: "kt/god" }, …]
 twl.links_to("kt/god")?              // every word sent to it, in canon order
-library.notes("en_tw")?.article("kt/god")?   // the article: fields {"strongs": "H430, … G2316", "forms", "related"}
+library.notes("en_tw")?.article("kt/god")?   // the article: fields {"strongs": ["H430", …, "G2316"], "forms": […], "related": […]}
 ```
 
 ```sql

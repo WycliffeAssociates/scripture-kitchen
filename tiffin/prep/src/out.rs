@@ -202,22 +202,44 @@ pub(crate) fn json(pairs: &[(&str, &str)]) -> Option<String> {
         if out.len() > 1 {
             out.push(',');
         }
-        for (i, text) in [name, value].into_iter().enumerate() {
-            out.push('"');
-            for c in text.chars() {
-                match c {
-                    '"' => out.push_str("\\\""),
-                    '\\' => out.push_str("\\\\"),
-                    c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
-                    c => out.push(c),
-                }
-            }
-            out.push('"');
-            if i == 0 {
-                out.push(':');
-            }
-        }
+        quoted(name, &mut out);
+        out.push(':');
+        quoted(value, &mut out);
     }
     out.push('}');
     (out.len() > 2).then_some(out)
+}
+
+/// `[("forms", ["grace", "gracious"]), ("related", [])]` → `{"forms":["grace","gracious"]}`.
+pub(crate) fn json_lists(pairs: &[(&str, Vec<String>)]) -> Option<String> {
+    let mut out = String::from("{");
+    for (name, values) in pairs.iter().filter(|(_, values)| !values.is_empty()) {
+        if out.len() > 1 {
+            out.push(',');
+        }
+        quoted(name, &mut out);
+        out.push_str(":[");
+        for (i, value) in values.iter().enumerate() {
+            if i > 0 {
+                out.push(',');
+            }
+            quoted(value, &mut out);
+        }
+        out.push(']');
+    }
+    out.push('}');
+    (out.len() > 2).then_some(out)
+}
+
+fn quoted(text: &str, out: &mut String) {
+    out.push('"');
+    for c in text.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
+            c => out.push(c),
+        }
+    }
+    out.push('"');
 }
