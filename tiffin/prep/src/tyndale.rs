@@ -97,10 +97,11 @@ pub(crate) fn read(container: &Container, sink: &mut Sink) -> Result<Parts, Erro
     books.sort_by_key(|(book, _)| mise::books::canonical_rank(*book));
     let copyright = source("_README.txt")?.and_then(|readme| {
         let line = readme.lines().find(|line| line.starts_with("Copyright"))?;
-        let licence = readme
-            .contains("Attribution-ShareAlike 4.0")
-            .then_some(" CC BY-SA 4.0.")
-            .unwrap_or_default();
+        let licence = if readme.contains("Attribution-ShareAlike 4.0") {
+            " CC BY-SA 4.0."
+        } else {
+            ""
+        };
         Some(format!("{}{licence}", line.trim()))
     });
     Ok(Parts {

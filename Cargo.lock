@@ -1611,6 +1611,8 @@ dependencies = [
  "quick-xml",
  "reference",
  "tiffin",
+ "tiffin-prep",
+ "usage-rs",
  "usfm_onion",
 ]
 

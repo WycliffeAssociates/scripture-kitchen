@@ -231,11 +231,13 @@ fn parts(container: &Container, sink: &mut Sink) -> Result<Parts, Error> {
     Ok(Parts {
         title: Some(title),
         language: Some(manifest.language.tag.clone()).filter(|tag| !tag.is_empty()),
-        direction: Some(match manifest.language.direction {
-            bento::Direction::Ltr => "ltr".to_owned(),
-            bento::Direction::Rtl => "rtl".to_owned(),
-        })
-        .filter(|_| !manifest.language.tag.is_empty()),
+        direction: (!manifest.language.tag.is_empty()).then(|| {
+            match manifest.language.direction {
+                bento::Direction::Ltr => "ltr",
+                bento::Direction::Rtl => "rtl",
+            }
+            .to_owned()
+        }),
         copyright: manifest.rights.clone(),
         books: out,
         articles: Vec::new(),
