@@ -55,7 +55,6 @@ pub struct Piece {
     body: Range<u32>,
 }
 
-#[cfg(feature = "sqlite")]
 impl Piece {
     pub(crate) fn missing(reference: Reference, found: Found) -> Piece {
         Piece {

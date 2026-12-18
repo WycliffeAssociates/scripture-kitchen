@@ -10,92 +10,21 @@
 //! ```
 
 use mise::books::BookKey;
-use reference::{Address, Point, Reference};
+use reference::{Address, Reference};
 
 use super::store::{self, Cache, Part};
 use super::{Library, SCHEMA_VERSION, offset, small};
 use crate::Error;
-use crate::notes::{self, Article, Link, Parts, Scope};
+use crate::notes::{self, Article, Link, Parts};
+use crate::read::notes::{
+    Entry, Listing, Note, NotesInstalled, RefKind, bounds, reference, scope_name, scope_of,
+};
 use crate::sql::{Driver, Value};
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct NotesInstalled {
-    pub books: Vec<BookKey>,
-    pub items: usize,
-    pub articles: usize,
-}
 
 pub struct Notes<'l> {
     db: &'l dyn Driver,
     id: String,
     cache: Cache<'l>,
-}
-
-/// One item read back: its place, its typed fields, and its body as USFM.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Note {
-    pub book: BookKey,
-    pub scope: Scope,
-    pub chapter: u16,
-    /// 0 for an intro, and for a title's note.
-    pub verse: u16,
-    pub to: Option<(u16, u16)>,
-    pub id: Option<String>,
-    pub quote: Option<String>,
-    pub occurrence: Option<String>,
-    pub support: Option<String>,
-    pub heading: Option<String>,
-    /// A JSON object: what the source had that the vocabulary doesn't.
-    pub fields: Option<String>,
-    pub usfm: String,
-}
-
-impl Note {
-    pub fn markdown(&self) -> String {
-        notes::markdown(&self.usfm)
-    }
-
-    pub fn html(&self) -> String {
-        notes::html(&self.usfm)
-    }
-
-    pub fn text(&self) -> String {
-        notes::text(&self.usfm)
-    }
-
-    /// The words around the query's first hit in the body (heading if none),
-    /// the hit in `[…]`.
-    pub fn snippet(&self, query: &str) -> String {
-        let text = self.text();
-        crate::snippet_hit(&text, query, 12)
-            .or_else(|| crate::snippet_hit(self.heading.as_deref()?, query, 12))
-            .unwrap_or_else(|| crate::snippet(&text, query, 12))
-    }
-}
-
-/// One line of a resource's contents: a place and how many items it has.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Entry {
-    pub book: BookKey,
-    pub scope: Scope,
-    pub chapter: u16,
-    pub verse: u16,
-    pub notes: u32,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum RefKind {
-    /// The article is about the passage.
-    Refs,
-    /// The article sends a reader there.
-    Further,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Listing {
-    pub key: String,
-    pub title: String,
-    pub kind: RefKind,
 }
 
 impl Library {
@@ -247,23 +176,6 @@ pub(super) fn delete(db: &dyn Driver, id: &str) -> Result<(), Error> {
     Ok(())
 }
 
-fn scope_name(scope: Scope, verse: u16) -> &'static str {
-    match scope {
-        Scope::BookIntro => "intro",
-        Scope::ChapterIntro => "chapter",
-        Scope::Verse if verse == 0 => "title",
-        Scope::Verse => "verse",
-    }
-}
-
-fn scope_of(name: &str) -> Scope {
-    match name {
-        "intro" => Scope::BookIntro,
-        "chapter" => Scope::ChapterIntro,
-        _ => Scope::Verse,
-    }
-}
-
 fn next_id(db: &dyn Driver, sql: &str) -> Result<i64, Error> {
     Ok(db
         .rows(sql, &[])?
@@ -377,58 +289,6 @@ fn write_article(db: &dyn Driver, id: &str, article: &Article) -> Result<(), Err
         }
     }
     Ok(())
-}
-
-/// The last verse canon knows for the chapter (eng, then org), else 999.
-fn last_verse(book: BookKey, chapter: u16) -> u16 {
-    ["eng", "org"]
-        .into_iter()
-        .find_map(|name| canon::scheme(name)?.last_verse(book, chapter))
-        .unwrap_or(999)
-}
-
-fn last_chapter(book: BookKey) -> u16 {
-    ["eng", "org"]
-        .into_iter()
-        .find_map(|name| canon::scheme(name)?.chapters(book))
-        .unwrap_or(999)
-}
-
-/// A reference's first and last (chapter, verse): a chapter runs from its
-/// title, verse 0, to its last verse; an intro is (0, 0).
-fn bounds(reference: &Reference) -> Option<((u16, u16), (u16, u16))> {
-    let book = reference.book;
-    Some(match reference.address {
-        Address::Intro => ((0, 0), (0, 0)),
-        Address::Book => {
-            let last = last_chapter(book);
-            ((0, 0), (last, last_verse(book, last)))
-        }
-        Address::Chapters { from, to } => ((from, 0), (to, last_verse(book, to))),
-        Address::Verses { from, to } => ((from.chapter, from.verse), (to.chapter, to.verse)),
-    })
-}
-
-/// [`bounds`] read back: the whole book is `Book` again, a whole chapter run
-/// `Chapters`.
-pub(super) fn reference(book: BookKey, from: (u16, u16), to: (u16, u16)) -> Reference {
-    let last = last_chapter(book);
-    let address = if from == (0, 0) && to == (0, 0) {
-        Address::Intro
-    } else if from == (0, 0) && to == (last, last_verse(book, last)) {
-        Address::Book
-    } else if from.1 == 0 && to.1 == last_verse(book, to.0) {
-        Address::Chapters {
-            from: from.0,
-            to: to.0,
-        }
-    } else {
-        Address::Verses {
-            from: Point::verse(from.0, from.1),
-            to: Point::verse(to.0, to.1),
-        }
-    };
-    Reference { book, address }
 }
 
 const NOTE_COLUMNS: &str =

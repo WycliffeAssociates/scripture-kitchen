@@ -51,7 +51,7 @@ pub(super) fn rebuild(db: &dyn Driver, found: i64) -> Result<(), Error> {
                 files.extend(path.zip(file.next().map(blob)));
             }
         }
-        if files.iter().any(|(path, _)| super::is_usfm(path)) {
+        if files.iter().any(|(path, _)| crate::read::is_usfm(path)) {
             bibles.push((
                 id.clone(),
                 sha.clone(),
@@ -127,7 +127,7 @@ fn parts(db: &dyn Driver, id: &str, row: &[Value]) -> Result<Parts, Error> {
             &[id.into(), found.key.as_str().into()],
         )? {
             let Some(book) = key(&r[1]) else { continue };
-            let reference = notes::reference(
+            let reference = crate::read::notes::reference(
                 book,
                 (small(&r[2]), small(&r[3])),
                 (small(&r[4]), small(&r[5])),

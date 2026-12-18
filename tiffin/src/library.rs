@@ -17,44 +17,25 @@ mod store;
 use core::ops::Range;
 use std::cell::Cell;
 
-use reference::{Address, BookKey, Point, Reference};
-use usfm_onion::{Filter, lex, toc};
+use reference::{BookKey, Reference};
 
+use crate::read::{
+    self, Book, Installed, Resource, Row, Rows, Shelved, Staged, Verse, verse_text, verse_words,
+};
 use crate::sql::{Driver, Value};
-use crate::{Container, Error, Found, Passage, Piece, Span};
+use crate::{Container, Error, Passage, Piece};
 
-pub use notes::{Entry, Listing, Note, Notes, NotesInstalled, RefKind};
+pub use crate::read::notes::{Entry, Listing, Note, NotesInstalled, RefKind};
+pub use notes::Notes;
 
 use store::{Cache, Part};
 
 const SCHEMA: &str = include_str!("../schema.sql");
-pub const SCHEMA_VERSION: i64 = 3;
+pub use crate::SCHEMA_VERSION;
 
 pub struct Library {
     db: Box<dyn Driver>,
     written: Cell<u64>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Resource {
-    pub id: String,
-    pub title: Option<String>,
-    pub language: Option<String>,
-    pub direction: Option<String>,
-    pub versification: Option<String>,
-    pub copyright: Option<String>,
-    /// The Bible's, or the notes' when there is no Bible.
-    pub sha256: String,
-    /// The notes', when the resource has notes.
-    pub notes_sha256: Option<String>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Installed {
-    pub books: Vec<BookKey>,
-    pub files: Vec<String>,
-    /// USFM-named files with no book code tiffin knows in their `\id`.
-    pub skipped: Vec<String>,
 }
 
 pub struct Bible<'l> {
@@ -259,54 +240,7 @@ impl Library {
     }
 }
 
-/// A container read into what a Bible install writes.
-struct Staged {
-    about: About,
-    books: Vec<Book>,
-    files: Vec<(String, Vec<u8>)>,
-    skipped: Vec<String>,
-}
-
 impl Staged {
-    fn read(container: &Container) -> Result<Staged, Error> {
-        let about = About::read(container);
-        let mut books: Vec<Book> = Vec::new();
-        let mut skipped = Vec::new();
-        for (path, bytes) in container.files.iter().filter(|(path, _)| is_usfm(path)) {
-            let listed = about
-                .listed
-                .iter()
-                .find(|(listed, _)| listed == path)
-                .map(|(_, book)| *book);
-            let Some(book) = Book::read(path, bytes, listed)? else {
-                skipped.push(path.clone());
-                continue;
-            };
-            if let Some(twin) = books.iter().find(|other| other.code == book.code) {
-                return Err(Error::DuplicateBook {
-                    book: book.code,
-                    paths: [twin.path.clone(), book.path],
-                });
-            }
-            books.push(book);
-        }
-        if books.is_empty() {
-            return Err(Error::NoBooks);
-        }
-        let files = container
-            .files
-            .iter()
-            .filter(|(path, bytes)| !path.contains('/') && !is_usfm(path) && bytes.len() <= 1 << 20)
-            .cloned()
-            .collect();
-        Ok(Staged {
-            about,
-            books,
-            files,
-            skipped,
-        })
-    }
-
     fn write(&self, db: &dyn Driver, id: &str, sha256: &str) -> Result<(), Error> {
         let about = &self.about;
         db.run(
@@ -382,26 +316,6 @@ fn delete_resource(db: &dyn Driver, id: &str) -> Result<(), Error> {
     db.run("DELETE FROM resources WHERE id = ?1", &[id.into()])
 }
 
-/// Each span's words as verse_text indexes them, the book masked once.
-fn verse_words(usfm: &str, spans: &[Range<u32>]) -> Vec<String> {
-    let tokens = lex(usfm);
-    let cst = usfm_onion::cst::build(&tokens);
-    let mask = usfm_onion::mask(usfm.as_bytes(), &tokens, &cst, &Filter::verse_text());
-    let text = mask.text(usfm.as_bytes());
-    spans
-        .iter()
-        .map(|span| words_at(&mask, &text, span.clone()))
-        .collect()
-}
-
-fn words_at(mask: &usfm_onion::Mask, text: &str, span: Range<u32>) -> String {
-    let at = mask.project_source(span).unwrap_or(0..0);
-    text[at.start as usize..at.end as usize]
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ")
-}
-
 fn resource(row: &[Value]) -> Resource {
     let text = |at: usize| row[at].text().map(str::to_owned);
     Resource {
@@ -414,11 +328,6 @@ fn resource(row: &[Value]) -> Resource {
         sha256: text(6).unwrap_or_default(),
         notes_sha256: text(7),
     }
-}
-
-fn is_usfm(path: &str) -> bool {
-    let lower = path.to_ascii_lowercase();
-    lower.ends_with(".usfm") || lower.ends_with(".sfm")
 }
 
 fn delete_book(db: &dyn Driver, id: &str, code: &str) -> Result<(), Error> {
@@ -437,82 +346,7 @@ fn delete_book(db: &dyn Driver, id: &str, code: &str) -> Result<(), Error> {
     )
 }
 
-struct Book {
-    code: BookKey,
-    path: String,
-    bytes: Vec<u8>,
-    places: Vec<Place>,
-}
-
-struct Place {
-    kind: &'static str,
-    chapter: u16,
-    verse: Option<u16>,
-    verse_end: Option<u16>,
-    opening: u32,
-    span: Range<u32>,
-    para: Option<Range<u32>>,
-    text: Option<String>,
-}
-
 impl Book {
-    /// The book is its `\id`'s; with none, the manifest's or the file name's.
-    fn read(path: &str, bytes: &[u8], listed: Option<BookKey>) -> Result<Option<Book>, Error> {
-        let source = core::str::from_utf8(bytes).map_err(|_| Error::NotUtf8(path.to_owned()))?;
-        let tokens = lex(source);
-        let toc = toc(bytes, &tokens);
-        let code = match toc.book_token {
-            Some(_) => mise::books::upper3(&toc.book)
-                .filter(|code| mise::books::is_book_code(code))
-                .map(BookKey::new),
-            None => listed.or_else(|| named(path)),
-        };
-        let Some(code) = code else {
-            return Ok(None);
-        };
-        let cst = usfm_onion::cst::build(&tokens);
-        let mask = usfm_onion::mask(bytes, &tokens, &cst, &Filter::verse_text());
-        let text = mask.text(bytes);
-        let mut places = Vec::new();
-        for place in toc.places(source) {
-            let (kind, chapter, verse, verse_end) = match place.address {
-                Address::Intro => ("intro", 0, None, None),
-                Address::Chapters { from, .. } => ("chapter", from, None, None),
-                Address::Verses { from, .. } if from.verse == 0 => {
-                    ("title", from.chapter, Some(0), Some(0))
-                }
-                Address::Verses { from, to } => {
-                    ("verse", from.chapter, Some(from.verse), Some(to.verse))
-                }
-                Address::Book => continue,
-            };
-            let verse_text =
-                (kind == "verse").then(|| words_at(&mask, &text, place.from..place.to));
-            places.push(Place {
-                kind,
-                chapter,
-                verse,
-                verse_end,
-                opening: place.opening,
-                span: place.from..place.to,
-                para: (kind == "verse")
-                    .then(|| toc.open_para(place.from))
-                    .flatten(),
-                text: verse_text,
-            });
-        }
-        Ok(Some(Book {
-            code,
-            path: path.to_owned(),
-            bytes: bytes.to_vec(),
-            places,
-        }))
-    }
-
-    fn code_str(&self) -> String {
-        String::from_utf8_lossy(&self.code.as_bytes()).into_owned()
-    }
-
     fn write(&self, db: &dyn Driver, id: &str) -> Result<(), Error> {
         let code = self.code_str();
         delete_book(db, id, &code)?;
@@ -571,121 +405,6 @@ impl Book {
     }
 }
 
-/// What the container says about itself: its manifest first (bento), then a
-/// Paratext project's Settings.xml.
-#[derive(Default)]
-struct About {
-    listed: Vec<(String, BookKey)>,
-    title: Option<String>,
-    language: Option<String>,
-    direction: Option<&'static str>,
-    versification: Option<&'static str>,
-    copyright: Option<String>,
-}
-
-impl About {
-    fn read(container: &Container) -> About {
-        let root: Vec<&str> = container
-            .files
-            .iter()
-            .map(|(path, _)| path.as_str())
-            .filter(|path| !path.contains('/'))
-            .collect();
-        let file = |name: &str| {
-            container
-                .files
-                .iter()
-                .find(|(path, _)| path.eq_ignore_ascii_case(name))
-                .map(|(_, bytes)| bytes.as_slice())
-        };
-        let mut about = About::default();
-        if let Some((name, _)) = bento::find(&root)
-            && let Some(bytes) = file(name)
-        {
-            let read = bento::read(name, bytes);
-            if let Some(manifest) = &read.manifest {
-                about.listed = manifest
-                    .ingredients()
-                    .iter()
-                    .filter_map(|entry| {
-                        Some((entry.path.trim_start_matches("./").to_owned(), entry.book?))
-                    })
-                    .collect();
-                about.title = manifest
-                    .name
-                    .get("en")
-                    .or_else(|| manifest.name.values().next())
-                    .cloned();
-                if !manifest.language.tag.is_empty() {
-                    about.language = Some(manifest.language.tag.clone());
-                    about.direction = Some(match manifest.language.direction {
-                        bento::Direction::Ltr => "ltr",
-                        bento::Direction::Rtl => "rtl",
-                    });
-                }
-                about.copyright = manifest.rights.clone();
-            }
-            if let Some(bento::Detail::Burrito(burrito)) = &read.detail
-                && let Some(copyright) = &burrito.copyright
-                && !copyright.short_statements.is_empty()
-            {
-                about.copyright = Some(copyright.short_statements.join("\n"));
-            }
-        }
-        if let Some(settings) = file("Settings.xml").map(String::from_utf8_lossy) {
-            let tag = |name: &str| {
-                let open = format!("<{name}>");
-                let start = settings.find(&open)? + open.len();
-                let end = start + settings[start..].find("</")?;
-                Some(unescape(&settings[start..end])).filter(|value| !value.is_empty())
-            };
-            about.title = about.title.take().or_else(|| tag("FullName"));
-            about.language = about.language.take().or_else(|| {
-                tag("LanguageIsoCode").map(|code| code.split(':').next().unwrap_or("").to_owned())
-            });
-            about.copyright = about.copyright.take().or_else(|| tag("Copyright"));
-            about.versification = tag("Versification").and_then(|n| match n.as_str() {
-                "1" => Some("org"),
-                "2" => Some("lxx"),
-                "3" => Some("vul"),
-                "4" => Some("eng"),
-                "5" => Some("rsc"),
-                "6" => Some("rso"),
-                _ => None,
-            });
-        }
-        about
-    }
-}
-
-/// `21ECCBSB.usfm`, `21-ECC.usfm`: Paratext's number, then the code.
-fn named(path: &str) -> Option<BookKey> {
-    let name = path.rsplit('/').next()?;
-    let digits = name.bytes().take_while(u8::is_ascii_digit).count();
-    let rest = name[digits..].trim_start_matches('-');
-    let code = BookKey::new(mise::books::upper3(rest.as_bytes().get(..3)?)?);
-    let number = canon::usfm_file_name(code)?;
-    (digits > 0 && number.starts_with(&format!("{}-", &name[..digits]))).then_some(code)
-}
-
-fn unescape(text: &str) -> String {
-    text.replace("&lt;", "<")
-        .replace("&gt;", ">")
-        .replace("&quot;", "\"")
-        .replace("&apos;", "'")
-        .replace("&amp;", "&")
-}
-
-struct Row {
-    kind: String,
-    chapter: u16,
-    verse: u16,
-    verse_end: u16,
-    opening: u32,
-    end: u32,
-    para: Option<Range<u32>>,
-}
-
 fn small(value: &Value) -> u16 {
     value.int().and_then(|n| u16::try_from(n).ok()).unwrap_or(0)
 }
@@ -740,180 +459,89 @@ impl Bible<'_> {
     }
 
     fn piece(&self, reference: Reference) -> Result<Piece, Error> {
-        let id = self.resource.id.as_str();
-        let code = String::from_utf8_lossy(&reference.book.as_bytes()).into_owned();
-        let book = self.db.rows(
+        read::piece(self, reference)
+    }
+}
+
+impl Shelved for Bible<'_> {
+    fn sha256(&self) -> &str {
+        &self.resource.sha256
+    }
+
+    fn book(&self, code: &str) -> Result<Option<(String, u32)>, Error> {
+        let rows = self.db.rows(
             "SELECT path, size FROM books WHERE resource = ?1 AND book = ?2",
-            &[id.into(), code.as_str().into()],
+            &[self.resource.id.as_str().into(), code.into()],
         )?;
-        let Some([path, len]) = book.first().map(|row| [&row[0], &row[1]]) else {
-            return Ok(Piece::missing(
-                reference,
-                Found::NoBook {
-                    book: reference.book,
-                },
-            ));
-        };
-        let path = path.text().unwrap_or_default().to_owned();
-        let rows = |sql: &str, params: &[Value]| -> Result<Vec<Row>, Error> {
-            let mut all = vec![id.into(), code.as_str().into()];
-            all.extend_from_slice(params);
-            let rows = self.db.rows(
-                &format!(
-                    "SELECT kind, chapter, verse, verse_end, opening, span_end, para_start, para_end
-                     FROM toc WHERE resource = ?1 AND book = ?2 AND {sql} ORDER BY opening"
-                ),
-                &all,
-            )?;
-            Ok(rows
-                .iter()
-                .map(|row| Row {
-                    kind: row[0].text().unwrap_or_default().to_owned(),
-                    chapter: small(&row[1]),
-                    verse: small(&row[2]),
-                    verse_end: small(&row[3]),
-                    opening: offset(&row[4]),
-                    end: offset(&row[5]),
-                    para: row[6]
-                        .int()
-                        .zip(row[7].int())
-                        .map(|(s, e)| s as u32..e as u32),
-                })
-                .collect())
-        };
-        let (found, found_rows) = match reference.address {
-            Address::Book => {
-                let whole = Row {
-                    kind: "book".into(),
-                    chapter: 0,
-                    verse: 0,
-                    verse_end: 0,
-                    opening: 0,
-                    end: offset(len),
-                    para: None,
-                };
-                (Found::Whole, vec![whole])
+        Ok(rows.first().map(|row| {
+            (
+                row[0].text().unwrap_or_default().to_owned(),
+                offset(&row[1]),
+            )
+        }))
+    }
+
+    fn rows(&self, code: &str, rows: Rows) -> Result<Vec<Row>, Error> {
+        let mut params: Vec<Value> = vec![self.resource.id.as_str().into(), code.into()];
+        let filter = match rows {
+            Rows::Intro => "kind = 'intro'",
+            Rows::Chapters(from, to) | Rows::Heads(from, to) => {
+                params.extend([i64::from(from).into(), i64::from(to).into()]);
+                if matches!(rows, Rows::Heads(..)) {
+                    "kind = 'chapter' AND chapter BETWEEN ?3 AND ?4"
+                } else {
+                    "chapter BETWEEN ?3 AND ?4"
+                }
             }
-            Address::Intro => {
-                let intro = rows("kind = 'intro'", &[])?;
-                if intro.is_empty() {
-                    return Ok(Piece::missing(reference, Found::NoChapter { chapter: 0 }));
-                }
-                (Found::Whole, intro)
-            }
-            Address::Chapters { from, to } => {
-                let found = rows(
-                    "chapter BETWEEN ?3 AND ?4",
-                    &[i64::from(from).into(), i64::from(to).into()],
-                )?;
-                let missing = runs(
-                    (from..=to).filter(|c| !found.iter().any(|row| row.chapter == *c)),
-                    |a, b| Address::Chapters { from: a, to: b },
-                );
-                if found.is_empty() {
-                    return Ok(Piece::missing(
-                        reference,
-                        Found::NoChapter { chapter: from },
-                    ));
-                }
-                (partial(missing), found)
-            }
-            Address::Verses { from, to } => {
-                let heads = rows(
-                    "kind = 'chapter' AND chapter BETWEEN ?3 AND ?4",
-                    &[i64::from(from.chapter).into(), i64::from(to.chapter).into()],
-                )?;
-                if heads.is_empty() {
-                    return Ok(Piece::missing(
-                        reference,
-                        Found::NoChapter {
-                            chapter: from.chapter,
-                        },
-                    ));
-                }
-                let found = rows(
-                    "kind IN ('title', 'verse')
-                     AND (chapter > ?3 OR (chapter = ?3 AND verse_end >= ?4))
-                     AND (chapter < ?5 OR (chapter = ?5 AND verse <= ?6))",
-                    &[
-                        i64::from(from.chapter).into(),
-                        i64::from(from.verse).into(),
-                        i64::from(to.chapter).into(),
-                        i64::from(to.verse).into(),
-                    ],
-                )?;
-                let last = |chapter: u16| {
-                    self.db
-                        .rows(
-                            "SELECT max(verse_end) FROM toc WHERE resource = ?1 AND book = ?2 AND chapter = ?3",
-                            &[id.into(), code.as_str().into(), i64::from(chapter).into()],
-                        )
-                        .map(|rows| rows.first().map_or(0, |row| small(&row[0])))
-                };
-                let mut missing = Vec::new();
-                for chapter in from.chapter..=to.chapter {
-                    if !heads.iter().any(|head| head.chapter == chapter) {
-                        missing.push(Address::Chapters {
-                            from: chapter,
-                            to: chapter,
-                        });
-                        continue;
-                    }
-                    let low = if chapter == from.chapter {
-                        from.verse
-                    } else {
-                        1
-                    };
-                    let high = if chapter == to.chapter {
-                        to.verse
-                    } else {
-                        last(chapter)?
-                    };
-                    let here: Vec<&Row> =
-                        found.iter().filter(|row| row.chapter == chapter).collect();
-                    missing.extend(runs(
-                        (low..=high).filter(|v| {
-                            !here
-                                .iter()
-                                .any(|row| (row.verse..=row.verse_end).contains(v))
-                        }),
-                        |a, b| Address::Verses {
-                            from: Point::verse(chapter, a),
-                            to: Point::verse(chapter, b),
-                        },
-                    ));
-                }
-                if found.is_empty() {
-                    return Ok(Piece::missing(reference, Found::Partial { missing }));
-                }
-                (partial(missing), found)
+            Rows::Verses(from, to) => {
+                params.extend([
+                    i64::from(from.chapter).into(),
+                    i64::from(from.verse).into(),
+                    i64::from(to.chapter).into(),
+                    i64::from(to.verse).into(),
+                ]);
+                "kind IN ('title', 'verse')
+                 AND (chapter > ?3 OR (chapter = ?3 AND verse_end >= ?4))
+                 AND (chapter < ?5 OR (chapter = ?5 AND verse <= ?6))"
             }
         };
-        let first = &found_rows[0];
-        let bytes = first.opening
-            ..found_rows
-                .iter()
-                .map(|row| row.end)
-                .max()
-                .unwrap_or(first.end);
-        let mut head = String::new();
-        if bytes.start > 0 {
-            head.push_str(&format!("\\id {code}\n"));
-        }
-        if matches!(first.kind.as_str(), "title" | "verse") {
-            head.push_str(&format!("\\c {}\n", first.chapter));
-        }
-        if let Some(para) = &first.para {
-            head.push_str(&self.slice(&code, para.clone())?);
-            head.push('\n');
-        }
-        let slice = self.slice(&code, bytes.clone())?;
-        let span = Span {
-            path,
-            bytes,
-            sha256: self.resource.sha256.clone(),
-        };
-        Ok(Piece::new(reference, found, span, &head, &slice))
+        let found = self.db.rows(
+            &format!(
+                "SELECT kind, chapter, verse, verse_end, opening, span_end, para_start, para_end
+                 FROM toc WHERE resource = ?1 AND book = ?2 AND {filter} ORDER BY opening"
+            ),
+            &params,
+        )?;
+        Ok(found
+            .iter()
+            .map(|row| Row {
+                kind: row[0].text().unwrap_or_default().to_owned(),
+                chapter: small(&row[1]),
+                verse: small(&row[2]),
+                verse_end: small(&row[3]),
+                opening: offset(&row[4]),
+                end: offset(&row[5]),
+                para: row[6]
+                    .int()
+                    .zip(row[7].int())
+                    .map(|(s, e)| s as u32..e as u32),
+            })
+            .collect())
+    }
+
+    fn last_verse(&self, code: &str, chapter: u16) -> Result<u16, Error> {
+        Ok(self
+            .db
+            .rows(
+                "SELECT max(verse_end) FROM toc WHERE resource = ?1 AND book = ?2 AND chapter = ?3",
+                &[
+                    self.resource.id.as_str().into(),
+                    code.into(),
+                    i64::from(chapter).into(),
+                ],
+            )?
+            .first()
+            .map_or(0, |row| small(&row[0])))
     }
 
     fn slice(&self, code: &str, bytes: Range<u32>) -> Result<String, Error> {
@@ -925,48 +553,6 @@ impl Bible<'_> {
             bytes.start as usize..bytes.end as usize,
         )
     }
-}
-
-/// A verse as stored, its USFM and its words.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Verse {
-    pub book: BookKey,
-    pub chapter: u16,
-    pub verse: u16,
-    pub verse_end: u16,
-    pub usfm: String,
-    pub text: String,
-}
-
-impl Verse {
-    /// The words around the query's first hit, the hit in `[…]`.
-    pub fn snippet(&self, query: &str) -> String {
-        crate::snippet(&self.text, query, 12)
-    }
-}
-
-/// The words of a stretch of USFM as the verse index has them: notes, markers and attributes gone.
-pub(crate) fn verse_text(usfm: &str) -> String {
-    crate::text(usfm, &Filter::verse_text())
-}
-
-fn partial(missing: Vec<Address>) -> Found {
-    if missing.is_empty() {
-        Found::Whole
-    } else {
-        Found::Partial { missing }
-    }
-}
-
-fn runs(numbers: impl Iterator<Item = u16>, make: impl Fn(u16, u16) -> Address) -> Vec<Address> {
-    let mut out: Vec<(u16, u16)> = Vec::new();
-    for n in numbers {
-        match out.last_mut() {
-            Some((_, end)) if *end + 1 == n => *end = n,
-            _ => out.push((n, n)),
-        }
-    }
-    out.into_iter().map(|(a, b)| make(a, b)).collect()
 }
 
 #[cfg(all(test, feature = "sqlite"))]

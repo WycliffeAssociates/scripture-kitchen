@@ -16,16 +16,18 @@ mod container;
 mod library;
 pub mod notes;
 mod piece;
+mod read;
 mod snippet;
 mod sql;
 mod text;
 
 pub use container::{Container, sha256};
+pub use read::{Installed, Resource, Verse};
+
+/// The library format's version; `tiffin` table, key `schema`.
+pub const SCHEMA_VERSION: i64 = 3;
 #[cfg(feature = "sqlite")]
-pub use library::{
-    Bible, Entry, Installed, Library, Listing, Note, Notes, NotesInstalled, RefKind, Resource,
-    SCHEMA_VERSION, Verse,
-};
+pub use library::{Bible, Entry, Library, Listing, Note, Notes, NotesInstalled, RefKind};
 pub use piece::{Found, Passage, Piece, Span};
 #[cfg(feature = "sqlite")]
 pub use rusqlite;
@@ -94,13 +96,13 @@ impl core::fmt::Display for Error {
                 write!(
                     f,
                     "the library is schema {found}; this tiffin reads up to {}",
-                    library::SCHEMA_VERSION
+                    SCHEMA_VERSION
                 )
             }
             Error::PrebuiltSchema { found } => write!(
                 f,
                 "the prebuilt is schema {found}; this tiffin installs schema {} prebuilts: install the zip",
-                library::SCHEMA_VERSION
+                SCHEMA_VERSION
             ),
             Error::Prebuilt(message) => write!(f, "prebuilt: {message}"),
             Error::Stored(what) => {
