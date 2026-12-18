@@ -28,7 +28,7 @@ pub struct NotesInstalled {
 pub struct Notes<'l> {
     db: &'l dyn Driver,
     id: String,
-    cache: Cache,
+    cache: Cache<'l>,
 }
 
 /// One item read back: its place, its typed fields, and its body as USFM.
@@ -136,7 +136,7 @@ impl Library {
         Ok(Notes {
             db: self.db.as_ref(),
             id: id.to_owned(),
-            cache: Cache::default(),
+            cache: Cache::new(&self.written),
         })
     }
 }

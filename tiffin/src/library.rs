@@ -15,6 +15,7 @@ mod rebuild;
 mod store;
 
 use core::ops::Range;
+use std::cell::Cell;
 
 use reference::{Address, BookKey, Point, Reference};
 use usfm_onion::{Filter, lex, toc};
@@ -31,6 +32,7 @@ pub const SCHEMA_VERSION: i64 = 3;
 
 pub struct Library {
     db: Box<dyn Driver>,
+    written: Cell<u64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -55,7 +57,7 @@ pub struct Installed {
 pub struct Bible<'l> {
     db: &'l dyn Driver,
     resource: Resource,
-    cache: Cache,
+    cache: Cache<'l>,
 }
 
 impl Library {
@@ -75,7 +77,10 @@ impl Library {
                 .and_then(|row| row[0].text())
                 .and_then(|v| v.parse().ok())
         });
-        let library = Library { db };
+        let library = Library {
+            db,
+            written: Cell::new(0),
+        };
         match found {
             Some(found @ (1 | 2)) => {
                 library.transaction(|db| rebuild::rebuild(db, found))?;
@@ -111,7 +116,7 @@ impl Library {
         Ok(Bible {
             db: self.db.as_ref(),
             resource: resource(row),
-            cache: Cache::default(),
+            cache: Cache::new(&self.written),
         })
     }
 
@@ -208,6 +213,7 @@ impl Library {
         work: impl FnOnce(&dyn Driver) -> Result<(), Error>,
     ) -> Result<(), Error> {
         self.db.script("BEGIN IMMEDIATE")?;
+        self.written.set(self.written.get() + 1);
         let done = work(self.db.as_ref()).and_then(|()| self.db.script("COMMIT"));
         if done.is_err() {
             let _ = self.db.script("ROLLBACK");

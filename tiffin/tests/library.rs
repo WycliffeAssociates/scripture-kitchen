@@ -657,3 +657,24 @@ fn a_new_library_vacuums_incrementally_and_a_remove_gives_its_pages_back() {
     drop(library);
     let _ = std::fs::remove_file(&path);
 }
+
+#[test]
+fn a_handle_reads_what_a_later_install_wrote() {
+    let library = library(GOSPELS);
+    let bible = library.bible("en_bsb").unwrap();
+    let before = bible.passage_str("MAT 4:1").unwrap().pieces[0]
+        .usfm()
+        .to_owned();
+    assert!(before.contains("led by the Spirit"), "{before}");
+    let edited = String::from_utf8(bsb("41MATBSB.usfm")).unwrap().replace(
+        "Then Jesus was led by the Spirit",
+        "Then Jesus was led out by the Spirit",
+    );
+    library
+        .install_book("en_bsb", "41MATBSB.usfm", edited.as_bytes())
+        .unwrap();
+    let after = bible.passage_str("MAT 4:1").unwrap().pieces[0]
+        .usfm()
+        .to_owned();
+    assert!(after.contains("led out by the Spirit"), "{after}");
+}

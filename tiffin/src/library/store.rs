@@ -9,7 +9,7 @@
 //! Offsets are always the uncompressed book's: toc and items never see a chunk.
 
 use core::ops::Range;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use usfm_onion::{TokenKind, lex};
@@ -100,16 +100,26 @@ pub(crate) fn write(
 }
 
 /// Inflated chunks kept for the reads of one call: a passage's head and body,
-/// a verse's notes, a search's hits.
-#[derive(Default)]
-pub(crate) struct Cache {
+/// a verse's notes, a search's hits. Dropped when the library's write
+/// generation moves past the one they were read at.
+pub(crate) struct Cache<'l> {
+    written: &'l Cell<u64>,
+    seen: Cell<u64>,
     chunks: RefCell<Vec<Held>>,
 }
 
 type Key = (String, Part, String, i64);
 type Held = (Key, Range<usize>, Rc<Vec<u8>>);
 
-impl Cache {
+impl<'l> Cache<'l> {
+    pub(crate) fn new(written: &'l Cell<u64>) -> Cache<'l> {
+        Cache {
+            written,
+            seen: Cell::new(written.get()),
+            chunks: RefCell::default(),
+        }
+    }
+
     /// The book's bytes in `range`, as UTF-8.
     pub(crate) fn read(
         &self,
@@ -142,6 +152,10 @@ impl Cache {
         book: &str,
         at: usize,
     ) -> Result<(usize, Rc<Vec<u8>>), Error> {
+        if self.seen.get() != self.written.get() {
+            self.chunks.borrow_mut().clear();
+            self.seen.set(self.written.get());
+        }
         if let Some((_, range, bytes)) = self.chunks.borrow().iter().find(|(key, range, _)| {
             key.0 == id && key.1 == part && key.2 == book && range.contains(&at)
         }) {
