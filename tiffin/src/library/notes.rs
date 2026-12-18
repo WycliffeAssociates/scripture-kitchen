@@ -125,6 +125,16 @@ impl Library {
             for article in &parts.articles {
                 write_article(db, id, article)?;
             }
+            db.run(
+                "INSERT INTO note_text (rowid, heading, text)
+                 SELECT item, heading, text FROM items WHERE resource = ?1",
+                &[id.into()],
+            )?;
+            db.run(
+                "INSERT INTO article_text (rowid, title, text)
+                 SELECT article, title, text FROM articles WHERE resource = ?1",
+                &[id.into()],
+            )?;
             Ok(())
         })?;
         Ok(NotesInstalled {
@@ -150,6 +160,16 @@ impl Library {
 }
 
 pub(super) fn delete(db: &dyn Driver, id: &str) -> Result<(), Error> {
+    db.run(
+        "INSERT INTO note_text (note_text, rowid, heading, text)
+         SELECT 'delete', item, heading, text FROM items WHERE resource = ?1",
+        &[id.into()],
+    )?;
+    db.run(
+        "INSERT INTO article_text (article_text, rowid, title, text)
+         SELECT 'delete', article, title, text FROM articles WHERE resource = ?1",
+        &[id.into()],
+    )?;
     for table in ["items", "notes", "article_refs", "articles"] {
         db.run(
             &format!("DELETE FROM {table} WHERE resource = ?1"),

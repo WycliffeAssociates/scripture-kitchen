@@ -1,11 +1,13 @@
-//! Converts whole notes resources and reports what came out.
+//! Converts whole notes resources, installs each into its own SQLite file,
+//! and reports what came out.
 //!
 //! ```text
-//! cargo run --release -p tiffin-prep --example notes_corpus -- ~/Downloads/en_tn ~/Downloads/"Tyndale Open Study Notes"
+//! cargo run --release -p tiffin-prep --example notes_corpus -- ~/corpora/en_tn ~/corpora/"Tyndale Open Study Notes"
 //!
 //! en_tn: 66 books, 1 234 567 source bytes → 1 111 111 USFM bytes (0.90), read 0.8 s, lint+check 0.3 s
 //!   items 31 000; lint 0; check 0; lint off: verse-gap 12 000 …
 //!   findings: unresolved-link 12, html 3 …
+//!   install 1.2 s into /tmp/tiffin-notes-en_tn.sqlite: 25 000 000 bytes; articles 0, article refs 0
 //! ```
 
 use std::collections::BTreeMap;
@@ -88,6 +90,52 @@ fn main() {
             read.citations, read.bare_references
         );
         println!("  findings: {kinds:?}");
+        println!(
+            "  articles {}, refs {}, further {}; link ranges {}; items with fields {}",
+            read.notes.articles.len(),
+            read.notes
+                .articles
+                .iter()
+                .map(|a| a.refs.len())
+                .sum::<usize>(),
+            read.notes
+                .articles
+                .iter()
+                .map(|a| a.further.len())
+                .sum::<usize>(),
+            read.link_ranges,
+            read.notes
+                .books
+                .iter()
+                .map(|b| b.fields.iter().filter(|f| f.is_some()).count())
+                .sum::<usize>()
+        );
+        let name = path
+            .file_name()
+            .unwrap()
+            .to_string_lossy()
+            .replace(' ', "_");
+        let file = std::env::temp_dir().join(format!("tiffin-notes-{name}.sqlite"));
+        let _ = std::fs::remove_file(&file);
+        let started = Instant::now();
+        assert_eq!(tiffin::notes::problems(&read.notes), vec![]);
+        let checking = started.elapsed();
+        let started = Instant::now();
+        let library =
+            tiffin::Library::open(tiffin::rusqlite::Connection::open(&file).unwrap()).unwrap();
+        let installed = library
+            .install_notes(&name, &read.notes, &container.sha256())
+            .expect("install");
+        let installing = started.elapsed();
+        drop(library);
+        println!(
+            "  install {installing:.2?} (its check alone {checking:.2?}) into {}: {} bytes; {} books, {} items, {} articles",
+            file.display(),
+            std::fs::metadata(&file).unwrap().len(),
+            installed.books.len(),
+            installed.items,
+            installed.articles
+        );
         if std::env::var_os("NOTES_FINDINGS").is_some() {
             for f in &read.findings {
                 println!("    {}\t{}\t{}", f.kind, f.path, f.detail);

@@ -100,15 +100,8 @@ CREATE TABLE IF NOT EXISTS items (
 
 CREATE INDEX IF NOT EXISTS items_place ON items (resource, book, chapter, verse);
 
+-- Indexed by tiffin in bulk per resource, not by trigger: a row at a time is 3x slower.
 CREATE VIRTUAL TABLE IF NOT EXISTS note_text USING fts5 (heading, text, content = 'items', content_rowid = 'item');
-
-CREATE TRIGGER IF NOT EXISTS items_text_insert AFTER INSERT ON items BEGIN
-    INSERT INTO note_text (rowid, heading, text) VALUES (new.item, new.heading, new.text);
-END;
-
-CREATE TRIGGER IF NOT EXISTS items_text_delete AFTER DELETE ON items BEGIN
-    INSERT INTO note_text (note_text, rowid, heading, text) VALUES ('delete', old.item, old.heading, old.text);
-END;
 
 -- An article: a body in the notes vocabulary, keyed by the name its source gives it.
 CREATE TABLE IF NOT EXISTS articles (
@@ -123,14 +116,6 @@ CREATE TABLE IF NOT EXISTS articles (
 ) STRICT;
 
 CREATE VIRTUAL TABLE IF NOT EXISTS article_text USING fts5 (title, text, content = 'articles', content_rowid = 'article');
-
-CREATE TRIGGER IF NOT EXISTS articles_text_insert AFTER INSERT ON articles BEGIN
-    INSERT INTO article_text (rowid, title, text) VALUES (new.article, new.title, new.text);
-END;
-
-CREATE TRIGGER IF NOT EXISTS articles_text_delete AFTER DELETE ON articles BEGIN
-    INSERT INTO article_text (article_text, rowid, title, text) VALUES ('delete', old.article, old.title, old.text);
-END;
 
 -- The passages an article is about ('refs') or sends a reader to ('further').
 CREATE TABLE IF NOT EXISTS article_refs (

@@ -604,10 +604,16 @@ impl Range {
 
 /// `Gen.1.3-13`, `Gen.1.1-2.3`, `Gen.15`, `Gen.1.1-Gen.2.3`, `Pr.8.22`,
 /// `IJn.1.5`; with `item`, `Ps.7.title` (verse 0) and `Gen.1.10a` too.
+/// An en dash, `--` or a `:` slipped in reads as `-` and `.`: `Exod.3.1-4:17`.
 fn osis(text: &str, item: bool) -> Option<Range> {
+    let text = text
+        .trim()
+        .replace(['–', '—'], "-")
+        .replace("--", "-")
+        .replace(':', ".");
     let (start, end) = match text.split_once('-') {
         Some((s, e)) => (s, Some(e)),
-        None => (text, None),
+        None => (text.as_str(), None),
     };
     let mut parts = start.split('.');
     let book = book(parts.next()?)?;

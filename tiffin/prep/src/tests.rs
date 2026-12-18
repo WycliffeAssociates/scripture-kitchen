@@ -260,3 +260,24 @@ fn a_tyndale_item_link_resolves_inside_the_resource_or_stays_text() {
         [Some("{\"typename\":\"StudyNote\"}".to_owned())]
     );
 }
+
+#[test]
+fn a_tyndale_bref_with_an_en_dash_or_a_colon_still_reads() {
+    let osis = tyndale::osis_for_test;
+    assert_eq!(
+        osis("Gen.49.33–50.13", false).as_deref(),
+        Some("GEN 49:33-50:13")
+    );
+    assert_eq!(
+        osis("Exod.3.1-4:17", false).as_deref(),
+        Some("EXO 3:1-4:17")
+    );
+    assert_eq!(
+        osis("Neh.11.1--13.31", false).as_deref(),
+        Some("NEH 11:1-13:31")
+    );
+    assert_eq!(
+        osis("Deut.31:30-32.44", false).as_deref(),
+        Some("DEU 31:30-32:44")
+    );
+}
