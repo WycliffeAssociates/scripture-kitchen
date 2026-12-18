@@ -72,7 +72,9 @@ impl Driver for rusqlite::Connection {
 
     fn run(&self, sql: &str, params: &[Value]) -> Result<(), Error> {
         self.prepare_cached(sql)
-            .and_then(|mut statement| statement.execute(rusqlite::params_from_iter(params)))
+            .and_then(|mut statement| {
+                statement.execute(rusqlite::params_from_iter(params.iter().map(Value::as_sql)))
+            })
             .map(drop)
             .map_err(sql_error)
     }
@@ -87,11 +89,10 @@ impl Driver for rusqlite::Connection {
         if !statement.readonly() {
             return Err(Error::Sql("only a statement that reads is run".into()));
         }
-        let columns = statement
-            .column_names()
-            .into_iter()
-            .map(String::from)
-            .collect();
+        let columns = (0..statement.column_count())
+            .map(|at| statement.column_name(at).map(String::from))
+            .collect::<Result<_, _>>()
+            .map_err(sql_error)?;
         Ok((columns, collect(&mut statement, &[])?))
     }
 }
@@ -103,7 +104,7 @@ fn collect(
 ) -> Result<Vec<Vec<Value>>, Error> {
     let width = statement.column_count();
     let mut rows = statement
-        .query(rusqlite::params_from_iter(params))
+        .query(rusqlite::params_from_iter(params.iter().map(Value::as_sql)))
         .map_err(sql_error)?;
     let mut out = Vec::new();
     while let Some(row) = rows.next().map_err(sql_error)? {
@@ -124,16 +125,16 @@ fn collect(
 }
 
 #[cfg(feature = "sqlite")]
-impl rusqlite::ToSql for Value {
-    fn to_sql(&self) -> rusqlite::Result<rusqlite::types::ToSqlOutput<'_>> {
-        use rusqlite::types::{ToSqlOutput, ValueRef};
-        Ok(ToSqlOutput::Borrowed(match self {
-            Value::Null => ValueRef::Null,
-            Value::Int(n) => ValueRef::Integer(*n),
-            Value::Real(x) => ValueRef::Real(*x),
-            Value::Text(text) => ValueRef::Text(text.as_bytes()),
-            Value::Blob(bytes) => ValueRef::Blob(bytes),
-        }))
+impl Value {
+    /// A parameter through the `ToSql` impls rusqlite has kept from 0.32 to 0.44.
+    fn as_sql(&self) -> &dyn rusqlite::ToSql {
+        match self {
+            Value::Null => &rusqlite::types::Null,
+            Value::Int(n) => n,
+            Value::Real(x) => x,
+            Value::Text(text) => text,
+            Value::Blob(bytes) => bytes,
+        }
     }
 }
 
