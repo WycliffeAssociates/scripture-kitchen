@@ -105,6 +105,40 @@ round trip to USFM 3 and makes the rows the source of truth.
   this exploration branch; a release that ships it should decide whether that
   is 4.
 
+## B1.5: the shelf (tiffin without SQLite)
+
+Inserted by Will after B1: an in-memory counterpart of `Library`, built with
+the `sqlite` feature off, same calls and return types.
+
+- **D11. The read side leaves the sqlite gate.** `read.rs` (Staged, Book and
+  places, About, Resource, Installed, Verse, `piece()` over a `Shelved`
+  trait) and `read/notes.rs` (Note, Entry, Listing, bounds, `touches`) build
+  without SQLite; `Library`'s `Bible` and `Shelf`'s implement `Shelved`.
+  Notes reads share the rules, not the code path: the library keeps its SQL,
+  the shelf filters items with `touches`; the test holds them equal.
+- **D12. Same names, two modules:** `tiffin::Bible`/`Notes` (library) and
+  `tiffin::shelf::Bible`/`Notes`, with matching inherent methods. No public
+  trait yet: tray is the only second caller, and a trait can come when it
+  wants to be generic over both.
+- **D13. The harmony example lives in tiffin-prep** (`tiffin/prep/examples/harmony.rs`),
+  not tiffin: it converts WA tN markdown, and tiffin must not depend on
+  tiffin-prep, even for an example.
+- **D14. Search on a shelf is a scan in book order**, hits by the snippet
+  folding (FTS5 unicode61's), no rank; the library's FTS5 order differs.
+- `tiffin --no-default-features` builds; tiffin's own tests always run with
+  `sqlite` on (its dev-dependency on itself turns on `cli`), so the shelf's
+  tests run beside the library's.
+- tray (print-tray) is the first caller: Shelf::add, add_notes,
+  bible(id).passage_str, Piece::text/blocks/html, notes(id).at_str,
+  articles_at_str.
+
+| B1.5 | time | memory |
+|---|---|---|
+| WA en_ulb (66 books) onto a shelf | 94 ms | |
+| WA en_tn markdown converted by tiffin-prep | 0.85 s | |
+| … checked and shelved | 0.58 s (lint and check dominate) | |
+| shelf holding both, sources dropped | | 90 MB resident (100 MB with en_tw) |
+
 ## Measurements
 
 Release build, WAMLAI01, each resource alone in a fresh library, after VACUUM.

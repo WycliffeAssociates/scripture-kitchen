@@ -88,6 +88,7 @@ impl Staged {
 }
 
 /// Each span's words as verse_text indexes them, the book masked once.
+#[cfg(feature = "sqlite")]
 pub(crate) fn verse_words(usfm: &str, spans: &[Range<u32>]) -> Vec<String> {
     let tokens = lex(usfm);
     let cst = usfm_onion::cst::build(&tokens);

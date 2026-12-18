@@ -94,6 +94,45 @@ heading and paragraph markers included), `span_start` its own `\v`, and
 `para_start..para_end` the paragraph marker open there, as
 `Resolution::Found`'s `para`. Nothing rendered is stored, and no plain text.
 
+## The shelf: tiffin without SQLite
+
+`Shelf` holds resources in memory and answers the library's reads with the
+library's types. It builds with the `sqlite` feature off.
+
+```rust
+let mut shelf = Shelf::new();
+shelf.add("en_ulb", &Container::read("en_ulb")?, sha)?;                 // USFM books, parsed by onion once
+shelf.add_notes("en_tn", &tiffin_prep::prepare(&tn)?.notes, sha)?;      // Parts, checked as install_notes checks them
+shelf.bible("en_ulb")?.passage_str("MAT 14:13-21; MRK 6:30-44")?         // the Passage the library gives
+shelf.notes("en_tn")?.at_str("MAT 14:13-21")?                           // the same Notes
+shelf.notes("en_tn")?.contents()?, .article(key)?, .articles_at_str(r)?, .links_at_str(r)?, .links_to(key)?
+shelf.bible(id)?.search(q, n)?, shelf.notes(id)?.search(q, n)?            // a scan in book order, not FTS5's rank
+```
+
+The shelf takes notes as `Parts` (the IR): tiffin-prep converts tN TSV,
+markdown and Tyndale XML, the shelf stores what it gets, and tiffin never
+depends on tiffin-prep. A Bible's passage is cut by the same code as the
+library's (`read::piece` over a `Shelved` source: the toc rows a reference
+needs and the bytes they span); notes are matched by the same rule
+(`read::notes::touches`). `tiffin-prep/tests/shelf.rs` checks that a shelf and
+a library given the same Bible, WA tN, tW and twl return equal passages,
+notes, contents, articles and links.
+
+```text
+cargo run --release -p tiffin-prep --example harmony -- en_ulb en_tn [en_tw]
+  shelf: bible 66 books in 94 ms; notes 66 books, 72254 items: converted in 0.85 s, shelved by 1.43 s
+         resident after the sources are dropped: 90 MB (100 MB with en_tw)
+  The feeding of the five thousand
+    MAT 14:13-21  Now when Jesus heard this, he withdrew from there in a boat …
+      14:13  he withdrew: "he left" or "he went away"
+      words: other/basket, kt/jesus, kt/compassion, …
+```
+
+The first caller is tray (branch print-tray): it lays out passages and the
+notes in each range, so it needs `Shelf::add`, `add_notes`,
+`bible(id).passage_str`, `Piece::text`/`blocks`/`html`, `notes(id).at_str`
+and `articles_at_str`, all of which match `Library`'s.
+
 ## Storage
 
 The original file is kept byte for byte, but in `chunks`: chunk 0 is

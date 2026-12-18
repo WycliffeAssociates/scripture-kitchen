@@ -25,7 +25,6 @@ use crate::read::{
 use crate::sql::{Driver, Value};
 use crate::{Container, Error, Passage, Piece};
 
-pub use crate::read::notes::{Entry, Listing, Note, NotesInstalled, RefKind};
 pub use notes::Notes;
 
 use store::{Cache, Part};

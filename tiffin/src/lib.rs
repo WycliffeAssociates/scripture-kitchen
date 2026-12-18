@@ -17,17 +17,20 @@ mod library;
 pub mod notes;
 mod piece;
 mod read;
+pub mod shelf;
 mod snippet;
 mod sql;
 mod text;
 
 pub use container::{Container, sha256};
+pub use read::notes::{Entry, Listing, Note, NotesInstalled, RefKind};
 pub use read::{Installed, Resource, Verse};
+pub use shelf::Shelf;
 
 /// The library format's version; `tiffin` table, key `schema`.
 pub const SCHEMA_VERSION: i64 = 3;
 #[cfg(feature = "sqlite")]
-pub use library::{Bible, Entry, Library, Listing, Note, Notes, NotesInstalled, RefKind};
+pub use library::{Bible, Library, Notes};
 pub use piece::{Found, Passage, Piece, Span};
 #[cfg(feature = "sqlite")]
 pub use rusqlite;
