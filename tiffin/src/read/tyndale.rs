@@ -42,6 +42,7 @@ pub(crate) fn read(container: &Container, sink: &mut Sink) -> Result<Vec<Book>, 
     for name in ["BookIntros.xml", "StudyNotes.xml"] {
         if let Some((_, bytes)) = container.files.iter().find(|(p, _)| p == name) {
             let text = std::str::from_utf8(bytes).map_err(|_| Error::NotUtf8(name.to_owned()))?;
+            sink.source_bytes += bytes.len();
             file(name, text, &mut books, sink)?;
         }
     }
@@ -119,11 +120,9 @@ fn file(
                     ("title", Some(_)) => field = Some("title"),
                     ("body", Some(_)) => {}
                     (_, Some(it)) => it.open(&name, &start, path, sink),
-                    (_, None) => sink.findings.push(Finding::new(
-                        "unknown-element",
-                        path,
-                        &name,
-                    )),
+                    (_, None) => sink
+                        .findings
+                        .push(Finding::new("unknown-element", path, &name)),
                 }
             }
             Event::Empty(start) => {
@@ -198,16 +197,15 @@ fn attribute(start: &BytesStart<'_>, key: &str) -> Option<String> {
         })
 }
 
-fn place(
-    it: Item,
-    title: &str,
-    path: &str,
-    books: &mut Vec<(BookKey, BookOut)>,
-    sink: &mut Sink,
-) {
-    let name = if it.intro { it.refs.trim() } else { it.name.as_str() };
+fn place(it: Item, title: &str, path: &str, books: &mut Vec<(BookKey, BookOut)>, sink: &mut Sink) {
+    let name = if it.intro {
+        it.refs.trim()
+    } else {
+        it.name.as_str()
+    };
     let Some(range) = osis(name, true) else {
-        sink.findings.push(Finding::new("bad-item-name", path, name));
+        sink.findings
+            .push(Finding::new("bad-item-name", path, name));
         return;
     };
     let at = match books.iter().position(|(b, _)| *b == range.book) {
@@ -217,6 +215,9 @@ fn place(
             books.len() - 1
         }
     };
+    if range.part {
+        sink.findings.push(Finding::new("verse-part", path, name));
+    }
     let out = &mut books[at].1;
     if it.intro {
         let mut title_line = String::new();
@@ -226,6 +227,10 @@ fn place(
         return;
     }
     match range.from {
+        (chapter, Some(0)) => {
+            sink.findings.push(Finding::new("title-note", path, name));
+            out.chapter(chapter).intro.push_str(&it.body);
+        }
         (chapter, Some(verse)) => {
             let to = match range.to {
                 Some((c, Some(v))) => Some((c, v)),
@@ -279,7 +284,10 @@ impl Item {
                 if marker.is_none() {
                     found = Some(("unknown-class", format!("p.{class}")));
                 }
-                self.para_start(marker.unwrap_or(if self.intro { "ip" } else { "p" }), sidebar);
+                self.para_start(
+                    marker.unwrap_or(if self.intro { "ip" } else { "p" }),
+                    sidebar,
+                );
                 Frame::Para
             }
             "span" if class == "sn-ref" => Frame::Skip,
@@ -310,7 +318,11 @@ impl Item {
                     Some(("ref", format!("loc=\"{loc}\"")))
                 } else {
                     let alias = osis(bref, true).and_then(|r| r.reference()).is_some();
-                    let kind = if alias { "bref-tyndale-alias" } else { "bad-bref" };
+                    let kind = if alias {
+                        "bref-tyndale-alias"
+                    } else {
+                        "bad-bref"
+                    };
                     found = Some((kind, bref.to_owned()));
                     None
                 };
@@ -336,8 +348,11 @@ impl Item {
 
     fn report(&self, found: Option<(&'static str, String)>, path: &str, sink: &mut Sink) {
         if let Some((kind, detail)) = found {
-            sink.findings
-                .push(Finding::new(kind, &format!("{path} {}", self.name), &detail));
+            sink.findings.push(Finding::new(
+                kind,
+                &format!("{path} {}", self.name),
+                &detail,
+            ));
         }
     }
 
@@ -433,6 +448,8 @@ struct Range {
     book: BookKey,
     from: (u16, Option<u16>),
     to: Option<(u16, Option<u16>)>,
+    /// A verse part (`10a`) was read as its verse.
+    part: bool,
 }
 
 impl Range {
@@ -470,8 +487,20 @@ fn osis(text: &str, tyndale: bool) -> Option<Range> {
     let mut parts = start.split('.');
     let book = book(parts.next()?, tyndale)?;
     let number = |s: Option<&str>| s.and_then(|s| s.trim().parse::<u16>().ok());
+    let mut part = false;
+    let mut verse_of = |s: &str| -> Option<u16> {
+        let s = s.trim();
+        if tyndale && s == "title" {
+            return Some(0);
+        }
+        if tyndale && let Some(digits) = s.strip_suffix(|c: char| c.is_ascii_lowercase()) {
+            part = true;
+            return digits.parse().ok();
+        }
+        s.parse().ok()
+    };
     let chapter = number(parts.next())?;
-    let verse = parts.next().map(|v| v.trim().parse::<u16>().ok());
+    let verse = parts.next().map(&mut verse_of);
     let verse = match verse {
         Some(None) => return None,
         Some(Some(v)) => Some(v),
@@ -486,10 +515,12 @@ fn osis(text: &str, tyndale: bool) -> Option<Range> {
             let parts: Vec<&str> = end.split('.').collect();
             let n = |s: &str| s.parse::<u16>().ok();
             Some(match (verse, &parts[..]) {
-                (Some(_), [v]) => (chapter, Some(n(v)?)),
-                (Some(_), [c, v]) => (n(c)?, Some(n(v)?)),
+                (Some(_), [v]) => (chapter, Some(verse_of(v)?)),
+                (Some(_), [c, v]) => (n(c)?, Some(verse_of(v)?)),
                 (None, [c]) => (n(c)?, None),
-                (_, [b, c, v]) if self::book(b, tyndale) == Some(book) => (n(c)?, Some(n(v)?)),
+                (_, [b, c, v]) if self::book(b, tyndale) == Some(book) => {
+                    (n(c)?, Some(verse_of(v)?))
+                }
                 _ => return None,
             })
         }
@@ -498,6 +529,7 @@ fn osis(text: &str, tyndale: bool) -> Option<Range> {
         book,
         from: (chapter, verse),
         to,
+        part,
     })
 }
 
@@ -512,7 +544,10 @@ fn book(id: &str, tyndale: bool) -> Option<BookKey> {
         ("3", rest)
     } else if let Some(rest) = id.strip_prefix("II") {
         ("2", rest)
-    } else if let Some(rest) = id.strip_prefix('I').filter(|r| r.starts_with(char::is_uppercase)) {
+    } else if let Some(rest) = id
+        .strip_prefix('I')
+        .filter(|r| r.starts_with(char::is_uppercase))
+    {
         ("1", rest)
     } else if let Some(rest) = id.strip_prefix(['1', '2', '3']) {
         (&id[..1], rest)

@@ -18,7 +18,9 @@ use tiffin::notes::{self, Scope};
 use tiffin::read;
 
 fn dir(rest: &str) -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/read").join(rest)
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/read")
+        .join(rest)
 }
 
 fn golden(name: &str, actual: &str) {
@@ -29,7 +31,10 @@ fn golden(name: &str, actual: &str) {
     }
     let expected = std::fs::read_to_string(&path)
         .unwrap_or_else(|e| panic!("{}: {e}; run with UPDATE_GOLDENS=1", path.display()));
-    assert!(expected == actual, "{name} differs from its golden; run with UPDATE_GOLDENS=1 and diff");
+    assert!(
+        expected == actual,
+        "{name} differs from its golden; run with UPDATE_GOLDENS=1 and diff"
+    );
 }
 
 fn markdown(usfm: &str) -> String {
@@ -74,7 +79,11 @@ fn source(name: &str) {
     let book = &read.books[0];
     assert_eq!(book.book.to_string(), "GEN");
     let lint = notes::lint(&book.usfm);
-    assert!(lint.observations.is_empty(), "{name}: {:?}", lint.observations);
+    assert!(
+        lint.observations.is_empty(),
+        "{name}: {:?}",
+        lint.observations
+    );
     assert_eq!(read::check::check(&book.usfm), vec![], "{name}");
     golden(&format!("{name}.usfm"), &book.usfm);
     golden(&format!("{name}.md"), &markdown(&book.usfm));

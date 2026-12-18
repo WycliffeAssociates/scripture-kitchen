@@ -119,8 +119,11 @@ pub(crate) fn read(
             },
         };
         if !row.tags.is_empty() {
-            sink.findings
-                .push(Finding::new("unkept-column", &at, &format!("Tags={}", row.tags)));
+            sink.findings.push(Finding::new(
+                "unkept-column",
+                &at,
+                &format!("Tags={}", row.tags),
+            ));
         }
         let refs = match reference::parse_helps(book, &row.reference) {
             Ok(refs) => refs,
@@ -162,7 +165,11 @@ pub(crate) fn read(
                 }
                 match variant {
                     Variant::Questions7 => {
-                        out::line(&mut body, "zquestion", &inline(row.question, &at, &base, sink));
+                        out::line(
+                            &mut body,
+                            "zquestion",
+                            &inline(row.question, &at, &base, sink),
+                        );
                         for block in blocks(row.response, &at, &base, sink) {
                             out::line(&mut body, "zanswer", block.content());
                         }
@@ -179,7 +186,10 @@ pub(crate) fn read(
                     ("x-id", out::attr_value(row.id, &at, &mut sink.findings)),
                     ("x-quote", quote),
                     ("x-occurrence", occurrence),
-                    ("x-support", out::attr_value(&row.support, &at, &mut sink.findings)),
+                    (
+                        "x-support",
+                        out::attr_value(&row.support, &at, &mut sink.findings),
+                    ),
                 ];
                 out.item(
                     from.chapter,

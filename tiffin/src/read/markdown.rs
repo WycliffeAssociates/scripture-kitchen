@@ -41,7 +41,8 @@ pub(crate) fn read(
     files: &[(&str, &[u8])],
     sink: &mut Sink,
 ) -> Result<String, Error> {
-    let catalogue = (kind == Kind::Notes).then(Catalogue::english);
+    static ENGLISH: std::sync::OnceLock<Catalogue> = std::sync::OnceLock::new();
+    let catalogue = (kind == Kind::Notes).then(|| ENGLISH.get_or_init(Catalogue::english));
     let mut out = BookOut::default();
     let mut chapters: BTreeMap<u16, Chapter<'_>> = BTreeMap::new();
     let mut front = Vec::new();
@@ -56,11 +57,15 @@ pub(crate) fn read(
                     "intro.md" => entry.intro.insert(0, (name, bytes)),
                     "index.md" => entry.intro.push((name, bytes)),
                     file if number(file).is_some() => {
-                        entry.verses.insert(number(file).unwrap_or(0), (name, bytes));
+                        entry
+                            .verses
+                            .insert(number(file).unwrap_or(0), (name, bytes));
                     }
-                    _ => sink
-                        .findings
-                        .push(Finding::new("unkept-file", &format!("{folder}/{name}"), "")),
+                    _ => sink.findings.push(Finding::new(
+                        "unkept-file",
+                        &format!("{folder}/{name}"),
+                        "",
+                    )),
                 }
             }
             _ => sink
@@ -77,7 +82,7 @@ pub(crate) fn read(
             &Source {
                 path: &path,
                 base: &format!("{slug}/{name}"),
-                cite: catalogue.as_ref(),
+                cite: catalogue,
             },
             sink,
         ))

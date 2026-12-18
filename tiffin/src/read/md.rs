@@ -313,7 +313,11 @@ impl Walk<'_, '_> {
             };
             self.plain(&mut out, &rest[..at], in_link);
             let link = &rest[at + 2..at + len];
-            let name = link.trim_end_matches('/').rsplit('/').next().unwrap_or(link);
+            let name = link
+                .trim_end_matches('/')
+                .rsplit('/')
+                .next()
+                .unwrap_or(link);
             if in_link {
                 out::text(&mut out, name);
             } else {
@@ -329,7 +333,8 @@ impl Walk<'_, '_> {
     }
 
     fn plain(&mut self, out: &mut String, text: &str, in_link: bool) {
-        let Some(catalogue) = self.source.cite.filter(|_| !in_link) else {
+        let digits = text.bytes().any(|b| b.is_ascii_digit());
+        let Some(catalogue) = self.source.cite.filter(|_| !in_link && digits) else {
             out::text(out, text);
             return;
         };
@@ -471,7 +476,7 @@ pub(crate) fn book_intro(blocks: &[Block], out: &mut String) {
 pub(crate) fn chapter_intro(blocks: &[Block], out: &mut String) {
     for block in blocks {
         let marker = match block {
-            Block::Heading(level, _) => ["s1", "s2", "s3"][usize::from(level.clamp(&1, &3) - 1)],
+            Block::Heading(level, _) => ["s1", "s2", "s3"][usize::from((*level).clamp(1, 3) - 1)],
             Block::Para(_) => "p",
             Block::Item(depth, _) => list(*depth),
         };

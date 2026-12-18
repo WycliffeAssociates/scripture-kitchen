@@ -63,6 +63,7 @@ pub(crate) struct Sink {
     pub(crate) findings: Vec<Finding>,
     pub(crate) citations: usize,
     pub(crate) bare_references: usize,
+    pub(crate) source_bytes: usize,
 }
 
 /// One Bible book of a resource, as USFM.
@@ -80,6 +81,8 @@ pub struct Read {
     pub citations: usize,
     /// `1:6`-shaped references left as text: they name no book.
     pub bare_references: usize,
+    /// The bytes of the files the reader took text from.
+    pub source_bytes: usize,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -89,9 +92,15 @@ pub enum Error {
         paths: Vec<String>,
     },
     /// A TSV whose header row is none of the three known ones.
-    Header { path: String, header: String },
+    Header {
+        path: String,
+        header: String,
+    },
     NotUtf8(String),
-    Xml { path: String, message: String },
+    Xml {
+        path: String,
+        message: String,
+    },
 }
 
 impl core::fmt::Display for Error {
@@ -127,6 +136,7 @@ pub fn read(container: &Container) -> Result<Read, Error> {
         findings: sink.findings,
         citations: sink.citations,
         bare_references: sink.bare_references,
+        source_bytes: sink.source_bytes,
     })
 }
 
@@ -179,6 +189,7 @@ fn books(container: &Container, sink: &mut Sink) -> Result<Vec<Book>, Error> {
         let path = path.trim_start_matches("./").trim_end_matches('/');
         let usfm = if let Some(bytes) = file(path) {
             let text = std::str::from_utf8(bytes).map_err(|_| Error::NotUtf8(path.to_owned()))?;
+            sink.source_bytes += bytes.len();
             tsv::read(entry.book, &title, path, text, sink)?
         } else {
             let folder = format!("{path}/");
@@ -190,6 +201,7 @@ fn books(container: &Container, sink: &mut Sink) -> Result<Vec<Book>, Error> {
             if files.is_empty() {
                 continue;
             }
+            sink.source_bytes += files.iter().map(|(_, b)| b.len()).sum::<usize>();
             markdown::read(entry.book, &title, kind, path, &files, sink)?
         };
         out.push(Book {

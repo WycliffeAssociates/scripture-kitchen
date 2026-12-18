@@ -52,9 +52,9 @@ pub fn parse(usfm: &str) -> Parsed<'_> {
     parse_with(usfm, ParseOptions::default(), vocabulary())
 }
 
-/// Rules a notes book turns off: its verses are the ones that have notes, so
-/// gaps and a first verse past 1 are the shape, not a fault.
-pub const LINT_OFF: [Code; 2] = [Code::VerseGap, Code::MissingVerseOne];
+/// Rules a notes book turns off: its chapters and verses are the ones that
+/// have notes, so gaps and a first verse past 1 are the shape, not a fault.
+pub const LINT_OFF: [Code; 3] = [Code::VerseGap, Code::MissingVerseOne, Code::ChapterGap];
 
 /// onion's lint, the vocabulary registered and [`LINT_OFF`] dropped.
 pub fn lint(usfm: &str) -> LintReport {
@@ -131,7 +131,7 @@ pub fn items(usfm: &str) -> Vec<Item> {
     let mut header = true;
     let push_intro = |out: &mut Vec<Item>, from: Option<(Scope, usize)>, to: usize, chapter| {
         if let Some((scope, from)) = from
-            && usfm[from..to].trim().len() > 0
+            && !usfm[from..to].trim().is_empty()
         {
             out.push(Item {
                 scope,
@@ -200,7 +200,9 @@ pub fn items(usfm: &str) -> Vec<Item> {
                     match next.kind() {
                         TokenKind::AttrList => {
                             for event in attrs(usfm.as_bytes(), next) {
-                                let AttrEvent::Attr(attr) = event else { continue };
+                                let AttrEvent::Attr(attr) = event else {
+                                    continue;
+                                };
                                 let value = String::from_utf8_lossy(attr.value).into_owned();
                                 match attr.name {
                                     b"x-id" => item.id = Some(value),
@@ -288,7 +290,12 @@ pub fn unescape(text: &str) -> String {
 /// A body's words, as search indexes them.
 pub fn text(body: &str) -> String {
     let parsed = parse(body);
-    let mask = usfm_onion::mask(body.as_bytes(), &parsed.tokens, &parsed.cst, &Filter::text());
+    let mask = usfm_onion::mask(
+        body.as_bytes(),
+        &parsed.tokens,
+        &parsed.cst,
+        &Filter::text(),
+    );
     let text = mask.text(body.as_bytes());
     unescape(&text.split_whitespace().collect::<Vec<_>>().join(" "))
 }
@@ -297,7 +304,7 @@ pub fn text(body: &str) -> String {
 pub fn html(body: &str) -> String {
     let parsed = parse(body);
     let html = usfm_onion::html::html(body.as_bytes(), &parsed.tokens, &parsed.cst);
-    html.replace("\\\u{a0}", "\u{a0}")
+    html.replace("\\\u{a0}", "~")
         .replace("\\|", "|")
         .replace("\\/", "/")
         .replace("\\\\", "\\")
@@ -405,7 +412,8 @@ impl Markdown {
     fn block(&mut self, prefix: &str, list: bool) {
         self.end_line();
         if !self.out.is_empty() {
-            self.out.push_str(if list && self.list { "\n" } else { "\n\n" });
+            self.out
+                .push_str(if list && self.list { "\n" } else { "\n\n" });
         }
         self.list = list;
         self.line.push_str(prefix);

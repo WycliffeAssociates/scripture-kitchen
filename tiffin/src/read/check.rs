@@ -43,7 +43,9 @@ pub fn check(usfm: &str) -> Vec<Problem> {
     for token in tokens {
         let span = &usfm[token.start as usize..token.end() as usize];
         match token.kind() {
-            TokenKind::Marker { .. } | TokenKind::ClosingMarker { .. } | TokenKind::Milestone { .. } => {
+            TokenKind::Marker { .. }
+            | TokenKind::ClosingMarker { .. }
+            | TokenKind::Milestone { .. } => {
                 let name = notes::marker_name(span);
                 let milestone = matches!(token.kind(), TokenKind::Milestone { .. });
                 let base = if milestone {
@@ -54,9 +56,10 @@ pub fn check(usfm: &str) -> Vec<Problem> {
                 if base.starts_with('z') {
                     match vocabulary.iter().find(|m| m.name == base) {
                         None => problem(token.start, format!("\\{name} is not in the vocabulary")),
-                        Some(m) if (m.name == "zitem") != milestone => {
-                            problem(token.start, format!("\\{name} is spelled as the wrong kind"))
-                        }
+                        Some(m) if (m.name == "zitem") != milestone => problem(
+                            token.start,
+                            format!("\\{name} is spelled as the wrong kind"),
+                        ),
                         Some(_) => {}
                     }
                 }
@@ -78,7 +81,8 @@ pub fn check(usfm: &str) -> Vec<Problem> {
                         verse_items += 1;
                     }
                 }
-                if matches!(token.kind(), TokenKind::Marker { .. }) && (name == "c" || name == "v") {
+                if matches!(token.kind(), TokenKind::Marker { .. }) && (name == "c" || name == "v")
+                {
                     if let Some(at) = open.take() {
                         problem(at, "unpaired \\zitem-s".into());
                     }
@@ -119,7 +123,9 @@ pub fn check(usfm: &str) -> Vec<Problem> {
             TokenKind::AttrList => {
                 let Some((name, end)) = &owner else { continue };
                 for event in attrs(source, token) {
-                    let AttrEvent::Attr(attr) = event else { continue };
+                    let AttrEvent::Attr(attr) = event else {
+                        continue;
+                    };
                     let key = String::from_utf8_lossy(attr.name);
                     let allowed = name.starts_with("zitem")
                         && !end
