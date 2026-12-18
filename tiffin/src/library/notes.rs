@@ -292,7 +292,7 @@ fn write_article(db: &dyn Driver, id: &str, article: &Article) -> Result<(), Err
             article.key.as_str().into(),
             article.title.as_str().into(),
             (article.usfm.len() as i64).into(),
-            Value::Blob(store::deflate(article.usfm.as_bytes())),
+            Value::Blob(store::deflate(article.usfm.as_bytes(), &article.key)?),
             article.fields.as_deref().into(),
         ],
     )?;

@@ -54,6 +54,8 @@ pub enum Error {
         found: i64,
     },
     Prebuilt(String),
+    /// Text deflated for storage did not inflate back to the same bytes; nothing was installed.
+    Stored(String),
     Io(String),
     Zip(&'static str),
     /// What [`notes::problems`] found; nothing was installed.
@@ -95,6 +97,9 @@ impl core::fmt::Display for Error {
                 library::SCHEMA_VERSION
             ),
             Error::Prebuilt(message) => write!(f, "prebuilt: {message}"),
+            Error::Stored(what) => {
+                write!(f, "{what} did not read back as written; nothing installed")
+            }
             Error::Notes(problems) => {
                 write!(f, "{} problems, nothing installed", problems.len())?;
                 for p in problems.iter().take(10) {

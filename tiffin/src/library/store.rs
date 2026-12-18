@@ -32,9 +32,14 @@ impl Part {
     }
 }
 
-/// zlib level 6.
-pub(crate) fn deflate(bytes: &[u8]) -> Vec<u8> {
-    miniz_oxide::deflate::compress_to_vec_zlib(bytes, 6)
+/// zlib level 6, inflated again and compared before it is kept: a mismatch
+/// fails the install rather than storing text that reads back wrong.
+pub(crate) fn deflate(bytes: &[u8], what: &str) -> Result<Vec<u8>, Error> {
+    let deflated = miniz_oxide::deflate::compress_to_vec_zlib(bytes, 6);
+    if inflate(&deflated)? != bytes {
+        return Err(Error::Stored(what.to_owned()));
+    }
+    Ok(deflated)
 }
 
 pub(crate) fn inflate(bytes: &[u8]) -> Result<Vec<u8>, Error> {
@@ -84,7 +89,10 @@ pub(crate) fn write(
                 (chunk as i64).into(),
                 (start as i64).into(),
                 (end as i64).into(),
-                Value::Blob(deflate(&usfm[start..end])),
+                Value::Blob(deflate(
+                    &usfm[start..end],
+                    &format!("{book} chunk {chunk}"),
+                )?),
             ],
         )?;
     }
