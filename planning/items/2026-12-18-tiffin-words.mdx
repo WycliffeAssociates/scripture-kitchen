@@ -92,6 +92,30 @@ Storing the alignment only as rows (and the Bible plain) is smaller, but loses t
 round trip to USFM 3 and makes the rows the source of truth.
 </Tradeoff>
 
+- **D8 (B1). WA's `bible/config.yaml` verse lists are word links too**, with
+  no quote: `aaron: occurrences: - rc://en/ulb/book/luk/01/05` → `LUK 1:5 →
+  names/aaron`. Its `false_positives` are skipped. 1364 rows name a word
+  with no article (`lordgod` 687, `true` 178, `witness` 83, …): findings,
+  not rows.
+- **D9 (B1). Links live in the notes resource's parts** (`Parts.links`), so a
+  link resource installs, hashes, exports and removes like notes: one
+  `install_notes` path, `notes_sha256` its hash, `kind` `links`.
+- **D10 (B1). A schema 3 file gains new tables and views on open** (one probe
+  per addition, then the schema script again). The schema number stays 3 on
+  this exploration branch; a release that ships it should decide whether that
+  is 4.
+
 ## Measurements
 
-(filled in per step)
+Release build, WAMLAI01, each resource alone in a fresh library, after VACUUM.
+
+| B1 | install | size | reads (warm) |
+|---|---|---|---|
+| WA en_tw: 1011 articles, 28405 verse links | 0.95 s | 4.19 MB (articles 1.03, article_text 0.71, article_refs 0.36, word_links 1.97) | article 1.5 ms; links at JHN 3:16 11 µs; links to kt/god (1243) 3.4 ms |
+| uW en_twl: 114696 word links | 1.14 s | 11.98 MB (word_links 11.80: table 8.6, reverse index 4.7 before VACUUM) | links at JHN 3:16 11 µs; links to kt/god (3539) 14 ms |
+
+96.9% of twl's 114696 keys name a WA en_tw article; the rest are uW-only words.
+
+<Followup id="twl-size">word_links is ~100 bytes a row with its reverse index.
+Interning article keys and dropping `resource` from the row (an integer
+resource id) would roughly halve it; not done while the shape settles.</Followup>

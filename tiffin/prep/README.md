@@ -19,6 +19,8 @@ manifest.yaml, Translation Questions, ./tq_GEN.tsv     → 7-column questions TS
 manifest.yaml, Translation Notes, ./en_tn_01-GEN.tsv   → 9-column notes TSV
 manifest.yaml, Translation Notes, ./gen                → markdown folder: gen/front/intro.md, gen/01/28.md …
 StudyNotes.xml, BookIntros.xml (TyndaleOpenStudyNotes) → Tyndale XML; Profiles.xml, ThemeNotes.xml → its articles
+manifest.yaml, Translation Words, bible/kt/grace.md    → articles kt/grace …; bible/config.yaml → verse links
+manifest.yaml, TSV Translation Words Links, twl_JHN.tsv → word links (quote, occurrence → article key)
 anything else                                          → Err(Unsupported { subject, paths })
 ```
 

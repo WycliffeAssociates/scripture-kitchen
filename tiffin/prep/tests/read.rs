@@ -177,3 +177,94 @@ fn tyndale() {
         "{blessing:?}"
     );
 }
+
+fn articles_golden(name: &str, read: &tiffin_prep::Prepared) {
+    let mut out = String::new();
+    for article in &read.notes.articles {
+        writeln!(
+            out,
+            "<!-- {} refs={} further={} fields={} -->\n\n# {}\n\n{}\n",
+            article.key,
+            reference::format(&article.refs),
+            reference::format(&article.further),
+            article.fields.as_deref().unwrap_or(""),
+            article.title,
+            article.markdown()
+        )
+        .unwrap();
+    }
+    for link in &read.notes.links {
+        writeln!(
+            out,
+            "link {} {}:{} {} {} {} → {}",
+            link.book,
+            link.chapter,
+            link.verse,
+            link.id.as_deref().unwrap_or("-"),
+            link.quote.as_deref().unwrap_or("-"),
+            link.occurrence.map_or("-".to_owned(), |o| o.to_string()),
+            link.article
+        )
+        .unwrap();
+    }
+    let mut findings = String::new();
+    for f in &read.findings {
+        writeln!(findings, "{}\t{}\t{}", f.kind, f.path, f.detail).unwrap();
+    }
+    golden(&format!("{name}.articles.md"), &out);
+    golden(&format!("{name}.findings"), &findings);
+}
+
+#[test]
+fn wa_tw_and_uw_twl() {
+    let library = Library::open(tiffin::rusqlite::Connection::open_in_memory().unwrap()).unwrap();
+    let mut prepared = Vec::new();
+    for name in ["wa_tw", "uw_twl"] {
+        let container = Container::read(&dir("sources").join(name)).unwrap();
+        let read = tiffin_prep::prepare(&container).unwrap();
+        assert_eq!(notes::problems(&read.notes), vec![], "{name}");
+        articles_golden(name, &read);
+        library
+            .install_notes(name, &read.notes, &container.sha256())
+            .unwrap();
+        prepared.push(read);
+    }
+    let tw = library.notes("wa_tw").unwrap();
+    let grace = tw.article("kt/grace").unwrap().unwrap();
+    assert_eq!(
+        Some(&grace),
+        prepared[0]
+            .notes
+            .articles
+            .iter()
+            .find(|a| a.key == "kt/grace")
+    );
+    assert!(
+        grace
+            .fields
+            .as_deref()
+            .unwrap()
+            .contains("\"strongs\":\"H2580")
+    );
+    let abraham = tw.article("names/abraham").unwrap().unwrap();
+    assert!(
+        abraham
+            .usfm
+            .contains("href=\"rc://*/tw/dict/bible/names/canaan\"")
+    );
+    assert_eq!(
+        prepared[0].notes.copyright.as_deref(),
+        Some("CC BY-SA 4.0. Original work available at https://door43.org/.")
+    );
+    let twl = library.notes("uw_twl").unwrap();
+    let at: Vec<(String, String)> = twl
+        .links_at_str("JHN 3:16")
+        .unwrap()
+        .into_iter()
+        .map(|l| (l.quote.unwrap_or_default(), l.article))
+        .collect();
+    assert_eq!(at[0], ("ὁ Θεὸς".to_owned(), "kt/god".to_owned()));
+    assert!(tw.article(&at[0].1).unwrap().is_some());
+    assert_eq!(twl.links_at_str("PSA 3:0").unwrap().len(), 3);
+    assert_eq!(tw.links_to("names/abraham").unwrap().len(), 2);
+}

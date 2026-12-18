@@ -166,6 +166,7 @@ v1_resources       id, kind, parts, title, language, direction, versification, c
 v1_files           resource, path, bytes
 v1_contents        resource, book, sort, scope, chapter, verse, notes
 v1_article_refs    resource, article, kind, book, chapter, verse, to_chapter, to_verse
+v1_word_links      resource, book, chapter, verse, id, tags, quote, occurrence, article
 v2_verses          resource, book, chapter, verse, verse_end, span_start, span_end
 v2_verse_search    resource, book, chapter, verse, verse_end, search, rank
 v2_notes           resource, book, scope, chapter, verse, to_chapter, to_verse, id, quote,
@@ -534,6 +535,35 @@ an article is about (Tyndale's `<refs>`); `further` its "Passages for Further
 Study". A whole chapter is stored from its title, verse 0, to its last verse
 (canon's eng, then org).
 
+### Translation words and word links
+
+WA's Translation Words install as a notes resource of articles, and the links
+that send a word or a verse to one as `word_links`:
+
+```text
+tiffin-prep lib.sqlite en_tw --id en_tw      → 1011 articles (kt/grace, names/abraham …), 28405 verse links (bible/config.yaml)
+tiffin-prep lib.sqlite en_twl --id en_twl    → 114696 word links (uW twl: quote, occurrence)
+```
+
+```rust
+let twl = library.notes("en_twl")?;
+twl.links_at_str("JHN 3:16")?        // [Link { id: "az74", quote: "ὁ Θεὸς", occurrence: 1, article: "kt/god" }, …]
+twl.links_to("kt/god")?              // every word sent to it, in canon order
+library.notes("en_tw")?.article("kt/god")?   // the article: fields {"strongs": "H430, … G2316", "forms", "related"}
+```
+
+```sql
+SELECT book, chapter, verse, quote, occurrence FROM v1_word_links
+WHERE resource = 'en_twl' AND article = 'kt/grace';
+```
+
+A link's key may name another resource's article: twl is unfoldingWord's
+(WA has none) and 96.9% of its keys name a WA en_tw article. Sources and
+licences: WA en_tw (content.bibletranslationtools.org/WycliffeAssociates/en_tw,
+CC BY-SA 4.0, "Original work available at https://door43.org/"), uW en_twl
+(git.door43.org/unfoldingWord/en_twl, CC BY-SA 4.0). Each resource row's
+`copyright` carries its line.
+
 ### The tables
 
 ```text
@@ -546,6 +576,7 @@ note_text     FTS5, contentless: each item's heading and notes::text(body); rowi
 articles      article, resource, key, title, size, body (deflated USFM), fields (JSON)
 article_text  FTS5, contentless: title and notes::text(body); rowid is article
 article_refs  resource, article, kind (refs | further), book, chapter, verse, to_chapter, to_verse
+word_links    resource, book, chapter, verse, seq, id, tags, quote, occurrence, article (a key)
 ```
 
 `items` is `notes::items` over the book: offsets are the stored book's. `fields` is a JSON object for

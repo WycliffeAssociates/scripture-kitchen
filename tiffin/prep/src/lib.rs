@@ -6,6 +6,8 @@
 //! manifest.yaml, Translation Questions, ./tq_GEN.tsv → tsv: 7-column questions
 //! manifest.yaml, Translation Notes, ./en_tn_01-GEN.tsv → tsv: 9-column notes
 //! manifest.yaml, Translation Notes, ./gen            → markdown: gen/01/01.md …
+//! manifest.yaml, Translation Words, bible/kt/grace.md → tw: articles and verse links
+//! manifest.yaml, TSV Translation Words Links, ./twl_JHN.tsv → tw: word links
 //! StudyNotes.xml with <items release=…> and product="TyndaleOpenStudyNotes"
 //!                                                     → tyndale
 //! anything else                                      → Err(Unsupported { subject, paths })
@@ -40,6 +42,7 @@ mod markdown;
 mod md;
 mod out;
 mod tsv;
+mod tw;
 mod tyndale;
 
 use mise::books::BookKey;
@@ -178,17 +181,60 @@ fn parts(container: &Container, sink: &mut Sink) -> Result<Parts, Error> {
         .manifest
         .ok_or_else(|| unsupported(None))?;
     let subject = manifest.kind.subject.clone();
-    let kind = match subject.as_deref() {
-        Some("Translation Notes") => Kind::Notes,
-        Some("Translation Questions") => Kind::Questions,
-        _ => return Err(unsupported(subject)),
-    };
     let title = manifest
         .name
         .get("en")
         .or_else(|| manifest.name.values().next())
         .cloned()
         .unwrap_or_default();
+    let about = |books, articles, links| Parts {
+        title: Some(title.clone()),
+        language: Some(manifest.language.tag.clone()).filter(|tag| !tag.is_empty()),
+        direction: (!manifest.language.tag.is_empty()).then(|| {
+            match manifest.language.direction {
+                bento::Direction::Ltr => "ltr",
+                bento::Direction::Rtl => "rtl",
+            }
+            .to_owned()
+        }),
+        copyright: copyright(manifest.rights.as_deref(), file("LICENSE.md")),
+        books,
+        articles,
+        links,
+    };
+    match subject.as_deref() {
+        Some("Translation Words") => {
+            let (articles, links) = tw::articles(&container.files, sink)?;
+            if articles.is_empty() {
+                return Err(unsupported(subject));
+            }
+            return Ok(about(Vec::new(), articles, links));
+        }
+        Some("TSV Translation Words Links") => {
+            let mut links = Vec::new();
+            for entry in &manifest.books {
+                let Some(path) = entry.path.as_deref() else {
+                    continue;
+                };
+                let path = path.trim_start_matches("./");
+                let Some(bytes) = file(path) else { continue };
+                let text =
+                    std::str::from_utf8(bytes).map_err(|_| Error::NotUtf8(path.to_owned()))?;
+                sink.source_bytes += bytes.len();
+                links.extend(tw::links(entry.book, path, text, sink));
+            }
+            if links.is_empty() {
+                return Err(unsupported(subject));
+            }
+            return Ok(about(Vec::new(), Vec::new(), links));
+        }
+        _ => {}
+    }
+    let kind = match subject.as_deref() {
+        Some("Translation Notes") => Kind::Notes,
+        Some("Translation Questions") => Kind::Questions,
+        _ => return Err(unsupported(subject)),
+    };
     static ENGLISH: std::sync::OnceLock<Catalogue> = std::sync::OnceLock::new();
     let finder =
         (kind == Kind::Notes).then(|| Finder::new(ENGLISH.get_or_init(Catalogue::english)));
@@ -228,21 +274,23 @@ fn parts(container: &Container, sink: &mut Sink) -> Result<Parts, Error> {
     if out.is_empty() {
         return Err(unsupported(subject));
     }
-    Ok(Parts {
-        title: Some(title),
-        language: Some(manifest.language.tag.clone()).filter(|tag| !tag.is_empty()),
-        direction: (!manifest.language.tag.is_empty()).then(|| {
-            match manifest.language.direction {
-                bento::Direction::Ltr => "ltr",
-                bento::Direction::Rtl => "rtl",
-            }
-            .to_owned()
-        }),
-        copyright: manifest.rights.clone(),
-        books: out,
-        articles: Vec::new(),
-        links: Vec::new(),
-    })
+    Ok(about(out, Vec::new(), Vec::new()))
+}
+
+/// The manifest's rights, then the attribution its LICENSE.md asks for:
+/// `CC BY-SA 4.0. Original work available at https://door43.org/.`
+fn copyright(rights: Option<&str>, licence: Option<&[u8]>) -> Option<String> {
+    let attribution = licence
+        .and_then(|bytes| std::str::from_utf8(bytes).ok())
+        .and_then(|text| {
+            let (_, rest) = text.split_once("attribute the work as follows:")?;
+            let quoted = rest.trim_start().strip_prefix('"')?;
+            Some(quoted.split('"').next()?.trim().to_owned())
+        });
+    match (rights.map(str::trim).filter(|r| !r.is_empty()), attribution) {
+        (Some(rights), Some(line)) => Some(format!("{rights}. {line}")),
+        (rights, line) => rights.map(str::to_owned).or(line),
+    }
 }
 
 /// The last verse of a chapter, for a range that runs to the chapter's end.
