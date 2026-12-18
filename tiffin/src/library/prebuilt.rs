@@ -21,7 +21,7 @@ use crate::{Error, notes as body};
 const SQLITE: &[u8] = b"SQLite format 3\0";
 
 /// Each table a resource has rows in: its resource column and its own id, when it has one.
-const TABLES: [(&str, &str, Option<&str>); 10] = [
+const TABLES: [(&str, &str, Option<&str>); 11] = [
     ("resources", "id", None),
     ("books", "resource", None),
     ("chunks", "resource", None),
@@ -30,6 +30,7 @@ const TABLES: [(&str, &str, Option<&str>); 10] = [
     ("notes", "resource", None),
     ("items", "resource", Some("item")),
     ("contents", "resource", None),
+    ("word_links", "resource", None),
     ("articles", "resource", Some("article")),
     ("article_refs", "resource", None),
 ];

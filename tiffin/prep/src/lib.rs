@@ -241,6 +241,7 @@ fn parts(container: &Container, sink: &mut Sink) -> Result<Parts, Error> {
         copyright: manifest.rights.clone(),
         books: out,
         articles: Vec::new(),
+        links: Vec::new(),
     })
 }
 

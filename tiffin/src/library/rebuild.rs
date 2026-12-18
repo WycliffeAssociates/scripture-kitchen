@@ -146,6 +146,7 @@ fn parts(db: &dyn Driver, id: &str, row: &[Value]) -> Result<Parts, Error> {
         copyright: text(&row[5]),
         books,
         articles,
+        links: Vec::new(),
     })
 }
 

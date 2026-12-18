@@ -161,6 +161,24 @@ CREATE TABLE IF NOT EXISTS article_refs (
 
 CREATE INDEX IF NOT EXISTS article_refs_place ON article_refs (resource, book, chapter);
 
+-- A word (quote, occurrence) or a verse sent to an article by key; seq keeps
+-- the source's order. The key may name another resource's article.
+CREATE TABLE IF NOT EXISTS word_links (
+    resource TEXT NOT NULL REFERENCES resources (id),
+    book TEXT NOT NULL,
+    chapter INTEGER NOT NULL,
+    verse INTEGER NOT NULL,
+    seq INTEGER NOT NULL,
+    id TEXT,
+    tags TEXT,
+    quote TEXT,
+    occurrence INTEGER,
+    article TEXT NOT NULL,
+    PRIMARY KEY (resource, book, chapter, verse, seq)
+) STRICT, WITHOUT ROWID;
+
+CREATE INDEX IF NOT EXISTS word_links_article ON word_links (resource, article);
+
 -- Plain views: any sqlite3 reads them.
 
 CREATE VIEW IF NOT EXISTS readme AS
@@ -172,12 +190,14 @@ SELECT
     CASE
         WHEN EXISTS (SELECT 1 FROM books AS b WHERE b.resource = r.id) THEN 'bible'
         WHEN EXISTS (SELECT 1 FROM notes AS n WHERE n.resource = r.id) THEN 'notes'
-        ELSE 'articles'
+        WHEN EXISTS (SELECT 1 FROM articles AS a WHERE a.resource = r.id) THEN 'articles'
+        ELSE 'links'
     END AS kind,
     trim(
         iif(EXISTS (SELECT 1 FROM books AS b WHERE b.resource = r.id), 'bible ', '')
         || iif(EXISTS (SELECT 1 FROM notes AS n WHERE n.resource = r.id), 'notes ', '')
-        || iif(EXISTS (SELECT 1 FROM articles AS a WHERE a.resource = r.id), 'articles', '')
+        || iif(EXISTS (SELECT 1 FROM articles AS a WHERE a.resource = r.id), 'articles ', '')
+        || iif(EXISTS (SELECT 1 FROM word_links AS w WHERE w.resource = r.id), 'links', '')
     ) AS parts,
     r.title,
     r.language,
@@ -203,6 +223,10 @@ SELECT
     c.notes
 FROM contents AS c
 JOIN notes AS n ON n.resource = c.resource AND n.sort = c.sort;
+
+CREATE VIEW IF NOT EXISTS v1_word_links AS
+SELECT resource, book, chapter, verse, id, tags, quote, occurrence, article
+FROM word_links;
 
 CREATE VIEW IF NOT EXISTS v1_article_refs AS
 SELECT resource, article, kind, book, chapter, verse, to_chapter, to_verse

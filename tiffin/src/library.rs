@@ -100,13 +100,14 @@ impl Library {
         Ok(library)
     }
 
-    /// Brings a schema 3 file from before `notes_sha256` and `kind` up to date.
+    /// Brings a schema 3 file from before `notes_sha256`, `kind` or `word_links`
+    /// up to date: every table and view it lacks, `v1_resources` anew.
     fn upgrade(&self) -> Result<(), Error> {
-        if self
-            .db
-            .rows("SELECT kind, notes_sha256 FROM v1_resources LIMIT 0", &[])
-            .is_ok()
-        {
+        let probes = [
+            "SELECT kind, notes_sha256 FROM v1_resources LIMIT 0",
+            "SELECT article FROM v1_word_links LIMIT 0",
+        ];
+        if probes.iter().all(|sql| self.db.rows(sql, &[]).is_ok()) {
             return Ok(());
         }
         self.transaction(|db| {

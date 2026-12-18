@@ -31,7 +31,7 @@
 pub mod check;
 mod parts;
 
-pub use parts::{Article, Book, Parts, Problem, article_links, problems};
+pub use parts::{Article, Book, Link, Parts, Problem, article_links, problems};
 
 use std::ops::Range;
 use std::sync::OnceLock;

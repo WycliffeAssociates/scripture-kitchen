@@ -2,7 +2,7 @@
 //! library says about it. `tiffin-prep` fills one; `Library::install_notes` takes it.
 //!
 //! ```text
-//! Parts { title: "Tyndale Open Study Notes", language: "en",
+//! Parts { title: "Tyndale Open Study Notes", language: "en", links: [],
 //!         books:    [Book { book: GEN, usfm: "\id GEN …", fields: [None, Some({"typename":"StudyNote"}), …] }],
 //!         articles: [Article { key: "AdamAndEve", title: "Adam and Eve", usfm: "\p Adam was …",
 //!                              refs: [GEN 2:7-4:2], further: [GEN 1:26-31, …] }] }
@@ -28,6 +28,22 @@ pub struct Parts {
     pub copyright: Option<String>,
     pub books: Vec<Book>,
     pub articles: Vec<Article>,
+    pub links: Vec<Link>,
+}
+
+/// A word or verse sent to an article by key: a twl row (`quote` and
+/// `occurrence` say which word) or a tW's verse list (both `None`). The key
+/// may name an article of another resource.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Link {
+    pub book: BookKey,
+    pub chapter: u16,
+    pub verse: u16,
+    pub id: Option<String>,
+    pub tags: Option<String>,
+    pub quote: Option<String>,
+    pub occurrence: Option<u16>,
+    pub article: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -139,6 +155,12 @@ pub fn problems(parts: &Parts) -> Vec<Problem> {
             if !keys.contains(&key) {
                 problem(at, format!("article:{key} names no article"));
             }
+        }
+    }
+    for link in &parts.links {
+        if link.article.is_empty() {
+            let at = format!("{} {}:{}", link.book, link.chapter, link.verse);
+            problem(&at, "a link names no article".into());
         }
     }
     out

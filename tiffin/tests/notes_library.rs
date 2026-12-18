@@ -77,6 +77,7 @@ fn parts() -> Parts {
                 fields: None,
             },
         ],
+        links: Vec::new(),
     }
 }
 
@@ -948,5 +949,68 @@ fn a_v1_reader_still_finds_kind_second_in_v1_resources() {
             Value::Text("notes".into()),
             Value::Text("articles".into())
         ]
+    );
+}
+
+fn link(book: &[u8; 3], c: u16, v: u16, quote: Option<&str>, article: &str) -> tiffin::notes::Link {
+    tiffin::notes::Link {
+        book: key(book),
+        chapter: c,
+        verse: v,
+        id: quote.map(|_| format!("{c}{v}")),
+        tags: quote.map(|_| "keyterm".to_owned()),
+        quote: quote.map(str::to_owned),
+        occurrence: quote.map(|_| 1),
+        article: article.to_owned(),
+    }
+}
+
+#[test]
+fn word_links_read_back_by_place_and_by_article() {
+    let links = Parts {
+        title: Some("Word Links".into()),
+        links: vec![
+            link(b"JHN", 3, 16, Some("ὁ Θεὸς"), "kt/god"),
+            link(b"JHN", 3, 16, Some("ἠγάπησεν"), "kt/love"),
+            link(b"GEN", 1, 1, Some("אֱלֹהִ֑ים"), "kt/god"),
+            link(b"JHN", 3, 17, None, "kt/god"),
+        ],
+        ..Parts::default()
+    };
+    let library = Library::open(rusqlite::Connection::open_in_memory().unwrap()).unwrap();
+    library.install_notes("twl", &links, "c0ffee").unwrap();
+    let twl = library.notes("twl").unwrap();
+    let at = twl.links_at_str("JHN 3:16").unwrap();
+    assert_eq!(at, links.links[..2]);
+    let to: Vec<String> = twl
+        .links_to("kt/god")
+        .unwrap()
+        .iter()
+        .map(|l| {
+            format!(
+                "{} {}:{} {}",
+                l.book,
+                l.chapter,
+                l.verse,
+                l.quote.as_deref().unwrap_or("-")
+            )
+        })
+        .collect();
+    assert_eq!(to, ["GEN 1:1 אֱלֹהִ֑ים", "JHN 3:16 ὁ Θεὸς", "JHN 3:17 -"]);
+    assert_eq!(
+        rows(&library, "SELECT kind, parts FROM v1_resources"),
+        [[Value::Text("links".into()), Value::Text("links".into())]]
+    );
+    assert_eq!(
+        rows(
+            &library,
+            "SELECT count(*) FROM v1_word_links WHERE article = 'kt/god'"
+        ),
+        [[Value::Int(3)]]
+    );
+    assert!(library.remove("twl").unwrap());
+    assert_eq!(
+        rows(&library, "SELECT count(*) FROM word_links"),
+        [[Value::Int(0)]]
     );
 }

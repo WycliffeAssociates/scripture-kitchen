@@ -15,7 +15,7 @@ use reference::{Address, Point, Reference};
 use super::store::{self, Cache, Part};
 use super::{Library, SCHEMA_VERSION, offset, small};
 use crate::Error;
-use crate::notes::{self, Article, Parts, Scope};
+use crate::notes::{self, Article, Link, Parts, Scope};
 use crate::sql::{Driver, Value};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -133,7 +133,12 @@ impl Library {
             return Err(Error::NoResource(id.to_owned()));
         }
         let db = self.db.as_ref();
-        if !super::has(db, "notes", id)? && !super::has(db, "articles", id)? {
+        if !["notes", "articles", "word_links"]
+            .iter()
+            .try_fold(false, |any, table| {
+                Ok::<_, Error>(any || super::has(db, table, id)?)
+            })?
+        {
             return Err(Error::NoPart {
                 id: id.to_owned(),
                 part: "notes",
@@ -192,6 +197,24 @@ pub(super) fn write(
     for article in &parts.articles {
         write_article(db, id, article)?;
     }
+    for (seq, link) in parts.links.iter().enumerate() {
+        db.run(
+            "INSERT INTO word_links (resource, book, chapter, verse, seq, id, tags, quote, occurrence, article)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+            &[
+                id.into(),
+                link.book.to_string().as_str().into(),
+                i64::from(link.chapter).into(),
+                i64::from(link.verse).into(),
+                (seq as i64).into(),
+                link.id.as_deref().into(),
+                link.tags.as_deref().into(),
+                link.quote.as_deref().into(),
+                link.occurrence.map(i64::from).into(),
+                link.article.as_str().into(),
+            ],
+        )?;
+    }
     Ok(items)
 }
 
@@ -208,7 +231,14 @@ pub(super) fn delete(db: &dyn Driver, id: &str) -> Result<(), Error> {
         "DELETE FROM chunks WHERE resource = ?1 AND part = 'notes'",
         &[id.into()],
     )?;
-    for table in ["contents", "items", "notes", "article_refs", "articles"] {
+    for table in [
+        "contents",
+        "items",
+        "notes",
+        "article_refs",
+        "articles",
+        "word_links",
+    ] {
         db.run(
             &format!("DELETE FROM {table} WHERE resource = ?1"),
             &[id.into()],
@@ -625,6 +655,75 @@ impl Notes<'_> {
                 } else {
                     RefKind::Further
                 },
+            })
+            .collect())
+    }
+
+    /// The words and verses inside the reference sent to an article, in
+    /// source order.
+    pub fn links_at(&self, reference: &Reference) -> Result<Vec<Link>, Error> {
+        let Some((from, to)) = bounds(reference) else {
+            return Ok(Vec::new());
+        };
+        self.links(
+            "WHERE resource = ?1 AND book = ?2 AND (chapter, verse) BETWEEN (?3, ?4) AND (?5, ?6)
+             ORDER BY chapter, verse, seq",
+            &[
+                self.id.as_str().into(),
+                reference.book.to_string().as_str().into(),
+                i64::from(from.0).into(),
+                i64::from(from.1).into(),
+                i64::from(to.0).into(),
+                i64::from(to.1).into(),
+            ],
+        )
+    }
+
+    pub fn links_at_str(&self, references: &str) -> Result<Vec<Link>, Error> {
+        let mut out = Vec::new();
+        for reference in reference::parse(references).map_err(Error::Reference)? {
+            out.extend(self.links_at(&reference)?);
+        }
+        Ok(out)
+    }
+
+    /// Where an article is linked from, in canon order.
+    pub fn links_to(&self, article: &str) -> Result<Vec<Link>, Error> {
+        let mut out = self.links(
+            "WHERE resource = ?1 AND article = ?2",
+            &[self.id.as_str().into(), article.into()],
+        )?;
+        out.sort_by_key(|link| {
+            (
+                mise::books::canonical_rank(link.book),
+                link.chapter,
+                link.verse,
+            )
+        });
+        Ok(out)
+    }
+
+    fn links(&self, filter: &str, params: &[Value]) -> Result<Vec<Link>, Error> {
+        let rows = self.db.rows(
+            &format!(
+                "SELECT book, chapter, verse, id, tags, quote, occurrence, article FROM word_links {filter}"
+            ),
+            params,
+        )?;
+        Ok(rows
+            .iter()
+            .filter_map(|row| {
+                let text = |at: usize| row[at].text().map(str::to_owned);
+                Some(Link {
+                    book: book_key(&row[0]),
+                    chapter: u16::try_from(row[1].int()?).ok()?,
+                    verse: u16::try_from(row[2].int()?).ok()?,
+                    id: text(3),
+                    tags: text(4),
+                    quote: text(5),
+                    occurrence: row[6].int().and_then(|n| u16::try_from(n).ok()),
+                    article: text(7)?,
+                })
             })
             .collect())
     }
