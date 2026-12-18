@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use tiffin::{Container, Filter, Found, Library, Show, Value};
-use usage::{Cli, Subcommands};
+use usage_rs::{Cli, Subcommands};
 
 const EXAMPLES: &str = "Examples:
   tiffin install lib.sqlite eng-asv_usfm.zip --id en_asv

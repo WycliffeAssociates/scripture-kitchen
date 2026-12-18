@@ -40,7 +40,7 @@ use sous_core::{
     ProjectedBook, PublicationParts, ScalarKey, SnapshotId, SourceLengths, SourceVerse,
     SourceWords, TerminalCount, TextRange, Usual, align, analyze_paired, source_lengths,
 };
-use usage::Cli;
+use usage_rs::Cli;
 use usfm_galley::sous::{OnionBook, OnionInputBook, publish_onion_findings};
 
 mod args;
