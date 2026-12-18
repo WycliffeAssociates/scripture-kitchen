@@ -302,14 +302,10 @@ pub fn text(body: &str) -> String {
     unescape(&text.split_whitespace().collect::<Vec<_>>().join(" "))
 }
 
-/// onion's HTML for a body, its text escapes undone.
+/// onion's HTML for a body.
 pub fn html(body: &str) -> String {
     let parsed = parse(body);
-    let html = usfm_onion::html::html(body.as_bytes(), &parsed.tokens, &parsed.cst);
-    html.replace("\\\u{a0}", "~")
-        .replace("\\|", "|")
-        .replace("\\/", "/")
-        .replace("\\\\", "\\")
+    usfm_onion::html::html(body.as_bytes(), &parsed.tokens, &parsed.cst)
 }
 
 /// A body as markdown.
