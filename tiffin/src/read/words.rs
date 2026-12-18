@@ -1,28 +1,30 @@
 //! The original-language words a Bible's USFM aligns or tags, read from the
-//! stored book (D1, D16): the library keeps only an index of which verses hold
-//! which Strong's numbers and lemmas.
+//! stored book; the stored USFM is the source of truth and the library keeps
+//! only an index of which verses hold which Strong's numbers and lemmas.
 //!
 //! ```text
 //! \zaln-s |x-strong="G23160" x-lemma="θεός" x-morph="Gr,N,,,,,NMS," x-occurrence="1"
 //!   x-occurrences="1" x-content="Θεὸς"\*\w God|x-occurrence="1" x-occurrences="1"\w*\zaln-e\*
 //!     → Word { strong: "G2316", lemma: "θεός", content: "Θεὸς", occurrence: 1, text: "God",
-//!              targets: [2] }            "For God so…": God is the verse text's word 2 under words/1
+//!              targets: [1] }            "For God so…": God is the verse text's word 1 under words/1
 //! \w Βίβλος|lemma="βίβλος" strong="G09760" x-morph="Gr,N,,,,,NFS,"\w*     an original's own word
 //!     → Word { strong: "G0976", content: "Βίβλος", occurrence: 1, position: Some(1), … }
-//! strong_key("b:H7225") → "H7225", ("G00250") → "G0025", ("H1254a") → "H1254a"
+//! strong_key("b:H7225") → "H7225", ("G00250") → "G0025", ("H1254A") → "H1254a"
 //! index_text([θεός G2316, …]) → "g2316 l4b5a0c19e7 …": what word_text holds for a verse
 //! ```
 //!
 //! Targets are word indexes, from 0, under mise's `words/1` over the verse's
-//! text (`Filter::verse_text`; a psalm title's, which is a heading, its whole
-//! text), so the API does not depend on where alignments are kept: inline
+//! reader text exactly as `Verse::text` gives it (whitespace collapsed, escapes
+//! undone; a psalm title's, which is a heading, with headings kept), so the API does not depend on where alignments are kept: inline
 //! `\zaln` today, an alignment pack later. [`targets`] turns them into byte
 //! ranges in the book and UTF-16 ranges in the verse text. An original word
 //! aligned to English in two places (`would … perish`) is one word with two
 //! targets. A twl quote finds its words exactly when the
 //! original verse's order is known (an original's own words, WA's
 //! `x-ognt-sort`, or an original-language Bible given alongside), else by the
-//! nearest alignment, marked `exact: false`.
+//! nearest alignment, marked `exact: false`. Words compare by surface form,
+//! case included, as `x-occurrence` counts them; a quote found only with case
+//! folded (OpenGNT capitalises where UGNT does not) is also `exact: false`.
 
 use core::ops::Range;
 
@@ -42,7 +44,7 @@ pub struct Word {
     /// Its order among the verse's words as the Bible gives them: alignment
     /// order in a translation, text order in an original.
     pub seq: u16,
-    /// The Strong's number as a key (D5): `G0025`, `H7225`, `H1254a`.
+    /// The Strong's number as a key: `G0025`, `H7225`, `H1254a`.
     pub strong: Option<String>,
     pub lemma: Option<String>,
     pub morph: Option<String>,
@@ -90,11 +92,20 @@ struct Raw {
     occurrence: u16,
     occurrences: u16,
     position: Option<u32>,
+    /// A `\w` of its own (outside `\zaln`), tagged with a Strong's or lemma.
+    own: bool,
+    /// An own word in Greek or Hebrew script: an original-language Bible's.
     original: bool,
     targets: Vec<Range<u32>>,
 }
 
-/// `b:H7225` → `H7225`; `G00250` (UGNT's fifth digit) → `G0025`; `G25` → `G0025`.
+/// Greek or Hebrew script (Aramaic is written in Hebrew's): an original's word.
+fn original_script(c: char) -> bool {
+    matches!(c, '\u{370}'..='\u{3ff}' | '\u{1f00}'..='\u{1fff}' | '\u{590}'..='\u{5ff}' | '\u{fb1d}'..='\u{fb4f}')
+}
+
+/// `b:H7225` → `H7225`; `G00250` (UGNT's fifth digit) → `G0025`; `G25` → `G0025`;
+/// `H1254A` → `H1254a`.
 pub fn strong_key(strong: &str) -> Option<String> {
     let bare = strong.trim().rsplit(':').next()?;
     let letter = bare.chars().next()?.to_ascii_uppercase();
@@ -112,7 +123,10 @@ pub fn strong_key(strong: &str) -> Option<String> {
         number = &number[..4];
     }
     let number: u32 = number.parse().ok()?;
-    Some(format!("{letter}{number:04}{suffix}"))
+    Some(format!(
+        "{letter}{number:04}{}",
+        suffix.to_ascii_lowercase()
+    ))
 }
 
 /// The words of `source`, a stretch of a book starting at byte `base`, in order.
@@ -160,6 +174,7 @@ fn raws(source: &str, tokens: &[Token], base: u32) -> Vec<Raw> {
                     occurrence: number("x-occurrence"),
                     occurrences: number("x-occurrences"),
                     position: get("x-ognt-sort").and_then(|n| n.parse().ok()),
+                    own: false,
                     original: false,
                     targets: Vec::new(),
                 });
@@ -204,7 +219,8 @@ fn raws(source: &str, tokens: &[Token], base: u32) -> Vec<Raw> {
                         occurrence: 0,
                         occurrences: 0,
                         position: None,
-                        original: true,
+                        own: true,
+                        original: text.chars().any(original_script),
                         targets: vec![range],
                     });
                     continue;
@@ -272,7 +288,7 @@ fn verse(
     };
     let mut words: Vec<Word> = Vec::new();
     for raw in raws {
-        if !raw.original
+        if !raw.own
             && let Some(word) = words
                 .iter_mut()
                 .find(|w| w.content == raw.content && w.occurrence == raw.occurrence)
@@ -364,25 +380,25 @@ pub(crate) fn targets(usfm: &str, base: u32, word: &Word) -> Vec<Target> {
         .iter()
         .filter_map(|&n| {
             let range = text.words.get(usize::from(n))?.clone();
-            let utf16 = |at: u32| text.text[..at as usize].encode_utf16().count() as u32;
-            let last = text.text[..range.end as usize].chars().next_back()?;
+            let utf16 = |at: u32| text.text()[..at as usize].encode_utf16().count() as u32;
+            let bytes = text.source(&range);
             Some(Target {
                 word: n,
-                text: text.text[range.start as usize..range.end as usize].to_owned(),
-                bytes: base + text.mask.to_source(range.start)
-                    ..base
-                        + text.mask.to_source(range.end - last.len_utf8() as u32)
-                        + last.len_utf8() as u32,
+                text: text.text()[range.start as usize..range.end as usize].to_owned(),
+                bytes: base + bytes.start..base + bytes.end,
                 utf16: utf16(range.start)..utf16(range.end),
             })
         })
         .collect()
 }
 
-/// A tile's verse text and its words under `words/1`.
+/// A tile's words under `words/1`, counted over the verse's reader text as
+/// `Verse::text` gives it: `tiffin::text` with the reader preset, whitespace
+/// collapsed and escapes undone. A psalm title, a heading to that preset, is
+/// counted over the reader text with headings kept.
 struct VerseText {
     mask: usfm_onion::Mask,
-    text: String,
+    collapsed: crate::text::Collapsed,
     words: Vec<Range<u32>>,
 }
 
@@ -393,16 +409,24 @@ impl VerseText {
                 && usfm[t.start as usize..t.end() as usize].trim_end() == "\\v"
         });
         let filter = if title {
-            usfm_onion::Filter::text()
+            crate::Preset::Reader.with(None, Some(true))
         } else {
-            usfm_onion::Filter::verse_text()
+            crate::Preset::Reader.filter()
         };
         let cst = usfm_onion::cst::build(tokens);
         let mask = usfm_onion::mask(usfm.as_bytes(), tokens, &cst, &filter);
-        let text = mask.text(usfm.as_bytes());
+        let collapsed = crate::text::collapse(&mask.text(usfm.as_bytes()));
         let mut words = Vec::new();
-        mise::words::for_each_word(&text, |start, end| words.push(start..end));
-        VerseText { mask, text, words }
+        mise::words::for_each_word(&collapsed.text, |start, end| words.push(start..end));
+        VerseText {
+            mask,
+            collapsed,
+            words,
+        }
+    }
+
+    fn text(&self) -> &str {
+        &self.collapsed.text
     }
 
     /// The words a stretch of the tile's source covers.
@@ -410,10 +434,20 @@ impl VerseText {
         let Some(range) = self.mask.project_source(source.clone()) else {
             return Vec::new();
         };
+        let to = &self.collapsed.to_text;
+        let (start, end) = (to[range.start as usize], to[range.end as usize]);
         (0..self.words.len())
-            .filter(|&n| self.words[n].start < range.end && self.words[n].end > range.start)
+            .filter(|&n| self.words[n].start < end && self.words[n].end > start)
             .map(|n| n as u16)
             .collect()
+    }
+
+    /// A word's bytes in the tile's source.
+    fn source(&self, word: &Range<u32>) -> Range<u32> {
+        let from = &self.collapsed.from_text;
+        let first = from[word.start as usize].0;
+        let last = from[word.end as usize - 1].1;
+        self.mask.to_source(first)..self.mask.to_source(last - 1) + 1
     }
 
     fn join(&self, targets: &[u16]) -> String {
@@ -422,7 +456,7 @@ impl VerseText {
         sorted
             .iter()
             .filter_map(|&n| self.words.get(usize::from(n)))
-            .map(|r| &self.text[r.start as usize..r.end as usize])
+            .map(|r| &self.text()[r.start as usize..r.end as usize])
             .collect::<Vec<_>>()
             .join(" ")
     }
@@ -478,24 +512,19 @@ fn key(word: &str) -> String {
         .to_owned()
 }
 
-/// [`key`] with case folded: how a quote's words are compared.
-fn loose(word: &str) -> String {
-    key(word).to_lowercase()
-}
-
 fn is_mark(c: char) -> bool {
     matches!(c,
         '\u{300}'..='\u{36f}' | '\u{591}'..='\u{5bd}' | '\u{5bf}' | '\u{5c1}'..='\u{5c2}'
             | '\u{5c4}'..='\u{5c5}' | '\u{5c7}')
 }
 
-/// `אֶת־הָאָרֶץ & …` → [[אֶת, הָאָרֶץ], […]]: a twl quote's parts and their words, case folded.
+/// `אֶת־הָאָרֶץ & …` → [[אֶת, הָאָרֶץ], […]]: a twl quote's parts and their words.
 fn quote_parts(quote: &str) -> Vec<Vec<String>> {
     quote
         .split('&')
         .map(|part| {
             part.split(|c: char| c.is_whitespace() || c == '\u{5be}')
-                .map(loose)
+                .map(key)
                 .filter(|w| !w.is_empty())
                 .collect::<Vec<_>>()
         })
@@ -514,6 +543,12 @@ pub(crate) fn link_words(link: &Link, aligned: &[Word], original: Option<&[Word]
         return Vec::new();
     }
     let occurrence = link.occurrence.unwrap_or(1);
+    let aligned: Vec<Word> = aligned
+        .iter()
+        .filter(|w| w.content.chars().any(original_script))
+        .cloned()
+        .collect();
+    let aligned = aligned.as_slice();
     let order: Option<Vec<(String, Option<&Word>)>> =
         if !aligned.is_empty() && aligned.iter().all(|w| w.position.is_some()) {
             let mut sorted: Vec<&Word> = aligned.iter().collect();
@@ -521,7 +556,7 @@ pub(crate) fn link_words(link: &Link, aligned: &[Word], original: Option<&[Word]
             Some(
                 sorted
                     .into_iter()
-                    .map(|w| (loose(&w.content), Some(w)))
+                    .map(|w| (key(&w.content), Some(w)))
                     .collect(),
             )
         } else {
@@ -534,13 +569,24 @@ pub(crate) fn link_words(link: &Link, aligned: &[Word], original: Option<&[Word]
                         let word = aligned
                             .iter()
                             .find(|w| key(&w.content) == *k && w.occurrence == n);
-                        (loose(k), word)
+                        (k.clone(), word)
                     })
                     .collect()
             })
         };
     if let Some(order) = order {
-        let found = places(&order, &parts);
+        let mut exact = true;
+        let mut found = places(&order, &parts);
+        if found.is_empty() {
+            let folded: Vec<(String, Option<&Word>)> =
+                order.iter().map(|(k, w)| (k.to_lowercase(), *w)).collect();
+            let parts: Vec<Vec<String>> = parts
+                .iter()
+                .map(|part| part.iter().map(|w| w.to_lowercase()).collect())
+                .collect();
+            found = places(&folded, &parts);
+            exact = false;
+        }
         let chosen: Vec<&Vec<usize>> = match occurrence {
             -1 => found.iter().collect(),
             n if n >= 1 => found.get(n as usize - 1).into_iter().collect(),
@@ -550,7 +596,7 @@ pub(crate) fn link_words(link: &Link, aligned: &[Word], original: Option<&[Word]
             .into_iter()
             .map(|at| Match {
                 words: at.iter().filter_map(|&i| order[i].1.cloned()).collect(),
-                exact: true,
+                exact,
             })
             .filter(|m| !m.words.is_empty())
             .collect();
@@ -602,12 +648,7 @@ fn nearest(aligned: &[Word], parts: &[Vec<String>], occurrence: i32) -> Vec<Matc
     let words: Vec<&String> = parts.iter().flatten().collect();
     let candidates: Vec<Vec<&Word>> = words
         .iter()
-        .map(|w| {
-            aligned
-                .iter()
-                .filter(|a| loose(&a.content) == **w)
-                .collect()
-        })
+        .map(|w| aligned.iter().filter(|a| key(&a.content) == **w).collect())
         .collect();
     if candidates.iter().any(Vec::is_empty) {
         return Vec::new();
@@ -727,12 +768,12 @@ mod tests {
     }
 
     #[test]
-    fn a_quote_splits_at_spaces_maqaf_and_ampersands_and_folds_case() {
+    fn a_quote_splits_at_spaces_maqaf_and_ampersands() {
         assert_eq!(
             quote_parts("אֶת־הָ\u{2060}אָ֖רֶץ & Θεοῦ, Πατρός"),
             [
                 vec!["אֶת".to_owned(), "הָ\u{2060}אָ֖רֶץ".nfc().collect::<String>()],
-                vec!["θεοῦ".to_owned(), "πατρός".to_owned()],
+                vec!["Θεοῦ".to_owned(), "Πατρός".to_owned()],
             ]
         );
     }

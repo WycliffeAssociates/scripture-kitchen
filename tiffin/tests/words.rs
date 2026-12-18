@@ -92,7 +92,7 @@ fn an_aligned_verse_reads_as_its_original_words_and_their_english() {
     let target = &targets[0];
     assert_eq!(
         (target.word, target.text.as_str(), target.utf16.clone()),
-        (1, "God", 5..8)
+        (1, "God", 4..7)
     );
     assert_eq!(
         &usfm[target.bytes.start as usize..target.bytes.end as usize],
@@ -337,4 +337,96 @@ fn the_word_index_follows_removes_reindexes_prebuilts_and_upgrades() {
     drop(reopened);
     let _ = std::fs::remove_file(&path);
     let _ = std::fs::remove_file(&out);
+}
+
+fn inline(id: &str, usfm: &str) -> Library {
+    let library = Library::open(rusqlite::Connection::open_in_memory().unwrap()).unwrap();
+    library
+        .install(
+            id,
+            &Container::new(vec![("TIT.usfm".into(), usfm.as_bytes().to_vec())]),
+            "0",
+        )
+        .unwrap();
+    library
+}
+
+#[test]
+fn targets_count_and_measure_over_the_verse_text_as_verse_text_gives_it() {
+    let library = library();
+    let ult = library.bible("en_ult").unwrap();
+    let words = ult.words_at_str("JHN 3:16").unwrap();
+    let god = ult.targets(&words[2]).unwrap();
+    assert_eq!(god[0].utf16, 4..7);
+
+    let usfm = "\\id TIT\n\\c 1\n\\p \\v 1 a\\/b  c\n   \\zaln-s |x-strong=\"G2316\" x-lemma=\"θεός\" x-occurrence=\"1\" x-occurrences=\"1\" x-content=\"Θεὸς\"\\*\\w God|x-occurrence=\"1\" x-occurrences=\"1\"\\w*\\zaln-e\\* \\w x\\|y\\w*.\n";
+    let library = inline("t", usfm);
+    let bible = library.bible("t").unwrap();
+    let text = tiffin::text(
+        bible.passage_str("TIT 1:1").unwrap().pieces[0].usfm(),
+        &tiffin::Preset::Reader.filter(),
+    );
+    assert_eq!(text, "a/b c God x|y.");
+    let words = bible.words_at_str("TIT 1:1").unwrap();
+    let mut split = Vec::new();
+    mise::words::for_each_word(&text, |s, e| split.push(&text[s as usize..e as usize]));
+    assert_eq!(split[usize::from(words[0].targets[0])], "God");
+    let target = &bible.targets(&words[0]).unwrap()[0];
+    assert_eq!((target.text.as_str(), target.utf16.clone()), ("God", 6..9));
+    assert_eq!(
+        &usfm[target.bytes.start as usize..target.bytes.end as usize],
+        "God"
+    );
+}
+
+#[test]
+fn a_quote_matches_the_surface_form_case_and_all() {
+    let usfm = "\\id TIT\n\\c 1\n\\p \\v 1 \
+        \\zaln-s |x-strong=\"G2532\" x-lemma=\"καί\" x-occurrence=\"1\" x-occurrences=\"1\" x-content=\"Καὶ\"\\*\\w And\\w*\\zaln-e\\* \
+        \\zaln-s |x-strong=\"G2532\" x-lemma=\"καί\" x-occurrence=\"1\" x-occurrences=\"1\" x-content=\"καὶ\"\\*\\w also\\w*\\zaln-e\\*\n";
+    let original = "\\id TIT\n\\c 1\n\\p \\v 1 \\w Καὶ|lemma=\"καί\" strong=\"G2532\"\\w* \\w καὶ|lemma=\"καί\" strong=\"G2532\"\\w*\n";
+    let library = inline("t", usfm);
+    library
+        .install(
+            "o",
+            &Container::new(vec![("TIT.usfm".into(), original.as_bytes().to_vec())]),
+            "0",
+        )
+        .unwrap();
+    let bible = library.bible("t").unwrap();
+    let orig = library.bible("o").unwrap().words_at_str("TIT 1:1").unwrap();
+    let mut quote = link(b"TIT", 1, 1, "καὶ", 1);
+    for original in [Some(orig.as_slice()), None] {
+        let found = bible.link_words(&quote, original).unwrap();
+        assert_eq!(found.len(), 1, "{original:?}");
+        assert!(found[0].exact);
+        assert_eq!(found[0].words[0].text, "also");
+    }
+    quote.occurrence = Some(2);
+    assert!(bible.link_words(&quote, Some(&orig)).unwrap().is_empty());
+}
+
+#[test]
+fn an_english_bible_tagged_with_strongs_is_no_original() {
+    let usfm = "\\id JHN\n\\c 3\n\\p \\v 16 For \\w God|strong=\"G2316\"\\w* so \\w loved|lemma=\"ἀγαπάω\" strong=\"G25\"\\w* the world.\n";
+    let library = inline("kjv", usfm);
+    let kjv = library.bible("kjv").unwrap();
+    let words = kjv.words_at_str("JHN 3:16").unwrap();
+    assert_eq!(words.len(), 2);
+    assert!(words.iter().all(|w| w.position.is_none()));
+    assert_eq!(kjv.concordance("G2316", 10).unwrap().len(), 1);
+    assert!(
+        kjv.link_words(&link(b"JHN", 3, 16, "God", 1), None)
+            .unwrap()
+            .is_empty()
+    );
+}
+
+#[test]
+fn a_strongs_letter_suffix_is_one_key_in_either_case() {
+    let library = library();
+    let uhb = library.bible("uhb").unwrap();
+    let created = uhb.concordance("H1254a", 10).unwrap();
+    assert_eq!(created.len(), 1);
+    assert_eq!(uhb.concordance("H1254A", 10).unwrap(), created);
 }

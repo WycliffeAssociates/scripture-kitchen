@@ -144,33 +144,18 @@ fn verse_usfm(verse: &Verse, path: &str, findings: &mut Vec<Finding>) -> (String
         !e.is_empty() && e != "√" && !greek.is_empty()
     });
     let mut claimed: Vec<(usize, usize, &[Greek])> = Vec::new();
+    let mut taken: Vec<(usize, usize)> = Vec::new();
     let mut cursor = 0;
+    let bounds = Bounds::new(&verse.ulb);
     for (english, greek) in &pieces {
         let english = english.trim();
-        let found = verse.ulb[cursor..]
-            .find(english)
-            .map(|at| at + cursor)
-            .or_else(|| {
-                verse
-                    .ulb
-                    .match_indices(english)
-                    .map(|(at, _)| at)
-                    .find(|at| {
-                        !claimed
-                            .iter()
-                            .any(|(s, e, _)| at < e && at + english.len() > *s)
-                    })
-            });
-        match found {
-            Some(at)
-                if !claimed
-                    .iter()
-                    .any(|(s, e, _)| at < *e && at + english.len() > *s) =>
-            {
+        match bounds.place(&verse.ulb, english, cursor, &taken) {
+            Some(at) => {
                 claimed.push((at, at + english.len(), greek));
+                taken.push((at, at + english.len()));
                 cursor = at + english.len();
             }
-            _ => findings.push(Finding::new(
+            None => findings.push(Finding::new(
                 "unplaced",
                 path,
                 &format!("{}: {english}", verse.name),
@@ -221,6 +206,44 @@ fn verse_usfm(verse: &Verse, path: &str, findings: &mut Vec<Finding>) -> (String
         out.push_str("\\zaln-e\\*");
     }
     (out.trim_end().to_owned(), pieces.len(), placed)
+}
+
+/// Where `words/1` (mise) puts word edges in a verse's ULB text, so a piece
+/// lands only on whole words: "in" is not the start of "into".
+struct Bounds {
+    inside: Vec<bool>,
+}
+
+impl Bounds {
+    fn new(ulb: &str) -> Bounds {
+        let mut inside = vec![false; ulb.len() + 1];
+        mise::words::for_each_word(ulb, |start, end| {
+            inside[start as usize + 1..end as usize].fill(true);
+        });
+        Bounds { inside }
+    }
+
+    /// The first whole-word `english` at or after `cursor`, else the first
+    /// anywhere; never over a `taken` stretch.
+    fn place(
+        &self,
+        ulb: &str,
+        english: &str,
+        cursor: usize,
+        taken: &[(usize, usize)],
+    ) -> Option<usize> {
+        let fits = |at: &usize| {
+            let end = at + english.len();
+            !self.inside[*at]
+                && !self.inside[end]
+                && !taken.iter().any(|(s, e)| *at < *e && end > *s)
+        };
+        let all = || ulb.match_indices(english).map(|(at, _)| at);
+        all()
+            .filter(|at| *at >= cursor)
+            .find(fits)
+            .or_else(|| all().find(fits))
+    }
 }
 
 /// One Greek word's `\zaln-s`, its OpenGNT sort kept as `x-ognt-sort`.
@@ -368,4 +391,20 @@ fn attribute(start: &BytesStart<'_>, key: &str) -> Option<String> {
                 .ok()
                 .map(|v| v.into_owned())
         })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Bounds;
+
+    #[test]
+    fn a_piece_lands_on_whole_words_only() {
+        let ulb = "he went into the city in peace";
+        let bounds = Bounds::new(ulb);
+        assert_eq!(bounds.place(ulb, "in", 0, &[]), Some(22));
+        assert_eq!(bounds.place(ulb, "he", 0, &[]), Some(0));
+        assert_eq!(bounds.place(ulb, "he", 1, &[]), Some(0));
+        assert_eq!(bounds.place(ulb, "he", 0, &[(0, 2)]), None);
+        assert_eq!(bounds.place(ulb, "the city", 0, &[]), Some(13));
+    }
 }

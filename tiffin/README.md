@@ -622,7 +622,7 @@ tiffin-prep lib.sqlite en_ulb_tagged/Checked --id wa_ulb  → WA's tagged ULB (N
 let ult = library.bible("en_ult")?;
 ult.words_at_str("JHN 3:16")?    // [Word { content: "γὰρ", strong: "G1063", lemma: "γάρ", occurrence: 1,
                                  //         targets: [0], text: "For" }, Word { content: "Θεὸς", targets: [1], text: "God" }, …]
-ult.targets(&word)?              // [Target { word: 1, text: "God", bytes: its range in the book, utf16: 5..8 in the verse text }]
+ult.targets(&word)?              // [Target { word: 1, text: "God", bytes: its range in the book, utf16: 4..7 in the verse text }]
 ult.concordance("G2316", 100)?   // the words, in canon order; a lemma ("θεός") or b:H7225 works too
 let ugnt = library.bible("ugnt")?.words_at_str("JHN 3:16")?;
 ult.link_words(&twl_link, Some(&ugnt))?   // [Match { words: [ὁ, Θεὸς], exact: true }]
@@ -635,17 +635,27 @@ SELECT words FROM tiffin_verse_words WHERE resource = 'en_ult' AND book = 'JHN' 
 ```
 
 - **Targets are word indexes**, from 0, under mise's `words/1` over the
-  verse's text (a psalm title's whole text), not offsets into `\zaln`
-  markup, so the API holds when alignments come from a pack instead.
+  verse's reader text exactly as `Verse.text` gives it (whitespace
+  collapsed, escapes undone; a psalm title's with headings kept), not
+  offsets into `\zaln` markup, so the API holds when alignments come from a pack instead.
   `targets()` turns them into bytes in the book and UTF-16 in the verse text.
-- **Strong's keys** are D5's: `G00250`, `G25` → `G0025`; `b:H7225` → `H7225`.
+- **Strong's keys** drop any `x:` prefix, pad to four digits, drop a fifth
+  Greek digit and lowercase a letter suffix: `G00250`, `G25` → `G0025`;
+  `b:H7225` → `H7225`; `H1254A` → `H1254a`.
+- **Original words** are `\zaln` milestones and `\w` words in Greek or Hebrew
+  script. A `\w` in English tagged with a Strong's number (KJV-style) goes
+  into the concordance but has no position and is no original for a quote.
 - **A twl quote** finds its words exactly when the original verse's order is
   known: an original's own words, WA's `x-ognt-sort`, or an original-language
   Bible's words passed in. Without it, the rarest quote word is fixed by the
   occurrence and the others are the alignments nearest it (`exact: false`).
   On en_ult with UGNT/UHB, 99.97% of twl's 114,851 quotes find their words;
-  on WA's tagged NT by its own order, 97.8% (the rest are OpenGNT/UGNT
-  spelling differences).
+  on WA's tagged NT by its own order, 97.6% (92.8% exact; the rest match
+  only with case folded, `exact: false`, as OpenGNT capitalises where UGNT
+  does not; the unfound are OpenGNT/UGNT spelling differences).
+- **WA's converted tagged ULB** places each Greek word no English renders as
+  an empty `\zaln-s…\zaln-e\*` pair at the verse end, so the verse's
+  original order is whole; such a word has no targets.
 - `word_text` is contentless FTS5, `detail = none`: Strong's keys as written
   (`g2316`), each lemma as one token (`tiffin_lemma_token('θεός')`), since
   FTS5 splits pointed Hebrew. Hits are checked against the parsed words.

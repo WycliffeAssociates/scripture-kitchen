@@ -206,37 +206,50 @@ the bound lifted?</Question>
 - **D17. Targets are word indexes under `words/1`, not `\zaln` offsets**
   (Will via thr_nze9iim73g): `Word { strong, lemma, morph, content,
   occurrence, occurrences, position, targets: [word index from 0], text }`,
-  counted over the verse's `Filter::verse_text` (a psalm title's whole text,
-  a heading to that filter). `Bible::targets(&word)` derives bytes in the book
-  and UTF-16 in the verse text. The API does not say where alignments live,
-  so an alignment pack ([pairing](/items/2026-10-20-pairing-from-the-lab-a-trained-aligner-cold-pass-m),
+  counted over **the verse's reader text as `Verse.text` gives it**
+  (`tiffin::text` with the reader preset: whitespace collapsed, escapes
+  undone; a psalm title, a heading to that preset, with headings kept; one
+  definition, `text::collapse`, serves both). `Bible::targets(&word)` derives
+  bytes in the book and UTF-16 in that text (JHN 3:16 "God" is 4..7). The API
+  does not say where alignments live, so an alignment pack
+  ([pairing](/items/2026-10-20-pairing-from-the-lab-a-trained-aligner-cold-pass-m),
   "The alignment pack") can feed it later; ULT could then be stored clean plus
-  a pack. alignpack is not ported.
+  a pack. **A pack's word indexes must count over that same text.** alignpack
+  is not ported.
+- **Psalm titles keep the Bible's versification**: UHB puts a title in `\d`
+  before `\v 1` and twl calls it `PSA n:0`; the words of a title place are
+  verse 0, and nothing renumbers ULT and UHB against each other (review: fine
+  as is).
 - **D18. A twl quote is found exactly when the original order is known**:
   the Bible's own (`position`: an original's words, WA's `x-ognt-sort`), else
   an original-language Bible's words at the verse passed in (UGNT for the NT,
-  UHB for the OT). The quote (parts split at `&`, words at spaces and maqaf,
-  case folded) is found in that order; its words map to alignments by exact
-  form and occurrence. Without an order: the rarest quote word fixed by the
+  UHB for the OT). The quote (parts split at `&`, words at spaces and maqaf)
+  is found in that order by surface form, case included, as `x-occurrence`
+  counts; a quote found only with case folded (OpenGNT capitalises where
+  UGNT does not) is `exact: false`. Its words map to alignments by exact form
+  and occurrence. Only Greek or Hebrew-script words are originals: an English
+  `\w` tagged with Strong's (KJV-style) reaches the concordance but has no
+  position. Without an order: the rarest quote word fixed by the
   occurrence, the rest the nearest alignment, `exact: false` (one-word quotes
   stay exact). An original word aligned in two places is one word with two
   targets.
 - **D19. WA's tagged ULB converts in tiffin-prep** (`tiffin_prep::aligned`):
   each `<w>` a `\zaln-s` with `x-ognt-sort`; a Greek word no English renders
   an empty `\zaln-s…\zaln-e` at the verse end, so the order is whole; English
-  split into `\w` by `words/1`; a generated rc manifest carries title and
+  split into `\w` by `words/1`, and an English piece is placed only on
+  `words/1` word edges ("in" is not in "into"); a generated rc manifest carries title and
   licence line.
 
 | B2 (release) | |
 |---|---|
 | en_ult install | 4.7 s (4.1 s without words); 67 books |
 | en_ult + UGNT + UHB + WA tagged NT | 36.9 MB; word_text 3.49 MB (9.5%) |
-| WA tagged NT | converted 0.39 s; 129,344 of 129,593 English pieces placed (99.8%); install 1.4 s |
+| WA tagged NT | converted 0.42 s; 129,340 of 129,593 English pieces placed on word edges (99.8%; 129,344 by bare substring); install 1.5 s |
 | words at JHN 3:16 (25 words) | 0.10–0.14 ms warm |
 | concordance G2316 / θεός (1,313 words) | 120–130 ms warm; H0430 (2,598) 255 ms; b:H7225 (51) 11 ms |
 | twl on en_ult with UGNT/UHB | 114,851 quotes: 114,820 found exactly (99.97%); 31 unfound are Hebrew suffix words ULT splits from UHB's word |
 | multi-word quotes (12,574) | the approximation picks the exact words in 12,457 of 12,554 (99.2%) |
-| twl on WA tagged NT, own order | 24,465 of 25,003 (97.8%); the rest OpenGNT/UGNT spelling (Βαρνάβας / Βαρναβᾶς) |
+| twl on WA tagged NT, own order | 24,415 of 25,003 found (97.6%): 23,211 exact (92.8%), the rest only with case folded (`exact: false`); the unfound are OpenGNT/UGNT spelling (Βαρνάβας / Βαρναβᾶς) |
 
 <Followup id="concordance-speed">A concordance parses every verse it hits
 (~0.1 ms each): 255 ms for H0430's 2,598 words. Fine for a lookup; a word
