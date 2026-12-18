@@ -1,0 +1,97 @@
+---
+id: 39742ee8-2db8-4749-a6a0-5f622ae543c3
+title: "tiffin words: translation words, word links, aligned Bibles, lexicons, apparatus"
+kind: plan
+status: in-progress
+created: 2026-12-18
+updated: 2026-12-18
+sha: afcbf77
+tags: [tiffin, words]
+related: [4be731e8-33d3-44fa-8c74-c6925ec18ff9]
+source: Will via thr_nze9iim73g, 2026-12-18 (Phase B; exploration branch tiffin-words, not for master)
+---
+
+> Goal: tiffin can install and serve word-level resources the way it now serves
+> Bibles and notes, with the same shape (typed fields + optional USFM-IR body,
+> compact storage, plain views, tiffin_ functions, prep converters in tiffin-prep).
+
+Order: B1 translation words and word links, B2 aligned Bibles, B3 lexicons,
+B4 the `tiffin words` demo (the acceptance check), B5 a critical apparatus.
+Each step: tests on small fixtures cut from the real data, a README section,
+measurements here.
+
+## Stop and report if
+
+- a step needs a schema change that breaks the plain-view rule (every `v1_`/`v2_`
+  view reads in bare sqlite3, bodies only through `tiffin_` views);
+- a source's licence does not allow redistribution in a prebuilt;
+- B2's `words` rows take more than ~30% of the aligned Bible's library size.
+
+Everything else is decided here, in the ledger, and the work goes on.
+
+## Sources (WA first, open licences only)
+
+| Step | Source | Licence, attribution |
+|---|---|---|
+| B1 | [WA en_tw](https://content.bibletranslationtools.org/WycliffeAssociates/en_tw) `bible/{kt,names,other}/*.md` | CC BY-SA 4.0; "Original work available at https://door43.org/", Door43 World Missions Community |
+| B1 | [unfoldingWord en_twl](https://git.door43.org/unfoldingWord/en_twl) `twl_*.tsv`: WA has no word links | CC BY-SA 4.0, © unfoldingWord |
+| B2 | [WA en_ulb_tagged](https://content.bibletranslationtools.org/WycliffeAssociates/en_ulb_tagged) `Checked/*.xml`: the NT ULB tagged word by word to OpenGNT | no licence file; ULB and OpenGNT are both CC BY-SA 4.0, so the tagging is too (share-alike) |
+| B2 | [unfoldingWord en_ult](https://git.door43.org/unfoldingWord/en_ult) USFM 3 `\zaln`: the OT, which WA has not tagged | CC BY-SA 4.0, © unfoldingWord |
+| B3 | [UBS open dictionaries](https://github.com/ubsicap/ubs-open-license/tree/main/dictionaries) Greek 1.1, Hebrew 0.9.4, JSON | CC BY-SA 4.0; "UBS Dictionary of … © United Bible Societies" as each README words it |
+| B5 | [STEPBible TAGNT/TAHOT](https://github.com/STEPBible/STEPBible-Data) | CC BY 4.0, "STEPBible.org" |
+
+Every one allows redistribution in a prebuilt. Each resource row's `copyright`
+carries the licence and attribution line; the README lists them.
+
+## Decisions
+
+- **D1. Words are an index, like `toc`.** An aligned Bible is installed as a
+  Bible: its USFM keeps `\zaln-s`/`\w` and is stored in `chunks` like any book.
+  onion's reader and all presets already mask both (probed: `\zaln-s
+  |x-strong…\*\w For|…\w*` reads "For"). Install derives one `words` row per
+  original word and target run from the stored bytes; nothing reads `words` to
+  rebuild a book. A schema 1/2 rebuild or a reinstall recomputes it.
+- **D2. WA's tagged XML becomes `\zaln` USFM in tiffin-prep**, so there is one
+  install path: `<w strongs lemma morph text>English</w>` →
+  `\zaln-s |x-strong x-lemma x-morph x-content x-occurrence x-occurrences\*\w English|…\w*\zaln-e\*`,
+  `<phrase>` (several Greek words, one English run) → nested `\zaln-s`.
+- **D3. tW articles are a notes resource's articles.** Key `kt/grace`; title
+  from `# grace`; `fields` JSON `{"strongs": [...], "forms": [...], "related": [...]}`
+  from "Word Data", "Forms Found…" and "Related Ideas"; the body is the rest,
+  through the existing markdown→USFM blocks. "Bible References" are
+  `article_refs` (`refs`). Links: `rc://*/tw/dict/bible/kt/x` →
+  `\jmp …|href="article:kt/x"`, `rc://*/tn/help/act/04/33` → `\ref …|loc="ACT 4:33"`,
+  other `rc://` kept as `\jmp href`.
+- **D4. Word links are their own resource.** `word_links (resource, book,
+  chapter, verse, id, tags, quote, occurrence, article)`, `article` the tW key
+  (`kt/god`). The resource names its own licence and hash; which tW resource
+  the keys open is the caller's (`links.at(ref)` then `notes("en_tw").article(key)`).
+- **D5. Strong's numbers are kept as written and joined by a canonical key**:
+  the letter, 4 digits zero-padded, an optional letter suffix
+  (`G25`, `G0025`, `G00250` (UGNT's fifth digit), `b:H7225` → `G0025`, `H7225`).
+- **D6. Lexicon entries are articles plus two small tables.** An entry is an
+  article (key the UBS MainId, title the lemma, `fields` its Strong's, part of
+  speech, domains; the body its senses as USFM) so it searches, renders and
+  exports with the rest. `lexemes (resource, strong, lemma, article)` answers
+  "the entry for this Strong's or lemma"; `senses (resource, article, sense,
+  code, glosses, definition, domain)` and `sense_refs (resource, sense, book,
+  chapter, verse, word)` answer "senses with their verse refs" and "which sense
+  is this word at this verse". UBS refs are word-precise: `BBBCCCVVVWWWWW`,
+  books 1–39 OT, 40– NT, the word number ×2.
+- **D7. The apparatus is a Bible plus the same `words` rows.** TAGNT/TAHOT
+  become an original-language Bible, `\w θεὸς|lemma="θεός" strong="G2316"
+  x-morph="N-NSM-T" x-editions="NA28+…" x-gloss="God"\w*`; its `words` rows
+  come from `\w` with a `strong`, keyed by TAGNT's own word number, with the
+  editions that read it. It doubles as the original text an aligned Bible's
+  `x-content` points at.
+
+## Ledger
+
+<Tradeoff id="words-index" chose="words rows derived from the stored USFM" cost="install time; a row per aligned word">
+Storing the alignment only as rows (and the Bible plain) is smaller, but loses the
+round trip to USFM 3 and makes the rows the source of truth.
+</Tradeoff>
+
+## Measurements
+
+(filled in per step)
