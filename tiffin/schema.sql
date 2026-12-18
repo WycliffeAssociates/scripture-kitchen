@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS tiffin (
 
 INSERT OR IGNORE INTO tiffin (key, value) VALUES ('schema', '3');
 
-INSERT OR REPLACE INTO tiffin (key, value) VALUES ('readme',
+INSERT OR IGNORE INTO tiffin (key, value) VALUES ('readme',
 'A tiffin library (https://github.com/WycliffeAssociates/scripture-kitchen, tiffin/README.md).
 Every view named v1_ or v2_ is plain SQL and works in any sqlite3: what a resource holds,
 places, headings, quotes, fields, article titles and refs, search hits with rank.

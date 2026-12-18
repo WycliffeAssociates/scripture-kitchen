@@ -77,8 +77,9 @@ impl Library {
         let library = Library { db };
         match found {
             Some(found @ (1 | 2)) => library.transaction(|db| rebuild::rebuild(db, found))?,
-            Some(found) if found != SCHEMA_VERSION => return Err(Error::Schema { found }),
-            _ => library.db.script(SCHEMA)?,
+            Some(SCHEMA_VERSION) => {}
+            Some(found) => return Err(Error::Schema { found }),
+            None => library.db.script(SCHEMA)?,
         }
         Ok(library)
     }
