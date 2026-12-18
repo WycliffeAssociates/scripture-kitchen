@@ -21,8 +21,6 @@
 //! Word Data and Forms go to `fields` only; every other section stays in the
 //! body. A link to an article the resource lacks stays an `rc://` `\jmp`.
 
-use std::collections::BTreeMap;
-
 use mise::books::BookKey;
 use reference::{Address, Point, Reference};
 use tiffin::notes::{Article, Link};
@@ -53,7 +51,9 @@ pub(crate) fn articles(
     articles.sort_by(|a, b| a.key.cmp(&b.key));
     let keys: Vec<String> = articles.iter().map(|a| a.key.clone()).collect();
     for article in &mut articles {
-        article.usfm = local_links(&article.usfm, &keys);
+        let category = article.key.split('/').next().unwrap_or_default().to_owned();
+        let path = format!("bible/{}.md", article.key);
+        article.usfm = local_links(&article.usfm, &keys, &category, &path, sink);
     }
     let links = match files.iter().find(|(path, _)| path == "bible/config.yaml") {
         Some((path, bytes)) => {
@@ -197,7 +197,7 @@ fn target(dest: &str) -> Option<String> {
 
 /// `href="rc://*/tw/dict/bible/kt/god"` → `href="article:kt/god"` when the
 /// resource has `kt/god`; a sibling link with no category gets the one it is in.
-fn local_links(usfm: &str, keys: &[String]) -> String {
+fn local_links(usfm: &str, keys: &[String], category: &str, path: &str, sink: &mut Sink) -> String {
     let mut out = usfm.to_owned();
     for prefix in TW {
         let from = format!("href=\"{prefix}");
@@ -207,9 +207,19 @@ fn local_links(usfm: &str, keys: &[String]) -> String {
             let rest = &out[start + from.len()..];
             let Some(end) = rest.find('"') else { break };
             let link = rest[..end].trim_start_matches('/');
-            let key = keys.iter().find(|k| {
-                k.as_str() == link || (!link.contains('/') && k.ends_with(&format!("/{link}")))
-            });
+            let key = if link.contains('/') {
+                keys.iter().find(|k| k.as_str() == link)
+            } else {
+                let own = format!("{category}/{link}");
+                keys.iter().find(|k| **k == own).or_else(|| {
+                    let found = by_word(keys, link);
+                    if found.len() > 1 {
+                        sink.findings
+                            .push(Finding::new("ambiguous-link", path, link));
+                    }
+                    (found.len() == 1).then(|| found[0])
+                })
+            };
             match key {
                 Some(key) => {
                     let replacement = format!("href=\"article:{key}");
@@ -278,13 +288,6 @@ fn references(body: &str) -> Vec<Reference> {
 
 /// `aaron:\n  occurrences:\n  - rc://en/ulb/book/luk/01/05` → a verse link per line.
 fn occurrences(yaml: &str, keys: &[String], sink: &mut Sink) -> Vec<Link> {
-    let by_word: BTreeMap<&str, Vec<&String>> =
-        keys.iter().fold(BTreeMap::new(), |mut map, key| {
-            map.entry(key.rsplit('/').next().unwrap_or(key))
-                .or_insert_with(Vec::new)
-                .push(key);
-            map
-        });
     let mut out = Vec::new();
     let mut word: Option<&str> = None;
     let mut in_occurrences = false;
@@ -307,9 +310,15 @@ fn occurrences(yaml: &str, keys: &[String], sink: &mut Sink) -> Vec<Link> {
         let Some(rc) = trimmed.strip_prefix("- ") else {
             continue;
         };
-        let Some(key) = by_word.get(word).and_then(|keys| keys.first()) else {
+        let found = by_word(keys, word);
+        let [key] = found[..] else {
+            let kind = if found.is_empty() {
+                "unresolved-link"
+            } else {
+                "ambiguous-link"
+            };
             sink.findings
-                .push(Finding::new("unresolved-link", "bible/config.yaml", word));
+                .push(Finding::new(kind, "bible/config.yaml", word));
             continue;
         };
         let mut parts = rc.rsplit('/');
@@ -334,10 +343,17 @@ fn occurrences(yaml: &str, keys: &[String], sink: &mut Sink) -> Vec<Link> {
             tags: None,
             quote: None,
             occurrence: None,
-            article: (*key).clone(),
+            article: key.clone(),
         });
     }
     out
+}
+
+/// The keys whose word, after the category, is `word`.
+fn by_word<'k>(keys: &'k [String], word: &str) -> Vec<&'k String> {
+    keys.iter()
+        .filter(|k| k.rsplit('/').next() == Some(word))
+        .collect()
 }
 
 /// One `twl_BOOK.tsv`: Reference, ID, Tags, OrigWords, Occurrence, TWLink.
@@ -383,4 +399,42 @@ pub(crate) fn links(book: BookKey, path: &str, text: &str, sink: &mut Sink) -> V
 
 fn squeeze(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn keys() -> Vec<String> {
+        ["kt/beast", "other/beast", "other/lion"]
+            .map(str::to_owned)
+            .to_vec()
+    }
+
+    #[test]
+    fn a_bare_sibling_link_is_the_word_in_its_own_category() {
+        let usfm = "\\p \\jmp beast|href=\"rc://*/tw/dict/bible/beast\"\\jmp*\n";
+        let mut sink = Sink::default();
+        assert_eq!(
+            local_links(usfm, &keys(), "other", "bible/other/lion.md", &mut sink),
+            "\\p \\jmp beast|href=\"article:other/beast\"\\jmp*\n"
+        );
+        let mut sink = Sink::default();
+        let from_names = local_links(usfm, &keys(), "names", "bible/names/x.md", &mut sink);
+        assert!(
+            from_names.contains("rc://*/tw/dict/bible/beast"),
+            "{from_names}"
+        );
+        assert_eq!(sink.findings[0].kind, "ambiguous-link");
+    }
+
+    #[test]
+    fn a_config_word_two_categories_have_is_a_finding_not_a_guess() {
+        let yaml = "---\nbeast:\n  occurrences:\n  - rc://en/ulb/book/rev/13/01\nlion:\n  occurrences:\n  - rc://en/ulb/book/rev/05/05\n";
+        let mut sink = Sink::default();
+        let links = occurrences(yaml, &keys(), &mut sink);
+        assert_eq!(links.len(), 1);
+        assert_eq!(links[0].article, "other/lion");
+        assert_eq!(sink.findings[0].kind, "ambiguous-link");
+    }
 }
