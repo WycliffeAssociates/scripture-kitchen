@@ -128,29 +128,20 @@ fn text_that_reads_as_markup_is_escaped_and_comes_back() {
 }
 
 #[test]
-fn tyndale_book_ids_take_its_own_spellings_only_for_items() {
-    assert_eq!(
-        tyndale::osis_for_test("Gen.1.3-13", false).as_deref(),
-        Some("GEN 1:3-13")
-    );
-    assert_eq!(
-        tyndale::osis_for_test("Gen.1.1-2.3", false).as_deref(),
-        Some("GEN 1:1-2:3")
-    );
-    assert_eq!(tyndale::osis_for_test("Gen.1.3-2", false), None);
-    assert_eq!(tyndale::osis_for_test("Pr.8.22-31", false), None);
-    assert_eq!(
-        tyndale::osis_for_test("Pr.8.22-31", true).as_deref(),
-        Some("PRO 8:22-31")
-    );
-    assert_eq!(
-        tyndale::osis_for_test("IIIJn.1.2", true).as_deref(),
-        Some("3JN 1:2")
-    );
-    assert_eq!(
-        tyndale::osis_for_test("IThes.1.2", true).as_deref(),
-        Some("1TH 1:2")
-    );
+fn tyndale_book_ids_take_its_own_spellings_and_titles_only_for_items() {
+    let osis = tyndale::osis_for_test;
+    assert_eq!(osis("Gen.1.3-13", false).as_deref(), Some("GEN 1:3-13"));
+    assert_eq!(osis("Gen.1.1-2.3", false).as_deref(), Some("GEN 1:1-2:3"));
+    assert_eq!(osis("Gen.1.3-2", false), None);
+    assert_eq!(osis("Pr.8.22-31", false).as_deref(), Some("PRO 8:22-31"));
+    assert_eq!(osis("IIIJn.1.2", false).as_deref(), Some("3JN 1:2"));
+    assert_eq!(osis("IThes.1.2", false).as_deref(), Some("1TH 1:2"));
+    assert_eq!(osis("Ps.7.title", false), None);
+    assert_eq!(osis("Ps.7.title", true).as_deref(), Some("PSA 7:0"));
+    for (alias, id) in tyndale::ALIASES {
+        assert_eq!(canon::book_from_osis(alias), None, "{alias} needs no alias");
+        assert!(canon::book_from_osis(id).is_some(), "{id}");
+    }
 }
 
 #[test]

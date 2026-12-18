@@ -6,20 +6,19 @@
 //!     <span class="sn-ref">1:3-13</span>               \p In the first three days, God formed …
 //!     In the first three days, God formed …            \zitem-e\*
 //! <item name="Gen.1.1-2.3">                            \zitem-s |x-to="2:3"\*
-//! <item name="Ps.7.title">                            \c 7  \zitem-s\* …  \zitem-e\*  \p \v 1   verse 0, the title
+//! <item name="Ps.7.title">                             \c 7  \zitem-s\* …  \zitem-e\*  \p \v 1   verse 0, the title
 //! <span class="sn-excerpt">The <span                   \zq The \+nd Lord\+nd*\zq*
 //!   class="sn-excerpt-divine-name">Lord</span></span>
 //! <span class="hebrew">’elohim</span>                  \tl ’elohim\tl*
 //! <a href="?bref=Gen.1.22-25">1:22-25</a>              \ref 1:22-25|loc="GEN 1:22-25"\ref*
-//! <a href="?bref=Pr.8.22-31">Prov 8:22-31</a>          Prov 8:22-31, and a bref finding
+//! <a href="?bref=Pr.8.22-31">Prov 8:22-31</a>          \ref Prov 8:22-31|loc="PRO 8:22-31"\ref*
 //! <p class="intro-h1">Setting</p>                      \is1 Setting
 //! <p class="intro-body-fl-sp"><span                    \is2 Myth.
 //!   class="intro-h2">Myth.</span> Mythological …      \im Mythological …
 //! ```
 //!
-//! An item's book comes from its name through canon's OSIS ids plus Tyndale's
-//! own spellings (`Pr`, `ISam`, `IJn`, `Hagg`); a link's `bref` takes canon's
-//! ids only, and one that needs Tyndale's is a `bref-tyndale-alias` finding.
+//! Book ids are canon's OSIS ids plus Tyndale's own spellings ([`ALIASES`]),
+//! for item names and links alike.
 
 use mise::books::BookKey;
 use quick_xml::events::{BytesStart, Event};
@@ -314,13 +313,7 @@ impl Item {
                 } else if let Some(loc) = osis(bref, false).and_then(|r| r.reference()) {
                     Some(("ref", format!("loc=\"{loc}\"")))
                 } else {
-                    let alias = osis(bref, true).and_then(|r| r.reference()).is_some();
-                    let kind = if alias {
-                        "bref-tyndale-alias"
-                    } else {
-                        "bad-bref"
-                    };
-                    found = Some((kind, bref.to_owned()));
+                    found = Some(("bad-bref", bref.to_owned()));
                     None
                 };
                 match link {
@@ -474,23 +467,23 @@ impl Range {
     }
 }
 
-/// `Gen.1.3-13`, `Gen.1.1-2.3`, `Gen.15`, `Gen.1.1-Gen.2.3`; with `tyndale`,
-/// `Pr.8.22`, `ISam.3.1` and `IJn.1.5` too.
-fn osis(text: &str, tyndale: bool) -> Option<Range> {
+/// `Gen.1.3-13`, `Gen.1.1-2.3`, `Gen.15`, `Gen.1.1-Gen.2.3`, `Pr.8.22`,
+/// `IJn.1.5`; with `item`, `Ps.7.title` (verse 0) and `Gen.1.10a` too.
+fn osis(text: &str, item: bool) -> Option<Range> {
     let (start, end) = match text.split_once('-') {
         Some((s, e)) => (s, Some(e)),
         None => (text, None),
     };
     let mut parts = start.split('.');
-    let book = book(parts.next()?, tyndale)?;
+    let book = book(parts.next()?)?;
     let number = |s: Option<&str>| s.and_then(|s| s.trim().parse::<u16>().ok());
     let mut part = false;
     let mut verse_of = |s: &str| -> Option<u16> {
         let s = s.trim();
-        if tyndale && s == "title" {
+        if item && s == "title" {
             return Some(0);
         }
-        if tyndale && let Some(digits) = s.strip_suffix(|c: char| c.is_ascii_lowercase()) {
+        if item && let Some(digits) = s.strip_suffix(|c: char| c.is_ascii_lowercase()) {
             part = true;
             return digits.parse().ok();
         }
@@ -515,9 +508,7 @@ fn osis(text: &str, tyndale: bool) -> Option<Range> {
                 (Some(_), [v]) => (chapter, Some(verse_of(v)?)),
                 (Some(_), [c, v]) => (n(c)?, Some(verse_of(v)?)),
                 (None, [c]) => (n(c)?, None),
-                (_, [b, c, v]) if self::book(b, tyndale) == Some(book) => {
-                    (n(c)?, Some(verse_of(v)?))
-                }
+                (_, [b, c, v]) if self::book(b) == Some(book) => (n(c)?, Some(verse_of(v)?)),
                 _ => return None,
             })
         }
@@ -530,39 +521,45 @@ fn osis(text: &str, tyndale: bool) -> Option<Range> {
     })
 }
 
-fn book(id: &str, tyndale: bool) -> Option<BookKey> {
-    if let Some(book) = canon::book_from_osis(id) {
-        return Some(book);
-    }
-    if !tyndale {
-        return None;
-    }
-    let (number, rest) = if let Some(rest) = id.strip_prefix("III") {
-        ("3", rest)
-    } else if let Some(rest) = id.strip_prefix("II") {
-        ("2", rest)
-    } else if let Some(rest) = id
-        .strip_prefix('I')
-        .filter(|r| r.starts_with(char::is_uppercase))
-    {
-        ("1", rest)
-    } else if let Some(rest) = id.strip_prefix(['1', '2', '3']) {
-        (&id[..1], rest)
-    } else {
-        ("", id)
-    };
-    let rest = match rest {
-        "Pr" => "Prov",
-        "Jon" => "Jonah",
-        "Hagg" => "Hag",
-        "Thes" => "Thess",
-        "Jn" if !number.is_empty() => "John",
-        other => other,
-    };
-    canon::book_from_osis(&format!("{number}{rest}"))
+/// Tyndale's book ids that canon's OSIS ids don't take, from every item name,
+/// `<refs>` and `?bref=` in StudyNotes.xml and BookIntros.xml.
+pub(crate) const ALIASES: [(&str, &str); 25] = [
+    ("Pr", "Prov"),
+    ("Jon", "Jonah"),
+    ("Hagg", "Hag"),
+    ("1Thes", "1Thess"),
+    ("2Thes", "2Thess"),
+    ("1Jn", "1John"),
+    ("2Jn", "2John"),
+    ("3Jn", "3John"),
+    ("ISam", "1Sam"),
+    ("IISam", "2Sam"),
+    ("IKgs", "1Kgs"),
+    ("IIKgs", "2Kgs"),
+    ("IChr", "1Chr"),
+    ("IIChr", "2Chr"),
+    ("ICor", "1Cor"),
+    ("IICor", "2Cor"),
+    ("IThes", "1Thess"),
+    ("IIThes", "2Thess"),
+    ("ITim", "1Tim"),
+    ("IITim", "2Tim"),
+    ("IPet", "1Pet"),
+    ("IIPet", "2Pet"),
+    ("IJn", "1John"),
+    ("IIJn", "2John"),
+    ("IIIJn", "3John"),
+];
+
+pub(crate) fn book(id: &str) -> Option<BookKey> {
+    let id = ALIASES
+        .iter()
+        .find(|(alias, _)| *alias == id)
+        .map_or(id, |(_, osis)| osis);
+    canon::book_from_osis(id)
 }
 
 #[cfg(test)]
-pub(crate) fn osis_for_test(text: &str, tyndale: bool) -> Option<String> {
-    osis(text, tyndale).and_then(|r| r.reference())
+pub(crate) fn osis_for_test(text: &str, item: bool) -> Option<String> {
+    osis(text, item).and_then(|r| r.reference())
 }
