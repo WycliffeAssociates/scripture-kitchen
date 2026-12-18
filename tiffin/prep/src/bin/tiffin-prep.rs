@@ -100,11 +100,12 @@ fn run(args: Args) -> Result<(), String> {
     }
     let kinds: Vec<String> = kinds.iter().map(|(k, n)| format!("{k} {n}")).collect();
     println!(
-        "{}: {} books, {} items, {} articles, sha256 {found}; findings: {}",
+        "{}: {} books, {} items, {} articles, {} links, sha256 {found}; findings: {}",
         args.id,
         installed.books.len(),
         installed.items,
         installed.articles,
+        installed.links,
         if kinds.is_empty() {
             "none".to_owned()
         } else {

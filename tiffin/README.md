@@ -427,7 +427,7 @@ library.install_notes("tyndale", &prepared.notes, sha256)?;          // check, t
 
 ```text
 tiffin-prep lib.sqlite "Tyndale Open Study Notes" --id tyndale
-  → tyndale: 66 books, 16989 items, 423 articles, sha256 3467…; findings: bad-bref 21, …
+  → tyndale: 66 books, 16989 items, 423 articles, 0 links, sha256 3467…; findings: bad-bref 21, …
 install_notes(parts with an unpaired \zitem-s)  → Err(Notes([Problem { at: "GEN", what: "unpaired \zitem-s at byte 812" }]))
 install_notes("tyndale", …) again               → the notes and articles replaced; a Bible under the id untouched
 install_notes over a Bible's id                 → title, language, direction, copyright the Bible's where it has them;

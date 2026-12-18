@@ -50,6 +50,7 @@ impl Library {
             books: parts.books.iter().map(|b| b.book).collect(),
             items,
             articles: parts.articles.len(),
+            links: parts.links.len(),
         })
     }
 

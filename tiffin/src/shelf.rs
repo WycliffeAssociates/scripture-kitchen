@@ -140,6 +140,7 @@ impl Shelf {
             books: parts.books.iter().map(|b| b.book).collect(),
             items: books.iter().map(|b| b.items.len()).sum(),
             articles: parts.articles.len(),
+            links: parts.links.len(),
         };
         self.notes.insert(
             id.to_owned(),

@@ -17,6 +17,7 @@ pub struct NotesInstalled {
     pub books: Vec<BookKey>,
     pub items: usize,
     pub articles: usize,
+    pub links: usize,
 }
 
 /// One item read back: its place, its typed fields, and its body as USFM.

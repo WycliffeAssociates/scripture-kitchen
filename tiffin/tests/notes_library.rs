@@ -978,7 +978,11 @@ fn word_links_read_back_by_place_and_by_article() {
         ..Parts::default()
     };
     let library = Library::open(rusqlite::Connection::open_in_memory().unwrap()).unwrap();
-    library.install_notes("twl", &links, "c0ffee").unwrap();
+    let installed = library.install_notes("twl", &links, "c0ffee").unwrap();
+    assert_eq!(
+        (installed.items, installed.articles, installed.links),
+        (0, 0, 4)
+    );
     let twl = library.notes("twl").unwrap();
     let at = twl.links_at_str("JHN 3:16").unwrap();
     assert_eq!(at, links.links[..2]);
