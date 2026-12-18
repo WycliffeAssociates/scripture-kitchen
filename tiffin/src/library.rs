@@ -253,7 +253,8 @@ impl Library {
             let _ = self.db.script("ROLLBACK");
             return done;
         }
-        self.db.rows("PRAGMA incremental_vacuum", &[]).map(drop)
+        let _ = self.db.rows("PRAGMA incremental_vacuum", &[]);
+        Ok(())
     }
 }
 
@@ -965,4 +966,40 @@ fn runs(numbers: impl Iterator<Item = u16>, make: impl Fn(u16, u16) -> Address) 
         }
     }
     out.into_iter().map(|(a, b)| make(a, b)).collect()
+}
+
+#[cfg(all(test, feature = "sqlite"))]
+mod tests {
+    use super::*;
+
+    struct NoVacuum(rusqlite::Connection);
+
+    impl Driver for NoVacuum {
+        fn script(&self, sql: &str) -> Result<(), Error> {
+            self.0.script(sql)
+        }
+        fn run(&self, sql: &str, params: &[Value]) -> Result<(), Error> {
+            self.0.run(sql, params)
+        }
+        fn rows(&self, sql: &str, params: &[Value]) -> Result<Vec<Vec<Value>>, Error> {
+            if sql.contains("incremental_vacuum") {
+                return Err(Error::Sql("database is locked".into()));
+            }
+            self.0.rows(sql, params)
+        }
+        fn select(&self, sql: &str) -> Result<(Vec<String>, Vec<Vec<Value>>), Error> {
+            self.0.select(sql)
+        }
+    }
+
+    #[test]
+    fn a_committed_install_is_ok_when_the_vacuum_after_it_fails() {
+        let conn = rusqlite::Connection::open_in_memory().unwrap();
+        functions::register(&conn).unwrap();
+        let library = Library::on(Box::new(NoVacuum(conn))).unwrap();
+        let usfm = b"\\id TIT\n\\c 1\n\\p\n\\v 1 Paul.\n".to_vec();
+        let container = Container::new(vec![("57TIT.usfm".into(), usfm)]);
+        assert!(library.install("t", &container, "beef").is_ok());
+        assert!(library.bible("t").is_ok());
+    }
 }
