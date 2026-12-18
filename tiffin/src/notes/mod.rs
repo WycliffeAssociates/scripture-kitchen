@@ -10,6 +10,13 @@
 //! \jmp figs-imperative|href="rc://…"\jmp*)
 //! \zitem-e\*
 //!
+//!
+//! \c 3
+//! \zitem-s\*                               Item { scope: Verse, chapter: 3, verse: 0, .. }
+//! \p A psalm of David …                       the title's item: before the first \v
+//! \zitem-e\*
+//! \p \v 1
+//!
 //! markdown(body)   This is a command. (See: [figs-imperative](rc://…))
 //! html(body)       <div class="usfm-p" data-marker="p" …>This is a command. (See: <a …
 //! text(body)       This is a command. (See: figs-imperative)
@@ -159,6 +166,7 @@ pub fn items(usfm: &str) -> Vec<Item> {
                 match name {
                     "id" | "usfm" | "h" if header => {}
                     "c" => {
+                        header = false;
                         push_intro(&mut out, intro_from.take(), start, chapter);
                         chapter = number(tokens, i, usfm);
                         verse = 0;
@@ -179,6 +187,9 @@ pub fn items(usfm: &str) -> Vec<Item> {
                 }
             }
             TokenKind::Milestone { end } if marker_name(span).starts_with("zitem") => {
+                if !end && chapter > 0 && verse == 0 {
+                    push_intro(&mut out, intro_from.take(), start, chapter);
+                }
                 if end {
                     if let Some(mut item) = open.take() {
                         item.body.end = start;

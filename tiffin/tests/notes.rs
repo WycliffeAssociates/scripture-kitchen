@@ -66,3 +66,32 @@ fn a_list_item_that_starts_with_its_number_renders_as_a_numbered_item() {
         "1. From the Creation\n   - The account of Adam\n12. The Patriarchs\n    - Abraham\n- one\n  - two"
     );
 }
+
+#[test]
+fn an_item_before_the_first_verse_is_the_titles_and_follows_the_chapter_intro() {
+    let usfm = "\\id PSA\n\\c 3\n\\s1 Psalm 3 notes\n\\p About the psalm.\n\\zitem-s\\*\n\\p The title.\n\\zitem-e\\*\n\\p \\v 1\n\\zitem-s\\*\n\\p One.\n\\zitem-e\\*\n";
+    assert_eq!(check(usfm), vec![]);
+    assert!(notes::lint(usfm).observations.is_empty());
+    let items = notes::items(usfm);
+    let shape: Vec<_> = items
+        .iter()
+        .map(|i| (i.scope, i.verse, notes::text(&usfm[i.body.clone()])))
+        .collect();
+    assert_eq!(
+        shape,
+        [
+            (
+                notes::Scope::ChapterIntro,
+                0,
+                "Psalm 3 notes About the psalm.".into()
+            ),
+            (notes::Scope::Verse, 0, "The title.".into()),
+            (notes::Scope::Verse, 1, "One.".into()),
+        ]
+    );
+    let what: Vec<String> = check("\\id PSA\n\\ip a\n\\zitem-s\\*\n\\zitem-e\\*\n")
+        .into_iter()
+        .map(|p| p.what)
+        .collect();
+    assert_eq!(what, ["\\zitem-s outside a chapter"]);
+}

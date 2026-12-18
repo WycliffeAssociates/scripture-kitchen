@@ -6,6 +6,7 @@
 //!     <span class="sn-ref">1:3-13</span>               \p In the first three days, God formed …
 //!     In the first three days, God formed …            \zitem-e\*
 //! <item name="Gen.1.1-2.3">                            \zitem-s |x-to="2:3"\*
+//! <item name="Ps.7.title">                            \c 7  \zitem-s\* …  \zitem-e\*  \p \v 1   verse 0, the title
 //! <span class="sn-excerpt">The <span                   \zq The \+nd Lord\+nd*\zq*
 //!   class="sn-excerpt-divine-name">Lord</span></span>
 //! <span class="hebrew">’elohim</span>                  \tl ’elohim\tl*
@@ -227,10 +228,6 @@ fn place(it: Item, title: &str, path: &str, books: &mut Vec<(BookKey, BookOut)>,
         return;
     }
     match range.from {
-        (chapter, Some(0)) => {
-            sink.findings.push(Finding::new("title-note", path, name));
-            out.chapter(chapter).intro.push_str(&it.body);
-        }
         (chapter, Some(verse)) => {
             let to = match range.to {
                 Some((c, Some(v))) => Some((c, v)),

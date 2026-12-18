@@ -11,8 +11,19 @@
 //! ```
 //!
 //! Verses come out ascending and never bridged; items at one verse keep the
-//! order they were added in. Text goes through [`text`], attribute values
-//! through [`attr_value`]:
+//! order they were added in. Verse 0 is the chapter's title: its items follow
+//! the chapter intro, before the first `\v`:
+//!
+//! ```text
+//! item(3, 0, -, [])                      \c 3
+//! item(3, 1, -, [])
+//!                                        \zitem-s\*
+//!                                        …
+//!                                        \zitem-e\*
+//!                                        \p \v 1
+//! ```
+//!
+//! Text goes through [`text`], attribute values through [`attr_value`]:
 //!
 //! ```text
 //! a\b  ~  x|y  http://   →  a\\b  \~  x\|y  http:\//
@@ -85,7 +96,9 @@ impl BookOut {
             out.push_str(&format!("\\c {chapter}\n"));
             out.push_str(&ch.intro);
             for (verse, items) in &ch.verses {
-                out.push_str(&format!("\\p \\v {verse}\n"));
+                if *verse > 0 {
+                    out.push_str(&format!("\\p \\v {verse}\n"));
+                }
                 for item in items {
                     out.push_str("\\zitem-s");
                     for (i, (name, value)) in item.attrs.iter().enumerate() {

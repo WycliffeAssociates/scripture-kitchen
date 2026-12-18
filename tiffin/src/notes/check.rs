@@ -8,6 +8,8 @@
 //! \p \v 3 … \p \v 2 …                        → [\v 2 does not ascend]
 //! \p \v 1-2                                  → [\v 1-2 is a bridge]
 //! \p \v 4 \p \v 5 \zitem-s\* …               → [\v 4 has no item]
+//! \c 3 \zitem-s\* … \zitem-e\* \p \v 1 …     → []  an item before the first \v is the title's, verse 0
+//! \ip … \zitem-s\* …                        → [\zitem-s outside a chapter]
 //! ```
 
 use usfm_onion::TokenKind;
@@ -75,8 +77,8 @@ pub fn check(usfm: &str) -> Vec<Problem> {
                         open = None;
                     } else {
                         open = Some(token.start);
-                        if verse.is_none() {
-                            problem(token.start, "\\zitem-s outside a verse".into());
+                        if verse.is_none() && chapter == 0 {
+                            problem(token.start, "\\zitem-s outside a chapter".into());
                         }
                         verse_items += 1;
                     }

@@ -152,3 +152,33 @@ fn tyndale_book_ids_take_its_own_spellings_only_for_items() {
         Some("1TH 1:2")
     );
 }
+
+#[test]
+fn a_psalm_title_note_is_an_item_at_verse_0_before_the_first_verse() {
+    let read = tyndale(
+        "<item name=\"Ps.7.title\" typename=\"StudyNote\" product=\"TyndaleOpenStudyNotes\"><body><p class=\"sn-text\"><span class=\"sn-excerpt\">Cush</span> was hostile.</p></body></item>\n<item name=\"Ps.7.1\" typename=\"StudyNote\" product=\"TyndaleOpenStudyNotes\"><body><p class=\"sn-text\">Refuge.</p></body></item>\n",
+    );
+    let usfm = &read.books[0].usfm;
+    assert!(
+        usfm.contains(
+            "\\c 7\n\\zitem-s\\*\n\\p \\zq Cush\\zq* was hostile.\n\\zitem-e\\*\n\\p \\v 1\n"
+        ),
+        "{usfm}"
+    );
+    assert!(read.findings.iter().all(|f| f.kind == "bad-item-name"));
+    let items = notes::items(usfm);
+    let at: Vec<(notes::Scope, u16, u16)> = items
+        .iter()
+        .map(|i| (i.scope, i.chapter, i.verse))
+        .collect();
+    assert_eq!(
+        at,
+        [(notes::Scope::Verse, 7, 0), (notes::Scope::Verse, 7, 1)]
+    );
+    assert_eq!(
+        notes::text(&usfm[items[0].body.clone()]),
+        "Cush was hostile."
+    );
+    assert!(notes::lint(usfm).observations.is_empty(), "{usfm}");
+    assert_eq!(tiffin::notes::check::check(usfm), vec![]);
+}
