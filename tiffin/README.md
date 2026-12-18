@@ -7,13 +7,13 @@ onion shape.
 ```text
 install   a Burrito folder or zip, or a folder of USFM  → rows in library.sqlite
           a notes resource, through tiffin-prep         → notes books, items, articles
-SQL       which book, which bytes                      → toc or item rows, substr of the book's BLOB
+SQL       which book, which bytes                      → toc or item rows, the chapter they're in, inflated and cut
 onion     what those bytes look like                   → usfm, text, blocks, html, usj; a note's markdown
 ```
 
 ## The library
 
-Nephos owns `library.sqlite`: it picks the path, opens the connection and hands it to tiffin. What tiffin owns is the *format*: it creates the tables, it's the only code that writes them, and it defines the `v1_` views. Same as git's on-disk format belongs to git's code while the `.git` folder belongs to your project.
+Nephos owns `library.sqlite`: it picks the path, opens the connection and hands it to tiffin. What tiffin owns is the *format*: it creates the tables, it's the only code that writes them, and it defines the views. Same as git's on-disk format belongs to git's code while the `.git` folder belongs to your project.
 
 ```rust
 let library = Library::open(rusqlite::Connection::open(path)?)?;   // creates the tables if new
@@ -41,54 +41,132 @@ What's stored, per resource:
 
 ```text
 resources   id, title, language, direction, versification, copyright, sha256, schema
-books       resource, book, path inside the container, usfm BLOB (the original file, byte for byte)
+books       resource, book, path inside the container, size (the original file's length)
+chunks      resource, part (bible | notes), book, chunk, start, end, data (deflated)
 toc         resource, book, kind (intro | chapter | title | verse), chapter, verse, verse_end,
-            opening, span_start, span_end, para_start, para_end, text
+            opening, span_start, span_end, para_start, para_end
 files       resource, path, bytes
-verse_text  FTS5 over toc.text
+verse_text  FTS5, contentless: each verse's words, indexed, not kept
 ```
 
 `toc` is onion's `Toc::places`, one row per place: offsets are the original
 file's, so a span needs no source map. `opening..span_end` is the tile (its
 heading and paragraph markers included), `span_start` its own `\v`, and
 `para_start..para_end` the paragraph marker open there, as
-`Resolution::Found`'s `para`. `text` is the verse through onion's
-`Filter::verse_text()`: no notes, no headings, no verse numbers. The BLOB is
-why `usfm` isn't TEXT: SQLite's `substr` counts characters in TEXT and bytes in
-a BLOB. Nothing rendered is stored.
+`Resolution::Found`'s `para`. Nothing rendered is stored, and no plain text.
+
+## Storage
+
+The original file is kept byte for byte, but in `chunks`: chunk 0 is
+everything before the first `\c`, then one chunk per `\c`, each deflated
+(zlib, level 6). `start..end` is the chunk's bytes in the uncompressed book, so
+every offset (toc, items) still indexes the original file: a read finds the
+chunks covering its range, inflates them, and cuts. A `Bible` or `Notes`
+handle keeps the last 16 chunks it inflated, so a passage, a verse's notes or a
+search's hits inflate each chapter once. An article's body is deflated whole.
+
+The FTS5 indexes (`verse_text`, `note_text`, `article_text`) are contentless
+(`content=''`, `contentless_delete=1`, `detail=full`): install fills them with
+the masked words, and they keep only the index, positions included, so phrase
+queries work. A search's snippet is tiffin's (`tiffin::snippet`): the hit's
+chapter is inflated and masked again and the words around the first hit
+bracketed.
+
+```text
+                         schema 2     schema 3    install       a passage, warm   search + snippets, warm
+en_ulb                   13.9 MB      7.6 MB      1.6 → 1.1 s   132 → 83 µs       161 → 336 µs
+BSB                      13.6 MB      7.7 MB      1.5 → 1.1 s   126 → 104 µs      194 → 379 µs
+ASV (\w, Strong's)       28.8 MB      9.5 MB      1.9 → 1.7 s   296 → 88 µs       130 → 518 µs
+WA tN (72 254 notes)     45.2 MB      22.4 MB     2.1 → 2.5 s   ROM 8: 295 → 239 µs   1.6 ms → 578 µs
+Tyndale (17 k + 423)     22.9 MB      12.6 MB     1.2 → 1.5 s   ROM 8: 73 → 51 µs     933 → 746 µs
+```
+
+A passage is `MAT 4:1-11; LUK 4:1-13`; opening a library and the first read
+cost about 1 ms either way (`examples/library_measure.rs`). Search is slower
+for Bibles because each hit's chapter is inflated and its verse masked to
+place the snippet; FTS5's own `snippet()` needed the stored text.
+
+### Reading the file without tiffin
+
+The file says how in its `tiffin` table (`SELECT value FROM tiffin WHERE key =
+'readme'`) and in the `readme` view. Every `v1_` and `v2_` view is plain SQL
+and works in any sqlite3: resources, places, headings, quotes, fields, article
+titles and refs, search hits with rank. Bodies are deflated, so the views that
+return them (`tiffin_verses`, `tiffin_notes`, `tiffin_articles`) call tiffin's
+SQL functions and, in a bare sqlite3, fail whole with `no such function`. Read
+them through `tiffin sql`, or the crate: `Library::open` registers the
+functions on its connection.
+
+```text
+tiffin_inflate(blob)                         → the text it deflated (an article's body)
+tiffin_slice(data, start, from, to)          → the part of bytes from..to one chunk holds
+tiffin_verse_text(usfm)                      → the words, as verse_text indexes them
+tiffin_text(usfm), tiffin_markdown(usfm), tiffin_html(usfm)   → a note's or article's body rendered
+tiffin_snippet(text, query[, words])         → '…priest forever in the [order of Melchizedek]'
+```
+
+Each is pure: it reads only its arguments, never the database, so a loadable
+extension (`.load tiffin` in sqlite3) is the same functions behind
+`sqlite3_extension_init` in a `cdylib`. That needs rusqlite's `loadable_extension`
+feature or a small C shim, and a build per platform; it isn't built yet.
 
 ## The views
 
-Readers query the `v1_` views; the tables are tiffin's to change. The views are
-in `schema.sql`, which the code runs, with the schema version in `tiffin`.
+Readers query the views; the tables are tiffin's to change. The views are in
+`schema.sql`, which the code runs, with the schema version in `tiffin`. A view
+keeps its name only while it keeps its columns: schema 3 took `usfm` and `text`
+out of the plain views, so `v1_verses`, `v1_notes` and `v1_articles` are gone,
+not changed, and `v2_` views stand where they were. A `v1_` query against them
+fails loudly instead of reading a column that now means something else.
 
 ```text
-v1_resources     id, parts, title, language, direction, versification, copyright, sha256
-v1_verses        resource, book, chapter, verse, verse_end, usfm, text
-v1_files         resource, path, bytes
-v1_notes         resource, book, scope, chapter, verse, to_chapter, to_verse, id, quote, occurrence,
-                 support, heading, fields, usfm, text, rank
-v1_contents      resource, book, sort, scope, chapter, verse, notes
-v1_articles      resource, key, title, fields, usfm, text, rank
-v1_article_refs  resource, article, kind, book, chapter, verse, to_chapter, to_verse
+v1_resources       id, parts, title, language, direction, versification, copyright, sha256
+v1_files           resource, path, bytes
+v1_contents        resource, book, sort, scope, chapter, verse, notes
+v1_article_refs    resource, article, kind, book, chapter, verse, to_chapter, to_verse
+v2_verses          resource, book, chapter, verse, verse_end, span_start, span_end
+v2_verse_search    resource, book, chapter, verse, verse_end, search, rank
+v2_notes           resource, book, scope, chapter, verse, to_chapter, to_verse, id, quote,
+                   occurrence, support, heading, fields, body_start, body_end
+v2_note_search     resource, book, scope, chapter, verse, to_chapter, to_verse, id, heading,
+                   search, heading_search, rank
+v2_articles        resource, key, title, fields, size
+v2_article_search  resource, key, title, search, rank
+readme             the note above
+
+need tiffin:
+tiffin_verses      resource, book, chapter, verse, verse_end, usfm, text
+tiffin_notes       v2_notes' columns but the offsets, usfm, markdown, text
+tiffin_articles    resource, key, title, fields, usfm, markdown, text
 ```
 
 `parts` is what the resource has rows in, in this order: `bible`, `notes`,
 `articles` (`bible`, `notes articles`). Nothing stores it, so it can't drift.
+A `search` column is only for `MATCH`; it reads as NULL.
 
 ```sql
-SELECT book, chapter, verse, text FROM v1_verses
-WHERE resource = 'en_bsb' AND text MATCH 'Melchizedek';
+SELECT book, chapter, verse FROM v2_verse_search
+WHERE resource = 'en_bsb' AND search MATCH 'Melchizedek' ORDER BY rank;
 ```
 
 ```text
-GEN  14  18   Then Melchizedek king of Salem brought out bread and wine—since he was priest of God Most High—
-GEN  14  20   and blessed be God Most High, who has delivered your enemies into your hand.” Then Abram gave …
-PSA  110 4    The LORD has sworn and will not change His mind: “You are a priest forever in the order of Melchizedek.”
+HEB  5   10
+HEB  7   15
+HEB  7   10      … 14 rows, best first
 ```
 
-`text MATCH` reaches the FTS5 index through the view. `usfm` is the verse
-from its `\v` to the next verse's tile, cut from the book's BLOB.
+With tiffin, the same hits with their words:
+
+```sql
+SELECT v.book, v.chapter, v.verse, tiffin_snippet(v.text, 'Melchizedek')
+FROM v2_verse_search AS s JOIN tiffin_verses AS v USING (resource, book, chapter, verse)
+WHERE s.resource = 'en_bsb' AND s.search MATCH 'Melchizedek' ORDER BY s.rank;
+```
+
+```text
+HEB  5   10   …priest in the order of [Melchizedek].
+HEB  7   15   …clear if another priest like [Melchizedek] appears,
+```
 
 ## Bibles: a passage, by example
 
@@ -111,6 +189,10 @@ for piece in &harmony.pieces {                 // one per reference, in order
     piece.blocks(&Show { headings: false, notes: false, ..Show::default() });
     piece.html(&Show::default());
     piece.usj();
+}
+
+for verse in asv.search("\"order of Melchizedek\"", 20)? {   // FTS5 query, best first
+    verse.snippet("\"order of Melchizedek\"");                // "…priest after the [order of Melchizedek]."
 }
 ```
 
@@ -176,6 +258,7 @@ test or stress tiers has one.
 ```text
 tiffin install <library> <path> --id <id> [--sha <hex>]
 tiffin passage <library> <id> "<refs>" --usfm|--text|--html|--blocks|--usj [--no-verses] [--no-notes] [--no-headings]
+tiffin search <library> <id> "<query>" [--limit <n>]
 tiffin notes <library> <id> ["<refs>"] [--contents] [--search <query>] [--markdown|--html|--text|--usfm]
 tiffin article <library> <id> [<key>] [--at "<refs>"] [--markdown|--html|--text|--usfm]
 tiffin sql <library> "<select ...>"
@@ -185,12 +268,13 @@ tiffin-prep <library> <path> --id <id> [--sha <hex>] [--findings]      a notes r
 ```text
 tiffin install lib.sqlite eng-asv_usfm.zip --id en_asv          → en_asv: 66 books, … files, sha256 …
 tiffin passage lib.sqlite en_asv "MAT 4:1-11; LUK 4:1-13" --html
-tiffin sql lib.sqlite "SELECT book, chapter, verse FROM v1_verses WHERE text MATCH 'Melchizedek'"
+tiffin search lib.sqlite en_asv '"order of Melchizedek"'         → HEB 5:10  …high priest after the [order of Melchizedek].
+tiffin sql lib.sqlite "SELECT book, chapter, verse FROM v2_verse_search WHERE search MATCH 'Melchizedek'"
 ```
 
 `--sha` is checked: the install stops if the zip's or folder's sha256 differs.
 Without it, a zip's is its file's and a folder's is over its sorted files
-(`Container::sha256`). `sql` runs only a statement that reads. The binary is behind the `cli`
+(`Container::sha256`). `sql` runs only a statement that reads, with the tiffin_ functions registered. The binary is behind the `cli`
 feature; the library is behind `sqlite` (rusqlite, bundled, FTS5), off by
 default so a wasm build never links it. tiffin's own tests turn both on.
 
@@ -282,7 +366,7 @@ for note in library.notes("tyndale")?.at_str("GEN 1:5")? {
 ```
 
 ```sql
-SELECT chapter, verse, to_chapter, to_verse, heading, usfm FROM v1_notes
+SELECT chapter, verse, to_chapter, to_verse, heading, markdown FROM tiffin_notes
 WHERE resource = 'tyndale' AND book = 'GEN' AND scope IN ('title', 'verse')
   AND (chapter, verse) <= (1, 5) AND (to_chapter, to_verse) >= (1, 5);
 ```
@@ -294,8 +378,9 @@ tiffin notes lib.sqlite tyndale "GEN 1:5" --markdown      ## GEN 1:1-2:3  {"type
 
 A note has no bridge: it sits at its start verse and `to_chapter, to_verse` is
 where it ends (its start when it has no range), so one row-value comparison
-finds every note across a verse. `usfm` is the body cut from the book's BLOB,
-the `\zh` heading line excluded; `heading` holds it.
+finds every note across a verse. `usfm` is the body cut from the book's
+chunks, the `\zh` heading line excluded; `heading` holds it. `v2_notes` has the
+same rows without bodies, for a bare sqlite3.
 
 ### Open an article
 
@@ -310,7 +395,7 @@ article.title; article.refs; article.further; article.markdown();
 ```
 
 ```sql
-SELECT title, usfm FROM v1_articles WHERE resource = 'tyndale' AND key = 'AdamAndEve';
+SELECT title, markdown FROM tiffin_articles WHERE resource = 'tyndale' AND key = 'AdamAndEve';
 ```
 
 `tiffin article lib.sqlite tyndale AdamAndEve --markdown`; with no key it lists
@@ -321,12 +406,14 @@ takes.
 ### Search notes
 
 ```rust
-library.notes("tyndale")?.search("Melchizedek", 20)?      // best first: headings and bodies
+for note in library.notes("tyndale")?.search("Melchizedek", 20)? {   // best first: headings and bodies
+    note.snippet("Melchizedek");      // "[Melchizedek]’s “immortality” (7:3) is one aspect of …"
+}
 ```
 
 ```sql
-SELECT resource, book, chapter, verse, heading FROM v1_notes
-WHERE text MATCH 'Melchizedek' ORDER BY rank LIMIT 4;
+SELECT resource, book, chapter, verse, heading FROM v2_note_search
+WHERE search MATCH 'Melchizedek' ORDER BY rank LIMIT 4;
 ```
 
 ```text
@@ -336,9 +423,10 @@ en_tn    GEN  14  19  He blessed him
 en_tn    HEB  7   17  according to the order of Melchizedek
 ```
 
-`text MATCH` searches bodies, `heading MATCH` headings; `search` both.
-Articles: `v1_articles WHERE text MATCH …` (or `title MATCH`).
-`tiffin notes lib.sqlite tyndale --search Melchizedek --text`.
+`search MATCH` searches headings and bodies, `heading_search MATCH` headings.
+Articles: `v2_article_search WHERE search MATCH …` (`'title: …'` for titles).
+`tiffin notes lib.sqlite tyndale --search Melchizedek` prints each hit's
+snippet; `--text` and the other formats print the bodies.
 
 ### See also: articles for a verse
 
@@ -366,22 +454,21 @@ Study". A whole chapter is stored from its title, verse 0, to its last verse
 ### The tables
 
 ```text
-notes         resource, book, sort, usfm BLOB (the converted book, as checked)
+notes         resource, book, sort, size (the converted book, as checked, is in chunks, part 'notes')
 items         item, resource, book, scope (intro | chapter | title | verse), chapter, verse,
               to_chapter, to_verse, id, quote, occurrence, support, heading,
-              body_start, body_end, fields (JSON), text
-note_text     FTS5 over items.heading, items.text
-articles      article, resource, key, title, usfm BLOB, fields (JSON), text
-article_text  FTS5 over articles.title, articles.text
+              body_start, body_end, fields (JSON)
+note_text     FTS5, contentless: each item's heading and notes::text(body); rowid is item
+articles      article, resource, key, title, size, body (deflated USFM), fields (JSON)
+article_text  FTS5, contentless: title and notes::text(body); rowid is article
 article_refs  resource, article, kind (refs | further), book, chapter, verse, to_chapter, to_verse
 ```
 
-`items` is `notes::items` over the book: offsets are the stored book's. `text`
-is `notes::text(body)`, what search indexes. `fields` is a JSON object for
+`items` is `notes::items` over the book: offsets are the stored book's. `fields` is a JSON object for
 what the source had and the vocabulary doesn't: uW's `Tags`
 (`{"Tags":"keyterm"}`), Tyndale's `typename` (`{"typename":"StudyNote"}`).
-tiffin is the only writer, so the FTS5 indexes are filled in one statement per
-resource rather than by trigger (WA tN installs in 2.0 s, not 4.0 s).
+tiffin is the only writer, so it fills the FTS5 indexes itself, a row per
+item, rather than by trigger.
 
 ### The format
 
@@ -418,11 +505,12 @@ place; inside a notes resource, the notes there), `\jmp …|href="rc://…"`,
 `missing-verse-one` and `chapter-gap`: a notes book has the verses that have
 notes.
 
-### A schema 1 library
+### An older library
 
-`Library::open` on a schema 1 file rebuilds it: every resource's stored books
-and files become a container again and install as on day one, in one
-transaction. Everything derived (toc, items, the FTS5 indexes, article refs)
+`Library::open` on a schema 1 or 2 file rebuilds it as schema 3: every
+resource's stored books and files become a container again and install as on
+day one, and a schema 2 notes resource's checked books, fields and articles
+install again as parts, all in one transaction (WA tN: 2.1 s). Everything derived (toc, items, the FTS5 indexes, article refs)
 is rebuilt from stored originals: a Bible's files, a notes resource's checked
 books and article bodies.
 

@@ -5,7 +5,7 @@ kind: plan
 status: in-progress
 created: 2026-12-18
 updated: 2026-12-18
-sha: 36014f7
+sha: c7b7ce6
 tags: [tiffin, notes]
 related: [4cebfbb0-3802-4628-b8a6-057e31ddd01e, 1f46061b-6f54-4b2f-b612-1c4736b5f782]
 source: Will, 2026-12-17/18
@@ -122,7 +122,7 @@ Decisions to check:
 - The notes FTS indexes are filled per resource in one statement (no
   triggers); the Bible's toc trigger is unchanged.
 
-<Question id="items-text">Keep `items.text` (10.1 MB of WA's 46 MB), or go
+<Question id="items-text" answer="Contentless (Will, 2026-12-18): schema 3 drops items.text; v1_notes is replaced, not changed (pass 3).">Keep `items.text` (10.1 MB of WA's 46 MB), or go
 contentless-delete FTS5 and lose `v1_notes.text` as a readable column?</Question>
 
 <Question id="study-note-links">Should a Tyndale "see study note on 1:2" link be
@@ -137,6 +137,33 @@ contentless-delete FTS5 and lose `v1_notes.text` as a readable column?</Question
 
 Per-row FTS triggers made WA's install 4.0 s. Of WA's file: books 17.6 MB,
 items 16.3 MB (text 10.1 MB), FTS 9.5 MB.
+
+## Pass 3 (2026-12-18): compact library, schema 3
+
+Branch `tiffin-compact`. Approved by Will: a smaller library, the same reads.
+`tiffin/README.md` "Storage" and "The views" are the reference.
+
+- Stored USFM (Bible books, notes books) is deflated per chapter in `chunks`;
+  offsets stay the uncompressed book's. Article bodies are deflated whole.
+- No stored plain text: `toc.text`, `items.text`, `articles.text` are gone;
+  the three FTS5 indexes are contentless. tiffin computes snippets.
+- Plain `v1_`/`v2_` views work in bare sqlite3; `tiffin_` views return bodies
+  through pure `tiffin_` SQL functions. `v1_verses`, `v1_notes` and
+  `v1_articles` are dropped, not changed. A `readme` row says how to read the file.
+- A schema 1 or 2 file rebuilds on open.
+
+| | schema 2 | schema 3 |
+|---|---|---|
+| en_ulb / BSB / ASV | 13.9 / 13.6 / 28.8 MB | 7.6 / 7.7 / 9.5 MB |
+| WA tN | 45.2 MB, install 2.1 s | 22.4 MB, install 2.5 s |
+| Tyndale | 22.9 MB, install 1.2 s | 12.6 MB, install 1.5 s |
+
+Reads are at par or faster, except a Bible search with snippets
+(130–190 → 340–520 µs).
+
+<Followup id="loadable-extension">A loadable SQLite extension (`.load tiffin`)
+of the same pure functions: a cdylib, rusqlite's `loadable_extension` or a C
+shim, a build per platform.</Followup>
 
 ## Spike
 
