@@ -15,7 +15,8 @@
 //! keeps its text where it has any and is a [`Finding`].
 
 use pulldown_cmark::{Event, HeadingLevel, Options, Parser, Tag, TagEnd};
-use reference::{Address, Catalogue, Point, Reference};
+use reference::cite::Finder;
+use reference::{Address, Point, Reference};
 
 use super::{Finding, Sink, out};
 
@@ -39,7 +40,7 @@ impl Block {
 pub(crate) struct Source<'a> {
     pub(crate) path: &'a str,
     pub(crate) base: &'a str,
-    pub(crate) cite: Option<&'a Catalogue>,
+    pub(crate) cite: Option<&'a Finder<'a>>,
 }
 
 pub(crate) fn blocks(markdown: &str, source: &Source<'_>, sink: &mut Sink) -> Vec<Block> {
@@ -334,12 +335,12 @@ impl Walk<'_, '_> {
 
     fn plain(&mut self, out: &mut String, text: &str, in_link: bool) {
         let digits = text.bytes().any(|b| b.is_ascii_digit());
-        let Some(catalogue) = self.source.cite.filter(|_| !in_link && digits) else {
+        let Some(finder) = self.source.cite.filter(|_| !in_link && digits) else {
             out::text(out, text);
             return;
         };
         let mut at = 0;
-        let hits = reference::find_citations(text, catalogue);
+        let hits = finder.find(text);
         for (range, cited) in &hits {
             self.bare(&text[at..range.start]);
             out::text(out, &text[at..range.start]);

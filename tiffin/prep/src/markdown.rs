@@ -14,12 +14,12 @@
 //! ```
 //!
 //! For questions each `#` is a `\zquestion` and what follows it `\zanswer`s.
-//! In notes, citations in the text become `\ref`s (`reference::find_citations`).
+//! In notes, citations in the text become `\ref`s (`reference::cite::Finder`).
 
 use std::collections::BTreeMap;
 
 use mise::books::BookKey;
-use reference::Catalogue;
+use reference::cite::Finder;
 
 use super::md::{self, Block, Source};
 use super::out::{self, BookOut};
@@ -39,10 +39,10 @@ pub(crate) fn read(
     kind: Kind,
     folder: &str,
     files: &[(&str, &[u8])],
+    finder: Option<&Finder<'_>>,
     sink: &mut Sink,
 ) -> Result<String, Error> {
-    static ENGLISH: std::sync::OnceLock<Catalogue> = std::sync::OnceLock::new();
-    let catalogue = (kind == Kind::Notes).then(|| ENGLISH.get_or_init(Catalogue::english));
+    let finder = finder.filter(|_| kind == Kind::Notes);
     let mut out = BookOut::default();
     let mut chapters: BTreeMap<u16, Chapter<'_>> = BTreeMap::new();
     let mut front = Vec::new();
@@ -82,7 +82,7 @@ pub(crate) fn read(
             &Source {
                 path: &path,
                 base: &format!("{slug}/{name}"),
-                cite: catalogue,
+                cite: finder,
             },
             sink,
         ))

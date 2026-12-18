@@ -36,6 +36,8 @@ mod tsv;
 mod tyndale;
 
 use mise::books::BookKey;
+use reference::Catalogue;
+use reference::cite::Finder;
 
 use tiffin::Container;
 
@@ -77,7 +79,7 @@ pub struct Book {
 pub struct Prepared {
     pub books: Vec<Book>,
     pub findings: Vec<Finding>,
-    /// Citations `reference::find_citations` turned into `\ref`s.
+    /// Citations `reference::cite::Finder` turned into `\ref`s.
     pub citations: usize,
     /// `1:6`-shaped references left as text: they name no book.
     pub bare_references: usize,
@@ -181,6 +183,9 @@ fn books(container: &Container, sink: &mut Sink) -> Result<Vec<Book>, Error> {
         .or_else(|| manifest.name.values().next())
         .cloned()
         .unwrap_or_default();
+    static ENGLISH: std::sync::OnceLock<Catalogue> = std::sync::OnceLock::new();
+    let finder =
+        (kind == Kind::Notes).then(|| Finder::new(ENGLISH.get_or_init(Catalogue::english)));
     let mut out = Vec::new();
     for entry in &manifest.books {
         let Some(path) = entry.path.as_deref() else {
@@ -202,7 +207,15 @@ fn books(container: &Container, sink: &mut Sink) -> Result<Vec<Book>, Error> {
                 continue;
             }
             sink.source_bytes += files.iter().map(|(_, b)| b.len()).sum::<usize>();
-            markdown::read(entry.book, &title, kind, path, &files, sink)?
+            markdown::read(
+                entry.book,
+                &title,
+                kind,
+                path,
+                &files,
+                finder.as_ref(),
+                sink,
+            )?
         };
         out.push(Book {
             book: entry.book,
