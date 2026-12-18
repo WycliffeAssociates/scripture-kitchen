@@ -15,7 +15,7 @@ mise = { path = "../mise", version = "0.1.33" }
 reference = { path = "../reference", version = "0.1.33" }
 usfm_onion = { path = "../onion", version = "0.1.33" }
 miniz_oxide.workspace = true
-rusqlite = { version = ">=0.32, <0.45", features = ["bundled"], optional = true }
+rusqlite = { version = ">=0.32, <0.45", features = ["bundled", "functions"], optional = true }
 sha2 = "0.10"
 serde_json = { version = "1", optional = true }
 usage-rs = { workspace = true, optional = true }

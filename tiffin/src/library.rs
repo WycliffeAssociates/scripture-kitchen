@@ -8,7 +8,10 @@
 //! library.remove("en_bsb")                                → every row with that id
 //! ```
 
+mod functions;
 mod notes;
+mod rebuild;
+mod store;
 
 use core::ops::Range;
 
@@ -20,8 +23,10 @@ use crate::{Container, Error, Found, Passage, Piece, Span};
 
 pub use notes::{Entry, Listing, Note, Notes, NotesInstalled, RefKind};
 
+use store::{Cache, Part};
+
 const SCHEMA: &str = include_str!("../schema.sql");
-pub const SCHEMA_VERSION: i64 = 2;
+pub const SCHEMA_VERSION: i64 = 3;
 
 pub struct Library {
     db: Box<dyn Driver>,
@@ -49,11 +54,13 @@ pub struct Installed {
 pub struct Bible<'l> {
     db: &'l dyn Driver,
     resource: Resource,
+    cache: Cache,
 }
 
 impl Library {
     #[cfg(feature = "sqlite")]
     pub fn open(conn: rusqlite::Connection) -> Result<Library, Error> {
+        functions::register(&conn).map_err(|error| Error::Sql(error.to_string()))?;
         Library::on(Box::new(conn))
     }
 
@@ -69,7 +76,7 @@ impl Library {
         });
         let library = Library { db };
         match found {
-            Some(1) => library.transaction(rebuild_from_1)?,
+            Some(found @ (1 | 2)) => library.transaction(|db| rebuild::rebuild(db, found))?,
             Some(found) if found != SCHEMA_VERSION => return Err(Error::Schema { found }),
             _ => library.db.script(SCHEMA)?,
         }
@@ -95,6 +102,7 @@ impl Library {
         Ok(Bible {
             db: self.db.as_ref(),
             resource: resource(row),
+            cache: Cache::default(),
         })
     }
 
@@ -151,8 +159,12 @@ impl Library {
             .is_empty();
         self.transaction(|db| {
             notes::delete(db, id)?;
+            db.run(
+                "DELETE FROM verse_text WHERE rowid IN (SELECT id FROM toc WHERE resource = ?1)",
+                &[id.into()],
+            )?;
             db.run("DELETE FROM toc WHERE resource = ?1", &[id.into()])?;
-            for table in ["books", "files"] {
+            for table in ["books", "files", "chunks"] {
                 db.run(
                     &format!("DELETE FROM {table} WHERE resource = ?1"),
                     &[id.into()],
@@ -267,44 +279,6 @@ impl Staged {
     }
 }
 
-/// A schema 1 library's Bibles, reinstalled from their stored books and files.
-fn rebuild_from_1(db: &dyn Driver) -> Result<(), Error> {
-    let mut resources = Vec::new();
-    for row in db.rows("SELECT id, sha256 FROM resources ORDER BY id", &[])? {
-        let id = row[0].text().unwrap_or_default().to_owned();
-        let sha = row[1].text().unwrap_or_default().to_owned();
-        let mut files = Vec::new();
-        for table in ["books", "files"] {
-            let column = if table == "books" { "usfm" } else { "bytes" };
-            for file in db.rows(
-                &format!("SELECT path, {column} FROM {table} WHERE resource = ?1"),
-                &[id.as_str().into()],
-            )? {
-                let mut file = file.into_iter();
-                let path = file.next().and_then(|v| v.text().map(str::to_owned));
-                let bytes = file.next().and_then(Value::into_blob);
-                files.extend(path.zip(bytes));
-            }
-        }
-        resources.push((id, sha, Container::new(files)));
-    }
-    let staged: Vec<(String, String, Staged)> = resources
-        .into_iter()
-        .map(|(id, sha, container)| Ok((id, sha, Staged::read(&container)?)))
-        .collect::<Result<_, Error>>()?;
-    db.script(
-        "DROP VIEW IF EXISTS v1_resources; DROP VIEW IF EXISTS v1_verses; DROP VIEW IF EXISTS v1_files;
-         DROP TRIGGER IF EXISTS toc_text_insert; DROP TRIGGER IF EXISTS toc_text_delete;
-         DROP TABLE IF EXISTS verse_text; DROP TABLE IF EXISTS toc; DROP TABLE IF EXISTS books;
-         DROP TABLE IF EXISTS files; DROP TABLE IF EXISTS resources; DROP TABLE IF EXISTS tiffin;",
-    )?;
-    db.script(SCHEMA)?;
-    for (id, sha, staged) in &staged {
-        staged.write(db, id, sha)?;
-    }
-    Ok(())
-}
-
 fn resource(row: &[Value]) -> Resource {
     let text = |at: usize| row[at].text().map(str::to_owned);
     Resource {
@@ -324,6 +298,11 @@ fn is_usfm(path: &str) -> bool {
 }
 
 fn delete_book(db: &dyn Driver, id: &str, code: &str) -> Result<(), Error> {
+    db.run(
+        "DELETE FROM verse_text WHERE rowid IN (SELECT id FROM toc WHERE resource = ?1 AND book = ?2)",
+        &[id.into(), code.into()],
+    )?;
+    store::delete(db, id, Part::Bible, code)?;
     db.run(
         "DELETE FROM toc WHERE resource = ?1 AND book = ?2",
         &[id.into(), code.into()],
@@ -419,20 +398,36 @@ impl Book {
         let code = self.code_str();
         delete_book(db, id, &code)?;
         db.run(
-            "INSERT INTO books (resource, book, path, usfm) VALUES (?1, ?2, ?3, ?4)",
+            "INSERT INTO books (resource, book, path, size) VALUES (?1, ?2, ?3, ?4)",
             &[
                 id.into(),
                 code.as_str().into(),
                 self.path.as_str().into(),
-                Value::Blob(self.bytes.clone()),
+                (self.bytes.len() as i64).into(),
             ],
         )?;
-        for place in &self.places {
+        let source = core::str::from_utf8(&self.bytes).unwrap_or_default();
+        store::write(
+            db,
+            id,
+            Part::Bible,
+            &code,
+            &self.bytes,
+            &store::chunk_starts(source),
+        )?;
+        let next = db
+            .rows("SELECT coalesce(max(id), 0) + 1 FROM toc", &[])?
+            .first()
+            .and_then(|row| row[0].int())
+            .unwrap_or(1);
+        for (n, place) in self.places.iter().enumerate() {
+            let row = next + n as i64;
             db.run(
-                "INSERT INTO toc (resource, book, kind, chapter, verse, verse_end, opening, span_start, span_end,
-                     para_start, para_end, text)
+                "INSERT INTO toc (id, resource, book, kind, chapter, verse, verse_end, opening, span_start,
+                     span_end, para_start, para_end)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
                 &[
+                    row.into(),
                     id.into(),
                     code.as_str().into(),
                     place.kind.into(),
@@ -444,9 +439,14 @@ impl Book {
                     i64::from(place.span.end).into(),
                     place.para.as_ref().map(|para| i64::from(para.start)).into(),
                     place.para.as_ref().map(|para| i64::from(para.end)).into(),
-                    place.text.as_deref().into(),
                 ],
             )?;
+            if let Some(text) = &place.text {
+                db.run(
+                    "INSERT INTO verse_text (rowid, text) VALUES (?1, ?2)",
+                    &[row.into(), text.as_str().into()],
+                )?;
+            }
         }
         Ok(())
     }
@@ -592,11 +592,39 @@ impl Bible<'_> {
         Ok(Passage { pieces })
     }
 
+    /// Verses whose text FTS5 matches, best first; [`Verse::snippet`] shows where.
+    pub fn search(&self, query: &str, limit: u32) -> Result<Vec<Verse>, Error> {
+        let rows = self.db.rows(
+            "SELECT t.book, t.chapter, t.verse, t.verse_end, t.span_start, t.span_end
+             FROM verse_text AS f JOIN toc AS t ON t.id = f.rowid
+             WHERE verse_text MATCH ?2 AND t.resource = ?1 ORDER BY f.rank LIMIT ?3",
+            &[
+                self.resource.id.as_str().into(),
+                query.into(),
+                i64::from(limit).into(),
+            ],
+        )?;
+        rows.iter()
+            .map(|row| {
+                let code = row[0].text().unwrap_or_default();
+                let usfm = self.slice(code, offset(&row[4])..offset(&row[5]))?;
+                Ok(Verse {
+                    book: notes::book_key(&row[0]),
+                    chapter: small(&row[1]),
+                    verse: small(&row[2]),
+                    verse_end: small(&row[3]),
+                    text: verse_text(&usfm),
+                    usfm,
+                })
+            })
+            .collect()
+    }
+
     fn piece(&self, reference: Reference) -> Result<Piece, Error> {
         let id = self.resource.id.as_str();
         let code = String::from_utf8_lossy(&reference.book.as_bytes()).into_owned();
         let book = self.db.rows(
-            "SELECT path, length(usfm) FROM books WHERE resource = ?1 AND book = ?2",
+            "SELECT path, size FROM books WHERE resource = ?1 AND book = ?2",
             &[id.into(), code.as_str().into()],
         )?;
         let Some([path, len]) = book.first().map(|row| [&row[0], &row[1]]) else {
@@ -770,22 +798,43 @@ impl Bible<'_> {
     }
 
     fn slice(&self, code: &str, bytes: Range<u32>) -> Result<String, Error> {
-        let rows = self.db.rows(
-            "SELECT substr(usfm, ?3, ?4) FROM books WHERE resource = ?1 AND book = ?2",
-            &[
-                self.resource.id.as_str().into(),
-                code.into(),
-                i64::from(bytes.start + 1).into(),
-                i64::from(bytes.end - bytes.start).into(),
-            ],
-        )?;
-        let blob = rows
-            .into_iter()
-            .next()
-            .and_then(|row| row.into_iter().next());
-        let bytes = blob.and_then(Value::into_blob).unwrap_or_default();
-        String::from_utf8(bytes).map_err(|_| Error::NotUtf8(code.to_owned()))
+        self.cache.read(
+            self.db,
+            &self.resource.id,
+            Part::Bible,
+            code,
+            bytes.start as usize..bytes.end as usize,
+        )
     }
+}
+
+/// A verse as stored, its USFM and its words.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Verse {
+    pub book: BookKey,
+    pub chapter: u16,
+    pub verse: u16,
+    pub verse_end: u16,
+    pub usfm: String,
+    pub text: String,
+}
+
+impl Verse {
+    /// The words around the query's first hit, the hit in `[…]`.
+    pub fn snippet(&self, query: &str) -> String {
+        crate::snippet(&self.text, query, 12)
+    }
+}
+
+/// The words of a stretch of USFM as the verse index has them: notes, markers and attributes gone.
+pub(crate) fn verse_text(usfm: &str) -> String {
+    let tokens = lex(usfm);
+    let cst = usfm_onion::cst::build(&tokens);
+    let mask = usfm_onion::mask(usfm.as_bytes(), &tokens, &cst, &Filter::verse_text());
+    mask.text(usfm.as_bytes())
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 fn partial(missing: Vec<Address>) -> Found {

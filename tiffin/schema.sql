@@ -1,13 +1,24 @@
--- tiffin's library format. Tables are tiffin's to change; readers use the v1_ views.
+-- tiffin's library format. Tables are tiffin's to change; readers use the views.
+-- Text is stored once, as USFM deflated per chapter in chunks; nothing stores
+-- plain text. Views that call a tiffin_ function need tiffin loaded; see readme.
 
 CREATE TABLE IF NOT EXISTS tiffin (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
 ) STRICT;
 
-INSERT OR IGNORE INTO tiffin (key, value) VALUES ('schema', '2');
+INSERT OR IGNORE INTO tiffin (key, value) VALUES ('schema', '3');
 
--- What a resource holds is the parts it has rows in: v1_resources.parts.
+INSERT OR REPLACE INTO tiffin (key, value) VALUES ('readme',
+'A tiffin library (https://github.com/WycliffeAssociates/scripture-kitchen, tiffin/README.md).
+Every view named v1_ or v2_ is plain SQL and works in any sqlite3: what a resource holds,
+places, headings, quotes, fields, article titles and refs, search hits with rank.
+Bodies are not plain text: books, notes and articles are USFM, deflated (zlib) per chapter,
+in chunks and articles.body. Views named tiffin_ (tiffin_verses, tiffin_notes, tiffin_articles)
+call tiffin_ SQL functions and fail with "no such function" without them. Read them with
+`tiffin sql <file> "<select>"`, the tiffin Rust crate (Library::open registers the functions),
+or a loadable extension once one is built.');
+
 CREATE TABLE IF NOT EXISTS resources (
     id TEXT PRIMARY KEY,
     title TEXT,
@@ -19,16 +30,29 @@ CREATE TABLE IF NOT EXISTS resources (
     schema INTEGER NOT NULL
 ) STRICT;
 
--- usfm is the original file, byte for byte: toc offsets are its offsets.
+-- The original file's bytes are its chunks: size is its length, offsets index it.
 CREATE TABLE IF NOT EXISTS books (
     resource TEXT NOT NULL REFERENCES resources (id),
     book TEXT NOT NULL,
     path TEXT NOT NULL,
-    usfm BLOB NOT NULL,
+    size INTEGER NOT NULL,
     PRIMARY KEY (resource, book)
 ) STRICT;
 
--- One row per place onion's Toc::places walks, offsets into books.usfm.
+-- A book's bytes start..end, deflated. Chunk 0 is everything before the first \c,
+-- then one per \c. part says whose book: a Bible's ('bible') or a notes book's ('notes').
+CREATE TABLE IF NOT EXISTS chunks (
+    resource TEXT NOT NULL,
+    part TEXT NOT NULL CHECK (part IN ('bible', 'notes')),
+    book TEXT NOT NULL,
+    chunk INTEGER NOT NULL,
+    start INTEGER NOT NULL,
+    end INTEGER NOT NULL,
+    data BLOB NOT NULL,
+    PRIMARY KEY (resource, part, book, chunk)
+) STRICT;
+
+-- One row per place onion's Toc::places walks, offsets into the book.
 -- opening..span_end is the tile; span_start is the place's own \c, \d or \v.
 CREATE TABLE IF NOT EXISTS toc (
     id INTEGER PRIMARY KEY,
@@ -43,21 +67,13 @@ CREATE TABLE IF NOT EXISTS toc (
     span_end INTEGER NOT NULL,
     para_start INTEGER,
     para_end INTEGER,
-    text TEXT,
     FOREIGN KEY (resource, book) REFERENCES books (resource, book)
 ) STRICT;
 
 CREATE INDEX IF NOT EXISTS toc_place ON toc (resource, book, chapter, verse);
 
-CREATE VIRTUAL TABLE IF NOT EXISTS verse_text USING fts5 (text, content = 'toc', content_rowid = 'id');
-
-CREATE TRIGGER IF NOT EXISTS toc_text_insert AFTER INSERT ON toc WHEN new.kind = 'verse' BEGIN
-    INSERT INTO verse_text (rowid, text) VALUES (new.id, new.text);
-END;
-
-CREATE TRIGGER IF NOT EXISTS toc_text_delete AFTER DELETE ON toc WHEN old.kind = 'verse' BEGIN
-    INSERT INTO verse_text (verse_text, rowid, text) VALUES ('delete', old.id, old.text);
-END;
+-- Contentless: tiffin indexes each verse's masked text at install; rowid is toc.id.
+CREATE VIRTUAL TABLE IF NOT EXISTS verse_text USING fts5 (text, content = '', contentless_delete = 1);
 
 CREATE TABLE IF NOT EXISTS files (
     resource TEXT NOT NULL REFERENCES resources (id),
@@ -66,12 +82,11 @@ CREATE TABLE IF NOT EXISTS files (
     PRIMARY KEY (resource, path)
 ) STRICT;
 
--- A notes book as tiffin's check passed it: items' offsets are its offsets.
 CREATE TABLE IF NOT EXISTS notes (
     resource TEXT NOT NULL REFERENCES resources (id),
     book TEXT NOT NULL,
     sort INTEGER NOT NULL,
-    usfm BLOB NOT NULL,
+    size INTEGER NOT NULL,
     PRIMARY KEY (resource, book)
 ) STRICT;
 
@@ -94,28 +109,27 @@ CREATE TABLE IF NOT EXISTS items (
     body_start INTEGER NOT NULL,
     body_end INTEGER NOT NULL,
     fields TEXT CHECK (json_valid(fields)),
-    text TEXT NOT NULL,
     FOREIGN KEY (resource, book) REFERENCES notes (resource, book)
 ) STRICT;
 
 CREATE INDEX IF NOT EXISTS items_place ON items (resource, book, chapter, verse);
 
--- Indexed by tiffin in bulk per resource, not by trigger: a row at a time is 3x slower.
-CREATE VIRTUAL TABLE IF NOT EXISTS note_text USING fts5 (heading, text, content = 'items', content_rowid = 'item');
+-- Contentless: each item's heading and masked body; rowid is items.item.
+CREATE VIRTUAL TABLE IF NOT EXISTS note_text USING fts5 (heading, text, content = '', contentless_delete = 1);
 
--- An article: a body in the notes vocabulary, keyed by the name its source gives it.
+-- body is the article's USFM, deflated.
 CREATE TABLE IF NOT EXISTS articles (
     article INTEGER PRIMARY KEY,
     resource TEXT NOT NULL REFERENCES resources (id),
     key TEXT NOT NULL,
     title TEXT NOT NULL,
-    usfm BLOB NOT NULL,
+    size INTEGER NOT NULL,
+    body BLOB NOT NULL,
     fields TEXT CHECK (json_valid(fields)),
-    text TEXT NOT NULL,
     UNIQUE (resource, key)
 ) STRICT;
 
-CREATE VIRTUAL TABLE IF NOT EXISTS article_text USING fts5 (title, text, content = 'articles', content_rowid = 'article');
+CREATE VIRTUAL TABLE IF NOT EXISTS article_text USING fts5 (title, text, content = '', contentless_delete = 1);
 
 -- The passages an article is about ('refs') or sends a reader to ('further').
 CREATE TABLE IF NOT EXISTS article_refs (
@@ -131,6 +145,11 @@ CREATE TABLE IF NOT EXISTS article_refs (
 ) STRICT;
 
 CREATE INDEX IF NOT EXISTS article_refs_place ON article_refs (resource, book, chapter);
+
+-- Plain views: any sqlite3 reads them.
+
+CREATE VIEW IF NOT EXISTS readme AS
+SELECT value AS readme FROM tiffin WHERE key = 'readme';
 
 CREATE VIEW IF NOT EXISTS v1_resources AS
 SELECT
@@ -148,45 +167,9 @@ SELECT
     r.sha256
 FROM resources AS r;
 
-CREATE VIEW IF NOT EXISTS v1_verses AS
-SELECT
-    t.resource,
-    t.book,
-    t.chapter,
-    t.verse,
-    t.verse_end,
-    CAST(substr(b.usfm, t.span_start + 1, t.span_end - t.span_start) AS TEXT) AS usfm,
-    f.text AS text
-FROM verse_text AS f
-JOIN toc AS t ON t.id = f.rowid
-JOIN books AS b ON b.resource = t.resource AND b.book = t.book
-WHERE t.kind = 'verse';
-
 CREATE VIEW IF NOT EXISTS v1_files AS
 SELECT resource, path, bytes
 FROM files;
-
-CREATE VIEW IF NOT EXISTS v1_notes AS
-SELECT
-    i.resource,
-    i.book,
-    i.scope,
-    i.chapter,
-    i.verse,
-    i.to_chapter,
-    i.to_verse,
-    i.id,
-    i.quote,
-    i.occurrence,
-    i.support,
-    f.heading AS heading,
-    i.fields,
-    CAST(substr(n.usfm, i.body_start + 1, i.body_end - i.body_start) AS TEXT) AS usfm,
-    f.text AS text,
-    f.rank AS rank
-FROM note_text AS f
-JOIN items AS i ON i.item = f.rowid
-JOIN notes AS n ON n.resource = i.resource AND n.book = i.book;
 
 CREATE VIEW IF NOT EXISTS v1_contents AS
 SELECT
@@ -201,18 +184,83 @@ FROM items AS i
 JOIN notes AS n ON n.resource = i.resource AND n.book = i.book
 GROUP BY i.resource, i.book, i.scope, i.chapter, i.verse;
 
-CREATE VIEW IF NOT EXISTS v1_articles AS
-SELECT
-    a.resource,
-    a.key,
-    f.title AS title,
-    a.fields,
-    CAST(a.usfm AS TEXT) AS usfm,
-    f.text AS text,
-    f.rank AS rank
-FROM article_text AS f
-JOIN articles AS a ON a.article = f.rowid;
-
 CREATE VIEW IF NOT EXISTS v1_article_refs AS
 SELECT resource, article, kind, book, chapter, verse, to_chapter, to_verse
 FROM article_refs;
+
+-- Every verse's place and bytes.
+CREATE VIEW IF NOT EXISTS v2_verses AS
+SELECT resource, book, chapter, verse, verse_end, span_start, span_end
+FROM toc
+WHERE kind = 'verse';
+
+-- Search: `WHERE search MATCH '…' ORDER BY rank`. search reads as NULL: it is only the index.
+CREATE VIEW IF NOT EXISTS v2_verse_search AS
+SELECT t.resource, t.book, t.chapter, t.verse, t.verse_end, f.text AS search, f.rank AS rank
+FROM verse_text AS f
+JOIN toc AS t ON t.id = f.rowid;
+
+CREATE VIEW IF NOT EXISTS v2_notes AS
+SELECT
+    resource, book, scope, chapter, verse, to_chapter, to_verse, id, quote, occurrence, support,
+    heading, fields, body_start, body_end
+FROM items;
+
+-- search is heading and body; `heading MATCH` narrows to headings.
+CREATE VIEW IF NOT EXISTS v2_note_search AS
+SELECT
+    i.resource, i.book, i.scope, i.chapter, i.verse, i.to_chapter, i.to_verse, i.id, i.heading,
+    f.note_text AS search, f.heading AS heading_search, f.rank AS rank
+FROM note_text AS f
+JOIN items AS i ON i.item = f.rowid;
+
+CREATE VIEW IF NOT EXISTS v2_articles AS
+SELECT resource, key, title, fields, size
+FROM articles;
+
+CREATE VIEW IF NOT EXISTS v2_article_search AS
+SELECT a.resource, a.key, a.title, f.article_text AS search, f.rank AS rank
+FROM article_text AS f
+JOIN articles AS a ON a.article = f.rowid;
+
+-- Bodies: these call tiffin_ functions and need tiffin. tiffin_slice(data, start, from, to)
+-- inflates one chunk and returns the part of [from, to) it holds; a body is its chunks' parts in order.
+
+CREATE VIEW IF NOT EXISTS tiffin_verses AS
+SELECT resource, book, chapter, verse, verse_end, usfm, tiffin_verse_text(usfm) AS text
+FROM (
+    SELECT t.resource, t.book, t.chapter, t.verse, t.verse_end, (
+        SELECT group_concat(tiffin_slice(c.data, c.start, t.span_start, t.span_end), '')
+        FROM (
+            SELECT data, start FROM chunks
+            WHERE resource = t.resource AND part = 'bible' AND book = t.book
+              AND start < t.span_end AND "end" > t.span_start
+            ORDER BY chunk
+        ) AS c
+    ) AS usfm
+    FROM toc AS t
+    WHERE t.kind = 'verse'
+    LIMIT -1
+);
+
+CREATE VIEW IF NOT EXISTS tiffin_notes AS
+SELECT
+    resource, book, scope, chapter, verse, to_chapter, to_verse, id, quote, occurrence, support,
+    heading, fields, usfm, tiffin_markdown(usfm) AS markdown, tiffin_text(usfm) AS text
+FROM (
+    SELECT i.*, (
+        SELECT group_concat(tiffin_slice(c.data, c.start, i.body_start, i.body_end), '')
+        FROM (
+            SELECT data, start FROM chunks
+            WHERE resource = i.resource AND part = 'notes' AND book = i.book
+              AND start < i.body_end AND "end" > i.body_start
+            ORDER BY chunk
+        ) AS c
+    ) AS usfm
+    FROM items AS i
+    LIMIT -1
+);
+
+CREATE VIEW IF NOT EXISTS tiffin_articles AS
+SELECT resource, key, title, fields, usfm, tiffin_markdown(usfm) AS markdown, tiffin_text(usfm) AS text
+FROM (SELECT resource, key, title, fields, tiffin_inflate(body) AS usfm FROM articles LIMIT -1);

@@ -1,7 +1,8 @@
 //! ```text
 //! tiffin install lib.sqlite eng-asv_usfm.zip --id en_asv
 //! tiffin passage lib.sqlite en_asv "MAT 4:1-11; MRK 1:12-13; LUK 4:1-13" --html
-//! tiffin sql lib.sqlite "SELECT book, chapter, verse FROM v1_verses WHERE text MATCH 'Melchizedek'"
+//! tiffin search lib.sqlite en_asv Melchizedek
+//! tiffin sql lib.sqlite "SELECT book, chapter, verse, tiffin_verse_text(usfm) FROM tiffin_verses WHERE book = 'PSA' AND chapter = 110"
 //! tiffin notes lib.sqlite tyndale "GEN 1:5" --markdown
 //! tiffin notes lib.sqlite tyndale --contents
 //! tiffin notes lib.sqlite tyndale --search Melchizedek
@@ -20,12 +21,13 @@ const EXAMPLES: &str = "Examples:
   tiffin install lib.sqlite eng-asv_usfm.zip --id en_asv
   tiffin passage lib.sqlite en_asv \"MAT 4:1-11; MRK 1:12-13; LUK 4:1-13\" --html
   tiffin passage lib.sqlite en_asv \"PSA 23\" --text
-  tiffin sql lib.sqlite \"SELECT * FROM v1_verses WHERE text MATCH 'Melchizedek'\"
+  tiffin search lib.sqlite en_asv \"order of Melchizedek\"
+  tiffin sql lib.sqlite \"SELECT book, chapter, verse FROM v2_verse_search WHERE search MATCH 'Melchizedek'\"
   tiffin notes lib.sqlite tyndale \"GEN 1:5\" --markdown
   tiffin article lib.sqlite tyndale --at \"GEN 12\"";
 
 /// Bibles, notes and articles in an app's SQLite library: install Bibles, read
-/// passages, notes and articles, query the v1_ views. Notes install with tiffin-prep.
+/// passages, notes and articles, search, query the views. Notes install with tiffin-prep.
 #[derive(Cli)]
 #[usage(bin = "tiffin", version = "0.1.0", after_help = EXAMPLES)]
 struct Args {
@@ -88,9 +90,22 @@ enum Command {
         #[usage(long)]
         no_headings: bool,
     },
+    /// Print the verses a search finds, best first, each with the words around its hit.
+    #[usage(
+        after_long_help = "The query is FTS5's: words, \"a phrase\", prefix*, AND OR NOT.\n\nExample:\n  tiffin search lib.sqlite en_asv \"order of Melchizedek\" --limit 5"
+    )]
+    Search {
+        library: PathBuf,
+        /// The resource id.
+        id: String,
+        query: String,
+        /// How many verses; 20 if not given.
+        #[usage(long)]
+        limit: Option<u32>,
+    },
     /// Print the notes touching each reference, the resource's contents, or a search's best notes.
     #[usage(
-        after_long_help = "Each note prints as a header line (place, id, heading, fields) and its body.\n\nExamples:\n  tiffin notes lib.sqlite tyndale \"GEN 1:5\" --markdown\n  tiffin notes lib.sqlite en_tn --contents\n  tiffin notes lib.sqlite en_tn --search \"Melchizedek\" --text"
+        after_long_help = "Each note prints as a header line (place, id, heading, fields) and its body; a search prints the words around each hit unless a format is asked for.\n\nExamples:\n  tiffin notes lib.sqlite tyndale \"GEN 1:5\" --markdown\n  tiffin notes lib.sqlite en_tn --contents\n  tiffin notes lib.sqlite en_tn --search \"Melchizedek\" --text"
     )]
     Notes {
         library: PathBuf,
@@ -145,7 +160,7 @@ enum Command {
     },
     /// Run one statement that reads, tab-separated with a header row.
     #[usage(
-        after_long_help = "Readers use the v1_ views: v1_resources, v1_verses, v1_files, v1_notes, v1_contents, v1_articles, v1_article_refs.\n\nExample:\n  tiffin sql lib.sqlite \"SELECT * FROM v1_verses WHERE text MATCH 'Melchizedek'\""
+        after_long_help = "Plain views, readable by any SQLite: v1_resources, v1_files, v1_contents, v1_article_refs, v2_verses, v2_verse_search, v2_notes, v2_note_search, v2_articles, v2_article_search.\nBodies, through the tiffin_ functions registered here: tiffin_verses, tiffin_notes, tiffin_articles.\nFunctions: tiffin_inflate, tiffin_slice, tiffin_verse_text, tiffin_text, tiffin_markdown, tiffin_html, tiffin_snippet.\n\nExamples:\n  tiffin sql lib.sqlite \"SELECT book, chapter, verse FROM v2_verse_search WHERE search MATCH 'Melchizedek' ORDER BY rank\"\n  tiffin sql lib.sqlite \"SELECT usfm FROM tiffin_verses WHERE resource = 'en_asv' AND book = 'PSA' AND chapter = 110 AND verse = 4\""
     )]
     Sql {
         library: PathBuf,
@@ -265,6 +280,32 @@ fn run(command: Command) -> Result<(), String> {
                 println!("{out}");
             }
         }
+        Command::Search {
+            library,
+            id,
+            query,
+            limit,
+        } => {
+            let library = open(&library, false)?;
+            let bible = library.bible(&id).map_err(|e| e.to_string())?;
+            for verse in bible
+                .search(&query, limit.unwrap_or(20))
+                .map_err(|e| e.to_string())?
+            {
+                let to = if verse.verse_end > verse.verse {
+                    format!("-{}", verse.verse_end)
+                } else {
+                    String::new()
+                };
+                println!(
+                    "{} {}:{}{to}\t{}",
+                    verse.book,
+                    verse.chapter,
+                    verse.verse,
+                    verse.snippet(&query)
+                );
+            }
+        }
         Command::Notes {
             library,
             id,
@@ -276,6 +317,7 @@ fn run(command: Command) -> Result<(), String> {
             text,
             usfm,
         } => {
+            let picked = markdown || html || text || usfm;
             let render = Render::pick(markdown, html, text, usfm)?;
             let library = open(&library, false)?;
             let notes = library.notes(&id).map_err(|e| e.to_string())?;
@@ -286,8 +328,8 @@ fn run(command: Command) -> Result<(), String> {
                 }
                 return Ok(());
             }
-            let found = match (search, references) {
-                (Some(query), None) => notes.search(&query, 20),
+            let found = match (&search, references) {
+                (Some(query), None) => notes.search(query, 20),
                 (None, Some(references)) => notes.at_str(&references),
                 _ => return Err("give references, --contents or --search".into()),
             }
@@ -303,7 +345,11 @@ fn run(command: Command) -> Result<(), String> {
                 {
                     head.push_str(&format!("  {value}"));
                 }
-                println!("{head}\n{}\n", render.body(&note.usfm));
+                let body = match &search {
+                    Some(query) if !picked => note.snippet(query),
+                    _ => render.body(&note.usfm),
+                };
+                println!("{head}\n{body}\n");
             }
         }
         Command::Article {

@@ -11,7 +11,7 @@
 //!       search Melchizedek (n hits) with snippets  built … (a) … (b) …
 //! ```
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
@@ -209,7 +209,7 @@ fn search(conn: &Connection, chunked: bool) -> Vec<String> {
         .unwrap()
         .map(Result::unwrap)
         .collect();
-    let mut chapters: HashMap<(String, i64), (i64, Vec<u8>)> = HashMap::new();
+    let mut chapters: BTreeMap<(String, i64), (i64, Vec<u8>)> = BTreeMap::new();
     hits.into_iter()
         .map(|(book, chapter, verse, start, end)| {
             let usfm = if chunked {
@@ -302,7 +302,7 @@ fn report(label: &str, file: &Path) {
         .unwrap()
         .map(Result::unwrap)
         .collect();
-    let owners: HashMap<String, String> = conn
+    let owners: BTreeMap<String, String> = conn
         .prepare("SELECT name, tbl_name FROM sqlite_master")
         .unwrap()
         .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))

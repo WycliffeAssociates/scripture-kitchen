@@ -12,6 +12,7 @@
 use mise::books::BookKey;
 use reference::{Address, Point, Reference};
 
+use super::store::{self, Cache, Part};
 use super::{Library, SCHEMA_VERSION, offset, small};
 use crate::Error;
 use crate::notes::{self, Article, Parts, Scope};
@@ -27,6 +28,7 @@ pub struct NotesInstalled {
 pub struct Notes<'l> {
     db: &'l dyn Driver,
     id: String,
+    cache: Cache,
 }
 
 /// One item read back: its place, its typed fields, and its body as USFM.
@@ -59,6 +61,16 @@ impl Note {
 
     pub fn text(&self) -> String {
         notes::text(&self.usfm)
+    }
+
+    /// The words around the query's first hit in the body (heading if none),
+    /// the hit in `[…]`.
+    pub fn snippet(&self, query: &str) -> String {
+        let body = crate::snippet(&self.text(), query, 12);
+        match &self.heading {
+            Some(heading) if !body.contains('[') => crate::snippet(heading, query, 12),
+            _ => body,
+        }
     }
 }
 
@@ -103,38 +115,7 @@ impl Library {
         }
         let mut items = 0;
         self.transaction(|db| {
-            db.run(
-                "INSERT INTO resources (id, title, language, direction, copyright, sha256, schema)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
-                 ON CONFLICT (id) DO UPDATE SET title = ?2, language = ?3, direction = ?4,
-                     copyright = ?5, sha256 = ?6, schema = ?7",
-                &[
-                    id.into(),
-                    parts.title.as_deref().into(),
-                    parts.language.as_deref().into(),
-                    parts.direction.as_deref().into(),
-                    parts.copyright.as_deref().into(),
-                    sha256.into(),
-                    SCHEMA_VERSION.into(),
-                ],
-            )?;
-            delete(db, id)?;
-            for book in &parts.books {
-                items += write_book(db, id, book)?;
-            }
-            for article in &parts.articles {
-                write_article(db, id, article)?;
-            }
-            db.run(
-                "INSERT INTO note_text (rowid, heading, text)
-                 SELECT item, heading, text FROM items WHERE resource = ?1",
-                &[id.into()],
-            )?;
-            db.run(
-                "INSERT INTO article_text (rowid, title, text)
-                 SELECT article, title, text FROM articles WHERE resource = ?1",
-                &[id.into()],
-            )?;
+            items = write(db, id, parts, sha256)?;
             Ok(())
         })?;
         Ok(NotesInstalled {
@@ -155,19 +136,55 @@ impl Library {
         Ok(Notes {
             db: self.db.as_ref(),
             id: id.to_owned(),
+            cache: Cache::default(),
         })
     }
 }
 
+/// Writes the parts in the caller's transaction; how many items.
+pub(super) fn write(
+    db: &dyn Driver,
+    id: &str,
+    parts: &Parts,
+    sha256: &str,
+) -> Result<usize, Error> {
+    db.run(
+        "INSERT INTO resources (id, title, language, direction, copyright, sha256, schema)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+         ON CONFLICT (id) DO UPDATE SET title = ?2, language = ?3, direction = ?4,
+             copyright = ?5, sha256 = ?6, schema = ?7",
+        &[
+            id.into(),
+            parts.title.as_deref().into(),
+            parts.language.as_deref().into(),
+            parts.direction.as_deref().into(),
+            parts.copyright.as_deref().into(),
+            sha256.into(),
+            SCHEMA_VERSION.into(),
+        ],
+    )?;
+    delete(db, id)?;
+    let mut items = 0;
+    for book in &parts.books {
+        items += write_book(db, id, book)?;
+    }
+    for article in &parts.articles {
+        write_article(db, id, article)?;
+    }
+    Ok(items)
+}
+
 pub(super) fn delete(db: &dyn Driver, id: &str) -> Result<(), Error> {
     db.run(
-        "INSERT INTO note_text (note_text, rowid, heading, text)
-         SELECT 'delete', item, heading, text FROM items WHERE resource = ?1",
+        "DELETE FROM note_text WHERE rowid IN (SELECT item FROM items WHERE resource = ?1)",
         &[id.into()],
     )?;
     db.run(
-        "INSERT INTO article_text (article_text, rowid, title, text)
-         SELECT 'delete', article, title, text FROM articles WHERE resource = ?1",
+        "DELETE FROM article_text WHERE rowid IN (SELECT article FROM articles WHERE resource = ?1)",
+        &[id.into()],
+    )?;
+    db.run(
+        "DELETE FROM chunks WHERE resource = ?1 AND part = 'notes'",
         &[id.into()],
     )?;
     for table in ["items", "notes", "article_refs", "articles"] {
@@ -196,26 +213,45 @@ fn scope_of(name: &str) -> Scope {
     }
 }
 
+fn next_id(db: &dyn Driver, sql: &str) -> Result<i64, Error> {
+    Ok(db
+        .rows(sql, &[])?
+        .first()
+        .and_then(|row| row[0].int())
+        .unwrap_or(1))
+}
+
 fn write_book(db: &dyn Driver, id: &str, book: &notes::Book) -> Result<usize, Error> {
     let code = book.book.to_string();
     db.run(
-        "INSERT INTO notes (resource, book, sort, usfm) VALUES (?1, ?2, ?3, ?4)",
+        "INSERT INTO notes (resource, book, sort, size) VALUES (?1, ?2, ?3, ?4)",
         &[
             id.into(),
             code.as_str().into(),
             (mise::books::canonical_rank(book.book) as i64).into(),
-            Value::Blob(book.usfm.as_bytes().to_vec()),
+            (book.usfm.len() as i64).into(),
         ],
     )?;
+    store::write(
+        db,
+        id,
+        Part::Notes,
+        &code,
+        book.usfm.as_bytes(),
+        &store::chunk_starts(&book.usfm),
+    )?;
+    let next = next_id(db, "SELECT coalesce(max(item), 0) + 1 FROM items")?;
     let items = notes::items(&book.usfm);
     for (i, item) in items.iter().enumerate() {
+        let row = next + i as i64;
         let to = item.to.unwrap_or((item.chapter, item.verse));
         let fields = book.fields.get(i).cloned().flatten();
         db.run(
-            "INSERT INTO items (resource, book, scope, chapter, verse, to_chapter, to_verse, id, quote,
-                 occurrence, support, heading, body_start, body_end, fields, text)
+            "INSERT INTO items (item, resource, book, scope, chapter, verse, to_chapter, to_verse, id,
+                 quote, occurrence, support, heading, body_start, body_end, fields)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)",
             &[
+                row.into(),
                 id.into(),
                 code.as_str().into(),
                 scope_name(item.scope, item.verse).into(),
@@ -231,6 +267,13 @@ fn write_book(db: &dyn Driver, id: &str, book: &notes::Book) -> Result<usize, Er
                 (item.body.start as i64).into(),
                 (item.body.end as i64).into(),
                 fields.as_deref().into(),
+            ],
+        )?;
+        db.run(
+            "INSERT INTO note_text (rowid, heading, text) VALUES (?1, ?2, ?3)",
+            &[
+                row.into(),
+                item.heading.as_deref().into(),
                 notes::text(&book.usfm[item.body.clone()]).as_str().into(),
             ],
         )?;
@@ -239,14 +282,25 @@ fn write_book(db: &dyn Driver, id: &str, book: &notes::Book) -> Result<usize, Er
 }
 
 fn write_article(db: &dyn Driver, id: &str, article: &Article) -> Result<(), Error> {
+    let row = next_id(db, "SELECT coalesce(max(article), 0) + 1 FROM articles")?;
     db.run(
-        "INSERT INTO articles (resource, key, title, usfm, fields, text) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        "INSERT INTO articles (article, resource, key, title, size, body, fields)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
         &[
+            row.into(),
             id.into(),
             article.key.as_str().into(),
             article.title.as_str().into(),
-            Value::Blob(article.usfm.as_bytes().to_vec()),
+            (article.usfm.len() as i64).into(),
+            Value::Blob(store::deflate(article.usfm.as_bytes())),
             article.fields.as_deref().into(),
+        ],
+    )?;
+    db.run(
+        "INSERT INTO article_text (rowid, title, text) VALUES (?1, ?2, ?3)",
+        &[
+            row.into(),
+            article.title.as_str().into(),
             article.text().as_str().into(),
         ],
     )?;
@@ -305,7 +359,7 @@ fn bounds(reference: &Reference) -> Option<((u16, u16), (u16, u16))> {
 }
 
 /// [`bounds`] read back: a whole chapter run is `Chapters` again.
-fn reference(book: BookKey, from: (u16, u16), to: (u16, u16)) -> Reference {
+pub(super) fn reference(book: BookKey, from: (u16, u16), to: (u16, u16)) -> Reference {
     let address = if from == (0, 0) && to == (0, 0) {
         Address::Intro
     } else if from.1 == 0 && to.1 == last_verse(book, to.0) {
@@ -324,17 +378,16 @@ fn reference(book: BookKey, from: (u16, u16), to: (u16, u16)) -> Reference {
 
 const NOTE_COLUMNS: &str =
     "i.book, i.scope, i.chapter, i.verse, i.to_chapter, i.to_verse, i.id, i.quote,
-    i.occurrence, i.support, i.heading, i.fields,
-    substr(n.usfm, i.body_start + 1, i.body_end - i.body_start)";
+    i.occurrence, i.support, i.heading, i.fields, i.body_start, i.body_end";
 
-fn book_key(value: &Value) -> BookKey {
+pub(super) fn book_key(value: &Value) -> BookKey {
     value
         .text()
         .and_then(|code| mise::books::upper3(code.as_bytes()))
         .map_or(BookKey::new(*b"XXA"), BookKey::new)
 }
 
-fn note(row: Vec<Value>) -> Note {
+fn note(row: &[Value]) -> Note {
     let text = |at: usize| row[at].text().map(str::to_owned);
     let (chapter, verse) = (small(&row[2]), small(&row[3]));
     let to = (small(&row[4]), small(&row[5]));
@@ -350,18 +403,31 @@ fn note(row: Vec<Value>) -> Note {
         support: text(9),
         heading: text(10),
         fields: text(11),
-        usfm: row
-            .into_iter()
-            .nth(12)
-            .and_then(Value::into_blob)
-            .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
-            .unwrap_or_default(),
+        usfm: String::new(),
     }
 }
 
 impl Notes<'_> {
     pub fn id(&self) -> &str {
         &self.id
+    }
+
+    /// Notes from [`NOTE_COLUMNS`] rows, each body read from its book's chunks.
+    fn notes(&self, rows: Vec<Vec<Value>>) -> Result<Vec<Note>, Error> {
+        rows.iter()
+            .map(|row| {
+                let mut found = note(row);
+                let range = offset(&row[12]) as usize..offset(&row[13]) as usize;
+                found.usfm = self.cache.read(
+                    self.db,
+                    &self.id,
+                    Part::Notes,
+                    &found.book.to_string(),
+                    range,
+                )?;
+                Ok(found)
+            })
+            .collect()
     }
 
     /// Every item touching the reference, in book order: a verse range gets
@@ -391,12 +457,11 @@ impl Notes<'_> {
         let rows = self.db.rows(
             &format!(
                 "SELECT {NOTE_COLUMNS} FROM items AS i
-                 JOIN notes AS n ON n.resource = i.resource AND n.book = i.book
                  WHERE i.resource = ?1 AND i.book = ?2 AND {place} ORDER BY i.body_start"
             ),
             &params,
         )?;
-        Ok(rows.into_iter().map(note).collect())
+        self.notes(rows)
     }
 
     /// [`Notes::at`] for each reference `reference::parse` reads.
@@ -428,13 +493,13 @@ impl Notes<'_> {
             .collect())
     }
 
-    /// FTS5 over each item's heading and body text, best first.
+    /// FTS5 over each item's heading and body text, best first;
+    /// [`Note::snippet`] shows where.
     pub fn search(&self, query: &str, limit: u32) -> Result<Vec<Note>, Error> {
         let rows = self.db.rows(
             &format!(
                 "SELECT {NOTE_COLUMNS} FROM note_text AS f
                  JOIN items AS i ON i.item = f.rowid
-                 JOIN notes AS n ON n.resource = i.resource AND n.book = i.book
                  WHERE note_text MATCH ?2 AND i.resource = ?1 ORDER BY f.rank LIMIT ?3"
             ),
             &[
@@ -443,12 +508,12 @@ impl Notes<'_> {
                 i64::from(limit).into(),
             ],
         )?;
-        Ok(rows.into_iter().map(note).collect())
+        self.notes(rows)
     }
 
     pub fn article(&self, key: &str) -> Result<Option<Article>, Error> {
         let rows = self.db.rows(
-            "SELECT key, title, usfm, fields FROM articles WHERE resource = ?1 AND key = ?2",
+            "SELECT key, title, body, fields FROM articles WHERE resource = ?1 AND key = ?2",
             &[self.id.as_str().into(), key.into()],
         )?;
         let Some(mut row) = rows.into_iter().next() else {
@@ -458,10 +523,12 @@ impl Notes<'_> {
             key: row[0].text().unwrap_or_default().to_owned(),
             title: row[1].text().unwrap_or_default().to_owned(),
             fields: row[3].text().map(str::to_owned),
-            usfm: core::mem::replace(&mut row[2], Value::Null)
-                .into_blob()
-                .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
-                .unwrap_or_default(),
+            usfm: String::from_utf8(store::inflate(
+                &core::mem::replace(&mut row[2], Value::Null)
+                    .into_blob()
+                    .unwrap_or_default(),
+            )?)
+            .map_err(|_| Error::NotUtf8(key.to_owned()))?,
             refs: Vec::new(),
             further: Vec::new(),
         };

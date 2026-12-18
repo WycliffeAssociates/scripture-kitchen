@@ -206,7 +206,7 @@ fn search_reaches_headings_and_bodies() {
     assert_eq!(
         rows(
             &library,
-            "SELECT book, chapter, verse, heading FROM v1_notes WHERE resource = 'study' AND heading MATCH 'beginning'"
+            "SELECT book, chapter, verse, heading FROM v2_note_search WHERE resource = 'study' AND heading_search MATCH 'beginning'"
         ),
         [[
             Value::Text("GEN".into()),
@@ -218,9 +218,21 @@ fn search_reaches_headings_and_bodies() {
     assert_eq!(
         rows(
             &library,
-            "SELECT usfm FROM v1_notes WHERE resource = 'study' AND text MATCH 'generations'"
+            "SELECT n.usfm, n.markdown FROM v2_note_search AS s JOIN tiffin_notes AS n USING (resource, book, id)
+             WHERE s.resource = 'study' AND s.search MATCH 'generations'"
         ),
-        [[Value::Text("\\p Generations.\n".into())]]
+        [[
+            Value::Text("\\p Generations.\n".into()),
+            Value::Text("Generations.".into())
+        ]]
+    );
+    assert_eq!(
+        shape(&notes.search("generations", 10).unwrap()),
+        ["GEN 2:4 Generations."]
+    );
+    assert_eq!(
+        notes.search("week", 10).unwrap()[0].snippet("week"),
+        "The whole [week]. See Creation."
     );
 }
 
@@ -256,7 +268,7 @@ fn an_article_opens_by_key_and_is_found_by_its_passages() {
     assert_eq!(
         rows(
             &library,
-            "SELECT DISTINCT a.key FROM v1_article_refs AS r JOIN v1_articles AS a USING (resource)
+            "SELECT DISTINCT a.key FROM v1_article_refs AS r JOIN v2_articles AS a USING (resource)
              WHERE a.key = r.article AND r.book = 'GEN' AND r.chapter <= 12 AND r.to_chapter >= 12"
         ),
         [[Value::Text("Abraham".into())]]
@@ -264,9 +276,19 @@ fn an_article_opens_by_key_and_is_found_by_its_passages() {
     assert_eq!(
         rows(
             &library,
-            "SELECT key FROM v1_articles WHERE resource = 'study' AND title MATCH 'creation'"
+            "SELECT key FROM v2_article_search WHERE resource = 'study' AND search MATCH 'title: creation'"
         ),
         [[Value::Text("TheCreation".into())]]
+    );
+    assert_eq!(
+        rows(
+            &library,
+            "SELECT usfm, tiffin_html(usfm) FROM tiffin_articles WHERE key = 'Abraham'"
+        ),
+        [[
+            Value::Text(parts().articles[1].usfm.clone()),
+            Value::Text(parts().articles[1].html())
+        ]]
     );
 }
 
@@ -321,7 +343,7 @@ fn a_reinstall_replaces_the_notes_and_a_bible_beside_them_is_untouched() {
         rows(&library, "SELECT parts FROM v1_resources"),
         [[Value::Text("bible notes articles".into())]]
     );
-    let verses = rows(&library, "SELECT count(*) FROM v1_verses");
+    let verses = rows(&library, "SELECT count(*) FROM v2_verses");
     let mut fewer = parts();
     fewer.books.truncate(1);
     fewer.articles.clear();
@@ -332,10 +354,10 @@ fn a_reinstall_replaces_the_notes_and_a_bible_beside_them_is_untouched() {
     assert_eq!((installed.items, installed.articles), (7, 0));
     let count = |sql: &str| rows(&library, sql)[0][0].clone();
     assert_eq!(count("SELECT count(*) FROM items"), Value::Int(7));
-    assert_eq!(count("SELECT count(*) FROM v1_notes"), Value::Int(7));
+    assert_eq!(count("SELECT count(*) FROM tiffin_notes"), Value::Int(7));
     assert_eq!(count("SELECT count(*) FROM article_refs"), Value::Int(0));
     assert_eq!(count("SELECT count(*) FROM note_text"), Value::Int(7));
-    assert_eq!(rows(&library, "SELECT count(*) FROM v1_verses"), verses);
+    assert_eq!(rows(&library, "SELECT count(*) FROM v2_verses"), verses);
     assert_eq!(
         rows(&library, "SELECT parts, sha256 FROM v1_resources"),
         [[
@@ -351,6 +373,7 @@ fn a_reinstall_replaces_the_notes_and_a_bible_beside_them_is_untouched() {
         "article_refs",
         "note_text",
         "books",
+        "chunks",
     ] {
         assert_eq!(
             count(&format!("SELECT count(*) FROM {table}")),
@@ -365,7 +388,44 @@ fn the_notes_views_keep_their_columns() {
     let library = library();
     let columns = |view: &str| library.select(&format!("SELECT * FROM {view}")).unwrap().0;
     assert_eq!(
-        columns("v1_notes"),
+        columns("v2_notes"),
+        [
+            "resource",
+            "book",
+            "scope",
+            "chapter",
+            "verse",
+            "to_chapter",
+            "to_verse",
+            "id",
+            "quote",
+            "occurrence",
+            "support",
+            "heading",
+            "fields",
+            "body_start",
+            "body_end"
+        ]
+    );
+    assert_eq!(
+        columns("v2_note_search"),
+        [
+            "resource",
+            "book",
+            "scope",
+            "chapter",
+            "verse",
+            "to_chapter",
+            "to_verse",
+            "id",
+            "heading",
+            "search",
+            "heading_search",
+            "rank"
+        ]
+    );
+    assert_eq!(
+        columns("tiffin_notes"),
         [
             "resource",
             "book",
@@ -381,8 +441,8 @@ fn the_notes_views_keep_their_columns() {
             "heading",
             "fields",
             "usfm",
-            "text",
-            "rank"
+            "markdown",
+            "text"
         ]
     );
     assert_eq!(
@@ -392,8 +452,18 @@ fn the_notes_views_keep_their_columns() {
         ]
     );
     assert_eq!(
-        columns("v1_articles"),
-        ["resource", "key", "title", "fields", "usfm", "text", "rank"]
+        columns("v2_articles"),
+        ["resource", "key", "title", "fields", "size"]
+    );
+    assert_eq!(
+        columns("v2_article_search"),
+        ["resource", "key", "title", "search", "rank"]
+    );
+    assert_eq!(
+        columns("tiffin_articles"),
+        [
+            "resource", "key", "title", "fields", "usfm", "markdown", "text"
+        ]
     );
     assert_eq!(
         columns("v1_article_refs"),
@@ -463,7 +533,7 @@ fn a_schema_1_library_rebuilds_its_bibles_from_their_stored_books() {
     );
     assert_eq!(
         rows(&library, "SELECT value FROM tiffin WHERE key = 'schema'"),
-        [[Value::Text("2".into())]]
+        [[Value::Text("3".into())]]
     );
     let piece = &library
         .bible("en_bsb")
@@ -477,5 +547,97 @@ fn a_schema_1_library_rebuilds_its_bibles_from_their_stored_books() {
         piece.usfm()
     );
     drop(library);
+    let _ = std::fs::remove_file(&path);
+}
+
+#[test]
+fn a_schema_2_library_rebuilds_its_notes_and_articles_from_what_it_stores() {
+    let path = std::env::temp_dir().join(format!(
+        "tiffin-v2-{}-{:?}.sqlite",
+        std::process::id(),
+        std::thread::current().id()
+    ));
+    let _ = std::fs::remove_file(&path);
+    {
+        let conn = rusqlite::Connection::open(&path).unwrap();
+        conn.execute_batch(include_str!("fixtures/schema_v2.sql"))
+            .unwrap();
+        let p = parts();
+        conn.execute(
+            "INSERT INTO resources (id, title, language, direction, copyright, sha256, schema)
+             VALUES ('study', ?1, ?2, ?3, ?4, 'c0ffee', 2)",
+            rusqlite::params![p.title, p.language, p.direction, p.copyright],
+        )
+        .unwrap();
+        for (sort, book) in p.books.iter().enumerate() {
+            let code = book.book.to_string();
+            conn.execute(
+                "INSERT INTO notes (resource, book, sort, usfm) VALUES ('study', ?1, ?2, ?3)",
+                rusqlite::params![code, sort as i64, book.usfm.as_bytes()],
+            )
+            .unwrap();
+            for (at, item) in tiffin::notes::items(&book.usfm).iter().enumerate() {
+                conn.execute(
+                    "INSERT INTO items (resource, book, scope, chapter, verse, to_chapter, to_verse,
+                         body_start, body_end, fields, text)
+                     VALUES ('study', ?1, 'verse', 0, 0, 0, 0, ?2, ?3, ?4, '')",
+                    rusqlite::params![
+                        code,
+                        item.body.start as i64,
+                        item.body.end as i64,
+                        book.fields.get(at).cloned().flatten()
+                    ],
+                )
+                .unwrap();
+            }
+        }
+        for article in &p.articles {
+            conn.execute(
+                "INSERT INTO articles (resource, key, title, usfm, fields, text)
+                 VALUES ('study', ?1, ?2, ?3, ?4, '')",
+                rusqlite::params![
+                    article.key,
+                    article.title,
+                    article.usfm.as_bytes(),
+                    article.fields
+                ],
+            )
+            .unwrap();
+        }
+        let refs = [
+            ("TheCreation", "refs", "GEN", 1, 0, 2, 25),
+            ("TheCreation", "further", "PSA", 33, 6, 33, 9),
+            ("Abraham", "refs", "GEN", 11, 26, 25, 11),
+            ("Abraham", "further", "GEN", 1, 28, 1, 28),
+        ];
+        for (article, kind, book, c, v, c2, v2) in refs {
+            conn.execute(
+                "INSERT INTO article_refs (resource, article, kind, book, chapter, verse, to_chapter, to_verse)
+                 VALUES ('study', ?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                rusqlite::params![article, kind, book, c, v, c2, v2],
+            )
+            .unwrap();
+        }
+    }
+    let rebuilt = Library::open(rusqlite::Connection::open(&path).unwrap()).unwrap();
+    let fresh = library();
+    for sql in [
+        "SELECT value FROM tiffin WHERE key = 'schema'",
+        "SELECT * FROM v1_resources",
+        "SELECT * FROM v2_notes",
+        "SELECT * FROM tiffin_notes",
+        "SELECT * FROM v1_contents",
+        "SELECT * FROM tiffin_articles",
+        "SELECT * FROM v1_article_refs ORDER BY article, kind",
+        "SELECT id FROM v2_note_search WHERE search MATCH 'light' ORDER BY rank",
+    ] {
+        assert_eq!(rows(&rebuilt, sql), rows(&fresh, sql), "{sql}");
+    }
+    let notes = rebuilt.notes("study").unwrap();
+    assert_eq!(
+        notes.article("TheCreation").unwrap().unwrap(),
+        parts().articles[0]
+    );
+    drop(rebuilt);
     let _ = std::fs::remove_file(&path);
 }

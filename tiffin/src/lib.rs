@@ -16,17 +16,19 @@ mod container;
 mod library;
 pub mod notes;
 mod piece;
+mod snippet;
 mod sql;
 
 pub use container::{Container, sha256};
 #[cfg(feature = "sqlite")]
 pub use library::{
     Bible, Entry, Installed, Library, Listing, Note, Notes, NotesInstalled, RefKind, Resource,
-    SCHEMA_VERSION,
+    SCHEMA_VERSION, Verse,
 };
 pub use piece::{Found, Passage, Piece, Span};
 #[cfg(feature = "sqlite")]
 pub use rusqlite;
+pub use snippet::snippet;
 pub use sql::Value;
 pub use usfm_onion::Filter;
 pub use usfm_onion::blocks::{Block, Blocks, Show};

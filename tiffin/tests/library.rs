@@ -64,10 +64,10 @@ fn key(code: &[u8; 3]) -> BookKey {
 fn reinstalling_the_same_resource_changes_nothing() {
     let library = library(GOSPELS);
     let before = counts(&library);
-    let verse_rows = int(&library, "SELECT count(*) FROM v1_verses");
+    let verse_rows = int(&library, "SELECT count(*) FROM v2_verses");
     library.install("en_bsb", &container(GOSPELS), SHA).unwrap();
     assert_eq!(counts(&library), before);
-    assert_eq!(int(&library, "SELECT count(*) FROM v1_verses"), verse_rows);
+    assert_eq!(int(&library, "SELECT count(*) FROM v2_verses"), verse_rows);
     assert_eq!(before[0], 3);
     assert_eq!(before[3], 1);
 }
@@ -109,7 +109,7 @@ fn one_book_is_replaced_and_the_others_are_untouched() {
     );
     let text = rows(
         &library,
-        "SELECT text FROM v1_verses WHERE book = 'MAT' AND chapter = 4 AND verse = 1",
+        "SELECT text FROM tiffin_verses WHERE book = 'MAT' AND chapter = 4 AND verse = 1",
     );
     assert_eq!(
         text,
@@ -130,7 +130,15 @@ fn removing_deletes_every_row_of_the_resource() {
     let library = library(GOSPELS);
     assert!(library.remove("en_bsb").unwrap());
     assert_eq!(counts(&library), [0, 0, 0, 0]);
-    assert_eq!(int(&library, "SELECT count(*) FROM v1_verses"), 0);
+    assert_eq!(int(&library, "SELECT count(*) FROM v2_verses"), 0);
+    assert_eq!(int(&library, "SELECT count(*) FROM chunks"), 0);
+    assert_eq!(
+        int(
+            &library,
+            "SELECT count(*) FROM verse_text WHERE verse_text MATCH 'Jesus'"
+        ),
+        0
+    );
     assert!(matches!(library.bible("en_bsb"), Err(Error::NoResource(_))));
     assert!(!library.remove("en_bsb").unwrap());
 }
@@ -292,11 +300,11 @@ fn every_rung_renders() {
 }
 
 #[test]
-fn verses_are_searchable_through_v1_verses() {
+fn verses_are_searchable_through_v2_verse_search() {
     let library = library(&["19PSABSB.usfm", "59HEBBSB.usfm"]);
     let hits = rows(
         &library,
-        "SELECT book, chapter, verse FROM v1_verses WHERE text MATCH 'Melchizedek' ORDER BY book, chapter, verse",
+        "SELECT book, chapter, verse FROM v2_verse_search WHERE search MATCH 'Melchizedek' ORDER BY book, chapter, verse",
     );
     let hits: Vec<String> = hits
         .iter()
@@ -327,7 +335,71 @@ fn verses_are_searchable_through_v1_verses() {
 }
 
 #[test]
-fn the_v1_views_keep_their_columns() {
+fn a_verse_search_is_best_first_with_its_words_around_the_hit() {
+    let library = library(&["19PSABSB.usfm", "59HEBBSB.usfm"]);
+    let bible = library.bible("en_bsb").unwrap();
+    let hits = bible.search("\"order of melchizedek\"", 20).unwrap();
+    assert_eq!(hits.len(), 6);
+    let psalm = hits
+        .iter()
+        .find(|hit| hit.book == key(b"PSA"))
+        .expect("PSA 110:4");
+    assert_eq!((psalm.chapter, psalm.verse), (110, 4));
+    assert!(psalm.usfm.starts_with("\\v 4"), "{}", psalm.usfm);
+    assert!(
+        psalm
+            .snippet("\"order of melchizedek\"")
+            .contains("[order of Melchizedek]"),
+        "{}",
+        psalm.snippet("\"order of melchizedek\"")
+    );
+    assert_eq!(
+        rows(
+            &library,
+            "SELECT text FROM tiffin_verses WHERE book = 'PSA' AND chapter = 110 AND verse = 4"
+        ),
+        [[Value::Text(psalm.text.clone())]]
+    );
+}
+
+#[test]
+fn bare_sqlite_reads_every_plain_view_and_only_the_tiffin_views_need_tiffin() {
+    let path = std::env::temp_dir().join(format!("tiffin-bare-{}.sqlite", std::process::id()));
+    let _ = std::fs::remove_file(&path);
+    {
+        let library = Library::open(rusqlite::Connection::open(&path).unwrap()).unwrap();
+        library
+            .install("en_bsb", &container(&["57TITBSB.usfm"]), SHA)
+            .unwrap();
+    }
+    let bare = rusqlite::Connection::open(&path).unwrap();
+    let count = |sql: &str| bare.query_row(sql, [], |row| row.get::<_, i64>(0));
+    let plain: Vec<String> = bare
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'view' AND name NOT LIKE 'tiffin_%'")
+        .unwrap()
+        .query_map([], |row| row.get(0))
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap();
+    assert!(plain.len() >= 10, "{plain:?}");
+    for view in &plain {
+        count(&format!("SELECT count(*) FROM {view}")).unwrap();
+    }
+    assert!(count("SELECT count(*) FROM v2_verse_search WHERE search MATCH 'grace'").unwrap() > 0);
+    let readme: String = bare
+        .query_row("SELECT value FROM tiffin WHERE key = 'readme'", [], |row| {
+            row.get(0)
+        })
+        .unwrap();
+    assert!(readme.contains("tiffin sql"), "{readme}");
+    let error = count("SELECT count(*) FROM tiffin_verses").unwrap_err();
+    assert!(error.to_string().contains("no such function"), "{error}");
+    drop(bare);
+    let _ = std::fs::remove_file(&path);
+}
+
+#[test]
+fn the_views_keep_their_columns() {
     let library = library(&["57TITBSB.usfm"]);
     let columns = |view: &str| library.select(&format!("SELECT * FROM {view}")).unwrap().0;
     assert_eq!(
@@ -344,7 +416,31 @@ fn the_v1_views_keep_their_columns() {
         ]
     );
     assert_eq!(
-        columns("v1_verses"),
+        columns("v2_verses"),
+        [
+            "resource",
+            "book",
+            "chapter",
+            "verse",
+            "verse_end",
+            "span_start",
+            "span_end"
+        ]
+    );
+    assert_eq!(
+        columns("v2_verse_search"),
+        [
+            "resource",
+            "book",
+            "chapter",
+            "verse",
+            "verse_end",
+            "search",
+            "rank"
+        ]
+    );
+    assert_eq!(
+        columns("tiffin_verses"),
         [
             "resource",
             "book",
@@ -358,7 +454,7 @@ fn the_v1_views_keep_their_columns() {
     assert_eq!(columns("v1_files"), ["resource", "path", "bytes"]);
     assert_eq!(
         rows(&library, "SELECT value FROM tiffin WHERE key = 'schema'"),
-        [[Value::Text("2".into())]]
+        [[Value::Text("3".into())]]
     );
     assert_eq!(
         rows(&library, "SELECT parts FROM v1_resources"),
