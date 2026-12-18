@@ -7,4 +7,5 @@ tiffin's notes readers. All CC BY-SA 4.0:
 - `md_tq/`: unfoldingWord® Translation Questions in markdown folders, tag v18.
 - `wa_tn/`: Wycliffe Associates Translation Notes (markdown folders).
 - `tyndale/`: Tyndale Open Study Notes, release 1.25, © Tyndale House
-  Publishers, CC BY-SA 4.0.
+  Publishers, CC BY-SA 4.0. `Profiles.xml` (AdamAndEve) and `ThemeNotes.xml`
+  (TheCreation, Blessing) are whole items, unmodified, cut from the release.

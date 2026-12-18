@@ -4,6 +4,9 @@
 //! Library::open(conn)?.install("en_bsb", &Container::read(dir)?, sha)?
 //! library.bible("en_bsb")?.passage_str("MAT 4:1-11; MRK 1:12-13; LUK 4:1-13")?
 //!     → 3 pieces: Whole, Whole, Whole; each span(), usfm(), text(), blocks(), html(), usj()
+//! library.install_notes("tyndale", &parts, sha)?            parts: tiffin-prep's output
+//! library.notes("tyndale")?.at_str("GEN 1:5")?             → every note touching 1:5; markdown(), html(), text()
+//! library.notes("tyndale")?.article("AdamAndEve")?         → Some(Article { title, usfm, refs, further })
 //! ```
 //!
 //! The library format, the views and the CLI: `README.md`.
