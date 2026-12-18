@@ -17,6 +17,7 @@ usfm_onion = { path = "../onion", version = "0.1.33" }
 miniz_oxide.workspace = true
 rusqlite = { version = ">=0.32, <0.45", features = ["bundled", "functions"], optional = true }
 sha2 = "0.10"
+unicode-normalization = "0.1"
 serde_json = { version = "1", optional = true }
 usage-rs = { workspace = true, optional = true }
 

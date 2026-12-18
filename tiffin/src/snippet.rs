@@ -8,8 +8,13 @@
 //! snippet(text, "melch*", 12)                     → a prefix matches: "[Melchizedek]"
 //! ```
 //!
-//! Words are FTS5's: runs of letters and digits, compared case-folded.
+//! Words are FTS5's unicode61 words: runs of letters and digits, compared
+//! lowercased with Latin diacritics removed (`Elōhim` is `elohim`, `θεός`
+//! keeps its accent, `ς` is `σ`); a combining mark U+0300–U+036F inside a word
+//! is dropped.
 //! Operators (`AND OR NOT NEAR`), column filters and `^` are skipped.
+
+use unicode_normalization::UnicodeNormalization;
 
 /// Up to `words` words around the first word the query names, the hit bracketed.
 pub fn snippet(text: &str, query: &str, words: usize) -> String {
@@ -67,7 +72,10 @@ fn tokens(text: &str) -> Vec<core::ops::Range<usize>> {
     let mut out = Vec::new();
     let mut start = None;
     for (at, c) in text.char_indices() {
-        match (c.is_alphanumeric(), start) {
+        match (
+            c.is_alphanumeric() || (start.is_some() && is_diacritic(c)),
+            start,
+        ) {
             (true, None) => start = Some(at),
             (false, Some(from)) => {
                 out.push(from..at);
@@ -83,7 +91,25 @@ fn tokens(text: &str) -> Vec<core::ops::Range<usize>> {
 }
 
 fn fold(word: &str) -> String {
-    word.to_lowercase()
+    let mut out = String::with_capacity(word.len());
+    for c in word.chars().flat_map(char::to_lowercase) {
+        if is_latin(c) {
+            let mut parts = core::iter::once(c).nfd();
+            out.extend(parts.next());
+            out.extend(parts.filter(|c| !is_diacritic(*c)));
+        } else if !is_diacritic(c) {
+            out.push(if c == 'ς' { 'σ' } else { c });
+        }
+    }
+    out
+}
+
+fn is_diacritic(c: char) -> bool {
+    ('\u{300}'..='\u{36f}').contains(&c)
+}
+
+fn is_latin(c: char) -> bool {
+    matches!(c, '\u{c0}'..='\u{24f}' | '\u{1e00}'..='\u{1eff}')
 }
 
 /// `"order of melchizedek" bread*` → [[order, of, melchizedek], [bread*]].
