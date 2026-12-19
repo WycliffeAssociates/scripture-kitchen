@@ -822,6 +822,73 @@ available from [ULT](https://www.unfoldingword.org/ult),
 and [Translation Words](https://www.unfoldingword.org/utw) (CC BY-SA 4.0).
 The demo joins their USFM and TSV to WA articles and UBS senses as described above.
 
+### Critical apparatus
+
+At John 1:18, which editions read “God” and which read “Son”? Install the
+two current TAGNT text files together in one folder and the four TAHOT
+files in another. Use the word rows from
+[Translators Amalgamated OT+NT](https://github.com/STEPBible/STEPBible-Data/tree/5de0a47f35f0fc13dfe1430d104e5db8a4285f9c/Translators%20Amalgamated%20OT%2BNT).
+
+```sh
+tiffin-prep lib.sqlite tagnt/ --id tagnt
+tiffin-prep lib.sqlite tahot/ --id tahot
+```
+
+```rust
+let bible = library.bible("tagnt")?;
+let john = reference::parse("JHN 1:18")?[0];
+let sites = bible.variants_at(&john)?;                    // words 5 and 7
+let site = bible.variants_at_word(john.book, 1, 18, 7)?; // sites[1].apparatus
+```
+
+```text
+Jhn.1.18#05=ko      ὁ       Tyn TR Byz
+Jhn.1.18#07=N(K)O   θεὸς    NA28 NA27 SBL WH Treg
+                     υἱός    Tyn TR Byz
+Gen.9.21#07=Q(K)    אָהֳלֽוֹ   Q   Qere, read
+                     אָהֳלֹה   K   Ketiv, written
+                     אָהֳלֹֽה  L   Leningrad spelling
+```
+
+The Shelf takes `tiffin_prep::amalgamated(&source)?.unwrap().bible` through
+`add` and has the same two reads. Word numbers are one-based `Word.seq`
+in the amalgamation. `Apparatus.source` keeps STEP's address because its
+numbers can restart within a verse or indicate inserted words like
+`Gen.4.8#0501=X`. A word without a recorded difference returns `None`.
+
+Each `Reading` has a kind (base, variant or spelling), text and the supporting
+edition or witness codes. TAGNT marks some words by presence in a subset of
+editions alone. A suffix like `TR»1` marks displacement in that edition.
+TAHOT also uses codes for editorial decisions, including `R` for restorations
+and `X` for Hebrew reconstructed from Greek. Empty Qere readings retain a
+word slot. The API reports the support STEP gives and leaves unlisted
+witnesses unspecified.
+
+```sql
+SELECT json_extract(w.value, '$.apparatus.readings')
+FROM tiffin_verse_words AS v, json_each(v.words) AS w
+WHERE v.resource = 'tagnt' AND v.book = 'JHN' AND v.chapter = 1
+  AND v.verse = 18 AND json_extract(w.value, '$.seq') = 7;
+```
+
+The `x-apparatus` attribute on a USFM `\w` carries the readings. The word
+index covers the displayed forms, lemmas and Strong's keys. Alternate
+readings stay out of reader text and search. TAGNT takes 4.34 MB and TAHOT
+10.87 MB after VACUUM. The attributes add 246 KB and 79 KB respectively
+to compressed chapters.
+
+A new alignment could target these books by their own word order. Keep
+UGNT/UHB for ULT. With STEP supplying the order, 83.6% of NT and 97.1% of
+OT twl quotes match ULT exactly. The amalgamation includes words absent
+from individual editions, and spelling and word boundaries differ.
+
+Source and attribution: Tyndale House, Cambridge and
+[STEPBible.org](https://STEPBible.github.io/STEPBible-Data/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The conversion selects the first Greek lemma and Hebrew root, normalizes
+word punctuation, uses word joiners for Hebrew morpheme divisions, and
+omits translations, transliterations and explanatory notes. The resource
+row records the credit, licence, source and adaptation.
+
 ### The tables
 
 ```text

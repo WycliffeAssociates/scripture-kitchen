@@ -421,3 +421,66 @@ range-readable pack and both split alignment encodings on this branch only.
   accompanies manifest rights without displacing Settings.xml copyright.
   Accept either closing quote or the rest of the line. All four regression
   tests failed before the fixes and pass after them.
+
+## B5: critical apparatus
+
+- **D30. A tagged Bible with an inline apparatus.** D7's Bible, D16's
+  storage. Only words with differences carry `x-apparatus`, a source id
+  followed by semicolon-separated kind, witness list and reading
+  (`variant:Tyn+TR+Byz:υἱός`, separators escaped). No parallel rows, schema
+  changes or new indexes. Read by `Bible::variants_at`, `variants_at_word`
+  or `Word.apparatus` on both stores, also in `tiffin_verse_words` JSON.
+  A concordance finds the displayed word. Alternate readings live in its
+  attributes. A row design would need its own export, rebuild and Shelf
+  paths and could disagree with the stored book.
+- **D31. Use the amalgamation's sequence and retain STEP's reference.**
+  The primary address is STEP's English reference. Index words from 1 in
+  row order. TAHOT word numbers can restart at Hebrew verse boundaries
+  within English verses (58 repeated keys without alternate numbering),
+  or carry insertion suffixes. Keep the complete source id on each site.
+  Fourteen empty Qere rows retain their Ketiv and spelling readings.
+  TAGNT displacements keep the edition suffix. A separate spelling takes
+  its witnesses out of the other readings. A subset of editions supporting
+  a word counts as a site even with no alternate wording. No inferred
+  omissions or reconstructed edition texts.
+- **D32. STEP can anchor a new alignment in its own order.** It supplies
+  lemma (first Greek form or Hebrew root), disambiguated Strong's and
+  morphology. Keep UGNT/UHB for existing ULT. TAGNT combines words from
+  several editions, and surface forms and word divisions differ. TAHOT
+  morpheme slashes → UHB-style word joiners raised exact OT matches from
+  46,177 to 87,269. The metric counts twl quotes with a nonempty exact
+  match on ULT using STEP order, not proof of identical word numbering.
+  No change to the B4 defaults.
+
+[STEPBible-Data 5de0a47](https://github.com/STEPBible/STEPBible-Data/tree/5de0a47f35f0fc13dfe1430d104e5db8a4285f9c/Translators%20Amalgamated%20OT%2BNT),
+CC BY 4.0, Tyndale House, Cambridge and STEPBible.org. Two TAGNT and four
+TAHOT files. No conversion findings. Full readback by book:
+
+| release | books | words | sites | readings incl. base | vacuumed bytes | compressed bytes added |
+|---|---|---|---|---|---|---|
+| TAGNT | 27 | 142,095 | 14,077 | 20,544 | 4,341,760 | 245,861 |
+| TAHOT | 39 | 305,648 | 1,796 | 4,748 | 10,866,688 | 78,635 |
+
+With only the apparatus attributes stripped, same id and manifest, fresh
+installs after sqlite3 VACUUM were 4,091,904 and 10,768,384 bytes.
+Sum of compressed chunks with / without attributes: 1,674,624 / 1,428,763
+and 4,405,297 / 4,326,662. All nonempty words have Strong's keys.
+
+| ULT and twl | quotes | exact | loose only | unfound |
+|---|---|---|---|---|
+| TAGNT | 25,003 | 20,915 | 1,884 | 2,204 |
+| TAHOT | 89,848 | 87,269 | 461 | 2,118 |
+
+## B5 handoff
+
+B4 review fixes 2168b3c4. B5 reader 9e1b9b88, converter and tests 71507d88 plus
+documentation on tiffin-words. Scoped lib, step and lexicon tests and
+both Clippy configurations pass. Scratch under `$TMPDIR/tw-data` now
+includes step/, tagnt/, tahot/, tagnt.db and tahot.db. Reproduce the
+readback and alignment counts with `cargo run --release -p tiffin-prep
+--example step_measure -- "$TMPDIR/tw-data"`.
+
+Waiting for review before B6. Next read “The alignment pack” in the pairing
+plan. Preserve the existing SQLite gzip path, compare both link encodings
+under both edits, and measure range reads and resource sizes. WA en_tn
+still needs fetching. The steward runs the full workspace gate elsewhere.
