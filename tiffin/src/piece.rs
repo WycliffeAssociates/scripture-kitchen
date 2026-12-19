@@ -55,7 +55,6 @@ pub struct Piece {
     body: Range<u32>,
 }
 
-#[cfg(feature = "sqlite")]
 impl Piece {
     pub(crate) fn missing(reference: Reference, found: Found) -> Piece {
         Piece {
@@ -96,7 +95,13 @@ impl Piece {
 
     pub fn text(&self, filter: &Filter) -> String {
         let (tokens, cst) = self.parse();
-        usfm_onion::mask(self.usfm.as_bytes(), &tokens, &cst, filter).text(self.usfm.as_bytes())
+        let raw = usfm_onion::mask(self.usfm.as_bytes(), &tokens, &cst, filter)
+            .text(self.usfm.as_bytes());
+        if raw.contains('\\') && *filter == Filter::verse_text() {
+            crate::text::unescape(raw)
+        } else {
+            raw
+        }
     }
 
     pub fn blocks(&self, show: &Show) -> Blocks {

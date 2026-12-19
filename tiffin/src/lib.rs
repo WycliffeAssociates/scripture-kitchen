@@ -17,20 +17,30 @@ mod library;
 #[cfg(feature = "menu")]
 pub mod menu;
 pub mod notes;
+pub mod pack;
 mod piece;
+mod query;
+mod read;
+pub mod shelf;
 mod snippet;
 mod sql;
 mod text;
 
-pub use container::{Container, Limits, sha256};
+pub use container::{Container, Limits, copyright, sha256};
+pub use read::apparatus::{Apparatus, Reading, ReadingKind};
+pub use read::lexicon::LexiconEntry;
+pub use read::notes::{Entry, Listing, Note, NotesInstalled, RefKind};
+pub use read::study::{WordArticle, WordStudy};
+pub use read::words::{Match, Target, Word, json as words_json, strong_key};
+pub use read::{Installed, Resource, Verse};
+pub use shelf::Shelf;
+
+/// The library format's version; `tiffin` table, key `schema`.
+pub const SCHEMA_VERSION: i64 = 3;
 #[cfg(feature = "sqlite")]
-pub use library::{
-    Bible, BookFile, Entry, Installed, Library, Listing, Note, Notes, NotesInstalled, RefKind,
-    Resource, Verse,
-};
+pub use library::{Bible, BookFile, Library, Notes};
 #[cfg(feature = "menu")]
 pub use menu::{Entry as MenuEntry, Menu, State};
-pub const SCHEMA_VERSION: i64 = 3;
 pub use piece::{Found, Passage, Piece, Span};
 #[cfg(feature = "sqlite")]
 pub use rusqlite;
@@ -76,6 +86,8 @@ pub enum Error {
         expected: String,
         found: String,
     },
+    /// A search query a shelf can't match (`NEAR`, a column filter, `^`) or can't parse.
+    Query(String),
 }
 
 impl core::fmt::Display for Error {
@@ -122,6 +134,7 @@ impl core::fmt::Display for Error {
             Error::Io(message) => write!(f, "{message}"),
             Error::TooLarge(what) => write!(f, "too large: {what}"),
             Error::Zip(message) => write!(f, "zip: {message}"),
+            Error::Query(message) => write!(f, "query: {message}"),
             Error::Sha256 { expected, found } => {
                 write!(f, "sha256 is {found}, not the expected {expected}")
             }

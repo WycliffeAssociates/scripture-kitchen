@@ -12,9 +12,10 @@ INSERT OR IGNORE INTO tiffin (key, value) VALUES ('schema', '3');
 INSERT OR IGNORE INTO tiffin (key, value) VALUES ('readme',
 'A tiffin library (https://github.com/WycliffeAssociates/scripture-kitchen, tiffin/README.md).
 Every view named v1_ or v2_ is plain SQL and works in any sqlite3: what a resource holds,
-places, headings, quotes, fields, article titles and refs, search hits with rank.
+places, headings, quotes, fields, article titles and refs, lexicon senses and glosses,
+search hits with rank.
 Bodies are not plain text: books, notes and articles are USFM, deflated (zlib) per chapter,
-in chunks and articles.body. Views named tiffin_ (tiffin_books, tiffin_verses, tiffin_notes, tiffin_articles)
+in chunks and articles.body. Views named tiffin_ (tiffin_books, tiffin_verses, tiffin_verse_words, tiffin_notes, tiffin_articles)
 call tiffin_ SQL functions and fail with "no such function" without them. Read them with
 `tiffin sql <file> "<select>"`, the tiffin Rust crate (Library::open registers the functions),
 or a loadable extension once one is built.');
@@ -87,6 +88,12 @@ CREATE INDEX IF NOT EXISTS toc_place ON toc (resource, book, chapter, verse);
 
 -- Contentless: tiffin indexes each verse's masked text at install; rowid is toc.id.
 CREATE VIRTUAL TABLE IF NOT EXISTS verse_text USING fts5 (text, content = '', contentless_delete = 1);
+
+-- Contentless, which verses only: each verse's Strong's keys (g2316, h7225) and a token per
+-- lemma (tiffin_lemma_token). The words themselves are parsed from the verse's USFM.
+CREATE VIRTUAL TABLE IF NOT EXISTS word_text USING fts5 (
+    words, content = '', contentless_delete = 1, detail = none
+);
 
 CREATE TABLE IF NOT EXISTS files (
     resource TEXT NOT NULL REFERENCES resources (id),
@@ -173,6 +180,64 @@ CREATE TABLE IF NOT EXISTS article_refs (
 
 CREATE INDEX IF NOT EXISTS article_refs_place ON article_refs (resource, book, chapter);
 
+-- A word (quote, occurrence) or a verse sent to an article by key; seq keeps
+-- the source's order. The key may name another resource's article.
+CREATE TABLE IF NOT EXISTS word_links (
+    resource TEXT NOT NULL REFERENCES resources (id),
+    book TEXT NOT NULL,
+    chapter INTEGER NOT NULL,
+    verse INTEGER NOT NULL,
+    seq INTEGER NOT NULL,
+    id TEXT,
+    tags TEXT,
+    quote TEXT,
+    occurrence INTEGER,
+    article TEXT NOT NULL,
+    PRIMARY KEY (resource, book, chapter, verse, seq)
+) STRICT, WITHOUT ROWID;
+
+CREATE INDEX IF NOT EXISTS word_links_article ON word_links (resource, article);
+
+-- A lexicon: a Strong's number (G2316, no letter suffix) or a lemma (its
+-- fold_lemma/1 key, as tiffin_lemma_key gives it) to the article that defines
+-- it; the article's senses, in order; the verses that use each sense, by the
+-- sense's key and the verse's place: the book's number in mise's canon order
+-- (GEN 1, MAT 40, as UBS numbers them) × 1,000,000 + chapter × 1,000 + verse
+-- (JHN 3:16 → 43003016).
+CREATE TABLE IF NOT EXISTS lexemes (
+    resource TEXT NOT NULL,
+    strong TEXT,
+    lemma TEXT NOT NULL,
+    article TEXT NOT NULL,
+    FOREIGN KEY (resource, article) REFERENCES articles (resource, key)
+) STRICT;
+
+CREATE INDEX IF NOT EXISTS lexemes_strong ON lexemes (resource, strong);
+CREATE INDEX IF NOT EXISTS lexemes_lemma ON lexemes (resource, lemma);
+
+CREATE TABLE IF NOT EXISTS senses (
+    key INTEGER PRIMARY KEY,
+    resource TEXT NOT NULL,
+    sense INTEGER NOT NULL,
+    article TEXT NOT NULL,
+    seq INTEGER NOT NULL,
+    code TEXT,
+    part_of_speech TEXT,
+    glosses TEXT NOT NULL CHECK (json_valid(glosses)),
+    definition TEXT,
+    domains TEXT NOT NULL CHECK (json_valid(domains)),
+    UNIQUE (resource, sense),
+    FOREIGN KEY (resource, article) REFERENCES articles (resource, key)
+) STRICT;
+
+CREATE INDEX IF NOT EXISTS senses_article ON senses (resource, article, seq);
+
+CREATE TABLE IF NOT EXISTS sense_refs (
+    key INTEGER NOT NULL,
+    place INTEGER NOT NULL,
+    PRIMARY KEY (key, place)
+) STRICT, WITHOUT ROWID;
+
 -- Plain views: any sqlite3 reads them.
 
 CREATE VIEW IF NOT EXISTS readme AS
@@ -184,12 +249,15 @@ SELECT
     CASE
         WHEN EXISTS (SELECT 1 FROM books AS b WHERE b.resource = r.id) THEN 'bible'
         WHEN EXISTS (SELECT 1 FROM notes AS n WHERE n.resource = r.id) THEN 'notes'
-        ELSE 'articles'
+        WHEN EXISTS (SELECT 1 FROM articles AS a WHERE a.resource = r.id) THEN 'articles'
+        ELSE 'links'
     END AS kind,
     trim(
         iif(EXISTS (SELECT 1 FROM books AS b WHERE b.resource = r.id), 'bible ', '')
         || iif(EXISTS (SELECT 1 FROM notes AS n WHERE n.resource = r.id), 'notes ', '')
-        || iif(EXISTS (SELECT 1 FROM articles AS a WHERE a.resource = r.id), 'articles', '')
+        || iif(EXISTS (SELECT 1 FROM articles AS a WHERE a.resource = r.id), 'articles ', '')
+        || iif(EXISTS (SELECT 1 FROM word_links AS w WHERE w.resource = r.id), 'links ', '')
+        || iif(EXISTS (SELECT 1 FROM senses AS s WHERE s.resource = r.id), 'lexicon', '')
     ) AS parts,
     r.title,
     r.language,
@@ -216,6 +284,32 @@ SELECT
 FROM contents AS c
 JOIN notes AS n ON n.resource = c.resource AND n.sort = c.sort;
 
+CREATE VIEW IF NOT EXISTS v1_word_links AS
+SELECT resource, book, chapter, verse, id, tags, quote, occurrence, article
+FROM word_links;
+
+-- `WHERE strong = 'G2316'`, or `lemma = tiffin_lemma_key('θεός')` (the key is
+-- decomposed: θεὸς and θεός meet): the entry; glosses and domains are JSON
+-- arrays (json_each reads them). The primary key serves lookups by sense and place.
+CREATE VIEW IF NOT EXISTS v1_lexemes AS
+SELECT resource, strong, lemma, article
+FROM lexemes;
+
+CREATE VIEW IF NOT EXISTS v1_senses AS
+SELECT resource, sense, article, seq, code, part_of_speech, glosses, definition, domains
+FROM senses;
+
+CREATE VIEW IF NOT EXISTS v1_sense_refs AS
+SELECT
+    s.resource,
+    s.sense,
+    substr('GENEXOLEVNUMDEUJOSJDGRUT1SA2SA1KI2KI1CH2CHEZRNEHESTJOBPSAPROECCSNGISAJERLAMEZKDANHOSJOLAMOOBAJONMICNAMHABZEPHAGZECMALMATMRKLUKJHNACTROM1CO2COGALEPHPHPCOL1TH2TH1TI2TITITPHMHEBJAS1PE2PE1JN2JN3JNJUDREVTOBJDTESGWISSIRBARLJES3YSUSBEL1MA2MA3MA4MA1ES2ESMANPS2ODAPSSEZA5EZ6EZDAGPS32BALBAJUBENO1MQ2MQ3MQREP4BALAOFRTBAKOTHINTCNCGLOTDXNDXXXAXXBXXCXXDXXEXXFXXG', (r.place / 1000000 - 1) * 3 + 1, 3) AS book,
+    r.place / 1000 % 1000 AS chapter,
+    r.place % 1000 AS verse,
+    r.place
+FROM sense_refs AS r
+JOIN senses AS s ON s.key = r.key;
+
 CREATE VIEW IF NOT EXISTS v1_article_refs AS
 SELECT resource, article, kind, book, chapter, verse, to_chapter, to_verse
 FROM article_refs;
@@ -230,6 +324,12 @@ WHERE kind = 'verse';
 CREATE VIEW IF NOT EXISTS v2_verse_search AS
 SELECT t.resource, t.book, t.chapter, t.verse, t.verse_end, f.text AS search, f.rank AS rank
 FROM verse_text AS f
+JOIN toc AS t ON t.id = f.rowid;
+
+-- `WHERE search MATCH 'g2316'`: the verses that hold a Strong's number.
+CREATE VIEW IF NOT EXISTS v2_word_search AS
+SELECT t.resource, t.book, t.chapter, t.verse, t.verse_end, f.word_text AS search
+FROM word_text AS f
 JOIN toc AS t ON t.id = f.rowid;
 
 CREATE VIEW IF NOT EXISTS v2_notes AS
@@ -285,6 +385,25 @@ FROM (
     ) AS usfm
     FROM toc AS t
     WHERE t.kind = 'verse'
+    LIMIT -1
+);
+
+-- A row per verse and per psalm title (verse 0). words: a JSON array, one object per original word (strong, lemma, morph, content,
+-- occurrence, occurrences, position, text, targets: the verse text's words under words/1, from 0).
+CREATE VIEW IF NOT EXISTS tiffin_verse_words AS
+SELECT resource, book, chapter, verse, verse_end, tiffin_words(usfm) AS words
+FROM (
+    SELECT t.resource, t.book, t.chapter, t.verse, t.verse_end, (
+        SELECT group_concat(tiffin_slice(c.data, c.start, t.opening, t.span_end), '')
+        FROM (
+            SELECT data, start FROM chunks
+            WHERE resource = t.resource AND part = 'bible' AND book = t.book
+              AND start < t.span_end AND "end" > t.opening
+            ORDER BY chunk
+        ) AS c
+    ) AS usfm
+    FROM toc AS t
+    WHERE t.kind IN ('title', 'verse')
     LIMIT -1
 );
 

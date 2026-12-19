@@ -67,7 +67,84 @@ Pass `Limits { per_entry, total, entries, input, names }` to
 `input` for the download and `total` for the SQLite file, including when
 sent uncompressed. Oversize inputs return `Error::TooLarge`.
 
-### Prebuilts
+### Chapter packs (experimental)
+
+```sh
+tiffin export lib.sqlite en_ult en_ult.pack
+tiffin install other.sqlite en_ult.pack --id en_ult
+```
+
+```rust
+let bytes = library.export_pack("en_ult")?;
+other.install_zip("en_ult", &bytes, &listed_sha256)?;
+shelf.add_pack("en_ult", &bytes)?;
+
+use tiffin::pack::{Reader, Section};
+let mut reader = Reader::open(std::fs::File::open("en_ult.pack")?)?;
+let john = reader.chapter(Section::Bible, *b"JHN", 3)?; // UTF-8 USFM from \c 3
+```
+
+A pack holds one resource. Whole installs replace both parts together,
+rebuild local indexes and keep the resource's attribution. The bytes before
+the first chapter occupy chunk 0. Notes use `Section::Notes`. Each
+chapter stands alone as a zlib stream. The metadata block holds paths, root
+files, note fields, articles, links and lexicon rows. A lexicon currently
+takes one whole block. The file carries no SQLite schema.
+
+The header names the citation scheme. A BCV book's path uses the stored
+chunk number. For example, `reader.read_path(Section::Bible, &["GEN", "2"])?`
+reads the second chapter block even if the first two chapter labels are
+both “1”. `reader.keys()` lists the paths and `reader.label(key)` gives the
+label as written, including “1a”. `chapter` looks up a unique numeric label
+and rejects ambiguity. Alignment paths use the chapter number.
+
+For a CTS text, use `Builder::new(Scheme::Cts)` and `Section::Text` with
+paths such as `["tlg0012.tlg001", "1", "1", "42"]` for work, book, section
+and line. These blocks support range reads. SQLite and Shelf installs
+remain specific to BCV resources.
+
+Implement `pack::RangeRead` for an HTTP client by requesting the given
+half-open range as `bytes=start-(end-1)` against the same immutable file.
+Open fetches the 64-byte header and the directory. Each chapter costs one
+more range and verifies independently. Full installs check the body as
+well. Use the listing's SHA-256 to verify provenance.
+
+| Pack | File bytes | Header + directory | JHN 3 alone | JHN 3 cold |
+|---|---:|---:|---:|---:|
+| en_ult inline | 10,652,905 | 27,782 | 10,838 | 38,620 |
+| WA en_tn | 4,511,093 | 27,760 | 4,332 | 32,092 |
+| UBS Greek | 1,982,784 | 81 | — | — |
+| en_ult clean | 1,892,963 | 27,782 | 1,832 | 29,614 |
+| ULT word indexes | 7,369,425 | 26,291 | 7,267 | 33,558 |
+| ULT byte spans | 8,247,625 | 26,291 | 8,108 | 34,399 |
+
+[WA en_tn](https://content.bibletranslationtools.org/WycliffeAssociates/en_tn)
+is CC BY-SA 4.0, Door43 World Missions Community and Wycliffe Associates
+Staff. Original work available at https://door43.org/. Both split files
+derive from [unfoldingWord ULT](https://www.unfoldingword.org/ult), CC BY-SA
+4.0. Keep the companion with its clean resource and attribution. The UBS
+Dictionary of New Testament Greek is CC BY-SA 4.0, © United Bible Societies,
+2023. The full credit remains in the resource row.
+
+```rust
+let split = tiffin::pack::split(Container::read(dir)?)?;
+shelf.add("clean", &split.clean, &split.clean.sha256())?;
+let mut links = Reader::open(split.words.as_slice())?;
+let chapter = links.alignments(*b"JHN", 3)?;
+let row = chapter.iter().find(|row| row.verse == 16).unwrap();
+let words = row.resolve(&verse.text)?; // the clean verse, same Word values as inline
+```
+
+The companion is read explicitly. A clean Bible on its own has no inline
+alignments. Use reader text with headings kept for psalm titles. The
+[measurement example](prep/examples/pack.rs) checks 832,776 links against
+inline ULT. Adding a hidden footnote leaves every link intact in both
+formats. Lengthening one middle word per verse leaves 800,074 word indexes
+and 407,587 byte spans pointing at the same unchanged word. Those are
+candidates for reuse after review. `resolve` rejects the entire changed
+verse. Prefer word indexes for the smaller file and greater stability.
+
+### SQLite prebuilts
 
 A prebuilt is one resource as a library of its own: schema 3, its rows, no
 search entries, gzipped (`<id>.sqlite.gz`). `export` writes one; `install_zip`
@@ -127,6 +204,45 @@ file's, so a span needs no source map. `opening..span_end` is the tile (its
 heading and paragraph markers included), `span_start` its own `\v`, and
 `para_start..para_end` the paragraph marker open there, as
 `Resolution::Found`'s `para`. Nothing rendered is stored, and no plain text.
+
+## The shelf: tiffin without SQLite
+
+`Shelf` holds resources in memory and answers the library's reads with the
+library's types. It builds with the `sqlite` feature off.
+
+```rust
+let mut shelf = Shelf::new();
+shelf.add("en_ulb", &Container::read("en_ulb")?, sha)?;                 // USFM books, parsed by onion once
+shelf.add_notes("en_tn", &tiffin_prep::prepare(&tn)?.notes, sha)?;      // Parts, checked as install_notes checks them
+shelf.bible("en_ulb")?.passage_str("MAT 14:13-21; MRK 6:30-44")?         // the Passage the library gives
+shelf.notes("en_tn")?.at_str("MAT 14:13-21")?                           // the same Notes
+shelf.notes("en_tn")?.contents()?, .article(key)?, .articles_at_str(r)?, .links_at_str(r)?, .links_to(key)?
+shelf.bible(id)?.search(q, n)?, shelf.notes(id)?.search(q, n)?            // a scan in book order, not FTS5's rank
+```
+
+The shelf takes notes as `Parts` (the IR): tiffin-prep converts tN TSV,
+markdown and Tyndale XML, the shelf stores what it gets, and tiffin never
+depends on tiffin-prep. A Bible's passage is cut by the same code as the
+library's (`read::piece` over a `Shelved` source: the toc rows a reference
+needs and the bytes they span); notes are matched by the same rule
+(`read::notes::touches`). `tiffin-prep/tests/shelf.rs` checks that a shelf and
+a library given the same Bible, WA tN, tW and twl return equal passages,
+notes, contents, articles and links.
+
+```text
+cargo run --release -p tiffin-prep --example harmony -- en_ulb en_tn [en_tw]
+  shelf: bible 66 books in 94 ms; notes 66 books, 72254 items: converted in 0.85 s, shelved by 1.43 s
+         resident after the sources are dropped: 90 MB (100 MB with en_tw)
+  The feeding of the five thousand
+    MAT 14:13-21  Now when Jesus heard this, he withdrew from there in a boat …
+      14:13  he withdrew: "he left" or "he went away"
+      words: other/basket, kt/jesus, kt/compassion, …
+```
+
+The first caller is tray (branch print-tray): it lays out passages and the
+notes in each range, so it needs `Shelf::add`, `add_notes`,
+`bible(id).passage_str`, `Piece::text`/`blocks`/`html`, `notes(id).at_str`
+and `articles_at_str`, all of which match `Library`'s.
 
 ## Storage
 
@@ -201,8 +317,13 @@ v1_books           resource, book, path, canonical_path, sort
 v1_files           resource, path, bytes
 v1_contents        resource, book, sort, scope, chapter, verse, notes
 v1_article_refs    resource, article, kind, book, chapter, verse, to_chapter, to_verse
+v1_word_links      resource, book, chapter, verse, id, tags, quote, occurrence, article
+v1_lexemes         resource, strong, lemma, article
+v1_senses          resource, sense, article, seq, code, part_of_speech, glosses, definition, domains
+v1_sense_refs      resource, sense, book, chapter, verse, place (JHN 3:16 is 43003016)
 v2_verses          resource, book, chapter, verse, verse_end, span_start, span_end
 v2_verse_search    resource, book, chapter, verse, verse_end, search, rank
+v2_word_search     resource, book, chapter, verse, verse_end, search (Strong's keys, lemma tokens; no rank)
 v2_notes           resource, book, scope, chapter, verse, to_chapter, to_verse, id, quote,
                    occurrence, support, heading, fields, body_start, body_end
 v2_note_search     resource, book, scope, chapter, verse, to_chapter, to_verse, id, heading,
@@ -214,6 +335,7 @@ readme             the note above
 need tiffin:
 tiffin_books       resource, book, path, canonical_path, sort, usfm
 tiffin_verses      resource, book, chapter, verse, verse_end, usfm, text
+tiffin_verse_words resource, book, chapter, verse, verse_end, words (JSON, tiffin_words(usfm))
 tiffin_notes       v2_notes' columns but the offsets, usfm, markdown, text
 tiffin_articles    resource, key, title, fields, usfm, markdown, text
 ```
@@ -371,10 +493,11 @@ test or stress tiers has one.
 tiffin install <library> <path> --id <id> [--sha <hex>]
 tiffin passage <library> <id> "<refs>" --usfm|--text[=reader|all|structure]|--html|--blocks|--usj
                [--no-verses] [--no-notes] [--no-headings] [--notes] [--headings]
+tiffin words <library> <id> "<refs>" [--json]
 tiffin search <library> <id> "<query>" [--limit <n>]
 tiffin notes <library> <id> ["<refs>"] [--contents] [--search <query>] [--markdown|--html|--text[=all|reader|structure]|--usfm]
 tiffin article <library> <id> [<key>] [--at "<refs>"] [--markdown|--html|--text[=…]|--usfm]
-tiffin export <library> <id> <out.sqlite.gz>                       a prebuilt; tiffin install takes it like a zip
+tiffin export <library> <id> <out.pack|out.sqlite.gz>
 tiffin sql <library> "<select ...>"
 tiffin-prep <library> <path> --id <id> [--sha <hex>] [--findings]      a notes resource: convert, check, install
 ```
@@ -423,7 +546,7 @@ library.install_notes("tyndale", &prepared.notes, sha256)?;          // check, t
 
 ```text
 tiffin-prep lib.sqlite "Tyndale Open Study Notes" --id tyndale
-  → tyndale: 66 books, 16989 items, 423 articles, sha256 3467…; findings: bad-bref 21, …
+  → tyndale: 66 books, 16989 items, 423 articles, 0 links, sha256 3467…; findings: bad-bref 21, …
 install_notes(parts with an unpaired \zitem-s)  → Err(Notes([Problem { at: "GEN", what: "unpaired \zitem-s at byte 812" }]))
 install_notes("tyndale", …) again               → the notes and articles replaced; a Bible under the id untouched
 install_notes over a Bible's id                 → title, language, direction, copyright the Bible's where it has them;
@@ -570,6 +693,318 @@ an article is about (Tyndale's `<refs>`); `further` its "Passages for Further
 Study". A whole chapter is stored from its title, verse 0, to its last verse
 (canon's eng, then org).
 
+### Translation words and word links
+
+WA's Translation Words install as a notes resource of articles, and the links
+that send a word or a verse to one as `word_links`:
+
+```text
+tiffin-prep lib.sqlite en_tw --id en_tw      → 1011 articles (kt/grace, names/abraham …), 28405 verse links (bible/config.yaml)
+tiffin-prep lib.sqlite en_twl --id en_twl    → 114696 word links (uW twl: quote, occurrence)
+```
+
+```rust
+let twl = library.notes("en_twl")?;
+twl.links_at_str("JHN 3:16")?        // [Link { id: "az74", quote: "ὁ Θεὸς", occurrence: 1, article: "kt/god" }, …]
+twl.links_to("kt/god")?              // every word sent to it, in canon order
+library.notes("en_tw")?.article("kt/god")?   // the article: fields {"strongs": ["H430", …, "G2316"], "forms": […], "related": […]}
+```
+
+```sql
+SELECT book, chapter, verse, quote, occurrence FROM v1_word_links
+WHERE resource = 'en_twl' AND article = 'kt/grace';
+```
+
+A link's key may name another resource's article: twl is unfoldingWord's
+(WA has none) and 96.9% of its keys name a WA en_tw article. Sources and
+licences: WA en_tw (content.bibletranslationtools.org/WycliffeAssociates/en_tw,
+CC BY-SA 4.0, "Original work available at https://door43.org/"), uW en_twl
+(git.door43.org/unfoldingWord/en_twl, CC BY-SA 4.0). Each resource row's
+`copyright` carries its line.
+
+### Aligned Bibles: the words under a verse
+
+A Bible whose USFM aligns (`\zaln-s` around `\w`, unfoldingWord's ULT) or
+tags (`\w word|lemma strong`, UGNT, UHB) original-language words installs as
+any Bible: the reader text is the English (onion masks the alignment), and the
+words are parsed from the stored verse when asked. The library keeps only an
+index of which verses hold which Strong's numbers and lemmas (`word_text`).
+
+```text
+tiffin install lib.sqlite en_ult --id en_ult        → 67 books, 4.7 s; the words index is ~10% of the library
+tiffin-prep lib.sqlite en_ulb_tagged/Checked --id wa_ulb  → WA's tagged ULB (NT) as \zaln USFM, then installed
+```
+
+```rust
+let ult = library.bible("en_ult")?;
+ult.words_at_str("JHN 3:16")?    // [Word { content: "γὰρ", strong: "G1063", lemma: "γάρ", occurrence: 1,
+                                 //         targets: [0], text: "For" }, Word { content: "Θεὸς", targets: [1], text: "God" }, …]
+ult.targets(&word)?              // [Target { word: 1, text: "God", bytes: its range in the book, utf16: 4..7 in the verse text }]
+ult.concordance("G2316", 100)?   // the words, in canon order; a lemma ("θεός") or b:H7225 works too
+let ugnt = library.bible("ugnt")?.words_at_str("JHN 3:16")?;
+ult.link_words(&twl_link, Some(&ugnt))?   // [Match { words: [ὁ, Θεὸς], exact: true }]
+ult.link_words(&twl_link, None)?          // the same words, exact: false (no original order)
+```
+
+```sql
+SELECT resource, book, chapter, verse FROM v2_word_search WHERE search MATCH 'g2316';
+SELECT words FROM tiffin_verse_words WHERE resource = 'en_ult' AND book = 'JHN' AND chapter = 3 AND verse = 16;
+```
+
+- **Targets are word indexes**, from 0, under mise's `words/1` over the
+  verse's reader text exactly as `Verse.text` gives it (whitespace
+  collapsed, escapes undone; a psalm title's with headings kept), not
+  offsets into `\zaln` markup, so the API holds when alignments come from a pack instead.
+  `targets()` turns them into bytes in the book and UTF-16 in the verse text.
+- **Strong's keys** drop any `x:` prefix, pad to four digits, drop a fifth
+  Greek digit and lowercase a letter suffix: `G00250`, `G25` → `G0025`;
+  `b:H7225` → `H7225`; `H1254A` → `H1254a`.
+- **Original words** are `\zaln` milestones and `\w` words in Greek or Hebrew
+  script. A `\w` in English tagged with a Strong's number (KJV-style) goes
+  into the concordance but has no position and is no original for a quote.
+- **A twl quote** finds its words exactly when the original verse's order is
+  known: an original's own words, WA's `x-ognt-sort`, or an original-language
+  Bible's words passed in. Without it, the rarest quote word is fixed by the
+  occurrence and the others are the alignments nearest it (`exact: false`).
+  On en_ult with UGNT/UHB, 99.97% of twl's 114,851 quotes find their words;
+  on WA's tagged NT by its own order, 98.1% (92.8% exact; the rest match
+  only under mise's loose lemma fold, every mark gone and lowercase,
+  `exact: false`, as OpenGNT capitalises and accents where UGNT does not;
+  the unfound are OpenGNT/UGNT spelling differences).
+- **Lemmas compare by mise's `fold_lemma/1` key**: θεὸς and θεός, or a
+  cantillated and a plain Hebrew lemma, are one lemma to the concordance
+  and the index; points, breathings and case stay. The library records the
+  rules its word index was built by (`tiffin` row `words`: `words/1
+  fold_lemma/1`) and reindexes every Bible's words on open when they change.
+- **WA's converted tagged ULB** places each Greek word no English renders as
+  an empty `\zaln-s…\zaln-e\*` pair at the verse end, so the verse's
+  original order is whole; such a word has no targets.
+- `word_text` is contentless FTS5, `detail = none`: Strong's keys as written
+  (`g2316`), each lemma's key as one token (`tiffin_lemma_token('θεός')`), since
+  FTS5 splits pointed Hebrew. Hits are checked against the parsed words.
+
+Sources: uW en_ult, UGNT, UHB (git.door43.org/unfoldingWord, CC BY-SA 4.0;
+WA has no aligned OT nor an original-language text); WA en_ulb_tagged
+(content.bibletranslationtools.org/WycliffeAssociates/en_ulb_tagged, no licence
+file; ULB and OpenGNT are CC BY-SA 4.0, so the tagging is too). tiffin-prep
+writes that line into the aligned Bible's manifest.
+
+### Lexicons: from a word to its entry and sense
+
+A lexicon is a notes resource of articles, one per entry, plus the ways in
+(`lexemes`: a Strong's number or a lemma to the article) and the entry's
+senses (`senses`, `sense_refs`: glosses, definition, domains and the verses
+that use the word so). tiffin-prep reads UBS's open dictionaries (JSON).
+
+```text
+tiffin-prep lib.sqlite ubs-open-license/dictionaries/greek  --id ubs_gnt   → 5,507 articles, 9,161 senses, 1.2 s
+tiffin-prep lib.sqlite ubs-open-license/dictionaries/hebrew --id ubs_hb    → 7,943 articles, 16,645 senses, 2.5 s
+```
+
+```rust
+let gnt = library.notes("ubs_gnt")?;
+gnt.entries("G2316")?           // [LexiconEntry { title: "θεός", senses: [12.1 God, 12.22 god, 12.25 goddess,
+                                //                 12.15 Son of God], here: [] }]; "θεὸς" and "G23160" too
+let word = &ult.words_at_str("JHN 3:16")?[2];    // Θεὸς, G2316
+gnt.entries_for(word)?[0].sense()  // Some(Sense { code: "12.1", glosses: ["God"], definition: "the one supreme …" })
+gnt.sense_refs(sense.id)?          // the verses UBS cites for it, in canon order
+gnt.article(&entry.article)?       // the whole entry as USFM: senses, comments, notes, \jmp to other entries
+```
+
+```sql
+SELECT s.code, g.value FROM v1_lexemes AS l
+JOIN v1_senses AS s ON s.resource = l.resource AND s.article = l.article, json_each(s.glosses) AS g
+WHERE l.resource = 'ubs_gnt' AND l.strong = 'G2316' ORDER BY s.seq;
+SELECT sense FROM v1_sense_refs WHERE resource = 'ubs_hb' AND place = 19003001;   -- PSA 3:1
+SELECT article FROM v1_lexemes WHERE lemma = tiffin_lemma_key('θεὸς');         -- needs tiffin's functions
+```
+
+- **A word finds its entry** by its Strong's number without the letter
+  suffix (`H1254a` → `H1254`, as UBS writes them), else by its lemma's
+  `fold_lemma/1` key. UBS's Aramaic `A` numbers are Strong's `H` numbers.
+- **`here` is the sense the word has at its verse**: the senses whose refs
+  cite it; one id there is the answer (`sense()`). UBS numbers verses as the
+  Hebrew Bible does (a psalm title is verse 1); a word's verse is mapped
+  there from its Bible's numbering, `eng` unless `entries_for_in` names
+  another of canon's schemes.
+- On en_ult's 437,192 original-language words, 94.7% reach an entry and
+  87.0% one sense at their verse (UHB 87.6%, UGNT 85.7%). The rest: several
+  senses cited at the verse (3%), the verse not cited (4.5%; UBS's Greek
+  cites ~70% of Revelation's words), no entry (5%; UBS's Hebrew covers ~90%
+  of the OT's words). A lookup is ~55 µs.
+- **A lemma in `lexemes` is its `fold_lemma/1` key**, decomposed, so plain
+  SQL compares with `tiffin_lemma_key('θεὸς')` (a tiffin function), or by
+  Strong's number with none.
+- **A verse is a `place`**: the book's number in canon order (GEN 1, MAT
+  40, as UBS numbers them) × 1,000,000 + chapter × 1,000 + verse;
+  `v1_sense_refs` decodes it to book, chapter and verse and keeps `place`
+  for filtering. Tiffin reads by sense key using the primary key
+  (key, place). Plain SQL by verse scans (PSA 3:1 takes 9.4 ms warm).
+- Both lexicons take 22.9 MB after VACUUM: `sense_refs`
+  4.3 MB (dropping the verse index saves 4.32 MB) (364,015 rows: 420,432 UBS refs, one
+  per sense and verse), senses 5.3 MB, articles 5.5 MB, their search index
+  4.1 MB. UBS's word numbers in
+  a reference are not kept: they match UGNT's word order for 90% of Greek
+  words and UHB's for 44% of Hebrew.
+- Inline codes become USFM: `{L:υἱός<SDBG:υἱός:000004>}` a `\jmp` to that
+  entry, `{S:04300301600012}` a `\ref JHN 3:16`, `{N:001}` `[1]`.
+
+Sources: UBS Dictionary of New Testament Greek 1.1 and UBS Dictionary of
+Biblical Hebrew 0.9.4 (github.com/ubsicap/ubs-open-license, CC BY-SA 4.0,
+"© United Bible Societies, 2023", as each README words it; the resource
+row's `copyright` carries the whole line). WA has no lexicon.
+
+### Word study in translation order
+
+Install the resources under these ids for the CLI. Each reference uses the
+original and lexicon for its testament. The Rust caller chooses the handles.
+
+```sh
+tiffin install lib.sqlite en_ult --id en_ult
+tiffin install lib.sqlite el-x-koine_ugnt --id ugnt
+tiffin install lib.sqlite hbo_uhb --id uhb
+tiffin-prep lib.sqlite ubs/greek --id ubs_gnt
+tiffin-prep lib.sqlite ubs/hebrew --id ubs_hb
+tiffin-prep lib.sqlite en_tw --id en_tw
+tiffin-prep lib.sqlite en_twl --id en_twl
+tiffin words lib.sqlite en_ult "JHN 3:16; GEN 1:1"
+```
+
+```text
+Verse	Span	Original	Lemma	Strong's	Morph	Glosses	tW
+JHN 3:16	For	γὰρ	γάρ	G1063	Gr,CC,,,,,,,,	for, because	-
+JHN 3:16	God	ὁ	ὁ	G3588	Gr,EA,,,,NMS,	the, he, she, it	kt/god
+JHN 3:16	God	Θεὸς	θεός	G2316	Gr,N,,,,,NMS,	God	kt/god
+JHN 3:16	so	οὕτως	οὕτως	G3779	Gr,D,,,,,,,,,	the following, as follows	-
+JHN 3:16	loved	ἠγάπησεν	ἀγαπάω	G0025	Gr,V,IAA3,,S,	to love, to regard with affection, loving concern, love	kt/love
+JHN 3:16	the	τὸν	ὁ	G3588	Gr,EA,,,,AMS,	the, he, she, it	-
+JHN 3:16	world	κόσμον	κόσμος	G2889	Gr,N,,,,,AMS,	people of the world	kt/world
+JHN 3:16	that	ὥστε	ὥστε	G5620	Gr,CS,,,,,,,,	therefore, (so) accordingly, as a result, so that, so then, and so	-
+JHN 3:16	he gave	ἔδωκεν	δίδωμι	G1325	Gr,V,IAA3,,S,	to appoint, to assign (on behalf of)	-
+JHN 3:16	his	τὸν	ὁ	G3588	Gr,EA,,,,AMS,	the, he, she, it	-
+JHN 3:16	One and Only	τὸν	ὁ	G3588	Gr,EA,,,,AMS,	the, he, she, it	-
+JHN 3:16	One and Only	μονογενῆ	μονογενής	G3439	Gr,AR,,,,AMS,	unique, only	-
+JHN 3:16	Son	Υἱὸν	υἱός	G5207	Gr,N,,,,,AMS,	Son of God	kt/sonofgod
+JHN 3:16	so that	ἵνα	ἵνα	G2443	Gr,CS,,,,,,,,	in order to, for the purpose of, so that	-
+JHN 3:16	everyone	πᾶς	πᾶς	G3956	Gr,RI,,,,NMS,	all, every, each, whole	-
+JHN 3:16	everyone	ὁ	ὁ	G3588	Gr,RD,,,,NMS,	the, he, she, it	-
+JHN 3:16	believing	πιστεύων	πιστεύω	G4100	Gr,V,PPA,NMS,	to be a believer, to be a Christian, Christian faith	kt/believe
+JHN 3:16	in	εἰς	εἰς	G1519	Gr,P,,,,,A,,,	concerning, with respect to, with reference to, about, in	kt/inchrist
+JHN 3:16	him	αὐτὸν	αὐτός	G0846	Gr,RP,,,3AMS,	he, him, she, her, it, they, them	kt/inchrist
+JHN 3:16	would	ἀπόληται	ἀπόλλυμι	G0622	Gr,V,SAM3,,S,	to be lost, to perish	kt/perish
+JHN 3:16	not	μὴ	μή	G3361	Gr,D,,,,,,,,,	not	-
+JHN 3:16	perish	ἀπόληται	ἀπόλλυμι	G0622	Gr,V,SAM3,,S,	to be lost, to perish	kt/perish
+JHN 3:16	but	ἀλλ’	ἀλλά	G0235	Gr,CC,,,,,,,,	but, instead, on the contrary	-
+JHN 3:16	would have	ἔχῃ	ἔχω	G2192	Gr,V,SPA3,,S,	to experience, to have	-
+JHN 3:16	eternal	αἰώνιον	αἰώνιος	G0166	Gr,AA,,,,AFS,	eternal	kt/eternity
+JHN 3:16	life	ζωὴν	ζωή	G2222	Gr,N,,,,,AFS,	life	-
+GEN 1:1	In the beginning	בְּ⁠רֵאשִׁ֖ית	רֵאשִׁית	H7225	He,R:Ncfsa	beginning	-
+GEN 1:1	God	אֱלֹהִ֑ים	אֱלֹהִים	H0430	He,Ncmpa	God	kt/god
+GEN 1:1	created	בָּרָ֣א	בָּרָא	H1254a	He,Vqp3ms	to create	other/creation
+GEN 1:1	the heavens	אֵ֥ת	אֵת	H0853	He,To	-	kt/heaven
+GEN 1:1	the heavens	הַ⁠שָּׁמַ֖יִם	שָׁמַיִם	H8064	He,Td:Ncmpa	heaven, sky	kt/heaven
+GEN 1:1	and	וְ⁠אֵ֥ת	אֵת	H0853	He,C:To	-	-
+GEN 1:1	the earth	הָ⁠אָֽרֶץ	אֶרֶץ	H0776	He,Td:Ncbsa	earth, ground, land, country, region, area	other/earth
+```
+
+Each row pairs one contiguous span with one original word. “God” has two
+Greek words. “Would” and “perish” share a Greek word and a link. Glosses
+come from every sense UBS cites at the verse, so repeated words can have
+several possible senses. For “he gave”, UBS cites 37.98, assigning a person
+to a task for others. The dash for אֵת is itself a UBS gloss.
+
+The tab-separated table marks first-sense glosses with `*` when no sense
+cites the verse, approximate links with `~`, missing articles with `?` and
+empty cells with `-`. Add `--json` for an array with the verse, word sequence,
+occurrence, zero-based `span` (end exclusive under `words/1`), glosses,
+`cited` sense ids and article keys, titles and match accuracy.
+
+```rust
+let r = reference::parse("JHN 3:16")?[0];
+let rows = shelf.bible("en_ult")?.study_at(
+    &r, &shelf.bible("ugnt")?, &shelf.notes("ubs_gnt")?,
+    &shelf.notes("en_twl")?, &shelf.notes("en_tw")?,
+)?;
+```
+
+[The Shelf example](prep/examples/words.rs) reads the folders above under
+`DATA`. Run it with `cargo run --release -p tiffin-prep --example words -- DATA "JHN 3:16; GEN 1:1"`.
+The same calls work on a Library. The original work by unfoldingWord is
+available from [ULT](https://www.unfoldingword.org/ult),
+[UGNT](https://www.unfoldingword.org/ugnt), [UHB](https://www.unfoldingword.org/uhb)
+and [Translation Words](https://www.unfoldingword.org/utw) (CC BY-SA 4.0).
+The demo joins their USFM and TSV to WA articles and UBS senses as described above.
+
+### Critical apparatus
+
+At John 1:18, which editions read “God” and which read “Son”? Install the
+two current TAGNT text files together in one folder and the four TAHOT
+files in another. Mixed folders are refused. A malformed annotation gives a
+finding and leaves the word in place. Use the word rows from
+[Translators Amalgamated OT+NT](https://github.com/STEPBible/STEPBible-Data/tree/5de0a47f35f0fc13dfe1430d104e5db8a4285f9c/Translators%20Amalgamated%20OT%2BNT).
+
+```sh
+tiffin-prep lib.sqlite tagnt/ --id tagnt
+tiffin-prep lib.sqlite tahot/ --id tahot
+```
+
+```rust
+let bible = library.bible("tagnt")?;
+let john = reference::parse("JHN 1:18")?[0];
+let sites = bible.variants_at(&john)?;                    // words 5 and 7
+let site = bible.variants_at_word(john.book, 1, 18, 7)?; // sites[1].apparatus
+```
+
+```text
+Jhn.1.18#05=ko      ὁ       Tyn TR Byz
+Jhn.1.18#07=N(K)O   θεὸς    NA28 NA27 SBL WH Treg
+                     υἱός    Tyn TR Byz
+Gen.9.21#07=Q(K)    אָהֳלֽוֹ   Q   Qere, read
+                     אָהֳלֹה   K   Ketiv, written
+                     אָהֳלֹֽה  L   Leningrad spelling
+```
+
+The Shelf takes `tiffin_prep::amalgamated(&source)?.unwrap().bible` through
+`add` and has the same two reads. Word numbers are one-based `Word.seq`
+in the amalgamation. `Apparatus.source` keeps STEP's address because its
+numbers can restart within a verse or indicate inserted words like
+`Gen.4.8#0501=X`. A word without a recorded difference returns `None`.
+
+Each `Reading` has a kind (base, variant or spelling), text and the supporting
+edition or witness codes. TAGNT marks some words by presence in a subset of
+editions alone. A suffix like `TR»1` marks displacement in that edition.
+TAHOT also uses codes for editorial decisions, including `R` for restorations
+and `X` for Hebrew reconstructed from Greek. Empty Qere readings retain a
+word slot and give a step-word finding (14 in TAHOT). Empty slots are
+skipped in quote matching. The first reading is always the base, even
+when it has no listed witnesses. The API reports the support STEP gives and leaves unlisted
+witnesses unspecified.
+
+```sql
+SELECT json_extract(w.value, '$.apparatus.readings')
+FROM tiffin_verse_words AS v, json_each(v.words) AS w
+WHERE v.resource = 'tagnt' AND v.book = 'JHN' AND v.chapter = 1
+  AND v.verse = 18 AND json_extract(w.value, '$.seq') = 7;
+```
+
+The `x-apparatus` attribute on a USFM `\w` carries the readings. The word
+index covers the displayed forms, lemmas and Strong's keys. Alternate
+readings stay out of reader text and search. TAGNT takes 4.34 MB and TAHOT
+10.87 MB after VACUUM. The attributes add 246 KB and 79 KB respectively
+to compressed chapters.
+
+A new alignment could target these books by their own word order. Keep
+UGNT/UHB for ULT. With STEP supplying the order, 83.6% of NT and 97.1% of
+OT twl quotes match ULT exactly. The amalgamation includes words absent
+from individual editions, and spelling and word boundaries differ.
+
+Source and attribution: Tyndale House, Cambridge and
+[STEPBible.org](https://STEPBible.github.io/STEPBible-Data/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The conversion selects the first Greek lemma and Hebrew root, normalizes
+word punctuation, uses word joiners for Hebrew morpheme divisions, and
+omits translations, transliterations and explanatory notes. The resource
+row records the credit, licence, source and adaptation.
+
 ### The tables
 
 ```text
@@ -582,6 +1017,12 @@ note_text     FTS5, contentless: each item's heading and notes::text(body); rowi
 articles      article, resource, key, title, size, body (deflated USFM), fields (JSON)
 article_text  FTS5, contentless: title and notes::text(body); rowid is article
 article_refs  resource, article, kind (refs | further), book, chapter, verse, to_chapter, to_verse
+word_links    resource, book, chapter, verse, seq, id, tags, quote, occurrence, article (a key)
+word_text     FTS5, contentless, detail none: a verse's Strong's keys and lemma tokens; rowid is toc.id
+lexemes       resource, strong (G2316, no suffix), lemma (fold_lemma/1 key), article (a key)
+senses        key, resource, sense (the source's id), article, seq, code, part_of_speech,
+              glosses (JSON), definition, domains (JSON)
+sense_refs    key (a senses.key), place; WITHOUT ROWID, primary key (key, place)
 ```
 
 `items` is `notes::items` over the book: offsets are the stored book's. `fields` is a JSON object for

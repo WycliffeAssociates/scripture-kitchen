@@ -77,6 +77,7 @@ fn parts() -> Parts {
                 fields: None,
             },
         ],
+        ..Parts::default()
     }
 }
 
@@ -958,5 +959,193 @@ fn a_v1_reader_still_finds_kind_second_in_v1_resources() {
             Value::Text("notes".into()),
             Value::Text("articles".into())
         ]
+    );
+}
+
+fn link(book: &[u8; 3], c: u16, v: u16, quote: Option<&str>, article: &str) -> tiffin::notes::Link {
+    tiffin::notes::Link {
+        book: key(book),
+        chapter: c,
+        verse: v,
+        id: quote.map(|_| format!("{c}{v}")),
+        tags: quote.map(|_| "keyterm".to_owned()),
+        quote: quote.map(str::to_owned),
+        occurrence: quote.map(|_| 1),
+        article: article.to_owned(),
+    }
+}
+
+#[test]
+fn word_links_read_back_by_place_and_by_article() {
+    let links = Parts {
+        title: Some("Word Links".into()),
+        links: vec![
+            link(b"JHN", 3, 16, Some("ὁ Θεὸς"), "kt/god"),
+            link(b"JHN", 3, 16, Some("ἠγάπησεν"), "kt/love"),
+            link(b"GEN", 1, 1, Some("אֱלֹהִ֑ים"), "kt/god"),
+            link(b"JHN", 3, 17, None, "kt/god"),
+        ],
+        ..Parts::default()
+    };
+    let library = Library::open(rusqlite::Connection::open_in_memory().unwrap()).unwrap();
+    let installed = library.install_notes("twl", &links, "c0ffee").unwrap();
+    assert_eq!(
+        (installed.items, installed.articles, installed.links),
+        (0, 0, 4)
+    );
+    let twl = library.notes("twl").unwrap();
+    let at = twl.links_at_str("JHN 3:16").unwrap();
+    assert_eq!(at, links.links[..2]);
+    let to: Vec<String> = twl
+        .links_to("kt/god")
+        .unwrap()
+        .iter()
+        .map(|l| {
+            format!(
+                "{} {}:{} {}",
+                l.book,
+                l.chapter,
+                l.verse,
+                l.quote.as_deref().unwrap_or("-")
+            )
+        })
+        .collect();
+    assert_eq!(to, ["GEN 1:1 אֱלֹהִ֑ים", "JHN 3:16 ὁ Θεὸς", "JHN 3:17 -"]);
+    assert_eq!(
+        rows(&library, "SELECT kind, parts FROM v1_resources"),
+        [[Value::Text("links".into()), Value::Text("links".into())]]
+    );
+    assert_eq!(
+        rows(
+            &library,
+            "SELECT count(*) FROM v1_word_links WHERE article = 'kt/god'"
+        ),
+        [[Value::Int(3)]]
+    );
+    assert!(library.remove("twl").unwrap());
+    assert_eq!(
+        rows(&library, "SELECT count(*) FROM word_links"),
+        [[Value::Int(0)]]
+    );
+}
+
+#[test]
+fn a_prebuilt_from_before_word_links_still_installs() {
+    let path = std::env::temp_dir().join(format!(
+        "tiffin-old-prebuilt-{}-{:?}.sqlite",
+        std::process::id(),
+        std::thread::current().id()
+    ));
+    let _ = std::fs::remove_file(&path);
+    drop(library_at(&path));
+    {
+        let conn = rusqlite::Connection::open(&path).unwrap();
+        conn.execute_batch(
+            "DROP VIEW v1_word_links; DROP TABLE word_links;
+             DELETE FROM note_text; DELETE FROM article_text; DELETE FROM verse_text; VACUUM;",
+        )
+        .unwrap();
+    }
+    let bytes = std::fs::read(&path).unwrap();
+    let _ = std::fs::remove_file(&path);
+    let target = Library::open(rusqlite::Connection::open_in_memory().unwrap()).unwrap();
+    target
+        .install_zip("study", &bytes, &tiffin::sha256(&bytes))
+        .unwrap();
+    assert_eq!(
+        target
+            .notes("study")
+            .unwrap()
+            .at_str("GEN 1:5")
+            .unwrap()
+            .len(),
+        3
+    );
+}
+
+#[test]
+fn a_bible_beside_word_links_keeps_their_details_and_an_upgrade_their_hash() {
+    let links = Parts {
+        title: Some("Word Links".into()),
+        copyright: Some("CC BY-SA 4.0".into()),
+        links: vec![link(b"TIT", 1, 1, Some("Παῦλος"), "names/paul")],
+        ..Parts::default()
+    };
+    let tit = format!(
+        "{}/../testData/exampleCorpora/examples.bsb/57TITBSB.usfm",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let bible = Container::new(vec![("57TITBSB.usfm".into(), std::fs::read(tit).unwrap())]);
+    let path = std::env::temp_dir().join(format!(
+        "tiffin-links-bible-{}-{:?}.sqlite",
+        std::process::id(),
+        std::thread::current().id()
+    ));
+    let _ = std::fs::remove_file(&path);
+    let library = Library::open(rusqlite::Connection::open(&path).unwrap()).unwrap();
+    library.install_notes("twl", &links, "f00d").unwrap();
+    library.install("twl", &bible, "beef").unwrap();
+    library.install_notes("words", &links, "c0ffee").unwrap();
+    assert_eq!(
+        rows(
+            &library,
+            "SELECT title, copyright, sha256 FROM resources WHERE id = 'twl'"
+        ),
+        [[
+            Value::Text("Word Links".into()),
+            Value::Text("CC BY-SA 4.0".into()),
+            Value::Text("beef".into()),
+        ]]
+    );
+    drop(library);
+    {
+        let conn = rusqlite::Connection::open(&path).unwrap();
+        conn.execute_batch(
+            "DROP VIEW v1_resources;
+             ALTER TABLE resources DROP COLUMN notes_sha256;
+             CREATE VIEW v1_resources AS SELECT id, sha256 FROM resources;",
+        )
+        .unwrap();
+    }
+    let reopened = Library::open(rusqlite::Connection::open(&path).unwrap()).unwrap();
+    assert_eq!(
+        rows(
+            &reopened,
+            "SELECT id, notes_sha256 FROM v1_resources ORDER BY id"
+        ),
+        [
+            [Value::Text("twl".into()), Value::Null],
+            [Value::Text("words".into()), Value::Text("c0ffee".into())],
+        ]
+    );
+    drop(reopened);
+    let _ = std::fs::remove_file(&path);
+}
+
+#[test]
+fn a_prebuilt_from_before_notes_sha256_installs_with_its_hash() {
+    let path = std::env::temp_dir().join(format!(
+        "tiffin-old-hash-prebuilt-{}-{:?}.sqlite",
+        std::process::id(),
+        std::thread::current().id()
+    ));
+    let _ = std::fs::remove_file(&path);
+    drop(library_at(&path));
+    {
+        let conn = rusqlite::Connection::open(&path).unwrap();
+        conn.execute_batch(
+            "DROP VIEW v1_resources; ALTER TABLE resources DROP COLUMN notes_sha256;
+             DELETE FROM note_text; DELETE FROM article_text; DELETE FROM verse_text; VACUUM;",
+        )
+        .unwrap();
+    }
+    let bytes = std::fs::read(&path).unwrap();
+    let _ = std::fs::remove_file(&path);
+    let target = Library::open(rusqlite::Connection::open_in_memory().unwrap()).unwrap();
+    let sha256 = tiffin::sha256(&bytes);
+    target.install_zip("study", &bytes, &sha256).unwrap();
+    assert_eq!(
+        rows(&target, "SELECT sha256, notes_sha256 FROM v1_resources"),
+        [[Value::Text(sha256.clone()), Value::Text(sha256)]]
     );
 }

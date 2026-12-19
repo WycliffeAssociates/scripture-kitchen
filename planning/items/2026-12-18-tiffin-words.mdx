@@ -1,0 +1,605 @@
+---
+id: 39742ee8-2db8-4749-a6a0-5f622ae543c3
+title: "tiffin words: translation words, word links, aligned Bibles, lexicons, apparatus"
+kind: plan
+status: in-progress
+created: 2026-12-18
+updated: 2026-12-18
+sha: afcbf77
+tags: [tiffin, words]
+related: [4be731e8-33d3-44fa-8c74-c6925ec18ff9]
+source: Will via thr_nze9iim73g, 2026-12-18 (Phase B; exploration branch tiffin-words, not for master)
+---
+
+> Goal: tiffin can install and serve word-level resources the way it now serves
+> Bibles and notes, with the same shape (typed fields + optional USFM-IR body,
+> compact storage, plain views, tiffin_ functions, prep converters in tiffin-prep).
+
+Order: B1 translation words and word links, B2 aligned Bibles, B3 lexicons,
+B4 the `tiffin words` demo (the acceptance check), B5 a critical apparatus, B6 chapter packs.
+Each step: tests on small fixtures cut from the real data, a README section,
+measurements here.
+
+## Stop and report if
+
+- a step needs a schema change that breaks the plain-view rule (every `v1_`/`v2_`
+  view reads in bare sqlite3, bodies only through `tiffin_` views);
+- a source's licence does not allow redistribution in a prebuilt;
+- B2's `words` rows take more than ~30% of the aligned Bible's library size.
+
+Everything else is decided here, in the ledger, and the work goes on.
+
+## Sources (WA first, open licences only)
+
+| Step | Source | Licence, attribution |
+|---|---|---|
+| B1 | [WA en_tw](https://content.bibletranslationtools.org/WycliffeAssociates/en_tw) `bible/{kt,names,other}/*.md` | CC BY-SA 4.0; "Original work available at https://door43.org/", Door43 World Missions Community |
+| B1 | [unfoldingWord en_twl](https://git.door43.org/unfoldingWord/en_twl) `twl_*.tsv`: WA has no word links | CC BY-SA 4.0, © unfoldingWord |
+| B2 | [WA en_ulb_tagged](https://content.bibletranslationtools.org/WycliffeAssociates/en_ulb_tagged) `Checked/*.xml`: the NT ULB tagged word by word to OpenGNT | no licence file; ULB and OpenGNT are both CC BY-SA 4.0, so the tagging is too (share-alike) |
+| B2 | [unfoldingWord en_ult](https://git.door43.org/unfoldingWord/en_ult) USFM 3 `\zaln`: the OT, which WA has not tagged | CC BY-SA 4.0, © unfoldingWord |
+| B2 | [unfoldingWord UGNT](https://git.door43.org/unfoldingWord/el-x-koine_ugnt), [UHB](https://git.door43.org/unfoldingWord/hbo_uhb): the original order a twl quote is found in (WA has no equivalent) | CC BY-SA 4.0, © unfoldingWord |
+| B3 | [UBS open dictionaries](https://github.com/ubsicap/ubs-open-license/tree/main/dictionaries) Greek 1.1, Hebrew 0.9.4, JSON | CC BY-SA 4.0; "UBS Dictionary of … © United Bible Societies" as each README words it |
+| B6 | [WA en_tn](https://content.bibletranslationtools.org/WycliffeAssociates/en_tn) | CC BY-SA 4.0, Door43 World Missions Community and Wycliffe Associates Staff, "Original work available at https://door43.org/." |
+| B5 | [STEPBible TAGNT/TAHOT](https://github.com/STEPBible/STEPBible-Data) | CC BY 4.0, "STEPBible.org" |
+
+Every one allows redistribution in a prebuilt. Each resource row's `copyright`
+carries the licence and attribution line; the README lists them.
+
+## Decisions
+
+- **D1. Words are an index, like `toc`.** An aligned Bible is installed as a
+  Bible: its USFM keeps `\zaln-s`/`\w` and is stored in `chunks` like any book.
+  onion's reader and all presets already mask both (probed: `\zaln-s
+  |x-strong…\*\w For|…\w*` reads "For"). Install derives one `words` row per
+  original word and target run from the stored bytes; nothing reads `words` to
+  rebuild a book. A schema 1/2 rebuild or a reinstall recomputes it.
+- **D2. WA's tagged XML becomes `\zaln` USFM in tiffin-prep**, so there is one
+  install path: `<w strongs lemma morph text>English</w>` →
+  `\zaln-s |x-strong x-lemma x-morph x-content x-occurrence x-occurrences\*\w English|…\w*\zaln-e\*`,
+  `<phrase>` (several Greek words, one English run) → nested `\zaln-s`.
+- **D3. tW articles are a notes resource's articles.** Key `kt/grace`; title
+  from `# grace`; `fields` JSON `{"strongs": [...], "forms": [...], "related": [...]}`
+  from "Word Data", "Forms Found…" and "Related Ideas"; the body is the rest,
+  through the existing markdown→USFM blocks. "Bible References" are
+  `article_refs` (`refs`). Links: `rc://*/tw/dict/bible/kt/x` →
+  `\jmp …|href="article:kt/x"`, `rc://*/tn/help/act/04/33` → `\ref …|loc="ACT 4:33"`,
+  other `rc://` kept as `\jmp href`.
+- **D4. Word links are their own resource.** `word_links (resource, book,
+  chapter, verse, id, tags, quote, occurrence, article)`, `article` the tW key
+  (`kt/god`). The resource names its own licence and hash; which tW resource
+  the keys open is the caller's (`links.at(ref)` then `notes("en_tw").article(key)`).
+- **D5. Strong's numbers are kept as written and joined by a canonical key**:
+  the letter, 4 digits zero-padded, an optional letter suffix
+  (`G25`, `G0025`, `G00250` (UGNT's fifth digit), `b:H7225` → `G0025`, `H7225`).
+- **D6. Lexicon entries are articles plus two small tables.** An entry is an
+  article (key the UBS MainId, title the lemma, `fields` its Strong's, part of
+  speech, domains; the body its senses as USFM) so it searches, renders and
+  exports with the rest. `lexemes (resource, strong, lemma, article)` answers
+  "the entry for this Strong's or lemma"; `senses (resource, article, sense,
+  code, glosses, definition, domain)` and `sense_refs (resource, sense, book,
+  chapter, verse, word)` answer "senses with their verse refs" and "which sense
+  is this word at this verse". UBS refs are word-precise: `BBBCCCVVVWWWWW`,
+  books 1–39 OT, 40– NT, the word number ×2.
+- **D7. The apparatus is a Bible plus the same `words` rows.** TAGNT/TAHOT
+  become an original-language Bible, `\w θεὸς|lemma="θεός" strong="G2316"
+  x-morph="N-NSM-T" x-editions="NA28+…" x-gloss="God"\w*`; its `words` rows
+  come from `\w` with a `strong`, keyed by TAGNT's own word number, with the
+  editions that read it. It doubles as the original text an aligned Bible's
+  `x-content` points at.
+
+## Ledger
+
+<Tradeoff id="words-index" chose="words rows derived from the stored USFM" cost="install time; a row per aligned word">
+Storing the alignment only as rows (and the Bible plain) is smaller, but loses the
+round trip to USFM 3 and makes the rows the source of truth.
+</Tradeoff>
+
+- **D8 (B1). WA's `bible/config.yaml` verse lists are word links too**, with
+  no quote: `aaron: occurrences: - rc://en/ulb/book/luk/01/05` → `LUK 1:5 →
+  names/aaron`. Its `false_positives` are skipped. 1364 rows name a word
+  with no article (`lordgod` 687, `true` 178, `witness` 83, …): findings,
+  not rows.
+- **D9 (B1). Links live in the notes resource's parts** (`Parts.links`), so a
+  link resource installs, hashes, exports and removes like notes: one
+  `install_notes` path, `notes_sha256` its hash, `kind` `links`.
+- **D10 (B1). A schema 3 file gains new tables and views on open** (one probe
+  per addition, then the schema script again). The schema number stays 3 on
+  this exploration branch; a release that ships it should decide whether that
+  is 4.
+- **D15 (B1 review). A twl `Occurrence` of -1 means every occurrence** and is
+  kept as -1 (`Link.occurrence: Option<i32>`); anything else that is not a
+  whole number ≥ -1 is a `bad-occurrence` finding and the link keeps no
+  occurrence.
+
+## B1.5: the shelf (tiffin without SQLite)
+
+Inserted by Will after B1: an in-memory counterpart of `Library`, built with
+the `sqlite` feature off, same calls and return types.
+
+- **D11. The read side leaves the sqlite gate.** `read.rs` (Staged, Book and
+  places, About, Resource, Installed, Verse, `piece()` over a `Shelved`
+  trait) and `read/notes.rs` (Note, Entry, Listing, bounds, `touches`) build
+  without SQLite; `Library`'s `Bible` and `Shelf`'s implement `Shelved`.
+  Notes reads share the rules, not the code path: the library keeps its SQL,
+  the shelf filters items with `touches`; the test holds them equal.
+- **D12. Same names, two modules:** `tiffin::Bible`/`Notes` (library) and
+  `tiffin::shelf::Bible`/`Notes`, with matching inherent methods. No public
+  trait yet: tray is the only second caller, and a trait can come when it
+  wants to be generic over both.
+- **D13. The harmony example lives in tiffin-prep** (`tiffin/prep/examples/harmony.rs`),
+  not tiffin: it converts WA tN markdown, and tiffin must not depend on
+  tiffin-prep, even for an example.
+- **D14. Search on a shelf is a scan in book order with the same hits as
+  the library's FTS5, in another order** (no rank). `tiffin::query` matches
+  FTS5's terms (AND implicit), `"phrases"`, `+`, `OR`, `NOT`, `prefix*` and
+  parentheses, folding as unicode61 does; `NEAR`, column filters and `^` are
+  `Error::Query` on a shelf rather than approximated. The equality test holds
+  the hit sets equal for Bible and notes search (B1.5 review #1).
+- `tiffin --no-default-features` builds, and CI now lints it
+  (`cargo clippy -p tiffin --lib`). tiffin's own tests always run with
+  `sqlite` on (its dev-dependency on itself turns on `cli`, even for
+  `cargo test --lib --no-default-features`). Follow-up: run the shelf's tests
+  without sqlite, by `[[test]] required-features` in place of the
+  self-dependency (minding the silent-skip trap) or a small test crate.
+- tray (print-tray) is the first caller: Shelf::add, add_notes,
+  bible(id).passage_str, Piece::text/blocks/html, notes(id).at_str,
+  articles_at_str.
+
+| B1.5 | time | memory |
+|---|---|---|
+| WA en_ulb (66 books) onto a shelf | 94 ms | |
+| WA en_tn markdown converted by tiffin-prep | 0.85 s | |
+| … checked and shelved | 0.58 s (lint and check dominate) | |
+| shelf holding both, sources dropped | | 90 MB resident (100 MB with en_tw) |
+
+## Measurements
+
+Release build, WAMLAI01, each resource alone in a fresh library, after VACUUM.
+
+| B1 | install | size | reads (warm) |
+|---|---|---|---|
+| WA en_tw: 1011 articles, 28405 verse links | 0.95 s | 4.19 MB (articles 1.03, article_text 0.71, article_refs 0.36, word_links 1.97) | article 1.5 ms; links at JHN 3:16 11 µs; links to kt/god (1243) 3.4 ms |
+| uW en_twl: 114696 word links | 1.14 s | 11.98 MB (word_links 11.80: table 8.6, reverse index 4.7 before VACUUM) | links at JHN 3:16 11 µs; links to kt/god (3539) 14 ms |
+
+96.9% of twl's 114696 keys name a WA en_tw article; the rest are uW-only words.
+
+<Followup id="twl-size">word_links is ~100 bytes a row with its reverse index.
+Interning article keys and dropping `resource` from the row (an integer
+resource id) would roughly halve it; not done while the shape settles.</Followup>
+
+## B2: stopped at the size check
+
+uW en_ult (67 books, 106 MB of USFM, 478,216 `\zaln-s`, 136,782 distinct
+strong/lemma/morph/content forms) installs as a plain Bible in 17.0 MB
+(chunks 11.6, verse_text 2.7, toc 2.4), so the ~30% bound is ~5 MB, about
+11 bytes an alignment. Measured shapes, VACUUMed, beside that 17.0 MB:
+
+| Shape | Size | Share |
+|---|---|---|
+| A. The rows as asked: book, chapter, verse, seq, strong, lemma, morph, content, occurrence(s), target start/end | 37.0 MB | 218% |
+| A + indexes for the concordance (strong, lemma) | 65.4 MB | 385% |
+| B. Integer rows + a `forms` table (strong, lemma, morph, content) | 18.7 MB | 110% |
+| B + form, strong, lemma indexes | 29.5 MB | 174% |
+| F. Every column as deflated TSV per chapter (like `chunks`) | 11.7 MB | 69% |
+| C. No rows: contentless FTS5 over each verse's strongs and lemmas | 5.2 MB | 31% |
+| E. C with `detail = none` (which verses, not where in them) | 1.6 MB | 9% |
+| D. Strongs only, `detail = none` | 0.9 MB | 5% |
+
+In C–E, words at a verse (target spans, strong, lemma, morph, occurrence)
+and the twl join come from the stored USFM at read time, which already holds
+every alignment; the index only answers "which verses have this strong or
+lemma". Script: kept outside the repo (Python over the USFM; 13 s).
+
+<Question id="b2-shape" answer="E (Will via thr_nze9iim73g, 2026-12-18): words are an index like toc; the stored USFM is the source of truth; a tiffin_words function and tiffin_ view like the bodies. B is the fallback if bare-SQL concordance is needed later. Recorded as D16.">Which shape for B2's words: E (index of verses, words
+parsed on read; 9%), B (integer rows + forms, ~110–175%), or A as asked with
+the bound lifted?</Question>
+
+## B2: aligned Bibles
+
+- **D16. Words are parsed from the stored USFM; `word_text` indexes which
+  verses** (shape E above). Contentless FTS5, `detail = none`, one row per
+  verse and psalm title: Strong's keys (`g2316`) and a token per lemma
+  (`l` + 10 hex of SHA-256 of its `fold_lemma/1` key; FTS5 splits pointed Hebrew and has no
+  phrases at `detail = none`). Every hit is checked against the parsed words.
+  Plain: `v2_word_search` (MATCH by Strong's); bodies: `tiffin_words(usfm)`,
+  `tiffin_verse_words`, `tiffin_lemma_token`. Fallback if bare-SQL
+  concordance is wanted: B, integer rows + `forms` (~110–175%).
+- **D17. Targets are word indexes under `words/1`, not `\zaln` offsets**
+  (Will via thr_nze9iim73g): `Word { strong, lemma, morph, content,
+  occurrence, occurrences, position, targets: [word index from 0], text }`,
+  counted over **the verse's reader text as `Verse.text` gives it**
+  (`tiffin::text` with the reader preset: whitespace collapsed, escapes
+  undone; a psalm title, a heading to that preset, with headings kept; one
+  definition, `text::collapse`, serves both). `Bible::targets(&word)` derives
+  bytes in the book and UTF-16 in that text (JHN 3:16 "God" is 4..7). The API
+  does not say where alignments live, so an alignment pack
+  ([pairing](/items/2026-10-20-pairing-from-the-lab-a-trained-aligner-cold-pass-m),
+  "The alignment pack") can feed it later; ULT could then be stored clean plus
+  a pack. **A pack's word indexes must count over that same text.** alignpack
+  is not ported.
+- **Psalm titles keep the Bible's versification**: UHB puts a title in `\d`
+  before `\v 1` and twl calls it `PSA n:0`; the words of a title place are
+  verse 0, and nothing renumbers ULT and UHB against each other (review: fine
+  as is).
+- **D18. A twl quote is found exactly when the original order is known**:
+  the Bible's own (`position`: an original's words, WA's `x-ognt-sort`), else
+  an original-language Bible's words at the verse passed in (UGNT for the NT,
+  UHB for the OT). The quote (parts split at `&`, words at spaces and maqaf)
+  is found in that order by surface form, case included, as `x-occurrence`
+  counts; a quote found only with case folded (OpenGNT capitalises where
+  UGNT does not) is `exact: false`. Its words map to alignments by exact form
+  and occurrence. Only Greek or Hebrew-script words are originals: an English
+  `\w` tagged with Strong's (KJV-style) reaches the concordance but has no
+  position. Without an order: the rarest quote word fixed by the
+  occurrence, the rest the nearest alignment, `exact: false` (one-word quotes
+  stay exact). An original word aligned in two places is one word with two
+  targets.
+- **D20 (B2 review, Will). Lemmas key by mise's `fold_lemma/1`**: the
+  index token, the concordance and lexicon lookups compare `Fold::Key`
+  (grave = acute, final sigma, one apostrophe, cantillation and joiners
+  gone, canonical order; points and case kept), not NFC. A twl quote's
+  approximate fallback compares `Fold::Loose`; `exact: true` stays the
+  surface form. The library's `tiffin` row `words` holds `words/1
+  fold_lemma/1`; on open, other rules (or none) mean every Bible's words are
+  reindexed. Strong's keys keep tiffin's rule (mise has none). twl on
+  en_ult: 114,821 exact (one more than NFC).
+- **D19. WA's tagged ULB converts in tiffin-prep** (`tiffin_prep::aligned`):
+  each `<w>` a `\zaln-s` with `x-ognt-sort`; a Greek word no English renders
+  an empty `\zaln-s…\zaln-e` at the verse end, so the order is whole; English
+  split into `\w` by `words/1`, and an English piece is placed only on
+  `words/1` word edges ("in" is not in "into"); a generated rc manifest carries title and
+  licence line.
+
+| B2 (release) | |
+|---|---|
+| en_ult install | 4.7 s (4.1 s without words); 67 books |
+| en_ult + UGNT + UHB + WA tagged NT | 36.9 MB; word_text 3.49 MB (9.5%) |
+| WA tagged NT | converted 0.42 s; 129,340 of 129,593 English pieces placed on word edges (99.8%; 129,344 by bare substring); install 1.5 s |
+| words at JHN 3:16 (25 words) | 0.10–0.14 ms warm |
+| concordance G2316 / θεός (1,313 words) | 120–130 ms warm; H0430 (2,598) 255 ms; b:H7225 (51) 11 ms |
+| twl on en_ult with UGNT/UHB | 114,851 quotes: 114,820 found exactly (99.97%); 31 unfound are Hebrew suffix words ULT splits from UHB's word |
+| multi-word quotes (12,574) | the approximation picks the exact words in 12,457 of 12,554 (99.2%) |
+| twl on WA tagged NT, own order | 24,537 of 25,003 found (98.1%): 23,211 exact (92.8%), the rest only under `fold_lemma` Loose (`exact: false`); the unfound are OpenGNT/UGNT spelling (Βαρνάβας / Βαρναβᾶς). Case-only fold was 24,415 (97.6%) |
+
+<Followup id="concordance-speed">A concordance parses every verse it hits
+(~0.1 ms each): 255 ms for H0430's 2,598 words. Fine for a lookup; a word
+list UI that pages would ask with a limit. Caching parsed verses per Bible
+handle would halve repeat reads if it matters.</Followup>
+
+## B3: lexicons
+
+- **D21. D6 as built: articles plus `lexemes`, `senses`, `sense_refs`, no
+  word numbers.** An entry is an article (key the UBS MainId, title the
+  lemma, `fields` `{"strongs": [...]}` as written, body USFM: a head line,
+  a `\s1` per sense with definition, domains, comments, then the entry's
+  notes). `lexemes (resource, strong, lemma, article)`: strong is
+  `strong_key` without the letter suffix (UBS writes none), lemma the
+  `fold_lemma/1` key. `senses (resource, sense, article, seq, code,
+  part_of_speech, glosses JSON, definition, domains JSON)`, sense the UBS
+  LEXID as an integer, `key` its rowid. `sense_refs (key, place)` WITHOUT
+  ROWID with an index on (place, key) (B3 review #3): `place` is the book's
+  canon number × 1,000,000 + chapter × 1,000 + verse, decoded by
+  `v1_sense_refs`; a sense's refs, "does this sense cite this verse" and
+  "which senses cite JHN 3:16" are all index reads. Before: (resource,
+  sense, book, chapter, verse), 11.0 MB with no verse index; after, 4.31 MB
+  plus 4.31 MB for the index (vacuumed). The review's target of 4–5 MB with
+  the index is not reachable with two B-trees over 364,015 rows; the table
+  alone is 4.3. A library with the first shape drops and recreates
+  `senses`/`sense_refs` on open (reinstall its lexicons).
+  Measured against refs in the fields JSON (33.5 MB) and with word numbers
+  (+2.1 MB, and they match UGNT's order for 90% of Greek words, UHB's for 44%
+  of Hebrew, so they could not pick a sense): the tables won (29.7 MB for
+  both lexicons; 27.2 MB after the review). Plain views `v1_lexemes`, `v1_senses`, `v1_sense_refs`;
+  `tiffin_lemma_key(text)` gives a lemma's key for plain SQL;
+  `v1_resources.parts` says `lexicon`.
+- **D22. The join: Strong's, then lemma; the verse mapped to `org`.**
+  `Notes::entries(key)`, `entries_for(&word)`, `entries_for_in(&word,
+  versification)`, `sense_refs(id)`, on the library and the shelf alike.
+  Entries come back with senses but no refs (καί has ~9,000; loading them
+  per word made a pass over en_ult take minutes); `here` is the senses whose
+  refs cite the word's verse. UBS numbers verses as the Hebrew Bible (canon's
+  `org`: a psalm title is verse 1); the word's verse is mapped from its
+  Bible's scheme (`eng` by default: ULT, UHB, UGNT name none) through
+  `canon::counterparts`. PSA went from 53.5% to 89.4% one-sense.
+- **D23. tiffin-prep reads UBS JSON** (`ubs.rs`, serde_json and
+  unicode-normalization, both already in the workspace): the container's
+  `UBS…Dic-v…-<lang>.JSON`, English when several; title from README's `# `,
+  copyright "CC BY-SA 4.0. " + README's parenthesised © line. Aramaic `A`
+  numbers are `H`; a bare number takes the dictionary's letter; compound
+  names (`H0410+H1285`, 6) are `bad-strong` findings and keep their lemma.
+  Inline `{L:…}` → `\jmp` to the entry when its lemma names one entry,
+  `{S:…}` → `\ref`, `{N:n}` → `[n]`, `{D:…}`/`{A:…}` → text.
+
+| B3 (release) | |
+|---|---|
+| UBS Greek 1.1 | read 0.35 s, install 1.2 s; 5,507 articles, 9,161 senses, 128,993 refs; no findings |
+| UBS Hebrew 0.9.4 | read 0.47 s, install 2.5 s; 7,943 articles, 16,645 senses, 291,439 refs; 6 findings |
+| both, alone | 29.7 MB: sense_refs 11.0 (364,015 rows), senses 5.6, articles 5.5, article_text 4.1, indexes ~2.4. After review: 28.6 installed, 27.2 vacuumed: sense_refs 4.3 + place index 4.3, senses 5.3 |
+| en_ult words (437,192) | entry 94.7%; one sense at the verse 87.0%; several 3.1%; verse not cited 4.5%; no entry 5.3% |
+| UHB / UGNT | one sense 87.6% / 85.7% |
+| entries_for | 57–82 µs; after review (one query per entry by key and place) 52–59 µs; entries("G2316") 0.6 ms |
+
+The misses: UBS's Greek cites ~70% of Revelation's words (6,828 refs for
+~9,800 words); UBS's Hebrew covers ~90% of the OT's words (its README).
+
+<Followup id="lexicon-language">tiffin-prep picks English when a UBS folder
+holds several languages; a `--language` flag would install es, fr, pt, zh.</Followup>
+
+## B3 handoff (for the next builder, B4 onward)
+
+State: B3 is committed and pushed on `tiffin-words`; nextest for tiffin and
+tiffin-prep is green, clippy clean (both feature sets and `-p tiffin --lib`).
+Waiting for Will's review before B4.
+
+Left in Phase B: B4 (`tiffin words lib en_ult "JHN 3:16"`: each English span
+with lemma, Strong's, gloss via `entries_for(..)[0].sense()`, and tW links
+via twl `link_words`), B5 (STEPBible TAGNT/TAHOT, D7), then the full
+workspace gate.
+
+Data (scratch, not in git): `/tmp/tw-data` holds en_ult, ugnt, uhb,
+en_ulb_tagged, en_twl, en_tw, en_ulb, ubs (greek/ and hebrew/ folders as
+tiffin-prep takes them, plus the raw JSON), step (B5), uw, src.
+`/tmp/tw-measure` holds the python probes (ubs*.py, cut*.py) and the last
+measurement libraries. Measure with
+`cargo run --release -p tiffin-prep --example words_measure` and
+`--example lexicon_measure` (args in each file's doc; `BY_BOOK=1`).
+
+Warnings:
+- No plan references (D1, D16, …) in code comments or the README.
+- Word indexes count over the reader text as `Verse.text` gives it
+  (`text::collapse`); lemmas compare by `fold_lemma/1` Key, never NFC; the
+  library reindexes words when the `tiffin.words` row differs.
+- A `\w` is an original word only in Greek or Hebrew script.
+- Don't load sense refs per word (`sense_refs(id)` is separate for a reason).
+- The UBS fixture in `tiffin/tests/fixtures/ubs` is cut (refs only in GEN,
+  PSA, JHN, at most 40 per sense); count assertions are against the cut.
+- Never bare `git stash` (shared with other worktrees); no new crates.
+
+## B3 tidy
+
+- **D24. Keep only the primary key (key, place)**, superseding D21's reverse
+  index. Schema 3 opens drop the old index. Word lookups still probe by
+  sense and place. Plain SQL by verse can scan.
+- Both UBS dictionaries after VACUUM, 27,189,248 → 22,867,968 bytes
+  (4,321,280 saved). The README PSA 3:1 query returns the same seven ids
+  in 11 µs → 9.44 ms (SQLite 3.45.1, median of 101 warm runs). Here SQLite
+  walks Hebrew senses by resource and probes the primary key for each.
+
+## B4: word study
+
+- **D25. One row per contiguous target run per original word.** Both Bible
+  handles expose `study_at` with explicit original, lexicon, links and article
+  handles. Group each reference by verse before matching quotes. Keep the
+  whole Word, split its sorted targets at gaps, sort rows by span start.
+  Thus “God” shows both ὁ and Θεὸς and “would … perish” has two rows for
+  ἀπόληται. An empty alignment has no English span. The CLI uses the README
+  ids, selecting the Hebrew pair for GEN–MAL and Greek for MAT–REV.
+- **D26. Show all cited glosses in entry and sense order.** Verse citations
+  cannot disambiguate repeated words. Keep cited ids, or the first sense's
+  glosses of the first entry with an empty id list and a star in text when
+  none cite the verse. Preserve unmatched article keys (null title) and
+  approximate matches. The two sources can differ: UBS explicitly cites
+  37.98 for JHN 3:16 ἔδωκεν (“to appoint”, “to assign (on behalf of)”).
+- **D27. Share licence attribution extraction.** The RC rights alone missed
+  the requested attribution on Bibles and curly-quoted twl licences. Both
+  readers take the straight or curly quotation from LICENSE.md. Checked all
+  seven resource rows in the scratch library.
+
+| en_ult, release | span rows | linked rows / distinct keys | CLI JSON |
+|---|---|---|---|
+| JHN 3:16 | 26 | 11 / 8 | 23.9 ms |
+| GEN 1:1 | 7 | 5 / 4 | 20.0 ms |
+| both | 33 | 16 / 11 | 29.5 ms |
+
+Median of 11 warm invocations including process startup and opening the
+74,039,296-byte library. All 33 rows have one cited sense, all links exact
+and present. The Shelf example's rows match the CLI byte for byte. Verified
+JSON separately. Full table in tiffin/README.md.
+
+## B4 handoff
+
+B3 tidy db45ee2c, B4 bc551788 and 8bf821e0 plus documentation. Ready for
+steward review. Scoped tiffin lib, prep lexicon and read tests and both
+Clippy configurations pass. The workspace gate runs elsewhere.
+
+The previous /tmp scratch directories were gone. Use `$TMPDIR/tw-data`:
+demo.db, en_ult, el-x-koine_ugnt, hbo_uhb, en_twl, en_tw (WA shallow clone),
+ubs/{greek,hebrew}, checked.tsv, checked.json, shelf.tsv. Fetch STEP there
+for B5. Revisit D7 against D16 after inspecting TAGNT and TAHOT, including
+their suitability as alignment originals. B6 follows B5 review: measure the
+range-readable pack and both split alignment encodings on this branch only.
+
+### B4 review
+
+- **D28. Map the translation to the original's declared scheme** for quote
+  order, collecting counterparts under the translation verse. Keep twl in
+  translation coordinates. Unknown schemes retain the supplied reference,
+  absent schemes default to eng. Stock UHB has English primary markers
+  (PSA 3 title and 3:1, MAL 4:1), Hebrew numbers in alternate markers.
+  The regression promotes Psalm alternates to org 3:1 and 3:2 and checks
+  MAL 4:1 → 3:19 too. UBS still uses org independently.
+- **D29. One article per key per word**, exact wins. A licence attribution
+  accompanies manifest rights without displacing Settings.xml copyright.
+  Accept either closing quote or the rest of the line. All four regression
+  tests failed before the fixes and pass after them.
+
+## B5: critical apparatus
+
+- **D30. A tagged Bible with an inline apparatus.** D7's Bible, D16's
+  storage. Only words with differences carry `x-apparatus`, a source id
+  followed by semicolon-separated kind, witness list and reading
+  (`variant:Tyn+TR+Byz:υἱός`, separators escaped). No parallel rows, schema
+  changes or new indexes. Read by `Bible::variants_at`, `variants_at_word`
+  or `Word.apparatus` on both stores, also in `tiffin_verse_words` JSON.
+  A concordance finds the displayed word. Alternate readings live in its
+  attributes. A row design would need its own export, rebuild and Shelf
+  paths and could disagree with the stored book.
+- **D31. Use the amalgamation's sequence and retain STEP's reference.**
+  The primary address is STEP's English reference. Index words from 1 in
+  row order. TAHOT word numbers can restart at Hebrew verse boundaries
+  within English verses (58 repeated keys without alternate numbering),
+  or carry insertion suffixes. Keep the complete source id on each site.
+  Fourteen empty Qere rows retain their Ketiv and spelling readings.
+  TAGNT displacements keep the edition suffix. A separate spelling takes
+  its witnesses out of the other readings. A subset of editions supporting
+  a word counts as a site even with no alternate wording. No inferred
+  omissions or reconstructed edition texts.
+- **D32. STEP can anchor a new alignment in its own order.** It supplies
+  lemma (first Greek form or Hebrew root), disambiguated Strong's and
+  morphology. Keep UGNT/UHB for existing ULT. TAGNT combines words from
+  several editions, and surface forms and word divisions differ. TAHOT
+  morpheme slashes → UHB-style word joiners raised exact OT matches from
+  46,177 to 87,269. The metric counts twl quotes with a nonempty exact
+  match on ULT using STEP order, not proof of identical word numbering.
+  No change to the B4 defaults.
+
+[STEPBible-Data 5de0a47](https://github.com/STEPBible/STEPBible-Data/tree/5de0a47f35f0fc13dfe1430d104e5db8a4285f9c/Translators%20Amalgamated%20OT%2BNT),
+CC BY 4.0, Tyndale House, Cambridge and STEPBible.org. Two TAGNT and four
+TAHOT files. After review, TAGNT has no findings and TAHOT reports its 14 empty Qere slots. Full readback by book:
+
+| release | books | words | sites | readings incl. base | vacuumed bytes | compressed bytes added |
+|---|---|---|---|---|---|---|
+| TAGNT | 27 | 142,095 | 14,077 | 20,544 | 4,341,760 | 245,861 |
+| TAHOT | 39 | 305,648 | 1,796 | 4,748 | 10,866,688 | 78,635 |
+
+With only the apparatus attributes stripped, same id and manifest, fresh
+installs after sqlite3 VACUUM were 4,091,904 and 10,768,384 bytes.
+Sum of compressed chunks with / without attributes: 1,674,624 / 1,428,763
+and 4,405,297 / 4,326,662. All nonempty words have Strong's keys.
+
+| ULT and twl | quotes | exact | loose only | unfound |
+|---|---|---|---|---|
+| TAGNT | 25,003 | 20,915 | 1,884 | 2,204 |
+| TAHOT | 89,848 | 87,269 | 461 | 2,118 |
+
+## B5 handoff
+
+B4 review fixes 2168b3c4. B5 reader 9e1b9b88, converter and tests 71507d88 plus
+documentation on tiffin-words. Scoped lib, step and lexicon tests and
+both Clippy configurations pass. Scratch under `$TMPDIR/tw-data` now
+includes step/, tagnt/, tahot/, tagnt.db and tahot.db. Reproduce the
+readback and alignment counts with `cargo run --release -p tiffin-prep
+--example step_measure -- "$TMPDIR/tw-data"`.
+
+Waiting for review before B6. Next read “The alignment pack” in the pairing
+plan. Preserve the existing SQLite gzip path, compare both link encodings
+under both edits, and measure range reads and resource sizes. WA en_tn
+still needs fetching. The steward runs the full workspace gate elsewhere.
+
+### B5 review
+
+- **D33. Preserve word slots independently of STEP annotations.** A bad
+  reading or unsafe tag gives a finding and omits the apparatus. Escape tag
+  values and keep each nonempty field. Explicit STEP placeholders still
+  count. The fixture checks each JHN 1:18 sequence against STEP. Normalize
+  punctuation and joiners for alternate readings too. Drop alternate readings without
+  witnesses on conversion and decode empty witness lists as empty. Refuse
+  mixed TAGNT/TAHOT installs. D32's alignment recommendation stands.
+- **D34. Match each counterpart independently**, then merge by article key.
+  PSA 13:6 org maps to eng 13:5 and 13:6. Neither occurrence counts nor
+  multiword quotes cross that boundary.
+- **D35. Both readers use the container's copyright.** Prefer manifest rights,
+  else Settings copyright. Append attribution to either or keep it alone.
+  Prefer the matching closing quote on the line, then the other quote,
+  then line end. All eight findings have regressions observed failing first.
+
+## B6 — chapter packs
+
+- **D36. Share the range reader.** Follow [The alignment pack](/items/2026-10-20-pairing-from-the-lab-a-trained-aligner-cold-pass-m)
+  for a fixed 64-byte header and two-fetch open. Little endian. Bytes 0–7
+  hold TFPK, format 2, citation scheme and kind in one byte, and two rule
+  versions (1 for alignment, 0 otherwise). Two u32 lengths follow, then
+  16 bytes of SHA-256 for the directory and 32 for the body. Each variable-length
+  directory entry gives section, citation path, optional label, compressed
+  and raw u32 lengths, and eight SHA-256 bytes over the compressed block.
+  Prefix sums give offsets. Check each requested block, the body on full
+  install and the listing digest through install_zip. RangeRead uses
+  exclusive ends. No network dependency.
+- **D37. Compile once to portable data.** Reuse the installed chapter
+  streams in chunk order with a separate preamble at zero.
+  Store other fields, including attribution and lexicon data, as one
+  deflated JSON tuple block. Shelf and SQLite reconstruct books and Parts,
+  validating before replacement and rebuilding their own indexes. No
+  schema change. Export by .pack extension, keep SQLite gzip and bare
+  prebuilt installs. The tradeoff is parsing on install and no fine-grained
+  remote lexicon access.
+- **D38. Keep words/1.** Strip ULT word wrappers and alignment milestones.
+  Preserve normalized source annotations in alignment order, including
+  occurrence and empty target lists. Both companions encode unsigned
+  varints, either a zero-based target index or UTF-8 start and length.
+  ULT supplies no model or probabilities. No synthetic scores. Hash
+  source surfaces in alignment order and target words joined by U+001F
+  with eight bytes of SHA-256. The byte experiment instead hashes the
+  entire target text so punctuation shifts invalidate spans. Resolve
+  explicitly against clean reader text and reject stale verses. This is
+  a companion to ULT, independent of the original-order lookup in D32.
+
+### B6 measurements
+
+Run `cargo run --release -p tiffin-prep --example pack -- "$TMPDIR/tw-data"`
+with demo.db (en_ult, en_tn, ubs_gnt) and the en_ult folder. The example
+meters a File through RangeRead, excluding network overhead. It installs
+the first three into SQLite and Shelf and checks identical SQLite re-exports.
+
+| File | Bytes | Open | JHN 3 block | Cold total |
+|---|---:|---:|---:|---:|
+| ULT inline | 10,652,905 | 27,782 | 10,838 | 38,620 |
+| WA tN, 72,254 items | 4,511,093 | 27,760 | 4,332 | 32,092 |
+| UBS Greek | 1,982,784 | 81 | — | — |
+| Clean ULT | 1,892,963 | 27,782 | 1,832 | 29,614 |
+| Word companion | 7,369,425 | 26,291 | 7,267 | 33,558 |
+| Byte companion | 8,247,625 | 26,291 | 8,108 | 34,399 |
+
+Clean plus word indexes totals 9,262,388 bytes, 13.1% below inline.
+For JHN 3 the two cold opens cost 63,172 bytes including both chapters,
+versus 38,620 inline. With directories cached the comparison is 9,099
+versus 10,838. Cache directories or fetch clean text alone first.
+
+Both decoders match inline Word values across 31,167 verse and title
+rows, 443,153 source words and 832,776 source-to-target links. Add a
+hidden footnote to each tile and render again. Both retain 832,776 links.
+Append x to the middle words/1 token (index floor(n/2)) of each reader
+text and retokenize, holding token count fixed. Count only addresses that
+still name the same unchanged token at its original ordinal. Word indexes
+retain 800,074 (96.1%), byte spans 407,587 (48.9%). These are potential
+recoveries. Both hashes refuse all 31,167 changed rows. Insertions and
+deletions would also move word indexes and were outside this comparison.
+
+### Final review
+
+- **D39. Address blocks by citation path.** TFPK 2 is an experimental
+  replacement for the unpublished first layout. Regenerate scratch packs.
+  Header byte 5 holds the scheme in the high nibble (BCV 1, CTS 2) and
+  kind in the low nibble. The directory tag gives section (3 bits), path
+  depth (4 bits) and an optional label flag. Each segment is a one-byte
+  length and up to 127 UTF-8 bytes, or one high-bit byte for canonical
+  decimals 0–127. Leading zeroes remain distinct. BCV resource keys use
+  book and stored chunk ordinal. A label equal to the final segment is
+  implicit. Repeated labels and nonnumeric labels round-trip, and an
+  ambiguous chapter lookup requires the path. CTS paths support work,
+  book, section and line in the generic builder and reader. No corpus
+  importer or SQL schema change. The usual BCV entry still costs 22 bytes.
+  Full ULT and WA tN each grew 64 bytes, each companion grew 69 bytes,
+  and the Greek dictionary shrank 5 bytes. The table above is the rerun.
+- **D40. Reserve zero for absent position.** Store a known alignment
+  position plus one, widening for the full u32 range. Zero-based source
+  positions survive both codecs. The steward accepted words/1. Full
+  round-trip and edit counts are unchanged.
+- **D41. Keep numbered omissions explicit.** Missing tags, malformed
+  columns and blank numbered rows give step-word findings. Retain their
+  slots, skip empty content when matching quotes, and keep Base first
+  even without witnesses. A translation glossary word needs a source
+  attribute or STEP marker to count. Use USFM escapes in content and
+  decode escaped attributes only where marked. Both full imports kept
+  their previous word and site totals. All 14 TAHOT findings are Qere
+  omissions. Keep the licence precedence and suppress a repeated credit
+  after comparing case and whitespace normalized text.
+
+### Phase B handoff
+
+All eight final review regressions failed before the fixes and pass now.
+Branch-only exploration complete. No published format or migration.
+The companion reader is separate from Bible::words_at. A production choice
+still needs a policy for pairing files and caching their directories.
+Pack fixtures, tiffin library tests, the legacy lexicon prebuilt regression
+and both scoped Clippy configurations pass. The steward owns the workspace gate.

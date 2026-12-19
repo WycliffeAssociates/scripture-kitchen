@@ -1612,8 +1612,10 @@ dependencies = [
  "pulldown-cmark",
  "quick-xml",
  "reference",
+ "serde_json",
  "tiffin",
  "tiffin-prep",
+ "unicode-normalization",
  "usage-rs",
  "usfm_onion",
 ]

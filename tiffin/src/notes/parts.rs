@@ -2,7 +2,7 @@
 //! library says about it. `tiffin-prep` fills one; `Library::install_notes` takes it.
 //!
 //! ```text
-//! Parts { title: "Tyndale Open Study Notes", language: "en",
+//! Parts { title: "Tyndale Open Study Notes", language: "en", links: [],
 //!         books:    [Book { book: GEN, usfm: "\id GEN …", fields: [None, Some({"typename":"StudyNote"}), …] }],
 //!         articles: [Article { key: "AdamAndEve", title: "Adam and Eve", usfm: "\p Adam was …",
 //!                              refs: [GEN 2:7-4:2], further: [GEN 1:26-31, …] }] }
@@ -10,6 +10,16 @@
 //! problems(&parts)   → []                                       every book and body passes check and lint
 //!                    → [Problem { at: "GEN", what: "unpaired \zitem-s" }]
 //!                    → [Problem { at: "AdamAndEve", what: "article:Eve names no article" }]
+//! ```
+//!
+//! A lexicon is articles plus the ways in and the senses:
+//!
+//! ```text
+//! Parts { articles: [Article { key: "002321000000000", title: "θεός", usfm: "\s1 1. God (12.1)\n\p …" }],
+//!         lexemes:  [Lexeme { strong: Some("G2316"), lemma: "θεός", article: "002321000000000" }],
+//!         senses:   [Sense { id: 2321001001000, article: "002321000000000", code: Some("12.1"),
+//!                            glosses: ["God"], domains: ["Supernatural Beings and Powers"],
+//!                            refs: [MAT 1:23, …] }, …] }
 //! ```
 //!
 //! `fields` holds one JSON object or `None` per [`super::items`] of the book,
@@ -28,6 +38,66 @@ pub struct Parts {
     pub copyright: Option<String>,
     pub books: Vec<Book>,
     pub articles: Vec<Article>,
+    pub links: Vec<Link>,
+    pub lexemes: Vec<Lexeme>,
+    pub senses: Vec<Sense>,
+}
+
+/// A way into a lexicon: a Strong's number (as [`crate::strong_key`] gives
+/// it, no letter suffix) or a lemma (`mise::lemma::fold_lemma`'s key) to the
+/// article that defines it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Lexeme {
+    pub strong: Option<String>,
+    pub lemma: String,
+    pub article: String,
+}
+
+/// One meaning of a lexicon article and the verses that use the word so.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Sense {
+    /// The source's id for the sense, unique in the resource.
+    pub id: u64,
+    pub article: String,
+    pub code: Option<String>,
+    pub part_of_speech: Option<String>,
+    pub glosses: Vec<String>,
+    pub definition: Option<String>,
+    pub domains: Vec<String>,
+    pub refs: Vec<VerseRef>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct VerseRef {
+    pub book: BookKey,
+    pub chapter: u16,
+    pub verse: u16,
+}
+
+impl VerseRef {
+    /// Canon order.
+    pub fn rank(&self) -> (usize, u16, u16) {
+        (
+            mise::books::canonical_rank(self.book),
+            self.chapter,
+            self.verse,
+        )
+    }
+}
+
+/// A word or verse sent to an article by key: a twl row (`quote` and
+/// `occurrence` say which word, -1 every one) or a tW's verse list (both
+/// `None`). The key may name an article of another resource.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Link {
+    pub book: BookKey,
+    pub chapter: u16,
+    pub verse: u16,
+    pub id: Option<String>,
+    pub tags: Option<String>,
+    pub quote: Option<String>,
+    pub occurrence: Option<i32>,
+    pub article: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -139,6 +209,29 @@ pub fn problems(parts: &Parts) -> Vec<Problem> {
             if !keys.contains(&key) {
                 problem(at, format!("article:{key} names no article"));
             }
+        }
+    }
+    for lexeme in &parts.lexemes {
+        if !keys.contains(&lexeme.article.as_str()) {
+            problem(
+                &lexeme.lemma,
+                format!("lexeme names no article {}", lexeme.article),
+            );
+        }
+    }
+    for (i, sense) in parts.senses.iter().enumerate() {
+        let at = sense.id.to_string();
+        if !keys.contains(&sense.article.as_str()) {
+            problem(&at, format!("sense names no article {}", sense.article));
+        }
+        if parts.senses[..i].iter().any(|s| s.id == sense.id) {
+            problem(&at, "the sense is in the parts twice".into());
+        }
+    }
+    for link in &parts.links {
+        if link.article.is_empty() {
+            let at = format!("{} {}:{}", link.book, link.chapter, link.verse);
+            problem(&at, "a link names no article".into());
         }
     }
     out

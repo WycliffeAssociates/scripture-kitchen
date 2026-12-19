@@ -114,6 +114,7 @@ pub(crate) fn read(container: &Container, sink: &mut Sink) -> Result<Parts, Erro
             .map(|(book, out)| out.finish(book, TITLE))
             .collect(),
         articles,
+        ..Parts::default()
     })
 }
 

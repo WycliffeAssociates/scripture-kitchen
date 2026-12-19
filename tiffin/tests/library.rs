@@ -641,8 +641,9 @@ fn a_new_library_vacuums_incrementally_and_a_remove_gives_its_pages_back() {
     let path = std::env::temp_dir().join(format!("tiffin-vacuum-{}.sqlite", std::process::id()));
     let _ = std::fs::remove_file(&path);
     let library = Library::open(rusqlite::Connection::open(&path).unwrap()).unwrap();
-    library.install("en_bsb", &container(GOSPELS), SHA).unwrap();
     let pragma = |name: &str| int(&library, &format!("SELECT * FROM pragma_{name}"));
+    let empty = pragma("page_count");
+    library.install("en_bsb", &container(GOSPELS), SHA).unwrap();
     assert_eq!(pragma("auto_vacuum"), 2);
     let full = pragma("page_count");
     library
@@ -650,9 +651,10 @@ fn a_new_library_vacuums_incrementally_and_a_remove_gives_its_pages_back() {
         .unwrap();
     assert_eq!(pragma("freelist_count"), 0);
     assert!(
-        pragma("page_count") < full / 4,
-        "{full} → {}",
-        pragma("page_count")
+        pragma("page_count") - empty < (full - empty) / 4,
+        "{empty} + {} → {empty} + {}",
+        full - empty,
+        pragma("page_count") - empty
     );
     library.remove("en_bsb").unwrap();
     assert_eq!(pragma("freelist_count"), 0);

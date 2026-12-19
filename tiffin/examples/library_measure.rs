@@ -141,6 +141,26 @@ fn notes(file: &Path, id: &str) {
         });
         println!("  articles at GEN 12  warm {warm:>9.2?}");
     }
+    let mut found = 0;
+    let cold = once(|| {
+        found = open()
+            .notes(id)
+            .unwrap()
+            .links_at_str("JHN 3:16")
+            .unwrap()
+            .len()
+    });
+    if found > 0 {
+        let warm = median(|| {
+            notes.links_at_str("JHN 3:16").unwrap();
+        });
+        println!("  links at JHN 3:16 ({found})  cold {cold:>9.2?}  warm {warm:>9.2?}");
+        let cold = once(|| found = open().notes(id).unwrap().links_to("kt/god").unwrap().len());
+        let warm = median(|| {
+            notes.links_to("kt/god").unwrap();
+        });
+        println!("  links to kt/god ({found})  cold {cold:>9.2?}  warm {warm:>9.2?}");
+    }
 }
 
 /// Export `id` from `file`, install the prebuilt into an empty library, and time its search rebuild.

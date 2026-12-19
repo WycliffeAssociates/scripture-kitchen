@@ -1,0 +1,23 @@
+---
+abraham:
+  false_positives: []
+  occurrences:
+  - rc://en/ulb/book/1pe/03/06
+  - rc://en/ulb/book/2co/11/22
+god:
+  false_positives:
+  - rc://en/ulb/book/2co/09/13
+  - rc://en/ulb/book/eph/01/02
+  occurrences:
+  - rc://en/ulb/book/1co/01/01
+  - rc://en/ulb/book/1co/01/02
+grace:
+  false_positives: []
+  occurrences:
+  - rc://en/ulb/book/1co/01/03
+  - rc://en/ulb/book/1co/01/04
+witness:
+  false_positives: []
+  occurrences:
+  - rc://en/ulb/book/1co/15/15
+  - rc://en/ulb/book/1jn/01/02

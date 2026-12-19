@@ -9,3 +9,9 @@ tiffin's notes readers. All CC BY-SA 4.0:
 - `tyndale/`: Tyndale Open Study Notes, release 1.25, © Tyndale House
   Publishers, CC BY-SA 4.0. `Profiles.xml` (AdamAndEve) and `ThemeNotes.xml`
   (TheCreation, Blessing) are whole items, unmodified, cut from the release.
+- `wa_tw/`: Wycliffe Associates Translation Words,
+  content.bibletranslationtools.org/WycliffeAssociates/en_tw, master on
+  2026-12-18: four whole articles and a cut of `bible/config.yaml` (two
+  occurrences per word; `witness` has no article).
+- `uw_twl/`: unfoldingWord® Translation Words Links, git.door43.org/unfoldingWord/en_twl,
+  master on 2026-12-18: JHN 1:1 and 3:16, PSA 3 title and 3:1.

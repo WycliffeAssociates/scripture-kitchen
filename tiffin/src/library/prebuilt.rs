@@ -20,8 +20,9 @@ use crate::{Error, notes as body};
 
 const SQLITE: &[u8] = b"SQLite format 3\0";
 
-/// Each table a resource has rows in: its resource column and its own id, when it has one.
-const TABLES: [(&str, &str, Option<&str>); 10] = [
+/// Each table a resource has rows in: its resource column and its own id, when
+/// it has one. `sense_refs` has neither: its `key` is a sense's, shifted with it.
+const TABLES: [(&str, &str, Option<&str>); 14] = [
     ("resources", "id", None),
     ("books", "resource", None),
     ("chunks", "resource", None),
@@ -30,8 +31,12 @@ const TABLES: [(&str, &str, Option<&str>); 10] = [
     ("notes", "resource", None),
     ("items", "resource", Some("item")),
     ("contents", "resource", None),
+    ("word_links", "resource", None),
     ("articles", "resource", Some("article")),
     ("article_refs", "resource", None),
+    ("lexemes", "resource", None),
+    ("senses", "resource", Some("key")),
+    ("sense_refs", "", None),
 ];
 
 /// gzip's magic, or SQLite's header.
@@ -51,10 +56,13 @@ pub(super) fn export(db: &dyn Driver, id: &str, out: &Path) -> Result<(), Error>
     attach(db, &scratch.0)?;
     let copied = (|| {
         for (table, resource, _) in TABLES {
+            let filter = if table == "sense_refs" {
+                "key IN (SELECT key FROM main.senses WHERE resource = ?1)".to_owned()
+            } else {
+                format!("{resource} = ?1")
+            };
             db.run(
-                &format!(
-                    "INSERT INTO prebuilt.{table} SELECT * FROM main.{table} WHERE {resource} = ?1"
-                ),
+                &format!("INSERT INTO prebuilt.{table} SELECT * FROM main.{table} WHERE {filter}"),
                 &[id.into()],
             )?;
         }
@@ -136,12 +144,18 @@ pub(super) fn install(
 fn copy(db: &dyn Driver, id: &str, sha256: &str) -> Result<(), Error> {
     let params: [Value; 2] = [id.into(), sha256.into()];
     super::delete_resource(db, id)?;
+    let mut hashless = false;
+    let mut sense_shift = 0;
     for (table, resource, own) in TABLES {
         let columns: Vec<String> = db
             .rows(&format!("PRAGMA prebuilt.table_info({table})"), &[])?
             .iter()
             .filter_map(|row| row[1].text().map(str::to_owned))
             .collect();
+        if columns.is_empty() {
+            continue;
+        }
+        hashless |= table == "resources" && !columns.iter().any(|c| c == "notes_sha256");
         let shift = match own {
             Some(own) => db
                 .rows(
@@ -153,6 +167,9 @@ fn copy(db: &dyn Driver, id: &str, sha256: &str) -> Result<(), Error> {
                 .unwrap_or(0),
             None => 0,
         };
+        if table == "senses" {
+            sense_shift = shift;
+        }
         let select: Vec<String> = columns
             .iter()
             .map(|column| match column.as_str() {
@@ -162,6 +179,7 @@ fn copy(db: &dyn Driver, id: &str, sha256: &str) -> Result<(), Error> {
                     "iif(notes_sha256 IS NULL, NULL, ?2)".to_owned()
                 }
                 c if Some(c) == own => format!("{c} + {shift}"),
+                "key" if table == "sense_refs" => format!("key + {sense_shift}"),
                 c => c.to_owned(),
             })
             .collect();
@@ -171,14 +189,29 @@ fn copy(db: &dyn Driver, id: &str, sha256: &str) -> Result<(), Error> {
                 columns.join(", "),
                 select.join(", ")
             ),
-            &params[..if table == "resources" { 2 } else { 1 }],
+            &params[..match table {
+                "resources" => 2,
+                "sense_refs" => 0,
+                _ => 1,
+            }],
+        )?;
+    }
+    if hashless {
+        db.run(
+            "UPDATE resources SET notes_sha256 = ?2 WHERE id = ?1
+               AND NOT EXISTS (SELECT 1 FROM books WHERE resource = ?1)
+               AND EXISTS (SELECT 1 FROM notes WHERE resource = ?1
+                           UNION ALL SELECT 1 FROM articles WHERE resource = ?1
+                           UNION ALL SELECT 1 FROM word_links WHERE resource = ?1)",
+            &params,
         )?;
     }
     index(db, id)
 }
 
-/// The three search indexes for `id`, from what its chunks and articles hold.
+/// The search and word indexes for `id`, from what its chunks and articles hold.
 pub(super) fn index(db: &dyn Driver, id: &str) -> Result<(), Error> {
+    index_words(db, id)?;
     let text = |value: &Value| value.text().unwrap_or_default().to_owned();
     for row in db.rows("SELECT book FROM books WHERE resource = ?1", &[id.into()])? {
         let code = text(&row[0]);
@@ -352,6 +385,46 @@ fn crc32(bytes: &[u8]) -> u32 {
         }
     }
     !crc
+}
+
+/// word_text for `id`'s Bible: each verse's words parsed from its stored book.
+pub(super) fn index_words(db: &dyn Driver, id: &str) -> Result<(), Error> {
+    for row in db.rows("SELECT book FROM books WHERE resource = ?1", &[id.into()])? {
+        let code = row[0].text().unwrap_or_default().to_owned();
+        let Some(key) = mise::books::upper3(code.as_bytes()).map(reference::BookKey::new) else {
+            continue;
+        };
+        let usfm = book(db, id, Part::Bible, &code)?;
+        let verses = db.rows(
+            "SELECT id, opening, span_end, chapter, verse FROM toc
+             WHERE resource = ?1 AND book = ?2 AND kind IN ('title', 'verse')",
+            &[id.into(), code.as_str().into()],
+        )?;
+        let tiles: Vec<_> = verses
+            .iter()
+            .map(|row| {
+                (
+                    super::offset(&row[1])..super::offset(&row[2]),
+                    key,
+                    super::small(&row[3]),
+                    super::small(&row[4]),
+                )
+            })
+            .collect();
+        let tokens = usfm_onion::lex(&usfm);
+        for (row, words) in verses
+            .iter()
+            .zip(crate::read::words::tiles(&usfm, &tokens, &tiles))
+        {
+            if let Some(words) = crate::read::words::index_text(&words) {
+                db.run(
+                    "INSERT INTO word_text (rowid, words) VALUES (?1, ?2)",
+                    &[row[0].clone(), Value::Text(words)],
+                )?;
+            }
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]

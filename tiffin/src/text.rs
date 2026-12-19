@@ -114,5 +114,71 @@ pub fn text(usfm: &str, filter: &Filter) -> String {
             .collect::<Vec<_>>()
             .join("\n");
     }
-    notes::unescape(&kept.split_whitespace().collect::<Vec<_>>().join(" "))
+    collapse(&kept).text
+}
+
+/// Masked text as [`text`] gives it, with the way back: each masked byte's
+/// offset in `text`, and each `text` byte's masked bytes.
+pub(crate) struct Collapsed {
+    pub(crate) text: String,
+    pub(crate) to_text: Vec<u32>,
+    pub(crate) from_text: Vec<(u32, u32)>,
+}
+
+/// Unescape USFM content without changing its line breaks.
+pub(crate) fn unescape(raw: String) -> String {
+    if !raw.contains('\\') {
+        return raw;
+    }
+    let mut chars = raw.chars().peekable();
+    let mut out = String::with_capacity(raw.len());
+    while let Some(c) = chars.next() {
+        if c == '\\'
+            && let Some(next) = chars.next_if(|ch| matches!(ch, '\\' | '~' | '/' | '|'))
+        {
+            out.push(next);
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
+/// Whitespace runs to one space, none at the ends; `\\ \~ \/ \|` undone.
+pub(crate) fn collapse(raw: &str) -> Collapsed {
+    let mut text = String::with_capacity(raw.len());
+    let mut to_text = vec![0; raw.len() + 1];
+    let mut from_text = Vec::with_capacity(raw.len());
+    let mut pending = false;
+    let mut chars = raw.char_indices().peekable();
+    while let Some((at, c)) = chars.next() {
+        if c.is_whitespace() {
+            to_text[at..at + c.len_utf8()].fill(text.len() as u32);
+            pending = !text.is_empty();
+            continue;
+        }
+        if pending {
+            text.push(' ');
+            from_text.push((at as u32, at as u32));
+            pending = false;
+        }
+        let (shown, end) = match chars.peek() {
+            Some(&(next_at, next)) if c == '\\' && matches!(next, '\\' | '~' | '/' | '|') => {
+                chars.next();
+                (next, next_at + next.len_utf8())
+            }
+            _ => (c, at + c.len_utf8()),
+        };
+        to_text[at..end].fill(text.len() as u32);
+        for _ in 0..shown.len_utf8() {
+            from_text.push((at as u32, end as u32));
+        }
+        text.push(shown);
+    }
+    to_text[raw.len()] = text.len() as u32;
+    Collapsed {
+        text,
+        to_text,
+        from_text,
+    }
 }

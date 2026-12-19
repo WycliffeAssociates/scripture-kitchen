@@ -313,3 +313,18 @@ fn a_tyndale_bref_with_an_en_dash_or_a_colon_still_reads() {
         Some("DEU 31:30-32:44")
     );
 }
+
+#[test]
+fn copyright_joins_rights_and_attribution_with_one_full_stop() {
+    let licence =
+        br#"You must attribute the work as follows: "Original work by Wycliffe Associates.""#;
+    let joined = "CC BY-SA 4.0. Original work by Wycliffe Associates.";
+    assert_eq!(
+        tiffin::copyright(Some("CC BY-SA 4.0."), Some(licence)).as_deref(),
+        Some(joined)
+    );
+    assert_eq!(
+        tiffin::copyright(Some("CC BY-SA 4.0"), Some(licence)).as_deref(),
+        Some(joined)
+    );
+}
