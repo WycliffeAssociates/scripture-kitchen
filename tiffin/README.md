@@ -278,13 +278,16 @@ place the snippet; FTS5's own `snippet()` needed the stored text.
 ### Reading the file without tiffin
 
 The file says how in its `tiffin` table (`SELECT value FROM tiffin WHERE key =
-'readme'`) and in the `readme` view. Every `v1_` and `v2_` view is plain SQL
-and works in any sqlite3: resources, places, headings, quotes, fields, article
-titles and refs, search hits with rank. Bodies are deflated, so the views that
-return them (`tiffin_books`, `tiffin_verses`, `tiffin_notes`, `tiffin_articles`) call tiffin's
-SQL functions and, in a bare sqlite3, fail whole with `no such function`. Read
-them through `tiffin sql`, or the crate: `Library::open` registers the
-functions on its connection.
+'readme'`) and in the `readme` view, and leads with the answer: read text with
+the tiffin CLI (`list`, `passage`, `search`, `sql`), not sqlite3. Every `v1_`
+and `v2_` view is plain SQL and works in any sqlite3: resources, places,
+headings, quotes, fields, article titles and refs, search hits with rank.
+Bodies are deflated, so the views that return them (`tiffin_books`,
+`tiffin_verses`, `tiffin_notes`, `tiffin_articles`) call tiffin's SQL functions
+and, in a bare sqlite3, fail whole with `no such function`. Read them through
+`tiffin sql`, or the crate: `Library::open` registers the functions on its
+connection. Opening a library rewrites its readme when this version's differs,
+so older files get the current text.
 
 ```text
 tiffin_inflate(blob)                         → the text it deflated (an article's body)

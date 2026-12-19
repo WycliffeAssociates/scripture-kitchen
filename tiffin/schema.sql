@@ -9,16 +9,21 @@ CREATE TABLE IF NOT EXISTS tiffin (
 
 INSERT OR IGNORE INTO tiffin (key, value) VALUES ('schema', '3');
 
-INSERT OR IGNORE INTO tiffin (key, value) VALUES ('readme',
+INSERT INTO tiffin (key, value) VALUES ('readme',
 'A tiffin library (https://github.com/WycliffeAssociates/scripture-kitchen, tiffin/README.md).
+To read the text of books, verses, notes or articles, use the tiffin CLI, not sqlite3:
+  tiffin list <file>
+  tiffin passage <file> <resource> "John 3:16" --text reader
+  tiffin search <file> <words>
+  tiffin sql <file> "SELECT * FROM tiffin_verses WHERE ..."
+The text is stored deflated (zlib, per chapter), so the views named tiffin_ (tiffin_books,
+tiffin_verses, tiffin_verse_words, tiffin_notes, tiffin_articles) call SQL functions only tiffin
+registers (tiffin sql, or the Rust crate''s Library::open). In a bare sqlite3 they fail with
+"no such function".
 Every view named v1_ or v2_ is plain SQL and works in any sqlite3: what a resource holds,
 places, headings, quotes, fields, article titles and refs, lexicon senses and glosses,
-search hits with rank.
-Bodies are not plain text: books, notes and articles are USFM, deflated (zlib) per chapter,
-in chunks and articles.body. Views named tiffin_ (tiffin_books, tiffin_verses, tiffin_verse_words, tiffin_notes, tiffin_articles)
-call tiffin_ SQL functions and fail with "no such function" without them. Read them with
-`tiffin sql <file> "<select>"`, the tiffin Rust crate (Library::open registers the functions),
-or a loadable extension once one is built.');
+search hits with rank.')
+ON CONFLICT (key) DO UPDATE SET value = excluded.value WHERE value <> excluded.value;
 
 CREATE TABLE IF NOT EXISTS resources (
     id TEXT PRIMARY KEY,

@@ -32,6 +32,19 @@ pub use notes::Notes;
 use store::{Cache, Part};
 
 const SCHEMA: &str = include_str!("../schema.sql");
+
+/// The readme schema.sql writes, so an up-to-date library that holds an older one gets this one.
+fn readme() -> String {
+    let start = SCHEMA
+        .find("VALUES ('readme',\n'")
+        .expect("schema.sql writes a readme")
+        + "VALUES ('readme',\n'".len();
+    let end = start
+        + SCHEMA[start..]
+            .find("')\nON CONFLICT")
+            .expect("the readme ends");
+    SCHEMA[start..end].replace("''", "'")
+}
 pub use crate::SCHEMA_VERSION;
 
 pub struct Library {
@@ -133,6 +146,16 @@ impl Library {
                 )?
                 .is_empty()
         {
+            let stored = self
+                .db
+                .rows("SELECT value FROM tiffin WHERE key = 'readme'", &[])?;
+            if stored.first().and_then(|row| row.first()) != Some(&Value::Text(readme())) {
+                self.db.run(
+                    "INSERT INTO tiffin (key, value) VALUES ('readme', ?1)
+                     ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+                    &[Value::Text(readme())],
+                )?;
+            }
             return Ok(());
         }
         let words = self.db.rows("SELECT 1 FROM word_text LIMIT 0", &[]).is_ok();

@@ -391,10 +391,24 @@ fn bare_sqlite_reads_every_plain_view_and_only_the_tiffin_views_need_tiffin() {
             row.get(0)
         })
         .unwrap();
-    assert!(readme.contains("tiffin sql"), "{readme}");
+    assert!(
+        readme.contains("use the tiffin CLI, not sqlite3"),
+        "{readme}"
+    );
     let error = count("SELECT count(*) FROM tiffin_verses").unwrap_err();
     assert!(error.to_string().contains("no such function"), "{error}");
+    bare.execute(
+        "UPDATE tiffin SET value = 'an older readme' WHERE key = 'readme'",
+        [],
+    )
+    .unwrap();
     drop(bare);
+    drop(Library::open(rusqlite::Connection::open(&path).unwrap()).unwrap());
+    let refreshed: String = rusqlite::Connection::open(&path)
+        .unwrap()
+        .query_row("SELECT readme FROM readme", [], |row| row.get(0))
+        .unwrap();
+    assert_eq!(refreshed, readme);
     let _ = std::fs::remove_file(&path);
 }
 
