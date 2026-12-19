@@ -369,6 +369,16 @@ fn a_reinstall_replaces_the_notes_and_a_bible_beside_them_is_untouched() {
             Value::Text("f00d".into())
         ]]
     );
+    for kind in ["notes", "articles", "links", "bible"] {
+        let mut menu = tiffin::Menu::parse(br#"{"schema":1,"resources":[{"id":"study","kind":"notes","licence":"open","url":"a","sha256":"F00D"}]}"#).unwrap();
+        menu.resources[0].kind = kind.into();
+        let current = if kind == "bible" {
+            tiffin::State::Update
+        } else {
+            tiffin::State::Current
+        };
+        assert_eq!(library.status(&menu).unwrap()[0].1, current, "{kind}");
+    }
     assert!(library.remove("study").unwrap());
     for table in [
         "items",

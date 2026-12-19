@@ -56,8 +56,17 @@ impl crate::Library {
             .map(|entry| {
                 let state = match installed.iter().find(|have| have.id == entry.id) {
                     None => State::New,
-                    Some(have) if have.sha256.eq_ignore_ascii_case(&entry.sha256) => State::Current,
-                    Some(_) => State::Update,
+                    Some(have) => {
+                        let digest = match entry.kind.as_str() {
+                            "notes" | "articles" | "links" => have.notes_sha256.as_deref(),
+                            _ => Some(have.sha256.as_str()),
+                        };
+                        if digest.is_some_and(|sha| sha.eq_ignore_ascii_case(&entry.sha256)) {
+                            State::Current
+                        } else {
+                            State::Update
+                        }
+                    }
                 };
                 (entry, state)
             })
