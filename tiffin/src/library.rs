@@ -86,6 +86,7 @@ impl Library {
     /// `word_text` or the lexicon tables up to date: every table and view it lacks, `v1_resources`
     /// anew; [`Library::refold`] then indexes the words.
     fn upgrade(&self) -> Result<(), Error> {
+        self.db.script("DROP INDEX IF EXISTS sense_refs_place")?;
         let probes = [
             "SELECT kind, notes_sha256 FROM v1_resources LIMIT 0",
             "SELECT article FROM v1_word_links LIMIT 0",

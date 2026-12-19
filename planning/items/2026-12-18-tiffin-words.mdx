@@ -353,3 +353,13 @@ Warnings:
 - The UBS fixture in `tiffin/tests/fixtures/ubs` is cut (refs only in GEN,
   PSA, JHN, at most 40 per sense); count assertions are against the cut.
 - Never bare `git stash` (shared with other worktrees); no new crates.
+
+## B3 tidy
+
+- **D24. Keep only the primary key (key, place)**, superseding D21's reverse
+  index. Schema 3 opens drop the old index. Word lookups still probe by
+  sense and place. Plain SQL by verse can scan.
+- Both UBS dictionaries after VACUUM, 27,189,248 → 22,867,968 bytes
+  (4,321,280 saved). The README PSA 3:1 query returns the same seven ids
+  in 11 µs → 9.44 ms (SQLite 3.45.1, median of 101 warm runs). Here SQLite
+  walks Hebrew senses by resource and probes the primary key for each.

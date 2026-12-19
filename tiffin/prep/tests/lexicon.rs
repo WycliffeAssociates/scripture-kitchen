@@ -276,3 +276,29 @@ fn a_lexicon_removes_and_travels_as_a_prebuilt() {
         assert_eq!(rows[0][0], Value::Int(0), "{sql}");
     }
 }
+
+#[test]
+fn reopening_retires_the_place_index_but_keeps_the_refs() {
+    let db = tiffin::rusqlite::Connection::open_in_memory().unwrap();
+    db.execute_batch(include_str!("../../schema.sql")).unwrap();
+    db.execute_batch(
+        "CREATE INDEX IF NOT EXISTS sense_refs_place ON sense_refs(place, key);
+                      INSERT INTO sense_refs VALUES (1, 19003001);",
+    )
+    .unwrap();
+    let library = Library::open(db).unwrap();
+    assert!(
+        library
+            .select("SELECT name FROM sqlite_master WHERE name='sense_refs_place'")
+            .unwrap()
+            .1
+            .is_empty()
+    );
+    assert_eq!(
+        library
+            .select("SELECT place FROM sense_refs WHERE key=1")
+            .unwrap()
+            .1,
+        [[Value::Int(19003001)]]
+    );
+}

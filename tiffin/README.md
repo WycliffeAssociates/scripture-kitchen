@@ -208,7 +208,7 @@ v1_article_refs    resource, article, kind, book, chapter, verse, to_chapter, to
 v1_word_links      resource, book, chapter, verse, id, tags, quote, occurrence, article
 v1_lexemes         resource, strong, lemma, article
 v1_senses          resource, sense, article, seq, code, part_of_speech, glosses, definition, domains
-v1_sense_refs      resource, sense, book, chapter, verse, place (indexed: JHN 3:16 is 43003016)
+v1_sense_refs      resource, sense, book, chapter, verse, place (JHN 3:16 is 43003016)
 v2_verses          resource, book, chapter, verse, verse_end, span_start, span_end
 v2_verse_search    resource, book, chapter, verse, verse_end, search, rank
 v2_word_search     resource, book, chapter, verse, verse_end, search (Strong's keys, lemma tokens; no rank)
@@ -701,7 +701,7 @@ gnt.article(&entry.article)?       // the whole entry as USFM: senses, comments,
 SELECT s.code, g.value FROM v1_lexemes AS l
 JOIN v1_senses AS s ON s.resource = l.resource AND s.article = l.article, json_each(s.glosses) AS g
 WHERE l.resource = 'ubs_gnt' AND l.strong = 'G2316' ORDER BY s.seq;
-SELECT sense FROM v1_sense_refs WHERE resource = 'ubs_hb' AND place = 19003001;   -- PSA 3:1, by the index
+SELECT sense FROM v1_sense_refs WHERE resource = 'ubs_hb' AND place = 19003001;   -- PSA 3:1
 SELECT article FROM v1_lexemes WHERE lemma = tiffin_lemma_key('θεὸς');         -- needs tiffin's functions
 ```
 
@@ -724,9 +724,10 @@ SELECT article FROM v1_lexemes WHERE lemma = tiffin_lemma_key('θεὸς');     
 - **A verse is a `place`**: the book's number in canon order (GEN 1, MAT
   40, as UBS numbers them) × 1,000,000 + chapter × 1,000 + verse;
   `v1_sense_refs` decodes it to book, chapter and verse and keeps `place`
-  for indexed lookups.
-- Both lexicons take 27.2 MB as a prebuilt (28.6 installed): `sense_refs`
-  4.3 MB and its verse index 4.3 MB (364,015 rows: 420,432 UBS refs, one
+  for filtering. The primary key covers a sense and place. Asking by verse
+  alone can scan (PSA 3:1 above takes 9.4 ms warm, seven senses).
+- Both lexicons take 22.9 MB after VACUUM: `sense_refs`
+  4.3 MB (dropping the verse index saves 4.32 MB) (364,015 rows: 420,432 UBS refs, one
   per sense and verse), senses 5.3 MB, articles 5.5 MB, their search index
   4.1 MB. UBS's word numbers in
   a reference are not kept: they match UGNT's word order for 90% of Greek
@@ -756,7 +757,7 @@ word_text     FTS5, contentless, detail none: a verse's Strong's keys and lemma 
 lexemes       resource, strong (G2316, no suffix), lemma (fold_lemma/1 key), article (a key)
 senses        key, resource, sense (the source's id), article, seq, code, part_of_speech,
               glosses (JSON), definition, domains (JSON)
-sense_refs    key (a senses.key), place; WITHOUT ROWID, indexed (place, key) too
+sense_refs    key (a senses.key), place; WITHOUT ROWID, primary key (key, place)
 ```
 
 `items` is `notes::items` over the book: offsets are the stored book's. `fields` is a JSON object for

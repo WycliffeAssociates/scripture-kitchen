@@ -226,8 +226,6 @@ CREATE TABLE IF NOT EXISTS sense_refs (
     PRIMARY KEY (key, place)
 ) STRICT, WITHOUT ROWID;
 
-CREATE INDEX IF NOT EXISTS sense_refs_place ON sense_refs (place, key);
-
 -- Plain views: any sqlite3 reads them.
 
 CREATE VIEW IF NOT EXISTS readme AS
@@ -280,7 +278,7 @@ FROM word_links;
 
 -- `WHERE strong = 'G2316'`, or `lemma = tiffin_lemma_key('θεός')` (the key is
 -- decomposed: θεὸς and θεός meet): the entry; glosses and domains are JSON
--- arrays (json_each reads them). v1_sense_refs by `place` reads the index.
+-- arrays (json_each reads them). The primary key serves lookups by sense and place.
 CREATE VIEW IF NOT EXISTS v1_lexemes AS
 SELECT resource, strong, lemma, article
 FROM lexemes;
