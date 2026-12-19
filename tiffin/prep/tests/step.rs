@@ -235,3 +235,124 @@ fn empty_witnesses_do_not_make_readings() {
         .unwrap();
     assert_eq!(words[0].apparatus.as_ref().unwrap().readings.len(), 1);
 }
+
+fn step_rows(name: &str, data: &str) -> tiffin_prep::Amalgamated {
+    tiffin_prep::amalgamated(&Container::new(vec![(
+        format!("{name}.txt"),
+        data.as_bytes().to_vec(),
+    )]))
+    .unwrap()
+    .unwrap()
+}
+
+#[test]
+fn review_incomplete_tags_report_each_word() {
+    let greek = changed_greek(&[(1, 1, "λόγος"), (2, 3, "G3762"), (3, 4, ""), (4, 3, "=N")]);
+    assert_eq!(john(&greek).len(), 16);
+    assert_eq!(
+        greek
+            .findings
+            .iter()
+            .filter(|f| f.kind == "step-word")
+            .count(),
+        4
+    );
+    let hebrew = step_rows(
+        "TAHOT",
+        "Gen.1.1#01=L\tאב\t-\t-\t-\tHN\t\t\nGen.1.1#02=L\tבן\t-\t-\t-\tHN\t\t\t-\t-\t-\tH1234=בן\nGen.1.1#03=L\tא\t-\t-\t-\tHN\t\t\t-\t-\t-\t{H1=א}",
+    );
+    assert_eq!(hebrew.words, 3);
+    assert_eq!(hebrew.findings.len(), 2);
+}
+
+#[test]
+fn review_translation_glossary_words_are_not_sources() {
+    let mut s = Shelf::new();
+    s.add(
+        "b",
+        &Container::new(vec![(
+            "JHN.usfm".into(),
+            r#"\id JHN
+\c 1
+\p \v 1 \w λόγος|gloss\w* \w אָב\w* \w θεός|x-step-word="1"\w*"#
+                .as_bytes()
+                .to_vec(),
+        )]),
+        "0",
+    )
+    .unwrap();
+    let words = s.bible("b").unwrap().words_at_str("JHN 1:1").unwrap();
+    assert_eq!(
+        words.iter().map(|w| w.content.as_str()).collect::<Vec<_>>(),
+        ["θεός"]
+    );
+}
+
+#[test]
+fn review_step_body_uses_usfm_escapes() {
+    let step = changed_greek(&[(1, 1, r#"θε|ός\α" (test)"#)]);
+    let lib = Library::open(Connection::open_in_memory().unwrap()).unwrap();
+    lib.install("step", &step.bible, "0").unwrap();
+    let bible = lib.bible("step").unwrap();
+    let passage = bible.passage_str("JHN 1:18").unwrap();
+    let piece = &passage.pieces[0];
+    assert!(tiffin::text(piece.usfm(), &tiffin::Preset::Reader.filter()).contains(r"θε|ός\α"));
+    assert!(
+        piece
+            .text(&tiffin::Preset::Reader.filter())
+            .contains(r#"θε|ός\α""#)
+    );
+    assert_eq!(john(&step)[0].content, r#"θε|ός\α""#);
+    assert!(piece.html(&tiffin::Show::default()).contains(r"θε|ός\α"));
+    assert!(bible.search("θε", 1).unwrap()[0].text.contains(r"θε|ός\α"));
+}
+
+#[test]
+fn review_numbered_placeholders_keep_their_slots() {
+    let step = step_rows(
+        "TAGNT",
+        "Jhn.1.18#01=NKO\nJhn.1.18#02=NKO\t\t-\tG1=N\tα=a\tNA28\t\t\nJhn.1.18#03=NKO\tθεός (theos)\t-\tG2316=N\tθεός=God\tNA28\t\t",
+    );
+    let words = john(&step);
+    assert_eq!(words.len(), 3);
+    assert_eq!(words[2].seq, 3);
+    assert!(
+        words[..2]
+            .iter()
+            .all(|w| w.content.is_empty() && w.targets.is_empty())
+    );
+    assert_eq!(step.findings.len(), 2);
+    let mut s = Shelf::new();
+    s.add("step", &step.bible, "0").unwrap();
+    let link = tiffin::notes::Link {
+        book: words[0].book,
+        chapter: 1,
+        verse: 18,
+        id: None,
+        tags: None,
+        quote: Some("θεός".into()),
+        occurrence: Some(1),
+        article: "kt/god".into(),
+    };
+    let matched = s.bible("step").unwrap().link_words(&link, None).unwrap();
+    assert_eq!(matched[0].words, [words[2].clone()]);
+}
+
+#[test]
+fn review_base_survives_empty_witnesses() {
+    let step = step_rows(
+        "TAHOT",
+        "Gen.1.1#01=(K)\tאָב\t-\t-\t-\tHN\tK= a (א)\t\t-\t-\t-\t{H0001=אָב=father}",
+    );
+    let mut shelf = Shelf::new();
+    shelf.add("step", &step.bible, "0").unwrap();
+    let words = shelf
+        .bible("step")
+        .unwrap()
+        .words_at_str("GEN 1:1")
+        .unwrap();
+    let readings = &words[0].apparatus.as_ref().unwrap().readings;
+    assert_eq!(readings[0].kind, ReadingKind::Base);
+    assert!(readings[0].editions.is_empty());
+    assert_eq!(readings[1].editions, ["K"]);
+}

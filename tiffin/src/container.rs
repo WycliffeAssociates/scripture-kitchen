@@ -33,7 +33,16 @@ pub fn copyright(rights: Option<&str>, licence: Option<&[u8]>) -> Option<String>
                 .unwrap_or(line.len());
             Some(line[..end].trim().to_owned())
         });
+    let normalized = |s: &str| {
+        s.split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .to_lowercase()
+    };
     match (rights.map(str::trim).filter(|r| !r.is_empty()), attribution) {
+        (Some(rights), Some(line)) if normalized(rights).contains(&normalized(&line)) => {
+            Some(rights.to_owned())
+        }
         (Some(rights), Some(line)) => Some(format!("{}. {line}", rights.trim_end_matches('.'))),
         (rights, line) => rights.map(str::to_owned).or(line),
     }

@@ -701,3 +701,21 @@ fn counterpart_occurrences_restart_at_each_verse() {
             .all(|row| row.articles.len() == 1 && row.articles[0].exact)
     );
 }
+
+#[test]
+fn review_embedded_credit_is_not_repeated() {
+    let c = Container::new(vec![
+        (
+            "Settings.xml".into(),
+            b"<Copyright>CC BY. Original   WORK\nby X. Extra.</Copyright>".to_vec(),
+        ),
+        (
+            "LICENSE.md".into(),
+            br#"attribute the work as follows: "Original work by X.""#.to_vec(),
+        ),
+    ]);
+    assert_eq!(
+        c.copyright().as_deref(),
+        Some("CC BY. Original   WORK\nby X. Extra.")
+    );
+}

@@ -125,6 +125,25 @@ pub(crate) struct Collapsed {
     pub(crate) from_text: Vec<(u32, u32)>,
 }
 
+/// Unescape USFM content without changing its line breaks.
+pub(crate) fn unescape(raw: String) -> String {
+    if !raw.contains('\\') {
+        return raw;
+    }
+    let mut chars = raw.chars().peekable();
+    let mut out = String::with_capacity(raw.len());
+    while let Some(c) = chars.next() {
+        if c == '\\'
+            && let Some(next) = chars.next_if(|ch| matches!(ch, '\\' | '~' | '/' | '|'))
+        {
+            out.push(next);
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
 /// Whitespace runs to one space, none at the ends; `\\ \~ \/ \|` undone.
 pub(crate) fn collapse(raw: &str) -> Collapsed {
     let mut text = String::with_capacity(raw.len());

@@ -221,7 +221,7 @@ fn raws(source: &str, tokens: &[Token], base: u32) -> Vec<Raw> {
                             s
                         }
                     };
-                    let text = decode(text);
+                    let text = crate::text::unescape(text);
                     let strong = get("strong").map(decode).as_deref().and_then(strong_key);
                     let lemma = get("lemma")
                         .map(decode)
@@ -233,7 +233,6 @@ fn raws(source: &str, tokens: &[Token], base: u32) -> Vec<Raw> {
                     if strong.is_none()
                         && lemma.is_none()
                         && apparatus.is_none()
-                        && !text.chars().any(original_script)
                         && get("x-step-word").is_none()
                         && !escaped
                     {
@@ -603,7 +602,11 @@ pub(crate) fn link_words(link: &Link, aligned: &[Word], original: Option<&[Word]
             )
         } else {
             original.filter(|o| !o.is_empty()).map(|words| {
-                let keys: Vec<String> = words.iter().map(|w| key(&w.content)).collect();
+                let keys: Vec<String> = words
+                    .iter()
+                    .filter(|w| !w.content.is_empty())
+                    .map(|w| key(&w.content))
+                    .collect();
                 keys.iter()
                     .enumerate()
                     .map(|(at, k)| {

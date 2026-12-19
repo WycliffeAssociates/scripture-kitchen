@@ -50,9 +50,7 @@ pub fn amalgamated(container: &Container) -> Result<Option<Amalgamated>, Error> 
         }
         let text = std::str::from_utf8(bytes).map_err(|_| Error::NotUtf8(path.clone()))?;
         for line in text.lines() {
-            let Some((id, _)) = line.split_once('\t') else {
-                continue;
-            };
+            let id = line.split('\t').next().unwrap_or_default().trim();
             if id.as_bytes().get(3) != Some(&b'.') || !id.contains('#') {
                 continue;
             }
@@ -61,19 +59,30 @@ pub fn amalgamated(container: &Container) -> Result<Option<Amalgamated>, Error> 
                 continue;
             };
             let mut cols: Vec<_> = line.split('\t').map(str::trim).collect();
-            let short = cols.len() < 8;
+            let short = cols.len() < if nt { 8 } else { 12 };
             cols.resize(12, "");
             let mut word = if nt {
                 greek_word(&cols)
             } else {
                 hebrew_word(&cols, kind)
             };
-            let escaped = [word.strong, word.lemma, word.morph, &word.text]
+            let escaped = [word.strong, word.lemma, word.morph]
                 .iter()
                 .any(|s| s.contains(['"', '|', '\\']));
-            if escaped || short || word.readings.is_none() {
+            let incomplete = short
+                || word.text.is_empty()
+                || word.strong.is_empty()
+                || word.lemma.is_empty()
+                || word.morph.is_empty()
+                || (nt
+                    && (!cols[1].contains(" (") || !cols[3].contains('=') || cols[5].is_empty()));
+            if escaped || incomplete || word.readings.is_none() {
                 findings.push(Finding::new("step-word", path, id));
-                word.readings = None;
+                let has_alternate = cols[6..8].iter().any(|s| !s.is_empty());
+                if escaped || (nt && cols[5].is_empty()) || (word.text.is_empty() && !has_alternate)
+                {
+                    word.readings = None;
+                }
             }
             let book = books.entry(code.clone()).or_default();
             if book.place.is_none() {
@@ -104,7 +113,12 @@ pub fn amalgamated(container: &Container) -> Result<Option<Amalgamated>, Error> 
                     s.to_owned()
                 }
             };
-            write!(book.usfm, " \\w {}", encode(&word.text)).unwrap();
+            write!(
+                book.usfm,
+                " \\w {}",
+                word.text.replace('\\', "\\\\").replace('|', "\\|")
+            )
+            .unwrap();
             let mut sep = '|';
             let mut attr = |name: &str, value: &str| {
                 if !value.is_empty() {
@@ -119,6 +133,9 @@ pub fn amalgamated(container: &Container) -> Result<Option<Amalgamated>, Error> 
             ] {
                 attr(key, &encode(value));
             }
+            if word.text.is_empty() || (word.strong.is_empty() && word.lemma.is_empty()) {
+                attr("x-step-word", "1");
+            }
             if escaped {
                 attr("x-step-escaped", "1");
             }
@@ -132,9 +149,6 @@ pub fn amalgamated(container: &Container) -> Result<Option<Amalgamated>, Error> 
                     .attribute(),
                 );
                 variants += 1;
-            }
-            if sep == '|' {
-                book.usfm.push_str("|x-step-word=\"1\"");
             }
             book.usfm.push_str("\\w*");
             words += 1;
@@ -174,7 +188,7 @@ pub fn amalgamated(container: &Container) -> Result<Option<Amalgamated>, Error> 
 
 fn address(id: &str) -> Option<(String, u16, u16, &str)> {
     let (place, tail) = id.split_once('#')?;
-    let (number, kind) = tail.split_once('=')?;
+    let (number, kind) = tail.split_once('=').unwrap_or((tail, ""));
     number.parse::<u16>().ok()?;
     let mut parts = place.split(['.', '(', '[', '{']);
     let code = parts.next()?.to_ascii_uppercase();
@@ -264,7 +278,7 @@ fn greek_readings(c: &[&str], text: &str) -> Option<Vec<Reading>> {
                 editions: support,
             });
         }
-        readings.retain(|r| !r.editions.is_empty());
+        readings.retain(|r| r.kind == ReadingKind::Base || !r.editions.is_empty());
     }
     Some(readings)
 }
@@ -288,7 +302,11 @@ fn witnesses(s: &str) -> Vec<String> {
 
 fn hebrew_word<'a>(c: &[&'a str], kind: &str) -> Tagged<'a> {
     let text = hebrew(c[1]);
-    let mut root = c[11].split_once('{').map_or("", |p| p.1).split('=');
+    let mut root = c[11]
+        .split_once('{')
+        .and_then(|(_, s)| s.split_once('}'))
+        .map_or("", |p| p.0)
+        .split('=');
     let strong = root
         .next()
         .unwrap_or_default()
@@ -336,6 +354,6 @@ fn hebrew_readings(c: &[&str], kind: &str, text: &str) -> Option<Vec<Reading>> {
             });
         }
     }
-    readings.retain(|r| !r.editions.is_empty());
+    readings.retain(|r| r.kind == ReadingKind::Base || !r.editions.is_empty());
     Some(readings)
 }
