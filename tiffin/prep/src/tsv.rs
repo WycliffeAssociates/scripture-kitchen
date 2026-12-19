@@ -238,7 +238,7 @@ pub(crate) fn read(
 }
 
 fn blocks(cell: &str, path: &str, base: &str, sink: &mut Sink) -> Vec<Block> {
-    let markdown = cell.replace("\\n", "\n").replace("<br>", "\n");
+    let markdown = cell.replace("\\n", "\n\n").replace("<br>", "\n\n");
     md::blocks(
         &markdown,
         &Source {

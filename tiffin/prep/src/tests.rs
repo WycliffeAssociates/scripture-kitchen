@@ -328,3 +328,25 @@ fn copyright_joins_rights_and_attribution_with_one_full_stop() {
         Some(joined)
     );
 }
+
+#[test]
+fn a_tsv_notes_literal_backslash_n_starts_a_new_paragraph() {
+    let mut sink = Sink::default();
+    let tsv = "Reference\tID\tTags\tSupportReference\tQuote\tOccurrence\tNote\n\
+               1:1\tkq7m\t\t\t\t0\tWhere Scripture begins.\\nἀρχῇ has no article.\n\
+               1:2\tef56\t\t\t\t0\tTwo:\\n\\nbreaks.\\n* a\\n* b\n";
+    let book = tsv::read(genesis(), "t", "tn_GEN.tsv", tsv, &mut sink).unwrap();
+    assert!(sink.findings.is_empty(), "{:?}", sink.findings);
+    let items = notes::items(&book.usfm);
+    let bodies: Vec<String> = items
+        .iter()
+        .map(|item| notes::markdown(&book.usfm[item.body.clone()]))
+        .collect();
+    assert_eq!(
+        bodies,
+        [
+            "Where Scripture begins.\n\nἀρχῇ has no article.",
+            "Two:\n\nbreaks.\n\n- a\n- b",
+        ]
+    );
+}
