@@ -147,9 +147,13 @@ impl Library {
             return Err(Error::Notes(problems));
         }
         self.transaction(|db| {
-            delete_resource(db,id)?;
-            if let Some(b)=&staged{b.write(db,id,sha)?}
-            if resource.has_notes{notes::write(db,id,p,sha)?;}
+            delete_resource(db, id)?;
+            if let Some(b) = &staged {
+                b.write(db, id, sha)?
+            }
+            if resource.has_notes {
+                notes::write(db, id, p, sha)?;
+            }
             db.run(
                 "UPDATE resources SET title=?2,language=?3,direction=?4,copyright=?5,
                  versification=?6 WHERE id=?1",

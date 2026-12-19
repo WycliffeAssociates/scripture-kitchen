@@ -105,3 +105,37 @@ fn sparse_chapter_takes_one_range_after_open() {
     assert!(Reader::open(bytes.as_slice()).is_err());
     assert!(Reader::open(&bytes[..50]).is_err());
 }
+
+#[test]
+fn split_restores_words_and_rejects_changed_text() {
+    let db = db();
+    db.install("ult", &ult(), "0").unwrap();
+    let split = tiffin::pack::split(ult()).unwrap();
+    let mut shelf = Shelf::new();
+    shelf.add("clean", &split.clean, "0").unwrap();
+    for (code, ch, v) in [(*b"JHN", 3, 16), (*b"GEN", 1, 1), (*b"PSA", 3, 0)] {
+        let reference = format!("{} {ch}:{v}", std::str::from_utf8(&code).unwrap());
+        let expected = db.bible("ult").unwrap().words_at_str(&reference).unwrap();
+        assert!(!expected.is_empty());
+        let clean = shelf.bible("clean").unwrap();
+        assert!(clean.words_at_str(&reference).unwrap().is_empty());
+        let passage = clean.passage_str(&reference).unwrap();
+        let usfm = passage.pieces[0].usfm();
+        assert!(!usfm.contains("\\zaln") && !usfm.contains("\\w "));
+        let text = tiffin::text(usfm, &tiffin::Preset::Reader.with(None, Some(v == 0)));
+        for pack in [&split.words, &split.bytes] {
+            let mut reader = Reader::open(pack.as_slice()).unwrap();
+            reader.verify().unwrap();
+            let rows = reader.alignments(code, ch).unwrap();
+            let row = rows.iter().find(|r| r.verse == v).unwrap();
+            assert_eq!(row.resolve(&text).unwrap(), expected);
+            assert!(row.resolve(&format!("added {text}")).is_err());
+            let shifted = row.resolve(&format!("…{text}"));
+            if reader.kind() == tiffin::pack::Kind::Words {
+                assert_eq!(shifted.unwrap(), expected);
+            } else {
+                assert!(shifted.is_err());
+            }
+        }
+    }
+}

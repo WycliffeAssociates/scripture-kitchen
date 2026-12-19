@@ -2,6 +2,8 @@
 //! header and directory. A chapter costs one further range, including its
 //! integrity check. Whole-file installs also verify the body digest.
 
+mod alignment;
+pub use alignment::{Address, Alignment, Split, split};
 mod resource;
 use crate::Error;
 pub(crate) use resource::*;
@@ -74,6 +76,7 @@ pub struct Reader<R> {
     source: R,
     kind: Kind,
     blocks: Vec<Block>,
+    lookup: std::collections::BTreeMap<Key, usize>,
     body: Range<u64>,
     digest: [u8; 32],
 }
@@ -96,6 +99,9 @@ impl<R: RangeRead> Reader<R> {
             [2, 1, 1] => Kind::Bytes,
             _ => return Err(bad("unknown kind or word rules")),
         };
+        if kind != Kind::Resource && mise::words::VERSION != "words/1" {
+            return Err(bad("incompatible word rules"));
+        }
         let len = number(&h[8..12]);
         if !len.is_multiple_of(ENTRY) || len > 4 << 20 {
             return Err(bad("index length"));
@@ -108,7 +114,7 @@ impl<R: RangeRead> Reader<R> {
         let body = start..start + number(&h[12..16]) as u64;
         let mut offset = start;
         let mut blocks = Vec::new();
-        let mut keys = std::collections::BTreeSet::new();
+        let mut lookup = std::collections::BTreeMap::new();
         let mut total = 0u64;
         for e in index.chunks_exact(ENTRY) {
             let section = match (kind, e[0]) {
@@ -118,7 +124,7 @@ impl<R: RangeRead> Reader<R> {
                 (Kind::Words | Kind::Bytes, 3) => Section::Alignment,
                 _ => return Err(bad("section")),
             };
-            let key = (
+            let key: Key = (
                 section,
                 e[1..4].try_into().unwrap(),
                 u16::from_le_bytes([e[4], e[5]]),
@@ -129,7 +135,8 @@ impl<R: RangeRead> Reader<R> {
             if len > LIMIT
                 || size > LIMIT
                 || total > 1 << 30
-                || !keys.insert(key)
+                || lookup.insert(key, blocks.len()).is_some()
+                || (section != Section::Metadata && !mise::books::is_book_code(&key.1))
                 || (section == Section::Metadata && key != META)
             {
                 return Err(bad("invalid or duplicate block"));
@@ -149,6 +156,7 @@ impl<R: RangeRead> Reader<R> {
             source,
             kind,
             blocks,
+            lookup,
             body,
             digest: h[32..].try_into().unwrap(),
         })
@@ -166,9 +174,9 @@ impl<R: RangeRead> Reader<R> {
         chapter: u16,
     ) -> Result<Vec<u8>, Error> {
         let block = self
-            .blocks
-            .iter()
-            .find(|b| b.key == (section, book, chapter))
+            .lookup
+            .get(&(section, book, chapter))
+            .map(|&index| &self.blocks[index])
             .ok_or_else(|| bad("missing block"))?;
         let bytes = self.source.read_range(block.range.clone())?;
         if bytes.len() as u64 != block.range.end - block.range.start
