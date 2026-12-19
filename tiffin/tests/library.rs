@@ -863,3 +863,46 @@ fn menu_status_preserves_order_and_matches_exact_ids_and_hex_digests() {
     assert!(Menu::parse(br#"{"schema":2,"resources":[]}"#).is_err());
     assert!(Menu::parse(b"bad json").is_err());
 }
+
+fn edited_books(test: &str, sql: &str) -> (std::path::PathBuf, rusqlite::Connection) {
+    let path = std::env::temp_dir().join(format!("tiffin-{test}-{}.sqlite", std::process::id()));
+    let lib = Library::open(rusqlite::Connection::open(&path).unwrap()).unwrap();
+    lib.install("b", &container(&["41MATBSB.usfm", "57TITBSB.usfm"]), SHA)
+        .unwrap();
+    drop(lib);
+    let db = rusqlite::Connection::open(&path).unwrap();
+    db.execute_batch(sql).unwrap();
+    (path, db)
+}
+
+#[test]
+fn missing_name_has_fallback_and_reopens_with_canonical_name() {
+    let (path, db) = edited_books("names", "DELETE FROM book_names WHERE book='TIT'");
+    let name = db
+        .query_row(
+            "SELECT canonical_path,sort FROM v1_books WHERE book='TIT'",
+            [],
+            |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)),
+        )
+        .ok();
+    let lib = Library::open(db).unwrap();
+    let books = lib.bible("b").unwrap().books().unwrap();
+    assert_eq!(books.len(), 2);
+    assert_eq!(books[1].canonical_path, "57-TIT.usfm");
+    assert_eq!(name, Some(("TIT.usfm".to_string(), 999)));
+    drop(lib);
+    std::fs::remove_file(path).unwrap();
+}
+
+#[test]
+fn missing_chunks_leave_other_books_readable() {
+    let (path, db) = edited_books("chunks", "DELETE FROM chunks WHERE book='TIT'");
+    let lib = Library::open(db).unwrap();
+    let bible = lib.bible("b").unwrap();
+    assert_eq!(bible.book_usfm(BookKey::new(*b"TIT")).unwrap(), None);
+    let books = bible.books().unwrap();
+    assert_eq!(books.len(), 1);
+    assert_eq!(books[0].book, BookKey::new(*b"MAT"));
+    drop(lib);
+    std::fs::remove_file(path).unwrap();
+}

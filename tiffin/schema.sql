@@ -48,8 +48,9 @@ CREATE TABLE IF NOT EXISTS book_names (
 ) STRICT;
 
 CREATE VIEW IF NOT EXISTS v1_books AS
-SELECT b.resource, b.book, b.path, n.canonical_path, n.sort
-FROM books AS b JOIN book_names AS n ON n.book = b.book;
+SELECT b.resource, b.book, b.path, coalesce(n.canonical_path, b.book || '.usfm') AS canonical_path,
+       coalesce(n.sort, 999) AS sort
+FROM books AS b LEFT JOIN book_names AS n ON n.book = b.book;
 
 -- A book's bytes start..end, deflated. Chunk 0 is everything before the first \c,
 -- then one per \c. part says whose book: a Bible's ('bible') or a notes book's ('notes').
@@ -266,7 +267,9 @@ SELECT b.resource, b.book, b.path, b.canonical_path, b.sort, (
         ORDER BY chunk
     )
 ) AS usfm
-FROM v1_books AS b;
+FROM v1_books AS b
+WHERE EXISTS (SELECT 1 FROM chunks
+              WHERE resource = b.resource AND part = 'bible' AND book = b.book);
 
 CREATE VIEW IF NOT EXISTS tiffin_verses AS
 SELECT resource, book, chapter, verse, verse_end, usfm, tiffin_text(usfm, 'reader') AS text

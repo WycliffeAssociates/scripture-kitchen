@@ -106,28 +106,22 @@ impl Library {
                 .db
                 .script(&format!("PRAGMA auto_vacuum = INCREMENTAL;\n{SCHEMA}"))?,
         }
-        if library
-            .db
-            .rows("SELECT 1 FROM book_names LIMIT 1", &[])?
-            .is_empty()
-        {
-            library.transaction(|db| {
-                for (sort, code) in mise::books::BOOK_CODES.iter().enumerate() {
-                    let key = BookKey::new(**code);
-                    let name = canon::usfm_file_name(key).unwrap_or_else(|| format!("{key}.usfm"));
-                    db.run(
-                        "INSERT OR IGNORE INTO book_names (book, canonical_path, sort)
-                         VALUES (?1, ?2, ?3)",
-                        &[
-                            key.to_string().as_str().into(),
-                            name.as_str().into(),
-                            (sort as i64).into(),
-                        ],
-                    )?;
-                }
-                Ok(())
-            })?;
-        }
+        library.transaction(|db| {
+            for (sort, code) in mise::books::BOOK_CODES.iter().enumerate() {
+                let key = BookKey::new(**code);
+                let name = canon::usfm_file_name(key).unwrap_or_else(|| format!("{key}.usfm"));
+                db.run(
+                    "INSERT OR IGNORE INTO book_names (book, canonical_path, sort)
+                     VALUES (?1, ?2, ?3)",
+                    &[
+                        key.to_string().as_str().into(),
+                        name.as_str().into(),
+                        (sort as i64).into(),
+                    ],
+                )?;
+            }
+            Ok(())
+        })?;
         Ok(library)
     }
 
@@ -141,6 +135,14 @@ impl Library {
                 .db
                 .rows("SELECT canonical_path, usfm FROM tiffin_books LIMIT 0", &[])
                 .is_ok()
+            && !self
+                .db
+                .rows(
+                    "SELECT 1 FROM sqlite_master
+                 WHERE name = 'v1_books' AND sql LIKE '%LEFT JOIN book_names%'",
+                    &[],
+                )?
+                .is_empty()
         {
             return Ok(());
         }
@@ -156,7 +158,12 @@ impl Library {
                        AND id NOT IN (SELECT resource FROM books);",
                 )?;
             }
-            db.script(&format!("DROP VIEW IF EXISTS v1_resources;\n{SCHEMA}"))
+            db.script(&format!(
+                "DROP VIEW IF EXISTS v1_resources;
+                 DROP VIEW IF EXISTS tiffin_books;
+                 DROP VIEW IF EXISTS v1_books;
+                 {SCHEMA}"
+            ))
         })
     }
 
