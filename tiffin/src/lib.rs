@@ -24,6 +24,7 @@ mod sql;
 mod text;
 
 pub use container::{Container, copyright, sha256};
+pub use read::apparatus::{Apparatus, Reading, ReadingKind};
 pub use read::lexicon::LexiconEntry;
 pub use read::notes::{Entry, Listing, Note, NotesInstalled, RefKind};
 pub use read::study::{WordArticle, WordStudy};

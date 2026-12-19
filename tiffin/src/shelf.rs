@@ -240,6 +240,24 @@ impl Bible<'_> {
         Ok(out)
     }
 
+    /// Words with recorded readings, in verse and word order.
+    pub fn variants_at(&self, reference: &Reference) -> Result<Vec<Word>, Error> {
+        let mut words = self.words_at(reference)?;
+        words.retain(|w| w.apparatus.is_some());
+        Ok(words)
+    }
+
+    /// Readings at a one-based Word::seq within the verse.
+    pub fn variants_at_word(
+        &self,
+        book: reference::BookKey,
+        chapter: u16,
+        verse: u16,
+        seq: u16,
+    ) -> Result<Option<crate::Apparatus>, Error> {
+        read::variants_at_word(self, book, chapter, verse, seq)
+    }
+
     /// Translation spans with the original text's word order, lexicon glosses
     /// and translation word links resolved against the supplied articles.
     pub fn study_at(

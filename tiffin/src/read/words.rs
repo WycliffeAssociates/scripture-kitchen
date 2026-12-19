@@ -48,6 +48,8 @@ pub struct Word {
     /// Its order among the verse's words as the Bible gives them: alignment
     /// order in a translation, text order in an original.
     pub seq: u16,
+    /// Readings recorded on this word in an amalgamated text.
+    pub apparatus: Option<Box<crate::Apparatus>>,
     /// The Strong's number as a key: `G0025`, `H7225`, `H1254a`.
     pub strong: Option<String>,
     pub lemma: Option<String>,
@@ -88,6 +90,7 @@ pub struct Match {
 type Attrs = Vec<(String, String)>;
 
 struct Raw {
+    apparatus: Option<Box<crate::Apparatus>>,
     at: u32,
     strong: Option<String>,
     lemma: Option<String>,
@@ -170,6 +173,7 @@ fn raws(source: &str, tokens: &[Token], base: u32) -> Vec<Raw> {
                 };
                 let number = |key: &str| get(key).and_then(|n| n.parse().ok()).unwrap_or(0);
                 out.push(Raw {
+                    apparatus: None,
                     at: base + token.start,
                     strong: get("x-strong").as_deref().and_then(strong_key),
                     lemma: get("x-lemma").map(|l| l.nfc().collect()),
@@ -211,10 +215,15 @@ fn raws(source: &str, tokens: &[Token], base: u32) -> Vec<Raw> {
                     };
                     let strong = get("strong").as_deref().and_then(strong_key);
                     let lemma = get("lemma").map(|l| l.nfc().collect::<String>());
-                    if strong.is_none() && lemma.is_none() {
+                    let apparatus = get("x-apparatus")
+                        .as_deref()
+                        .and_then(crate::Apparatus::parse)
+                        .map(Box::new);
+                    if strong.is_none() && lemma.is_none() && apparatus.is_none() {
                         continue;
                     }
                     out.push(Raw {
+                        apparatus,
                         at: range.start,
                         strong,
                         lemma,
@@ -311,6 +320,7 @@ fn verse(
             chapter,
             verse,
             seq: u16::try_from(words.len() + 1).unwrap_or(u16::MAX),
+            apparatus: raw.apparatus,
             strong: raw.strong,
             lemma: raw.lemma,
             morph: raw.morph,
@@ -731,6 +741,33 @@ pub fn json(words: &[Word]) -> String {
             if let Some(value) = value {
                 field(name, quoted(value));
             }
+        }
+        if let Some(a) = &word.apparatus {
+            let readings = a
+                .readings
+                .iter()
+                .map(|r| {
+                    let editions = r
+                        .editions
+                        .iter()
+                        .map(|e| quoted(e))
+                        .collect::<Vec<_>>()
+                        .join(",");
+                    format!(
+                        r#"{{"kind":"{}","text":{},"editions":[{editions}]}}"#,
+                        r.kind.name(),
+                        quoted(&r.text)
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join(",");
+            field(
+                "apparatus",
+                format!(
+                    r#"{{"source":{},"readings":[{readings}]}}"#,
+                    quoted(&a.source)
+                ),
+            );
         }
         field("content", quoted(&word.content));
         field("occurrence", word.occurrence.to_string());

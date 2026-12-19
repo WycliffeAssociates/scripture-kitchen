@@ -9,6 +9,7 @@
 //! concordance(&source, "G2316", 100)? → [Word]: the words the index says, in canon order
 //! ```
 
+pub(crate) mod apparatus;
 pub(crate) mod lexicon;
 pub(crate) mod notes;
 pub(crate) mod study;
@@ -472,6 +473,25 @@ fn verse_words_of(
 ) -> Result<Vec<words::Word>, Error> {
     let usfm = source.slice(code, row.opening..row.end)?;
     Ok(words::at(&usfm, book, row.chapter, row.verse))
+}
+
+pub(crate) fn variants_at_word(
+    source: &impl Shelved,
+    book: BookKey,
+    chapter: u16,
+    verse: u16,
+    seq: u16,
+) -> Result<Option<crate::Apparatus>, Error> {
+    let at = Point::verse(chapter, verse);
+    let reference = Reference {
+        book,
+        address: Address::Verses { from: at, to: at },
+    };
+    Ok(aligned_at(source, reference)?
+        .into_iter()
+        .find(|w| w.seq == seq)
+        .and_then(|w| w.apparatus)
+        .map(|a| *a))
 }
 
 /// Where a word's targets sit in its book and its verse's text.
