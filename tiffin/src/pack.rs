@@ -1,7 +1,9 @@
-//! Chapter-addressed resource and alignment packs. Open reads the fixed
+//! Citation paths for resource and alignment packs. Open reads the fixed
 //! header and directory. A chapter costs one further range, including its
 //! integrity check. Whole-file installs also verify the body digest.
 
+mod path;
+pub use path::{Key, Scheme};
 mod alignment;
 pub use alignment::{Address, Alignment, Split, split};
 mod resource;
@@ -13,9 +15,8 @@ use std::{
     ops::Range,
 };
 
-pub(crate) const MAGIC: &[u8; 5] = b"TFPK\x01";
+pub(crate) const MAGIC: &[u8; 5] = b"TFPK\x02";
 const HEADER: usize = 64;
-const ENTRY: usize = 22;
 const LIMIT: usize = 128 << 20;
 
 pub(crate) fn bad(what: &str) -> Error {
@@ -63,11 +64,15 @@ pub enum Section {
     Bible = 1,
     Notes = 2,
     Alignment = 3,
+    Text = 4,
 }
-type Key = (Section, [u8; 3], u16);
-pub(crate) const META: Key = (Section::Metadata, *b"---", 0);
+pub(crate) const META: Key = Key {
+    section: Section::Metadata,
+    path: Vec::new(),
+};
 struct Block {
     key: Key,
+    label: Option<String>,
     range: Range<u64>,
     size: usize,
     hash: [u8; 8],
@@ -75,6 +80,7 @@ struct Block {
 pub struct Reader<R> {
     source: R,
     kind: Kind,
+    scheme: Scheme,
     blocks: Vec<Block>,
     lookup: std::collections::BTreeMap<Key, usize>,
     body: Range<u64>,
@@ -93,7 +99,12 @@ impl<R: RangeRead> Reader<R> {
         if h.len() != HEADER || !h.starts_with(MAGIC) {
             return Err(bad("unknown header"));
         }
-        let kind = match &h[5..8] {
+        let scheme = match h[5] >> 4 {
+            1 => Scheme::Bcv,
+            2 => Scheme::Cts,
+            _ => return Err(bad("citation scheme")),
+        };
+        let kind = match [h[5] & 15, h[6], h[7]] {
             [0, 0, 0] => Kind::Resource,
             [1, 1, 1] => Kind::Words,
             [2, 1, 1] => Kind::Bytes,
@@ -103,7 +114,7 @@ impl<R: RangeRead> Reader<R> {
             return Err(bad("incompatible word rules"));
         }
         let len = number(&h[8..12]);
-        if !len.is_multiple_of(ENTRY) || len > 4 << 20 {
+        if len > 4 << 20 {
             return Err(bad("index length"));
         }
         let start = (HEADER + len) as u64;
@@ -116,36 +127,30 @@ impl<R: RangeRead> Reader<R> {
         let mut blocks = Vec::new();
         let mut lookup = std::collections::BTreeMap::new();
         let mut total = 0u64;
-        for e in index.chunks_exact(ENTRY) {
-            let section = match (kind, e[0]) {
-                (Kind::Resource, 0) => Section::Metadata,
-                (Kind::Resource, 1) => Section::Bible,
-                (Kind::Resource, 2) => Section::Notes,
-                (Kind::Words | Kind::Bytes, 3) => Section::Alignment,
-                _ => return Err(bad("section")),
-            };
-            let key: Key = (
-                section,
-                e[1..4].try_into().unwrap(),
-                u16::from_le_bytes([e[4], e[5]]),
-            );
-            let len = number(&e[6..10]);
-            let size = number(&e[10..14]);
+        let mut rest = index.as_slice();
+        while !rest.is_empty() {
+            let (key, label) = Key::decode(&mut rest)?;
+            if !key.valid(scheme) || (kind != Kind::Resource) != (key.section == Section::Alignment)
+            {
+                return Err(bad("citation or section"));
+            }
+            let e = path::take(&mut rest, 16)?;
+            let len = number(&e[..4]);
+            let size = number(&e[4..8]);
             total += size as u64;
             if len > LIMIT
                 || size > LIMIT
                 || total > 1 << 30
-                || lookup.insert(key, blocks.len()).is_some()
-                || (section != Section::Metadata && !mise::books::is_book_code(&key.1))
-                || (section == Section::Metadata && key != META)
+                || lookup.insert(key.clone(), blocks.len()).is_some()
             {
                 return Err(bad("invalid or duplicate block"));
             }
             blocks.push(Block {
                 key,
+                label,
                 range: offset..offset + len as u64,
                 size,
-                hash: e[14..].try_into().unwrap(),
+                hash: e[8..].try_into().unwrap(),
             });
             offset += len as u64;
         }
@@ -155,6 +160,7 @@ impl<R: RangeRead> Reader<R> {
         Ok(Self {
             source,
             kind,
+            scheme,
             blocks,
             lookup,
             body,
@@ -164,20 +170,50 @@ impl<R: RangeRead> Reader<R> {
     pub fn kind(&self) -> Kind {
         self.kind
     }
-    pub fn keys(&self) -> impl Iterator<Item = Key> + '_ {
-        self.blocks.iter().map(|b| b.key)
+    pub fn scheme(&self) -> Scheme {
+        self.scheme
     }
+    pub fn keys(&self) -> impl Iterator<Item = &Key> {
+        self.blocks.iter().map(|b| &b.key)
+    }
+    /// Display label, independent of the chunk's position in the book.
+    pub fn label(&self, key: &Key) -> Option<&str> {
+        self.blocks[*self.lookup.get(key)?].label.as_deref()
+    }
+    /// A numeric chapter label must identify exactly one block.
     pub fn chapter(
         &mut self,
         section: Section,
         book: [u8; 3],
         chapter: u16,
     ) -> Result<Vec<u8>, Error> {
-        let block = self
-            .lookup
-            .get(&(section, book, chapter))
-            .map(|&index| &self.blocks[index])
-            .ok_or_else(|| bad("missing block"))?;
+        if self.scheme != Scheme::Bcv {
+            return Err(bad("expected BCV"));
+        }
+        let label = chapter.to_string();
+        let index = {
+            let mut found = self.blocks.iter().enumerate().filter(|(_, b)| {
+                b.key.section == section
+                    && b.key.path.first().is_some_and(|s| s.as_bytes() == book)
+                    && b.label.as_deref() == Some(label.as_str())
+            });
+            let (i, _) = found.next().ok_or_else(|| bad("missing chapter"))?;
+            if found.next().is_some() {
+                return Err(bad("ambiguous chapter label, use the chunk path"));
+            }
+            i
+        };
+        self.fetch(index)
+    }
+    pub fn read_path(&mut self, section: Section, path: &[&str]) -> Result<Vec<u8>, Error> {
+        self.read(&Key::new(section, path))
+    }
+    pub fn read(&mut self, key: &Key) -> Result<Vec<u8>, Error> {
+        let i = *self.lookup.get(key).ok_or_else(|| bad("missing block"))?;
+        self.fetch(i)
+    }
+    fn fetch(&mut self, index: usize) -> Result<Vec<u8>, Error> {
+        let block = &self.blocks[index];
         let bytes = self.source.read_range(block.range.clone())?;
         if bytes.len() as u64 != block.range.end - block.range.start
             || short_hash(&bytes) != block.hash
@@ -202,37 +238,46 @@ impl Reader<&[u8]> {
 }
 
 #[derive(Default)]
-pub(crate) struct Builder {
+pub struct Builder {
+    scheme: Scheme,
     index: Vec<u8>,
     body: Vec<u8>,
 }
 impl Builder {
-    pub(crate) fn add(&mut self, key: Key, raw: &[u8]) -> Result<(), Error> {
+    pub fn new(scheme: Scheme) -> Self {
+        Self {
+            scheme,
+            ..Self::default()
+        }
+    }
+    pub fn add(&mut self, key: Key, raw: &[u8]) -> Result<(), Error> {
         let compressed = miniz_oxide::deflate::compress_to_vec_zlib(raw, 6);
-        self.push(key, raw.len(), &compressed)
+        self.push(key, None, raw.len(), &compressed)
     }
     pub(crate) fn push(
         &mut self,
-        (section, book, ch): Key,
+        key: Key,
+        label: Option<&str>,
         size: usize,
         bytes: &[u8],
     ) -> Result<(), Error> {
         if size > LIMIT || bytes.len() > LIMIT {
             return Err(bad("block too large"));
         }
-        self.index.push(section as u8);
-        self.index.extend(book);
-        self.index.extend(ch.to_le_bytes());
+        if !key.valid(self.scheme) {
+            return Err(bad("invalid citation"));
+        }
+        key.encode(&mut self.index, label)?;
         self.index.extend((bytes.len() as u32).to_le_bytes());
         self.index.extend((size as u32).to_le_bytes());
         self.index.extend(short_hash(bytes));
         self.body.extend(bytes);
         Ok(())
     }
-    pub(crate) fn finish(self, kind: Kind) -> Result<Vec<u8>, Error> {
+    pub fn finish(self, kind: Kind) -> Result<Vec<u8>, Error> {
         let mut out = MAGIC.to_vec();
         let version = u8::from(kind != Kind::Resource);
-        out.extend([kind as u8, version, version]);
+        out.extend([(self.scheme as u8) << 4 | kind as u8, version, version]);
         for len in [self.index.len(), self.body.len()] {
             out.extend(
                 u32::try_from(len)

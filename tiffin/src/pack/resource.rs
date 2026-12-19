@@ -1,7 +1,7 @@
 //! Portable resource rows. The directory carries USFM, the metadata block
 //! carries everything else needed to rebuild the local indexes.
 
-use super::{Kind, Reader, Section, bad};
+use super::{Kind, META, Reader, Scheme, Section, bad};
 use crate::{
     Container, Error,
     notes::{Article, Book, Lexeme, Link, Parts, Sense},
@@ -52,10 +52,10 @@ pub(crate) fn code(s: &str) -> Result<BookKey, Error> {
 pub(crate) fn unpack(bytes: &[u8]) -> Result<Unpacked, Error> {
     let mut reader = Reader::open(bytes)?;
     reader.verify()?;
-    if reader.kind() != Kind::Resource {
+    if reader.kind() != Kind::Resource || reader.scheme() != Scheme::Bcv {
         return Err(bad("expected resource"));
     }
-    let meta = reader.chapter(Section::Metadata, *b"---", 0)?;
+    let meta = reader.read(&META)?;
     let (
         (title, language, direction, copyright, scheme, has_notes),
         paths,
@@ -75,12 +75,13 @@ pub(crate) fn unpack(bytes: &[u8]) -> Result<Unpacked, Error> {
         ..Parts::default()
     };
     let mut books = BTreeMap::<_, Vec<u8>>::new();
-    for (section, book, ch) in reader.keys().collect::<Vec<_>>() {
-        if section != Section::Metadata {
+    for key in reader.keys().cloned().collect::<Vec<_>>() {
+        if key.section != Section::Metadata {
+            let book = code(&key.path[0])?.as_bytes();
             books
-                .entry((section, book))
+                .entry((key.section, book))
                 .or_default()
-                .extend(reader.chapter(section, book, ch)?);
+                .extend(reader.read(&key)?);
         }
     }
     let has_bible = !paths.is_empty();

@@ -2,7 +2,7 @@
 //! word itself, in alignment order, so it needs no external Greek or Hebrew
 //! text to resolve. The target address is the only experimental variable.
 
-use super::{Builder, Kind, RangeRead, Reader, Section, bad, short_hash};
+use super::{Builder, Key, Kind, RangeRead, Reader, Section, bad, short_hash};
 use crate::{
     Container, Error, Word,
     read::{Book, is_usfm, words},
@@ -92,7 +92,7 @@ impl Alignment {
     }
 }
 
-fn put(out: &mut Vec<u8>, mut n: u32) {
+fn put(out: &mut Vec<u8>, mut n: u64) {
     while n >= 128 {
         out.push(n as u8 | 128);
         n >>= 7
@@ -110,7 +110,7 @@ fn encode(
     put(out, verse.into());
     out.extend(hash(words.iter().map(|w| w.content.as_str())));
     out.extend(target_hash(kind, text, &ranges));
-    put(out, words.len() as u32);
+    put(out, words.len() as u64);
     for w in words {
         for value in [
             Some(w.content.as_str()),
@@ -119,13 +119,13 @@ fn encode(
             w.morph.as_deref(),
         ] {
             let s = value.unwrap_or_default();
-            put(out, s.len() as u32);
+            put(out, s.len() as u64);
             out.extend(s.as_bytes());
         }
         put(out, w.occurrence.into());
         put(out, w.occurrences.into());
-        put(out, w.position.unwrap_or_default());
-        put(out, w.targets.len() as u32);
+        put(out, w.position.map_or(0, |p| u64::from(p) + 1));
+        put(out, w.targets.len() as u64);
         for &n in &w.targets {
             let r = ranges
                 .get(n as usize)
@@ -133,8 +133,8 @@ fn encode(
             if kind == Kind::Words {
                 put(out, n.into())
             } else {
-                put(out, r.start);
-                put(out, r.end - r.start)
+                put(out, r.start.into());
+                put(out, (r.end - r.start).into())
             }
         }
     }
@@ -151,19 +151,22 @@ impl<'a> Cursor<'a> {
         self.0 = rest;
         Ok(v)
     }
-    fn num(&mut self) -> Result<u32, Error> {
+    fn wide(&mut self) -> Result<u64, Error> {
         let mut n = 0;
         for shift in (0..=28).step_by(7) {
             let b = self.take(1)?[0];
-            if shift == 28 && b > 15 {
+            if shift == 28 && b > 16 {
                 return Err(bad("varint overflow"));
             }
-            n |= u32::from(b & 127) << shift;
+            n |= u64::from(b & 127) << shift;
             if b < 128 {
                 return Ok(n);
             }
         }
         Err(bad("varint"))
+    }
+    fn num(&mut self) -> Result<u32, Error> {
+        self.wide()?.try_into().map_err(|_| bad("varint overflow"))
     }
     fn small(&mut self) -> Result<u16, Error> {
         self.num()?.try_into().map_err(|_| bad("word number"))
@@ -204,7 +207,12 @@ impl<R: RangeRead> Reader<R> {
                     morph: c.string()?,
                     occurrence: c.small()?,
                     occurrences: c.small()?,
-                    position: Some(c.num()?).filter(|&n| n != 0),
+                    position: c
+                        .wide()?
+                        .checked_sub(1)
+                        .map(u32::try_from)
+                        .transpose()
+                        .map_err(|_| bad("position overflow"))?,
                     targets: vec![],
                     text: String::new(),
                 };
@@ -305,8 +313,8 @@ pub fn split(mut clean: Container) -> Result<Split, Error> {
             encode(b, Kind::Bytes, verse, &text, &found)?;
         }
         for (ch, (a, b)) in chapters {
-            let key = (Section::Alignment, book.code.as_bytes(), ch);
-            indexes.add(key, &a)?;
+            let key = Key::bcv(Section::Alignment, book.code.as_bytes(), ch.into());
+            indexes.add(key.clone(), &a)?;
             offsets.add(key, &b)?;
         }
         *data = strip(usfm)?.into_bytes();

@@ -1,7 +1,7 @@
 use std::{ops::Range, path::PathBuf};
 use tiffin::{
     Container, Error, Library, Shelf,
-    pack::{RangeRead, Reader, Section},
+    pack::{Builder, Key, Kind, RangeRead, Reader, Scheme, Section},
 };
 
 fn fixture(path: &str) -> Container {
@@ -138,4 +138,76 @@ fn split_restores_words_and_rejects_changed_text() {
             }
         }
     }
+}
+
+#[test]
+fn review_chapter_labels_are_not_unique_keys() {
+    for label in ["1", "1a"] {
+        let data = format!("\\id GEN\n\\c 1\n\\p \\v 1 First\n\\c {label}\n\\p \\v 2 Second");
+        let lib = db();
+        lib.install(
+            "b",
+            &Container::new(vec![("GEN.usfm".into(), data.into_bytes())]),
+            "0",
+        )
+        .unwrap();
+        let pack = lib.export_pack("b").unwrap();
+        let mut reader = Reader::open(pack.as_slice()).unwrap();
+        assert_eq!(reader.scheme(), Scheme::Bcv);
+        let key = Key::new(Section::Bible, &["GEN", "2"]);
+        assert_eq!(reader.label(&key), Some(label));
+        assert!(
+            String::from_utf8(reader.read(&key).unwrap())
+                .unwrap()
+                .contains("Second")
+        );
+        if label == "1" {
+            assert!(reader.chapter(Section::Bible, *b"GEN", 1).is_err());
+        }
+        lib.install_zip("copy", &pack, &tiffin::sha256(&pack))
+            .unwrap();
+        assert_eq!(lib.export_pack("copy").unwrap(), pack);
+    }
+}
+
+#[test]
+fn review_position_zero_is_distinct_from_absent() {
+    let data = r#"\id JHN
+\c 1
+\p \v 1 \zaln-s |x-content="θεός" x-ognt-sort="0"\*\w God|x-occurrence="1"\w*\zaln-e\*"#;
+    let split = tiffin::pack::split(Container::new(vec![(
+        "JHN.usfm".into(),
+        data.as_bytes().to_vec(),
+    )]))
+    .unwrap();
+    for bytes in [split.words, split.bytes] {
+        let mut reader = Reader::open(bytes.as_slice()).unwrap();
+        let rows = reader.alignments(*b"JHN", 1).unwrap();
+        assert_eq!(rows[0].resolve("God").unwrap()[0].position, Some(0));
+    }
+}
+
+#[test]
+fn citation_paths_preserve_work_book_section_and_line() {
+    let mut pack = Builder::new(Scheme::Cts);
+    let invalid = Key::new(Section::Text, &["work", &"x".repeat(128)]);
+    assert!(pack.add(invalid, b"invalid").is_err());
+    for line in ["1", "01", "128", "1a"] {
+        let key = Key::new(Section::Text, &["tlg0012.tlg001", "1", "1", line]);
+        pack.add(key, line.as_bytes()).unwrap();
+    }
+    let bytes = pack.finish(Kind::Resource).unwrap();
+    let mut reader = Reader::open(bytes.as_slice()).unwrap();
+    reader.verify().unwrap();
+    assert_eq!(reader.scheme(), Scheme::Cts);
+    for line in ["1", "01", "128", "1a"] {
+        assert_eq!(
+            reader
+                .read_path(Section::Text, &["tlg0012.tlg001", "1", "1", line])
+                .unwrap(),
+            line.as_bytes()
+        );
+    }
+    assert!(reader.chapter(Section::Bible, *b"GEN", 1).is_err());
+    assert!(Shelf::new().add_pack("b", &bytes).is_err());
 }

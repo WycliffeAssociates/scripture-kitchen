@@ -1,7 +1,7 @@
 use super::{Library, delete_resource, notes, small, store};
 use crate::{
     Error, Installed, Value,
-    pack::{Builder, Kind, META, Metadata, Section, bad, code, unpack},
+    pack::{Builder, Key, Kind, META, Metadata, Section, bad, code, unpack},
     read::Staged,
 };
 use std::collections::BTreeMap;
@@ -37,17 +37,21 @@ impl Library {
                 .and_then(Value::into_blob)
                 .ok_or_else(|| bad("chunk"))?;
             let raw = store::inflate(&data)?;
-            let ch = if row[2].int() == Some(0) {
-                0
+            let chunk = row[2]
+                .int()
+                .and_then(|n| u32::try_from(n).ok())
+                .ok_or_else(|| bad("chunk number"))?;
+            let label = if chunk == 0 {
+                None
             } else {
-                std::str::from_utf8(&raw)
-                    .ok()
-                    .and_then(|s| s.strip_prefix("\\c"))
-                    .and_then(|s| s.split_whitespace().next())
-                    .and_then(|s| s.parse().ok())
-                    .ok_or_else(|| bad("chapter number"))?
+                let s = std::str::from_utf8(&raw).map_err(|_| bad("chapter UTF-8"))?;
+                Some(
+                    s.strip_prefix("\\c")
+                        .and_then(|s| s.split_whitespace().next())
+                        .unwrap_or_default(),
+                )
             };
-            pack.push((section, book, ch), raw.len(), &data)?;
+            pack.push(Key::bcv(section, book, chunk), label, raw.len(), &data)?;
         }
         let mut fields = BTreeMap::<String, Vec<_>>::new();
         for r in

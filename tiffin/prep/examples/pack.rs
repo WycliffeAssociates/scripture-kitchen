@@ -104,7 +104,9 @@ fn check(dir: &std::path::Path, source: &Library) -> Result<(), Box<dyn std::err
     let bible = source.bible("en_ult")?;
     let (mut verses, mut words, mut links, mut markup, mut indexed, mut bytes, mut edits) =
         (0, 0, 0, 0, 0, 0, 0);
-    for (_, book, ch) in indexes.keys().collect::<Vec<_>>() {
+    for key in indexes.keys().cloned().collect::<Vec<_>>() {
+        let book: [u8; 3] = key.path[0].as_bytes().try_into()?;
+        let ch = key.path[1].parse::<u16>()?;
         let code = std::str::from_utf8(&book)?;
         let usfm = String::from_utf8(clean.chapter(Section::Bible, book, ch)?)?;
         let toc = usfm_onion::toc(usfm.as_bytes(), &usfm_onion::lex(&usfm));
