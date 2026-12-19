@@ -30,7 +30,7 @@ use std::collections::BTreeMap;
 
 use mise::books::BookKey;
 use serde_json::Value;
-use tiffin::notes::{Article, Lexeme, Parts, Sense, Verse};
+use tiffin::notes::{Article, Lexeme, Parts, Sense, VerseRef};
 use unicode_normalization::UnicodeNormalization;
 
 use crate::out;
@@ -118,7 +118,12 @@ pub(crate) fn read(
                 strong.map(Some)
             })
             .collect();
-        keys.dedup();
+        let mut seen = Vec::new();
+        keys.retain(|k| {
+            let first = !seen.contains(k);
+            seen.push(k.clone());
+            first
+        });
         if keys.is_empty() {
             keys.push(None);
         }
@@ -147,13 +152,13 @@ pub(crate) fn read(
             out::text(&mut line, &head);
             out::line(&mut usfm, "m", &line);
             for meaning in list_at(base, "LEXMeanings") {
-                number += 1;
                 let Some(id) = str_at(meaning, "LEXID").and_then(|id| id.parse::<u64>().ok())
                 else {
                     sink.findings
                         .push(Finding::new("sense-without-id", path, key));
                     continue;
                 };
+                number += 1;
                 let sense = list_at(meaning, "LEXSenses")
                     .into_iter()
                     .find(|s| str_at(s, "LanguageCode").is_none_or(|l| l == language));
@@ -360,14 +365,14 @@ fn shown(kind: char, value: &str) -> String {
 }
 
 /// `04300301600012` → JHN 3:16; anything after the 14 digits is dropped.
-fn verse(written: &str) -> Option<Verse> {
+fn verse(written: &str) -> Option<VerseRef> {
     let digits = written.get(..14)?;
     if !digits.bytes().all(|b| b.is_ascii_digit()) {
         return None;
     }
     let book: usize = digits[..3].parse().ok()?;
     let code = BOOKS.get(book.checked_sub(1)?)?;
-    Some(Verse {
+    Some(VerseRef {
         book: BookKey::new(mise::books::upper3(code.as_bytes())?),
         chapter: digits[3..6].parse().ok()?,
         verse: digits[6..9].parse().ok()?,
@@ -405,6 +410,28 @@ fn strings_at(value: &Value, key: &str) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn strongs_numbers_are_one_lexeme_each_and_senses_number_without_gaps() {
+        let json = r#"[{"MainId": "000001000000000", "Lemma": "ἄλφα",
+            "StrongCodes": ["G0001", "G0002", "G00010"],
+            "BaseForms": [{"PartsOfSpeech": ["noun"], "LEXMeanings": [
+                {"LEXSenses": [{"Glosses": ["lost"]}]},
+                {"LEXID": "000001001001000", "LEXSenses": [{"Glosses": ["first"]}]},
+                {"LEXID": "000001001002000", "LEXSenses": [{"Glosses": ["second"]}]}]}]}]"#;
+        let files = vec![(
+            "UBSGreekNTDic-v1.1-en.JSON".to_owned(),
+            json.as_bytes().to_vec(),
+        )];
+        let mut sink = Sink::default();
+        let parts = read(&files, &files[0].0, "en", &mut sink).unwrap();
+        let strongs: Vec<_> = parts.lexemes.iter().map(|l| l.strong.as_deref()).collect();
+        assert_eq!(strongs, [Some("G0001"), Some("G0002")]);
+        let usfm = &parts.articles[0].usfm;
+        assert!(usfm.contains("\\s1 1. first\n"), "{usfm}");
+        assert!(usfm.contains("\\s1 2. second\n"), "{usfm}");
+        assert_eq!(sink.findings.len(), 1);
+    }
 
     #[test]
     fn a_ubs_reference_is_a_verse() {

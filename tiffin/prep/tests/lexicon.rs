@@ -169,6 +169,16 @@ fn a_lexicon_is_plain_sql_and_reads_the_same_on_a_shelf() {
         .select("SELECT count(*) FROM v1_sense_refs WHERE resource = 'ubs_gnt' AND book = 'JHN' AND chapter = 3 AND verse = 16")
         .unwrap();
     assert!(matches!(rows[0][0], Value::Int(n) if n >= 4));
+    let (_, by_place) = library
+        .select(
+            "SELECT count(*) FROM v1_sense_refs WHERE resource = 'ubs_gnt' AND place = 43003016",
+        )
+        .unwrap();
+    assert_eq!(by_place, rows);
+    let (_, lemma) = library
+        .select("SELECT article FROM v1_lexemes WHERE resource = 'ubs_gnt' AND lemma = tiffin_lemma_key('θεὸς')")
+        .unwrap();
+    assert_eq!(lemma, [[Value::Text("002321000000000".into())]]);
     let (_, rows) = library
         .select("SELECT parts FROM v1_resources WHERE id = 'ubs_hb'")
         .unwrap();
@@ -240,20 +250,29 @@ fn a_lexicon_removes_and_travels_as_a_prebuilt() {
     let bytes = std::fs::read(&path).unwrap();
     let _ = std::fs::remove_file(&path);
     let fresh = Library::open(tiffin::rusqlite::Connection::open_in_memory().unwrap()).unwrap();
+    let hebrew = tiffin_prep::prepare(&fixture("ubs/hebrew")).unwrap();
+    fresh.install_notes("ubs_hb", &hebrew.notes, "0").unwrap();
     fresh
         .install_zip("ubs_gnt", &bytes, &tiffin::sha256(&bytes))
         .unwrap();
-    assert_eq!(
-        fresh.notes("ubs_gnt").unwrap().entries("G2316").unwrap(),
-        library.notes("ubs_gnt").unwrap().entries("G2316").unwrap()
-    );
+    for (id, key) in [("ubs_gnt", "G2316"), ("ubs_hb", "H0430")] {
+        let (there, here) = (fresh.notes(id).unwrap(), library.notes(id).unwrap());
+        let entries = here.entries(key).unwrap();
+        assert_eq!(there.entries(key).unwrap(), entries);
+        for sense in &entries[0].senses {
+            assert_eq!(
+                there.sense_refs(sense.id).unwrap(),
+                here.sense_refs(sense.id).unwrap()
+            );
+        }
+    }
     assert!(library.remove("ubs_gnt").unwrap());
-    for table in ["lexemes", "senses", "sense_refs"] {
-        let (_, rows) = library
-            .select(&format!(
-                "SELECT count(*) FROM {table} WHERE resource = 'ubs_gnt'"
-            ))
-            .unwrap();
-        assert_eq!(rows[0][0], Value::Int(0), "{table}");
+    for sql in [
+        "SELECT count(*) FROM lexemes WHERE resource = 'ubs_gnt'",
+        "SELECT count(*) FROM senses WHERE resource = 'ubs_gnt'",
+        "SELECT count(*) FROM sense_refs WHERE key NOT IN (SELECT key FROM senses)",
+    ] {
+        let (_, rows) = library.select(sql).unwrap();
+        assert_eq!(rows[0][0], Value::Int(0), "{sql}");
     }
 }

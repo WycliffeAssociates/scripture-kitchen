@@ -32,7 +32,7 @@ pub mod check;
 mod parts;
 
 pub use parts::{
-    Article, Book, Lexeme, Link, Parts, Problem, Sense, Verse, article_links, problems,
+    Article, Book, Lexeme, Link, Parts, Problem, Sense, VerseRef, article_links, problems,
 };
 
 use std::ops::Range;

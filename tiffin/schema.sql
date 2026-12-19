@@ -186,9 +186,12 @@ CREATE TABLE IF NOT EXISTS word_links (
 
 CREATE INDEX IF NOT EXISTS word_links_article ON word_links (resource, article);
 
--- A lexicon: a Strong's number (G2316, no letter suffix) or a lemma (NFC) to
--- the article that defines it; the article's senses, in order; the verses
--- that use each sense.
+-- A lexicon: a Strong's number (G2316, no letter suffix) or a lemma (its
+-- fold_lemma/1 key, as tiffin_lemma_key gives it) to the article that defines
+-- it; the article's senses, in order; the verses that use each sense, by the
+-- sense's key and the verse's place: the book's number in mise's canon order
+-- (GEN 1, MAT 40, as UBS numbers them) × 1,000,000 + chapter × 1,000 + verse
+-- (JHN 3:16 → 43003016).
 CREATE TABLE IF NOT EXISTS lexemes (
     resource TEXT NOT NULL,
     strong TEXT,
@@ -201,6 +204,7 @@ CREATE INDEX IF NOT EXISTS lexemes_strong ON lexemes (resource, strong);
 CREATE INDEX IF NOT EXISTS lexemes_lemma ON lexemes (resource, lemma);
 
 CREATE TABLE IF NOT EXISTS senses (
+    key INTEGER PRIMARY KEY,
     resource TEXT NOT NULL,
     sense INTEGER NOT NULL,
     article TEXT NOT NULL,
@@ -210,20 +214,19 @@ CREATE TABLE IF NOT EXISTS senses (
     glosses TEXT NOT NULL CHECK (json_valid(glosses)),
     definition TEXT,
     domains TEXT NOT NULL CHECK (json_valid(domains)),
-    PRIMARY KEY (resource, sense),
+    UNIQUE (resource, sense),
     FOREIGN KEY (resource, article) REFERENCES articles (resource, key)
-) STRICT, WITHOUT ROWID;
+) STRICT;
 
 CREATE INDEX IF NOT EXISTS senses_article ON senses (resource, article, seq);
 
 CREATE TABLE IF NOT EXISTS sense_refs (
-    resource TEXT NOT NULL,
-    sense INTEGER NOT NULL,
-    book TEXT NOT NULL,
-    chapter INTEGER NOT NULL,
-    verse INTEGER NOT NULL,
-    PRIMARY KEY (resource, sense, book, chapter, verse)
+    key INTEGER NOT NULL,
+    place INTEGER NOT NULL,
+    PRIMARY KEY (key, place)
 ) STRICT, WITHOUT ROWID;
+
+CREATE INDEX IF NOT EXISTS sense_refs_place ON sense_refs (place, key);
 
 -- Plain views: any sqlite3 reads them.
 
@@ -275,8 +278,9 @@ CREATE VIEW IF NOT EXISTS v1_word_links AS
 SELECT resource, book, chapter, verse, id, tags, quote, occurrence, article
 FROM word_links;
 
--- `WHERE strong = 'G2316'` or `lemma = 'θεός'`: the entry; glosses and
--- domains are JSON arrays (json_each reads them).
+-- `WHERE strong = 'G2316'`, or `lemma = tiffin_lemma_key('θεός')` (the key is
+-- decomposed: θεὸς and θεός meet): the entry; glosses and domains are JSON
+-- arrays (json_each reads them). v1_sense_refs by `place` reads the index.
 CREATE VIEW IF NOT EXISTS v1_lexemes AS
 SELECT resource, strong, lemma, article
 FROM lexemes;
@@ -286,8 +290,15 @@ SELECT resource, sense, article, seq, code, part_of_speech, glosses, definition,
 FROM senses;
 
 CREATE VIEW IF NOT EXISTS v1_sense_refs AS
-SELECT resource, sense, book, chapter, verse
-FROM sense_refs;
+SELECT
+    s.resource,
+    s.sense,
+    substr('GENEXOLEVNUMDEUJOSJDGRUT1SA2SA1KI2KI1CH2CHEZRNEHESTJOBPSAPROECCSNGISAJERLAMEZKDANHOSJOLAMOOBAJONMICNAMHABZEPHAGZECMALMATMRKLUKJHNACTROM1CO2COGALEPHPHPCOL1TH2TH1TI2TITITPHMHEBJAS1PE2PE1JN2JN3JNJUDREVTOBJDTESGWISSIRBARLJES3YSUSBEL1MA2MA3MA4MA1ES2ESMANPS2ODAPSSEZA5EZ6EZDAGPS32BALBAJUBENO1MQ2MQ3MQREP4BALAOFRTBAKOTHINTCNCGLOTDXNDXXXAXXBXXCXXDXXEXXFXXG', (r.place / 1000000 - 1) * 3 + 1, 3) AS book,
+    r.place / 1000 % 1000 AS chapter,
+    r.place % 1000 AS verse,
+    r.place
+FROM sense_refs AS r
+JOIN senses AS s ON s.key = r.key;
 
 CREATE VIEW IF NOT EXISTS v1_article_refs AS
 SELECT resource, article, kind, book, chapter, verse, to_chapter, to_verse

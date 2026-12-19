@@ -747,7 +747,7 @@ pub fn json(words: &[Word]) -> String {
     out
 }
 
-pub(crate) fn quoted(text: &str) -> String {
+fn quoted(text: &str) -> String {
     let mut out = String::from("\"");
     for c in text.chars() {
         match c {

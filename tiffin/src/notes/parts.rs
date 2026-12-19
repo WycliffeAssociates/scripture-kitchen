@@ -64,17 +64,17 @@ pub struct Sense {
     pub glosses: Vec<String>,
     pub definition: Option<String>,
     pub domains: Vec<String>,
-    pub refs: Vec<Verse>,
+    pub refs: Vec<VerseRef>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct Verse {
+pub struct VerseRef {
     pub book: BookKey,
     pub chapter: u16,
     pub verse: u16,
 }
 
-impl Verse {
+impl VerseRef {
     /// Canon order.
     pub fn rank(&self) -> (usize, u16, u16) {
         (

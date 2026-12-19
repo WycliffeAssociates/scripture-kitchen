@@ -17,7 +17,7 @@ use reference::{Address, Reference};
 use super::store::{self, Cache, Part};
 use super::{Library, SCHEMA_VERSION, offset, small};
 use crate::Error;
-use crate::notes::{self, Article, Link, Parts, Sense, Verse};
+use crate::notes::{self, Article, Link, Parts, Sense, VerseRef};
 use crate::read::lexicon::{self, Key, LexiconEntry};
 use crate::read::notes::{
     Entry, Listing, Note, NotesInstalled, RefKind, bounds, reference, scope_name, scope_of,
@@ -162,9 +162,10 @@ pub(super) fn write(
     }
     for (seq, sense) in parts.senses.iter().enumerate() {
         let sense_id = sense.id as i64;
+        let key = next_id(db, "SELECT max(key) + 1 FROM senses")?;
         db.run(
-            "INSERT INTO senses (resource, sense, article, seq, code, part_of_speech, glosses, definition, domains)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+            "INSERT INTO senses (key, resource, sense, article, seq, code, part_of_speech, glosses, definition, domains)
+             VALUES (?10, ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
             &[
                 id.into(),
                 sense_id.into(),
@@ -175,19 +176,13 @@ pub(super) fn write(
                 lexicon::json_strings(&sense.glosses).as_str().into(),
                 sense.definition.as_deref().into(),
                 lexicon::json_strings(&sense.domains).as_str().into(),
+                key.into(),
             ],
         )?;
         for verse in &sense.refs {
             db.run(
-                "INSERT OR IGNORE INTO sense_refs (resource, sense, book, chapter, verse)
-                 VALUES (?1, ?2, ?3, ?4, ?5)",
-                &[
-                    id.into(),
-                    sense_id.into(),
-                    verse.book.to_string().as_str().into(),
-                    i64::from(verse.chapter).into(),
-                    i64::from(verse.verse).into(),
-                ],
+                "INSERT OR IGNORE INTO sense_refs (key, place) VALUES (?1, ?2)",
+                &[key.into(), lexicon::place(*verse).into()],
             )?;
         }
     }
@@ -207,11 +202,14 @@ pub(super) fn delete(db: &dyn Driver, id: &str) -> Result<(), Error> {
         "DELETE FROM chunks WHERE resource = ?1 AND part = 'notes'",
         &[id.into()],
     )?;
+    db.run(
+        "DELETE FROM sense_refs WHERE key IN (SELECT key FROM senses WHERE resource = ?1)",
+        &[id.into()],
+    )?;
     for table in [
         "contents",
         "items",
         "notes",
-        "sense_refs",
         "senses",
         "lexemes",
         "article_refs",
@@ -667,23 +665,20 @@ impl Notes<'_> {
     }
 
     /// The verses that use a sense, in canon order.
-    pub fn sense_refs(&self, sense: u64) -> Result<Vec<Verse>, Error> {
+    pub fn sense_refs(&self, sense: u64) -> Result<Vec<VerseRef>, Error> {
         let rows = self.db.rows(
-            "SELECT book, chapter, verse FROM sense_refs WHERE resource = ?1 AND sense = ?2",
+            "SELECT r.place FROM senses AS s JOIN sense_refs AS r ON r.key = s.key
+             WHERE s.resource = ?1 AND s.sense = ?2",
             &[self.id.as_str().into(), (sense as i64).into()],
         )?;
         Ok(lexicon::in_order(
             rows.iter()
-                .map(|r| Verse {
-                    book: book_key(&r[0]),
-                    chapter: small(&r[1]),
-                    verse: small(&r[2]),
-                })
+                .filter_map(|r| lexicon::from_place(r[0].int()?))
                 .collect(),
         ))
     }
 
-    fn lookup(&self, key: &Key, at: &[Verse]) -> Result<Vec<LexiconEntry>, Error> {
+    fn lookup(&self, key: &Key, at: &[VerseRef]) -> Result<Vec<LexiconEntry>, Error> {
         let (column, value) = match key {
             Key::Strong(strong) => ("strong", strong.as_str()),
             Key::Lemma(lemma) => ("lemma", lemma.as_str()),
@@ -701,25 +696,32 @@ impl Notes<'_> {
             let (Some(article), Some(title)) = (row[0].text(), row[1].text()) else {
                 continue;
             };
-            let senses = self.senses(article)?;
+            let (keys, senses): (Vec<i64>, Vec<Sense>) = self.senses(article)?.into_iter().unzip();
             let mut here = Vec::new();
-            for sense in &senses {
-                for at in at {
-                    let cited = self.db.rows(
-                        "SELECT 1 FROM sense_refs WHERE resource = ?1 AND sense = ?2
-                           AND book = ?3 AND chapter = ?4 AND verse = ?5",
-                        &[
-                            self.id.as_str().into(),
-                            (sense.id as i64).into(),
-                            at.book.to_string().as_str().into(),
-                            i64::from(at.chapter).into(),
-                            i64::from(at.verse).into(),
-                        ],
-                    )?;
-                    if !cited.is_empty() && !here.contains(&sense.id) {
-                        here.push(sense.id);
-                    }
-                }
+            if !at.is_empty() && !keys.is_empty() {
+                let keys_list: Vec<String> = keys.iter().map(i64::to_string).collect();
+                let places: Vec<String> =
+                    at.iter().map(|v| lexicon::place(*v).to_string()).collect();
+                let cited: Vec<i64> = self
+                    .db
+                    .rows(
+                        &format!(
+                            "SELECT DISTINCT key FROM sense_refs
+                             WHERE key IN ({}) AND place IN ({})",
+                            keys_list.join(", "),
+                            places.join(", ")
+                        ),
+                        &[],
+                    )?
+                    .iter()
+                    .filter_map(|r| r[0].int())
+                    .collect();
+                here = keys
+                    .iter()
+                    .zip(&senses)
+                    .filter(|(key, _)| cited.contains(key))
+                    .map(|(_, sense)| sense.id)
+                    .collect();
             }
             out.push(LexiconEntry {
                 article: article.to_owned(),
@@ -731,26 +733,32 @@ impl Notes<'_> {
         Ok(out)
     }
 
-    fn senses(&self, article: &str) -> Result<Vec<Sense>, Error> {
+    /// An article's senses in order, each with its key in `sense_refs`.
+    fn senses(&self, article: &str) -> Result<Vec<(i64, Sense)>, Error> {
         let rows = self.db.rows(
-            "SELECT sense, code, part_of_speech, glosses, definition, domains FROM senses
+            "SELECT sense, code, part_of_speech, glosses, definition, domains, key FROM senses
              WHERE resource = ?1 AND article = ?2 ORDER BY seq",
             &[self.id.as_str().into(), article.into()],
         )?;
         let mut out = Vec::new();
         for row in rows {
-            let Some(id) = row[0].int() else { continue };
+            let (Some(id), Some(key)) = (row[0].int(), row[6].int()) else {
+                continue;
+            };
             let text = |at: usize| row[at].text().map(str::to_owned);
-            out.push(Sense {
-                id: id as u64,
-                article: article.to_owned(),
-                code: text(1),
-                part_of_speech: text(2),
-                glosses: lexicon::strings(row[3].text().unwrap_or_default()),
-                definition: text(4),
-                domains: lexicon::strings(row[5].text().unwrap_or_default()),
-                refs: Vec::new(),
-            });
+            out.push((
+                key,
+                Sense {
+                    id: id as u64,
+                    article: article.to_owned(),
+                    code: text(1),
+                    part_of_speech: text(2),
+                    glosses: lexicon::strings(row[3].text().unwrap_or_default()),
+                    definition: text(4),
+                    domains: lexicon::strings(row[5].text().unwrap_or_default()),
+                    refs: Vec::new(),
+                },
+            ));
         }
         Ok(out)
     }

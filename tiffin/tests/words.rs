@@ -473,3 +473,32 @@ fn a_library_indexed_by_other_rules_reindexes_its_words_on_open() {
     drop(reopened);
     let _ = std::fs::remove_file(&path);
 }
+
+#[test]
+fn a_library_with_the_first_lexicon_tables_gets_todays_on_open() {
+    let path = std::env::temp_dir().join(format!("tiffin-senses-{}.sqlite", std::process::id()));
+    let _ = std::fs::remove_file(&path);
+    drop(Library::open(rusqlite::Connection::open(&path).unwrap()).unwrap());
+    {
+        let conn = rusqlite::Connection::open(&path).unwrap();
+        conn.execute_batch(
+            "DROP VIEW v1_sense_refs; DROP VIEW v1_senses; DROP TABLE sense_refs; DROP TABLE senses;
+             CREATE TABLE senses (resource TEXT NOT NULL, sense INTEGER NOT NULL, article TEXT NOT NULL,
+                 seq INTEGER NOT NULL, code TEXT, part_of_speech TEXT, glosses TEXT NOT NULL,
+                 definition TEXT, domains TEXT NOT NULL, PRIMARY KEY (resource, sense)) STRICT, WITHOUT ROWID;
+             CREATE TABLE sense_refs (resource TEXT NOT NULL, sense INTEGER NOT NULL, book TEXT NOT NULL,
+                 chapter INTEGER NOT NULL, verse INTEGER NOT NULL,
+                 PRIMARY KEY (resource, sense, book, chapter, verse)) STRICT, WITHOUT ROWID;
+             CREATE VIEW v1_sense_refs AS SELECT resource, sense, book, chapter, verse FROM sense_refs;",
+        )
+        .unwrap();
+    }
+    let reopened = Library::open(rusqlite::Connection::open(&path).unwrap()).unwrap();
+    assert!(
+        reopened
+            .select("SELECT resource, sense, book, chapter, verse, place FROM v1_sense_refs")
+            .is_ok()
+    );
+    drop(reopened);
+    let _ = std::fs::remove_file(&path);
+}

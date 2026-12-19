@@ -20,7 +20,8 @@ use crate::{Error, notes as body};
 
 const SQLITE: &[u8] = b"SQLite format 3\0";
 
-/// Each table a resource has rows in: its resource column and its own id, when it has one.
+/// Each table a resource has rows in: its resource column and its own id, when
+/// it has one. `sense_refs` has neither: its `key` is a sense's, shifted with it.
 const TABLES: [(&str, &str, Option<&str>); 14] = [
     ("resources", "id", None),
     ("books", "resource", None),
@@ -34,8 +35,8 @@ const TABLES: [(&str, &str, Option<&str>); 14] = [
     ("articles", "resource", Some("article")),
     ("article_refs", "resource", None),
     ("lexemes", "resource", None),
-    ("senses", "resource", None),
-    ("sense_refs", "resource", None),
+    ("senses", "resource", Some("key")),
+    ("sense_refs", "", None),
 ];
 
 /// gzip's magic, or SQLite's header.
@@ -55,10 +56,13 @@ pub(super) fn export(db: &dyn Driver, id: &str, out: &Path) -> Result<(), Error>
     attach(db, &scratch.0)?;
     let copied = (|| {
         for (table, resource, _) in TABLES {
+            let filter = if table == "sense_refs" {
+                "key IN (SELECT key FROM main.senses WHERE resource = ?1)".to_owned()
+            } else {
+                format!("{resource} = ?1")
+            };
             db.run(
-                &format!(
-                    "INSERT INTO prebuilt.{table} SELECT * FROM main.{table} WHERE {resource} = ?1"
-                ),
+                &format!("INSERT INTO prebuilt.{table} SELECT * FROM main.{table} WHERE {filter}"),
                 &[id.into()],
             )?;
         }
@@ -137,6 +141,7 @@ fn copy(db: &dyn Driver, id: &str, sha256: &str) -> Result<(), Error> {
     let params: [Value; 2] = [id.into(), sha256.into()];
     super::delete_resource(db, id)?;
     let mut hashless = false;
+    let mut sense_shift = 0;
     for (table, resource, own) in TABLES {
         let columns: Vec<String> = db
             .rows(&format!("PRAGMA prebuilt.table_info({table})"), &[])?
@@ -158,6 +163,9 @@ fn copy(db: &dyn Driver, id: &str, sha256: &str) -> Result<(), Error> {
                 .unwrap_or(0),
             None => 0,
         };
+        if table == "senses" {
+            sense_shift = shift;
+        }
         let select: Vec<String> = columns
             .iter()
             .map(|column| match column.as_str() {
@@ -167,6 +175,7 @@ fn copy(db: &dyn Driver, id: &str, sha256: &str) -> Result<(), Error> {
                     "iif(notes_sha256 IS NULL, NULL, ?2)".to_owned()
                 }
                 c if Some(c) == own => format!("{c} + {shift}"),
+                "key" if table == "sense_refs" => format!("key + {sense_shift}"),
                 c => c.to_owned(),
             })
             .collect();
@@ -176,7 +185,11 @@ fn copy(db: &dyn Driver, id: &str, sha256: &str) -> Result<(), Error> {
                 columns.join(", "),
                 select.join(", ")
             ),
-            &params[..if table == "resources" { 2 } else { 1 }],
+            &params[..match table {
+                "resources" => 2,
+                "sense_refs" => 0,
+                _ => 1,
+            }],
         )?;
     }
     if hashless {

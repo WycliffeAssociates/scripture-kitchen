@@ -22,7 +22,7 @@ serde_json = { version = "1", optional = true }
 usage-rs = { workspace = true, optional = true }
 
 [features]
-sqlite = ["dep:rusqlite"]
+sqlite = ["dep:rusqlite", "dep:serde_json"]
 cli = ["sqlite", "dep:serde_json", "dep:usage-rs", "usfm_onion/serde"]
 
 [dev-dependencies]

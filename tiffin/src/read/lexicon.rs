@@ -18,7 +18,7 @@
 //! first, then by article key. Senses come back without their refs (καί has
 //! some 9,000); `sense_refs(id)` lists them, in canon order.
 
-use crate::notes::{Sense, Verse};
+use crate::notes::{Sense, VerseRef};
 use crate::read::words::{Word, lemma_key, strong_key};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -70,9 +70,28 @@ pub(crate) fn keys_for(word: &Word) -> Vec<Key> {
     out
 }
 
+/// A verse as one integer: the book's number in canon order (GEN 1, MAT 40)
+/// × 1,000,000 + chapter × 1,000 + verse. JHN 3:16 → 43003016.
+#[cfg(feature = "sqlite")]
+pub(crate) fn place(verse: VerseRef) -> i64 {
+    (mise::books::canonical_rank(verse.book) as i64 + 1) * 1_000_000
+        + i64::from(verse.chapter) * 1_000
+        + i64::from(verse.verse)
+}
+
+#[cfg(feature = "sqlite")]
+pub(crate) fn from_place(place: i64) -> Option<VerseRef> {
+    let code = mise::books::BOOK_CODES.get(usize::try_from(place / 1_000_000 - 1).ok()?)?;
+    Some(VerseRef {
+        book: mise::books::BookKey::new(**code),
+        chapter: u16::try_from(place / 1_000 % 1_000).ok()?,
+        verse: u16::try_from(place % 1_000).ok()?,
+    })
+}
+
 /// Refs in canon order, once each.
-pub(crate) fn in_order(mut refs: Vec<Verse>) -> Vec<Verse> {
-    refs.sort_by_key(Verse::rank);
+pub(crate) fn in_order(mut refs: Vec<VerseRef>) -> Vec<VerseRef> {
+    refs.sort_by_key(VerseRef::rank);
     refs.dedup();
     refs
 }
@@ -87,7 +106,7 @@ pub(crate) fn finish(mut entries: Vec<LexiconEntry>) -> Vec<LexiconEntry> {
 /// Where a lexicon, which numbers verses as `org` does (UBS: the Hebrew
 /// Bible's numbers, a psalm title verse 1), has the word's verse; the word's
 /// Bible numbers by `versification`, `eng` when it names none.
-pub(crate) fn places_of(word: &Word, versification: Option<&str>) -> Vec<Verse> {
+pub(crate) fn places_of(word: &Word, versification: Option<&str>) -> Vec<VerseRef> {
     let at = canon::Verse::new(word.book, word.chapter, word.verse);
     let from = canon::scheme(versification.unwrap_or("eng"));
     let mapped = match (from, canon::scheme("org")) {
@@ -95,7 +114,7 @@ pub(crate) fn places_of(word: &Word, versification: Option<&str>) -> Vec<Verse> 
         _ => Vec::new(),
     };
     if mapped.is_empty() {
-        return vec![Verse {
+        return vec![VerseRef {
             book: word.book,
             chapter: word.chapter,
             verse: word.verse,
@@ -103,7 +122,7 @@ pub(crate) fn places_of(word: &Word, versification: Option<&str>) -> Vec<Verse> 
     }
     mapped
         .into_iter()
-        .map(|v| Verse {
+        .map(|v| VerseRef {
             book: v.book,
             chapter: v.chapter,
             verse: v.verse,
@@ -114,60 +133,13 @@ pub(crate) fn places_of(word: &Word, versification: Option<&str>) -> Vec<Verse> 
 /// `["a","b"]` for a list column.
 #[cfg(feature = "sqlite")]
 pub(crate) fn json_strings(items: &[String]) -> String {
-    let quoted: Vec<String> = items.iter().map(|s| super::words::quoted(s)).collect();
-    format!("[{}]", quoted.join(","))
+    serde_json::to_string(items).unwrap_or_else(|_| "[]".to_owned())
 }
 
 /// A JSON array of strings back; anything else is an empty list.
 #[cfg(feature = "sqlite")]
 pub(crate) fn strings(json: &str) -> Vec<String> {
-    let mut out = Vec::new();
-    let mut chars = json.trim().chars().peekable();
-    if chars.next() != Some('[') {
-        return out;
-    }
-    loop {
-        while chars.peek().is_some_and(|c| c.is_whitespace() || *c == ',') {
-            chars.next();
-        }
-        match chars.next() {
-            Some('"') => {}
-            _ => return out,
-        }
-        let mut item = String::new();
-        let mut pending: Option<u32> = None;
-        while let Some(c) = chars.next() {
-            match c {
-                '"' => break,
-                '\\' => match chars.next() {
-                    Some('u') => {
-                        let hex: String = chars.by_ref().take(4).collect();
-                        let Ok(unit) = u32::from_str_radix(&hex, 16) else {
-                            return out;
-                        };
-                        if (0xD800..0xDC00).contains(&unit) {
-                            pending = Some(unit);
-                            continue;
-                        }
-                        let code = match pending.take() {
-                            Some(high) => 0x10000 + ((high - 0xD800) << 10) + (unit - 0xDC00),
-                            None => unit,
-                        };
-                        item.extend(char::from_u32(code));
-                    }
-                    Some('n') => item.push('\n'),
-                    Some('t') => item.push('\t'),
-                    Some('r') => item.push('\r'),
-                    Some('b') => item.push('\u{8}'),
-                    Some('f') => item.push('\u{c}'),
-                    Some(other) => item.push(other),
-                    None => return out,
-                },
-                c => item.push(c),
-            }
-        }
-        out.push(item);
-    }
+    serde_json::from_str(json).unwrap_or_default()
 }
 
 #[cfg(test)]
@@ -186,6 +158,25 @@ mod tests {
         assert_eq!(strings(&json_strings(&items)), items);
         assert_eq!(strings(r#"["😀", "é"]"#), ["😀", "é"]);
         assert_eq!(strings("[]"), Vec::<String>::new());
+        assert!(strings(r#"["\ud83d\u0041"]"#).len() <= 1);
+        assert!(strings(r#"["\ud83d"]"#).len() <= 1);
+    }
+
+    #[cfg(feature = "sqlite")]
+    #[test]
+    fn a_place_is_a_verse_and_back_as_the_view_decodes_it() {
+        let jhn = VerseRef {
+            book: mise::books::BookKey::new(*b"JHN"),
+            chapter: 3,
+            verse: 16,
+        };
+        assert_eq!(place(jhn), 43_003_016);
+        assert_eq!(from_place(43_003_016), Some(jhn));
+        let codes: String = mise::books::BOOK_CODES
+            .iter()
+            .map(|c| std::str::from_utf8(&c[..]).unwrap())
+            .collect();
+        assert!(include_str!("../../schema.sql").contains(&format!("substr('{codes}',")));
     }
 
     #[test]

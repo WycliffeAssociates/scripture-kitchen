@@ -9,6 +9,7 @@
 //! tiffin_snippet(text, 'melchizedek'[, 12])           → '…priest of [Melchizedek] king…'
 //! tiffin_words(verse usfm)                            → '[{"seq":1,"strong":"G1063",…,"text":"For","targets":[0]}]'
 //! tiffin_lemma_token('θεός')                          → 'l…': the lemma's token in word_text
+//! tiffin_lemma_key('θεὸς')                            → 'θεο\u{301}σ': lexemes.lemma, as compared
 //! ```
 
 use rusqlite::Connection;
@@ -83,6 +84,9 @@ pub fn register(conn: &Connection) -> rusqlite::Result<()> {
     })?;
     conn.create_scalar_function("tiffin_lemma_token", 1, flags(), |ctx| {
         Ok(text(ctx, 0)?.map(|lemma| crate::read::words::lemma_token(&lemma)))
+    })?;
+    conn.create_scalar_function("tiffin_lemma_key", 1, flags(), |ctx| {
+        Ok(text(ctx, 0)?.map(|lemma| crate::read::words::lemma_key(&lemma)))
     })?;
     for arity in [2, 3] {
         conn.create_scalar_function("tiffin_snippet", arity, flags(), |ctx| {

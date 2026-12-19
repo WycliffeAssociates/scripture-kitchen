@@ -90,7 +90,7 @@ impl Library {
             "SELECT kind, notes_sha256 FROM v1_resources LIMIT 0",
             "SELECT article FROM v1_word_links LIMIT 0",
             "SELECT search FROM v2_word_search LIMIT 0",
-            "SELECT verse FROM v1_sense_refs LIMIT 0",
+            "SELECT place FROM v1_sense_refs LIMIT 0",
         ];
         if probes.iter().all(|sql| self.db.rows(sql, &[]).is_ok()) {
             return Ok(());
@@ -112,6 +112,12 @@ impl Library {
                      WHERE id IN (SELECT resource FROM notes UNION SELECT resource FROM articles{links})
                        AND id NOT IN (SELECT resource FROM books);"
                 ))?;
+            }
+            if db.rows("SELECT book FROM sense_refs LIMIT 0", &[]).is_ok() {
+                db.script(
+                    "DROP VIEW IF EXISTS v1_sense_refs; DROP VIEW IF EXISTS v1_senses;
+                     DROP TABLE sense_refs; DROP TABLE senses;",
+                )?;
             }
             db.script(&format!("DROP VIEW IF EXISTS v1_resources;\n{SCHEMA}"))?;
             if !words {

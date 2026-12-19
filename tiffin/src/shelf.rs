@@ -591,7 +591,7 @@ impl Notes<'_> {
     }
 
     /// The same verses [`crate::Notes::sense_refs`] gives.
-    pub fn sense_refs(&self, sense: u64) -> Result<Vec<notes::Verse>, Error> {
+    pub fn sense_refs(&self, sense: u64) -> Result<Vec<notes::VerseRef>, Error> {
         Ok(lexicon::in_order(
             self.held
                 .senses
@@ -602,7 +602,7 @@ impl Notes<'_> {
         ))
     }
 
-    fn lookup(&self, key: &Key, at: &[notes::Verse]) -> Vec<LexiconEntry> {
+    fn lookup(&self, key: &Key, at: &[notes::VerseRef]) -> Vec<LexiconEntry> {
         self.held
             .lexemes
             .iter()
