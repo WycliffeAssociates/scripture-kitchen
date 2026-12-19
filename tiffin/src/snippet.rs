@@ -71,8 +71,9 @@ fn shown(text: &str, query: &str, words: usize) -> (String, bool) {
         cursor = spans[to - 1].end;
     }
     out.push_str(&text[cursor..end.max(cursor)]);
-    let tail = text[end..].split_whitespace().next().unwrap_or("");
-    out.push_str(tail.trim_start_matches(char::is_alphanumeric));
+    out.extend(text[end..].chars().take_while(|c| {
+        !c.is_whitespace() && !c.is_alphanumeric() && !matches!(c, '(' | '[' | '{' | '“' | '‘' | '«')
+    }));
     if last < spans.len() {
         out.push('…');
     }

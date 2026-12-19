@@ -38,3 +38,14 @@ fn a_note_hit_only_in_its_heading_shows_the_heading() {
         None
     );
 }
+
+#[test]
+fn a_cut_snippet_keeps_the_last_words_punctuation_but_not_the_next_word() {
+    let text = "θεὸς comes first and has no article: it says what the Word is (ὁ λόγος, with the article, is the subject).";
+    assert_eq!(
+        snippet(text, "article", 12),
+        "…comes first and has no [article]: it says what the Word is…"
+    );
+    assert_eq!(snippet("grace, and peace", "grace", 1), "[grace],…");
+    assert_eq!(snippet("grace (and peace", "grace", 1), "[grace]…");
+}
