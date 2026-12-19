@@ -2,6 +2,45 @@
 
 use crate::names::Locale;
 
+#[rustfmt::skip]
+pub(crate) static LANGUAGES: &[(&str, &str)] = &[
+    ("am", "Amharic"),
+    ("arb", "Arabic, Standard"),
+    ("as", "Assamese"),
+    ("bn", "Bengali, Bangla"),
+    ("ceb", "Cebuano"),
+    ("en", "English"),
+    ("es-419", "Latin American Spanish"),
+    ("fa", "Persian (Farsi)"),
+    ("fr", "French"),
+    ("gu", "Gujarati"),
+    ("ha", "Hausa"),
+    ("hi", "Hindi"),
+    ("ilo", "Ilocano"),
+    ("km", "Khmer"),
+    ("kn", "Kannada"),
+    ("lo", "Laotian"),
+    ("ml", "Malayalam"),
+    ("mr", "Marathi (Marāṭhī)"),
+    ("my", "Burmese"),
+    ("ne", "Nepali"),
+    ("or", "Odia"),
+    ("pa", "Punjabi, Eastern"),
+    ("plt", "Malagasy, Plateau"),
+    ("pmy", "Papuan Malay"),
+    ("pt-br", "Brazilian Portuguese"),
+    ("ru", "Russian"),
+    ("sw", "Swahili"),
+    ("ta", "Tamil"),
+    ("te", "Telugu"),
+    ("th", "Thai"),
+    ("tl", "Tagalog"),
+    ("tpi", "Tok Pisin"),
+    ("ur-deva", "Urdu Devanagari Script"),
+    ("vi", "Vietnamese"),
+    ("zh", "Chinese"),
+];
+
 /// Each gateway language's reviewed names, by tag. `books` is by book-table
 /// row (long, short, abbrev; "" is none); `index` is every name folded,
 /// sorted for binary search.

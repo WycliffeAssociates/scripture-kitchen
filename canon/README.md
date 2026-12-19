@@ -116,6 +116,10 @@ character's answer into `src/fold_tables.rs` (Hangul is arithmetic).
 
 ## Names in the gateway languages
 
+`canon::language_name(tag)` gives the English gateway name from
+`GATEWAYS.tsv` using the same fallback as `locale_for`. For example,
+`ar-EG` gives `Some("Arabic, Standard")` and unknown tags give `None`.
+
 `name(code, locales, form)` tries each locale, then English: en_ulb's own
 `\toc` names, then the book table's English. Within a locale `Short` falls
 back to `Long`, and `Named` says which locale and form answered, so a UI can
@@ -288,6 +292,13 @@ abstains where a missing or misplaced verse would fool it, so a draft with
 gaps still sniffs as what it means to follow. A text that follows no
 tradition at a passage reports that passage as dissent or unmatched. It
 never becomes a new scheme.
+
+For a complete Malachi alone, the chapter break supplies one vote even
+when the verse lengths tie. Three chapters ending at 3:24 support the
+org pattern, four ending at 4:6 the eng pattern. Several schemes share
+each pattern. `sniff.tied` lists the joint leaders when `best()` is
+`None`. A complete eng Genesis ties eng, rsc, rso and ulb. An empty
+inventory has neither a winner nor tied schemes.
 
 ## Coverage
 

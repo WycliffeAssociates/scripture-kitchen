@@ -110,6 +110,17 @@ fn locale(tag: &str, text: &str, codes: &[String]) -> Result<Locale, String> {
 pub fn rust(locales: &[Locale], header: &str) -> String {
     let mut out = format!("// {header}\n\n");
     out.push_str("use crate::names::Locale;\n\n");
+    out.push_str("#[rustfmt::skip]\npub(crate) static LANGUAGES: &[(&str, &str)] = &[\n");
+    for line in include_str!("../../data/names/GATEWAYS.tsv")
+        .lines()
+        .filter(|l| !l.starts_with('#') && !l.is_empty())
+    {
+        let mut cells = line.split('\t');
+        let tag = cells.next().expect("gateway locale");
+        let name = cells.next().expect("English gateway name");
+        let _ = writeln!(out, "    ({tag:?}, {name:?}),");
+    }
+    out.push_str("];\n\n");
     out.push_str(
         "/// Each gateway language's reviewed names, by tag. `books` is by book-table\n\
          /// row (long, short, abbrev; \"\" is none); `index` is every name folded,\n\

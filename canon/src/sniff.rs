@@ -135,6 +135,21 @@ impl Inventory {
             .map(|((book, chapter), _)| (BookKey::new(*book), *chapter))
     }
 
+    fn complete_malachi(&self) -> bool {
+        let book = BookKey::new(*b"MAL");
+        ["eng", "org"].iter().any(|name| {
+            let Some(counts) = crate::scheme(name).and_then(|s| s.verse_counts(book)) else {
+                return false;
+            };
+            counts.len() == self.chapters.len()
+                && counts.iter().enumerate().all(|(i, &last)| {
+                    self.chapters
+                        .get(&(book.as_bytes(), (i + 1) as u16))
+                        .is_some_and(|row| !row.defective() && row.last() == Some(last))
+                })
+        })
+    }
+
     fn chapter(&self, place: &Place) -> Option<&Chapter> {
         self.chapters.get(&(place.book.as_bytes(), place.chapter))
     }
@@ -195,6 +210,8 @@ pub struct Sniff {
     /// agreements.
     pub ranked: Vec<Standing>,
     pub confidence: Confidence,
+    /// Schemes sharing first place. Empty for a winner or an empty inventory.
+    pub tied: Vec<&'static Scheme>,
     /// Rules that told the schemes apart.
     pub voted: u32,
     /// Rules the winner disagrees with.
@@ -299,7 +316,17 @@ pub fn sniff(inventory: &Inventory) -> Sniff {
         None => Vec::new(),
     };
 
+    let tied = if ahead || inventory.chapters.is_empty() {
+        Vec::new()
+    } else {
+        ranked
+            .iter()
+            .take_while(|s| order(s) == order(&ranked[0]))
+            .map(|s| s.scheme)
+            .collect()
+    };
     Sniff {
+        tied,
         ranked,
         confidence,
         voted,
@@ -349,11 +376,16 @@ pub(crate) struct Rule {
 impl Rule {
     /// A bit per column the text passes, or `None` when the rule abstains.
     fn columns_passed(&self, inventory: &Inventory) -> Option<u8> {
+        // Malachi's chapter break separates the two numbering patterns.
+        // The length tests distinguish traditions with the same break.
+        let by_break = self.name == "Mal.4:1-4:6" && inventory.complete_malachi();
         let mut passed = 0;
         for (column, tests) in self.tests.iter().enumerate() {
             let mut all = true;
             for test in *tests {
-                all &= test.passes(inventory)?;
+                if !by_break || !matches!(test, Test::Compare { .. }) {
+                    all &= test.passes(inventory)?;
+                }
             }
             if all {
                 passed |= 1 << column;
@@ -449,10 +481,45 @@ mod tests {
     }
 
     #[test]
+    fn malachi_alone_votes_even_with_equal_verse_lengths() {
+        for (name, other) in [("eng", "org"), ("org", "eng")] {
+            let result = sniff(&as_numbered_by(name, &[b"MAL"]));
+            assert_eq!(result.voted, 1, "{name}");
+            assert!(
+                result
+                    .ranked
+                    .iter()
+                    .any(|s| s.scheme.name() == name && s.agree == 1)
+            );
+            assert!(
+                result
+                    .ranked
+                    .iter()
+                    .any(|s| s.scheme.name() == other && s.disagree == 1)
+            );
+        }
+    }
+
+    #[test]
+    fn genesis_has_a_tie_and_an_incomplete_malachi_abstains() {
+        let result = sniff(&as_numbered_by("eng", &[b"GEN"]));
+        assert!(result.best().is_none());
+        assert!(result.voted > 0);
+        assert_eq!(
+            result.tied.iter().map(|s| s.name()).collect::<Vec<_>>(),
+            ["eng", "rsc", "rso", "ulb"]
+        );
+        let mut draft = as_numbered_by("eng", &[b"MAL"]);
+        draft.chapters.remove(&(*b"MAL", 4));
+        assert_eq!(sniff(&draft).voted, 0);
+    }
+
+    #[test]
     fn an_empty_text_is_undetermined() {
         let none = sniff(&Inventory::new());
         assert_eq!(none.confidence, Confidence::Undetermined);
         assert_eq!(none.voted, 0);
+        assert!(none.tied.is_empty());
         assert!(none.best().is_none());
     }
 

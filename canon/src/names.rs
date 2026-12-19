@@ -61,6 +61,15 @@ pub fn locale_for(tag: &str) -> Option<&'static str> {
     find(tag).map(|locale| locale.tag)
 }
 
+/// The gateway's English language name, with the same fallback as [`locale_for`].
+pub fn language_name(tag: &str) -> Option<&'static str> {
+    let locale = locale_for(tag)?;
+    crate::name_tables::LANGUAGES
+        .iter()
+        .find(|(tag, _)| tag.eq_ignore_ascii_case(locale))
+        .map(|(_, name)| *name)
+}
+
 /// A tag's language, macrolanguage aliases folded, and its script, lowercased.
 fn subtags(tag: &str) -> (String, Option<String>) {
     let mut parts = tag.split(['-', '_']);
@@ -149,4 +158,18 @@ pub fn parse_book_in(text: &str, locales: &[&str]) -> Option<BookKey> {
                 .map(|at| BOOKS[usize::from(locale.index[at].1)].code)
         })
         .or_else(|| parse_english(&folded))
+}
+
+#[test]
+fn gateway_names_follow_the_locale() {
+    for (tag, want) in [
+        ("en-US", "English"),
+        ("ES", "Latin American Spanish"),
+        ("ar-EG", "Arabic, Standard"),
+        ("ur-Deva", "Urdu Devanagari Script"),
+    ] {
+        assert_eq!(language_name(tag), Some(want));
+    }
+    assert_eq!(language_name("ur"), None);
+    assert_eq!(language_name("unknown"), None);
 }
