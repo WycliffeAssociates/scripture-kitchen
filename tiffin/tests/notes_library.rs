@@ -911,7 +911,7 @@ fn a_hostile_gzip_header_is_an_error_not_a_panic() {
             let sha = tiffin::sha256(&bytes);
             assert!(matches!(
                 library.install_zip("x", &bytes, &sha),
-                Err(Error::Prebuilt(_) | Error::Zip(_) | Error::NoBooks)
+                Err(Error::Prebuilt(_) | Error::Zip(_) | Error::NoBooks | Error::TooLarge(_))
             ));
         }
     }
