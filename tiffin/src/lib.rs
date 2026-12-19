@@ -15,6 +15,7 @@ mod container;
 #[cfg(feature = "sqlite")]
 mod library;
 pub mod notes;
+pub mod pack;
 mod piece;
 mod query;
 mod read;

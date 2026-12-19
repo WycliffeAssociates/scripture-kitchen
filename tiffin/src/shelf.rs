@@ -160,6 +160,31 @@ impl Shelf {
         Ok(installed)
     }
 
+    /// Replace both parts together after checking the pack and its contents.
+    pub fn add_pack(&mut self, id: &str, bytes: &[u8]) -> Result<(), Error> {
+        let data = crate::pack::unpack(bytes)?;
+        let sha = crate::sha256(bytes);
+        let mut next = Shelf::new();
+        if let Some(b) = data.bible {
+            next.add(id, &b, &sha)?;
+        }
+        if data.has_notes {
+            next.add_notes(id, &data.parts, &sha)?;
+        }
+        let r = next.resource(id);
+        r.title = data.parts.title;
+        r.language = data.parts.language;
+        r.direction = data.parts.direction;
+        r.copyright = data.parts.copyright;
+        r.versification = data.scheme;
+        self.bibles.remove(id);
+        self.notes.remove(id);
+        self.resources.append(&mut next.resources);
+        self.bibles.append(&mut next.bibles);
+        self.notes.append(&mut next.notes);
+        Ok(())
+    }
+
     fn resource(&mut self, id: &str) -> &mut Resource {
         self.resources
             .entry(id.to_owned())

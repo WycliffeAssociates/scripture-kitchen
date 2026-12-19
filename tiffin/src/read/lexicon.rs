@@ -79,7 +79,6 @@ pub(crate) fn place(verse: VerseRef) -> i64 {
         + i64::from(verse.verse)
 }
 
-#[cfg(feature = "sqlite")]
 pub(crate) fn from_place(place: i64) -> Option<VerseRef> {
     let code = mise::books::BOOK_CODES.get(usize::try_from(place / 1_000_000 - 1).ok()?)?;
     Some(VerseRef {

@@ -10,6 +10,7 @@
 
 mod functions;
 mod notes;
+mod packed;
 mod prebuilt;
 mod rebuild;
 mod store;
@@ -204,6 +205,9 @@ impl Library {
                 found,
             });
         }
+        if bytes.starts_with(crate::pack::MAGIC) {
+            return self.install_pack(id, bytes, &found);
+        }
         if prebuilt::is_prebuilt(bytes) {
             return prebuilt::install(self, id, bytes, &found);
         }
@@ -213,6 +217,10 @@ impl Library {
     /// One resource as a prebuilt: its rows in a schema 3 library of its own,
     /// search indexes empty (install fills them), gzipped into `out`.
     pub fn export(&self, id: &str, out: &std::path::Path) -> Result<(), Error> {
+        if out.extension().is_some_and(|s| s == "pack") {
+            return std::fs::write(out, self.export_pack(id)?)
+                .map_err(|e| Error::Io(e.to_string()));
+        }
         prebuilt::export(self.db.as_ref(), id, out)
     }
 

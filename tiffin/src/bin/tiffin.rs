@@ -194,7 +194,7 @@ enum Command {
         #[usage(long)]
         usfm: bool,
     },
-    /// Write one resource as a prebuilt: a gzipped schema 3 library of its rows,
+    /// Write one resource as a chapter pack (.pack) or a gzipped SQLite library,
     /// without search entries. `tiffin install` takes it like a zip.
     #[usage(
         after_long_help = "Example:\n  tiffin export lib.sqlite en_tn en_tn.sqlite.gz\n  tiffin install other.sqlite en_tn.sqlite.gz --id en_tn"
@@ -203,7 +203,7 @@ enum Command {
         library: PathBuf,
         /// The resource id.
         id: String,
-        /// Where the .sqlite.gz goes.
+        /// Output path (.pack or .sqlite.gz).
         out: PathBuf,
     },
     /// Run one statement that reads, tab-separated with a header row.
