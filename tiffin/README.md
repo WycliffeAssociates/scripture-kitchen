@@ -490,28 +490,62 @@ test or stress tiers has one.
 ## The CLI
 
 ```text
+cargo build -p tiffin --features cli --bin tiffin
+cargo build -p tiffin-prep --features cli --bin tiffin-prep
+```
+
+```text
 tiffin install <library> <path> --id <id> [--sha <hex>]
-tiffin passage <library> <id> "<refs>" --usfm|--text[=reader|all|structure]|--html|--blocks|--usj
+tiffin list <library>
+tiffin passage <library> <id> <refs> --usfm|--text[=reader|all|structure]|--verses|--html|--blocks|--usj
                [--no-verses] [--no-notes] [--no-headings] [--notes] [--headings]
+tiffin book <library> <id> <book>
 tiffin words <library> <id> "<refs>" [--json]
-tiffin search <library> <id> "<query>" [--limit <n>]
-tiffin notes <library> <id> ["<refs>"] [--contents] [--search <query>] [--markdown|--html|--text[=all|reader|structure]|--usfm]
+tiffin search <library> <id> <words> [--fts] [--limit <n>]
+tiffin notes <library> <id> [<refs>] [--contents] [--search <words> [--fts] [--limit <n>]] [--markdown|--html|--text[=all|reader|structure]|--usfm]
 tiffin article <library> <id> [<key>] [--at "<refs>"] [--markdown|--html|--text[=…]|--usfm]
 tiffin export <library> <id> <out.pack|out.sqlite.gz>
-tiffin sql <library> "<select ...>"
+tiffin sql <library> "<select ...>" [--json]
 tiffin-prep <library> <path> --id <id> [--sha <hex>] [--findings]      a notes resource: convert, check, install
 ```
 
 ```text
-tiffin install lib.sqlite eng-asv_usfm.zip --id en_asv          → en_asv: 66 books, … files, sha256 …
-tiffin passage lib.sqlite en_asv "MAT 4:1-11; LUK 4:1-13" --html
-tiffin search lib.sqlite en_asv '"order of Melchizedek"'         → HEB 5:10  …high priest after the [order of Melchizedek].
-tiffin sql lib.sqlite "SELECT book, chapter, verse FROM v2_verse_search WHERE search MATCH 'Melchizedek'"
+tiffin install lib.sqlite examples.bsb --id en_bsb       → en_bsb: 66 books, 7 files, sha256 c6f5f55a…
+tiffin list lib.sqlite                                   → id      kind   title                  language  books
+                                                            en_bsb  bible  Berean Standard Bible  en        66
+tiffin passage lib.sqlite en_bsb John 3:16 --text        → For God so loved the world that He gave …
+tiffin passage lib.sqlite en_bsb "Jn 3.16" --text        → the same; so is jhn 3:16
+tiffin passage lib.sqlite en_bsb PSA 117 --verses        → PSA 117:1<TAB>Praise the LORD, all you nations! …
+                                                            PSA 117:2<TAB>For great is His loving devotion …
+tiffin passage lib.sqlite en_bsb JHN 3:16 --text reader  → the same as --text=reader
+tiffin passage lib.sqlite en_bsb JHN 3:35-40 --text      → 3:35-36's text, then on stderr, exit 1:
+                                                            tiffin: en_bsb has no verses JHN 3:37-40 (JHN 3 ends at 36)
+tiffin passage lib.sqlite en_bsb TOB 1:1                 → tiffin: en_bsb has no TOB                   exit 1
+tiffin passage lib.sqlite en_bsb xyz                     → tiffin: can't read reference 'xyz'          exit 1
+tiffin book lib.sqlite en_bsb Jude                       → \id JUD - Berean Standard Bible …, the whole book
+tiffin search lib.sqlite en_bsb born-again               → JHN 3:7<TAB>…I said, ‘You must be [born again].’
+tiffin search lib.sqlite en_bsb "born NOT again" --fts   → JHN 3:6<TAB>Flesh is [born] of flesh, …
+tiffin search lib.sqlite en_bsb Melchizdek               → no matches (stderr), exit 0
+tiffin search lib.sqlite jhn_commentary article          → a notes resource: as notes --search
+tiffin notes lib.sqlite jhn_commentary "JHN 1:1"         → ## JHN 1:1  kq7m  “Ἐν ἀρχῇ”  {"Status":"draft"}
+                                                            ## JHN 1:1  b8tx  “θεὸς ἦν ὁ λόγος”
+                                                            ## JHN 1:1  x9zz  “λόγος” occurrence 2
+tiffin sql lib.sqlite "SELECT * FROM readme"
+tiffin sql lib.sqlite "SELECT id, versification FROM v1_resources" --json
+                                                         → [
+                                                             {"id": "en_bsb", "versification": "eng"},
+                                                             {"id": "jhn_commentary", "versification": null}
+                                                           ]
 ```
 
-`--sha` is checked: the install stops if the zip's or folder's sha256 differs.
-Without it, a zip's is its file's and a folder's is over its sorted files
-(`Container::sha256`). `sql` runs only a statement that reads, with the tiffin_ functions registered. The binary is behind the `cli`
+References are the machine spelling (`MAT 4:1-11; LUK 4:1-13`) or, failing
+that, what a person writes in English (`John 3:16`, `Jn 3.16`, `jhn 3:16`).
+A search's words are plain words, each found (`plain_query`); `--fts` passes
+FTS5 syntax through. `--sha` is checked: the install stops if the zip's or
+folder's sha256 differs. Without it, a zip's is its file's and a folder's is
+over its sorted files (`Container::sha256`). `sql` runs only a statement that
+reads, with the tiffin_ functions registered; plain output is tab-separated,
+`NULL` for null and `\n` for a newline. The binary is behind the `cli`
 feature; the library is behind `sqlite` (rusqlite, bundled, FTS5), off by
 default so a wasm build never links it. tiffin's own tests turn both on.
 
@@ -668,7 +702,7 @@ en_tn    HEB  7   17  according to the order of Melchizedek
 `search MATCH` searches headings and bodies, `heading_search MATCH` headings.
 Articles: `v2_article_search WHERE search MATCH …` (`'title: …'` for titles).
 `tiffin notes lib.sqlite tyndale --search Melchizedek` prints each hit's
-snippet; `--text` and the other formats print the bodies.
+snippet (plain words; `--fts` for FTS5 syntax); `--text` and the other formats print the bodies.
 
 ### See also: articles for a verse
 
