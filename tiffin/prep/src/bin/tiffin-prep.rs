@@ -19,7 +19,7 @@ const EXAMPLES: &str = "Examples:
 /// Convert a notes resource (uW TSV, markdown folders, Tyndale XML) and install
 /// it into an app's SQLite library, replacing what the id held before.
 #[derive(Cli)]
-#[usage(bin = "tiffin-prep", version = "0.1.0", after_help = EXAMPLES)]
+#[usage(bin = "tiffin-prep", version, after_help = EXAMPLES)]
 struct Args {
     /// The library file; created if missing.
     library: PathBuf,
