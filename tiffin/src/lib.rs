@@ -44,7 +44,7 @@ pub use menu::{Entry as MenuEntry, Menu, State};
 pub use piece::{Found, Passage, Piece, Span};
 #[cfg(feature = "sqlite")]
 pub use rusqlite;
-pub use snippet::{snippet, snippet_hit};
+pub use snippet::{plain_query, snippet, snippet_hit};
 pub use sql::Value;
 pub use text::{Preset, text};
 pub use usfm_onion::blocks::{Block, Blocks, Show};
@@ -94,9 +94,7 @@ impl core::fmt::Display for Error {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
             Error::Sql(message) => write!(f, "sqlite: {message}"),
-            Error::Reference(error) => {
-                write!(f, "reference: {:?} at byte {}", error.kind, error.at)
-            }
+            Error::Reference(error) => write!(f, "reference: {error}"),
             Error::NoResource(id) => write!(f, "no resource is installed as {id}"),
             Error::NoPart { id, part } => write!(f, "{id} is installed without {part}"),
             Error::NoBooks => write!(f, "no USFM file has a book's \\id"),

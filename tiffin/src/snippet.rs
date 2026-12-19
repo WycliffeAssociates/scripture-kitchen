@@ -6,6 +6,9 @@
 //! snippet(text, "\"order of melchizedek\"", 12)   → "…priest forever in the [order of Melchizedek]"
 //! snippet(text, "bread OR wine", 12)              → the first word either names, in [ ]
 //! snippet(text, "melch*", 12)                     → a prefix matches: "[Melchizedek]"
+//!
+//! plain_query("born-again can't")   → "\"born again\" \"can t\""   each word FTS5 sees, quoted
+//! plain_query("NOT (x")             → "\"NOT\" \"x\""               no operators: plain words
 //! ```
 //!
 //! Words are FTS5's unicode61 words: runs of letters and digits, compared
@@ -26,6 +29,23 @@ pub fn snippet(text: &str, query: &str, words: usize) -> String {
 pub fn snippet_hit(text: &str, query: &str, words: usize) -> Option<String> {
     let (out, hit) = shown(text, query, words);
     hit.then_some(out)
+}
+
+/// What a person typed as an FTS5 query of plain words: each
+/// whitespace-separated piece a quoted phrase of its words, all of them ANDed.
+pub fn plain_query(text: &str) -> String {
+    text.split_whitespace()
+        .map(|piece| {
+            tokens(piece)
+                .into_iter()
+                .map(|word| &piece[word])
+                .collect::<Vec<_>>()
+                .join(" ")
+        })
+        .filter(|phrase| !phrase.is_empty())
+        .map(|phrase| format!("\"{phrase}\""))
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 fn shown(text: &str, query: &str, words: usize) -> (String, bool) {
@@ -72,7 +92,9 @@ fn shown(text: &str, query: &str, words: usize) -> (String, bool) {
     }
     out.push_str(&text[cursor..end.max(cursor)]);
     out.extend(text[end..].chars().take_while(|c| {
-        !c.is_whitespace() && !c.is_alphanumeric() && !matches!(c, '(' | '[' | '{' | '“' | '‘' | '«')
+        !c.is_whitespace()
+            && !c.is_alphanumeric()
+            && !matches!(c, '(' | '[' | '{' | '“' | '‘' | '«')
     }));
     if last < spans.len() {
         out.push('…');

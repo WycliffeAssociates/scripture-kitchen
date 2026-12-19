@@ -49,3 +49,28 @@ fn a_cut_snippet_keeps_the_last_words_punctuation_but_not_the_next_word() {
     assert_eq!(snippet("grace, and peace", "grace", 1), "[grace],…");
     assert_eq!(snippet("grace (and peace", "grace", 1), "[grace]…");
 }
+
+#[test]
+fn a_plain_query_quotes_each_piece_as_the_words_fts5_sees() {
+    assert_eq!(
+        tiffin::plain_query("born-again  can't"),
+        "\"born again\" \"can t\""
+    );
+    assert_eq!(
+        tiffin::plain_query("NOT (x OR y*"),
+        "\"NOT\" \"x\" \"OR\" \"y\""
+    );
+    assert_eq!(
+        tiffin::plain_query("cafe\u{301} ὁ"),
+        "\"cafe\u{301}\" \"ὁ\""
+    );
+    assert_eq!(tiffin::plain_query(" -- "), "");
+    assert_eq!(
+        snippet(
+            "Ye must be born again.",
+            &tiffin::plain_query("born-again"),
+            12
+        ),
+        "Ye must be [born again]."
+    );
+}
