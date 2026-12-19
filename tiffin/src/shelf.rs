@@ -250,9 +250,17 @@ impl Bible<'_> {
         links: &Notes<'_>,
         articles: &Notes<'_>,
     ) -> Result<Vec<crate::WordStudy>, Error> {
+        let words = self.words_at(reference)?;
+        let source = read::study::original_words(
+            reference,
+            &words,
+            self.resource().versification.as_deref(),
+            original.resource().versification.as_deref(),
+            |r| original.words_at(r),
+        )?;
         read::study::study(
-            &self.words_at(reference)?,
-            &original.words_at(reference)?,
+            &words,
+            &source,
             &links.links_at(reference)?,
             |w| lexicon.entries_for_in(w, self.resource().versification.as_deref()),
             |key| articles.article(key),

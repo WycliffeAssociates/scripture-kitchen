@@ -20,11 +20,8 @@ pub fn copyright(rights: Option<&str>, licence: Option<&[u8]>) -> Option<String>
         .and_then(|text| {
             let (_, rest) = text.split_once("attribute the work as follows:")?;
             let rest = rest.trim_start();
-            let (quoted, end) = match rest.strip_prefix('“') {
-                Some(text) => (text, '”'),
-                None => (rest.strip_prefix('"')?, '"'),
-            };
-            Some(quoted.split_once(end)?.0.trim().to_owned())
+            let quoted = rest.strip_prefix(['“', '"'])?;
+            Some(quoted.split(['”', '"', '\n']).next()?.trim().to_owned())
         });
     match (rights.map(str::trim).filter(|r| !r.is_empty()), attribution) {
         (Some(rights), Some(line)) => Some(format!("{}. {line}", rights.trim_end_matches('.'))),

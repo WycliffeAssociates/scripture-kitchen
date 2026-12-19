@@ -4,6 +4,49 @@
 use super::words::link_words;
 use crate::notes::{Article, Link};
 use crate::{Error, LexiconEntry, Word};
+use reference::{Address, Point, Reference};
+
+pub(crate) fn original_words(
+    reference: &Reference,
+    words: &[Word],
+    from: Option<&str>,
+    to: Option<&str>,
+    read: impl Fn(&Reference) -> Result<Vec<Word>, Error>,
+) -> Result<Vec<Word>, Error> {
+    let (from, to) = (from.unwrap_or("eng"), to.unwrap_or("eng"));
+    if from == to {
+        return read(reference);
+    }
+    let (Some(from), Some(to)) = (canon::scheme(from), canon::scheme(to)) else {
+        return read(reference);
+    };
+    let mut out = Vec::new();
+    for verse in words.chunk_by(|a, b| (a.chapter, a.verse) == (b.chapter, b.verse)) {
+        let w = &verse[0];
+        let at = canon::Verse::new(w.book, w.chapter, w.verse);
+        let mut places = canon::counterparts(from, to, at);
+        if places.is_empty() {
+            places.push(at);
+        }
+        for place in places {
+            let point = Point::verse(place.chapter, place.verse);
+            let source = read(&Reference {
+                book: place.book,
+                address: Address::Verses {
+                    from: point,
+                    to: point,
+                },
+            })?;
+            // Index the original order under the translation's link address.
+            out.extend(source.into_iter().map(|mut original| {
+                original.chapter = w.chapter;
+                original.verse = w.verse;
+                original
+            }));
+        }
+    }
+    Ok(out)
+}
 
 /// One contiguous target span of one original word, in translation order.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -48,7 +91,7 @@ pub(crate) fn study(
     for verse in words.chunk_by(|a, b| (a.chapter, a.verse) == (b.chapter, b.verse)) {
         let at = (verse[0].chapter, verse[0].verse);
         let start = rows.len();
-        let mut articles = vec![Vec::new(); verse.len()];
+        let mut articles = vec![Vec::<WordArticle>::new(); verse.len()];
         for link in by_verse.get(&at).into_iter().flatten() {
             let matches = link_words(link, verse, sources.get(&at).copied());
             if matches.is_empty() {
@@ -63,7 +106,9 @@ pub(crate) fn study(
                         title: title.clone(),
                         exact: found.exact,
                     };
-                    if !list.contains(&item) {
+                    if let Some(old) = list.iter_mut().find(|a| a.key == item.key) {
+                        old.exact |= item.exact;
+                    } else {
                         list.push(item);
                     }
                 }

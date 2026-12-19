@@ -725,8 +725,8 @@ SELECT article FROM v1_lexemes WHERE lemma = tiffin_lemma_key('θεὸς');     
 - **A verse is a `place`**: the book's number in canon order (GEN 1, MAT
   40, as UBS numbers them) × 1,000,000 + chapter × 1,000 + verse;
   `v1_sense_refs` decodes it to book, chapter and verse and keeps `place`
-  for filtering. The primary key covers a sense and place. Asking by verse
-  alone can scan (PSA 3:1 above takes 9.4 ms warm, seven senses).
+  for filtering. Tiffin reads by sense key using the primary key
+  (key, place). Plain SQL by verse scans (PSA 3:1 takes 9.4 ms warm).
 - Both lexicons take 22.9 MB after VACUUM: `sense_refs`
   4.3 MB (dropping the verse index saves 4.32 MB) (364,015 rows: 420,432 UBS refs, one
   per sense and verse), senses 5.3 MB, articles 5.5 MB, their search index

@@ -275,7 +275,11 @@ impl About {
                         bento::Direction::Rtl => "rtl",
                     });
                 }
-                about.copyright = crate::copyright(manifest.rights.as_deref(), file("LICENSE.md"));
+                about.copyright = manifest
+                    .rights
+                    .as_deref()
+                    .filter(|r| !r.trim().is_empty())
+                    .and_then(|rights| crate::copyright(Some(rights), file("LICENSE.md")));
             }
             if let Some(bento::Detail::Burrito(burrito)) = &read.detail
                 && let Some(copyright) = &burrito.copyright

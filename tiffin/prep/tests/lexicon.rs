@@ -438,3 +438,164 @@ fn uncited_glosses_come_from_the_first_sense_only() {
     assert_eq!(rows[2].cited.len(), 2);
     assert_eq!(rows[2].glosses, ["god", "goddess"]);
 }
+
+fn word_links() -> tiffin::notes::Parts {
+    tiffin_prep::prepare(&fixture("../../prep/tests/read/sources/uw_twl"))
+        .unwrap()
+        .notes
+}
+
+#[test]
+fn study_renumbers_the_original_but_keeps_translation_links() {
+    let mut ult = fixture("words/en_ult");
+    let mut uhb = fixture("words/uhb");
+    let mut links = word_links();
+    links.links.clear();
+    let psa = uhb
+        .files
+        .iter_mut()
+        .find(|(p, _)| p.ends_with("PSA.usfm"))
+        .unwrap();
+    let text = String::from_utf8_lossy(&psa.1)
+        .replace("\\d\n\\va 1\\va*", "\\p\n\\v 1")
+        .replace("\\v 1\n\\va 2\\va*", "\\v 2");
+    psa.1 = text.into_bytes();
+    uhb.files.push((
+        "Settings.xml".into(),
+        b"<Settings><Versification>1</Versification></Settings>".to_vec(),
+    ));
+    let title = "מִזְמ֥וֹר לְ\u{2060}דָוִ֑ד";
+    let first = "יְ֭הוָה מָֽה";
+    let mal = "הִנֵּה יוֹם";
+    ult.files.push(("39-MAL.usfm".into(), r#"\id MAL
+\c 4
+\p \v 1 \zaln-s |x-content="הִנֵּה" x-strong="H2009" x-occurrence="1"\*\w behold|x-occurrence="1"\w*\zaln-e\* \zaln-s |x-content="יוֹם" x-strong="H3117" x-occurrence="1"\*\w day|x-occurrence="1"\w*\zaln-e\*
+"#.as_bytes().to_vec()));
+    uhb.files.push((
+        "39-MAL.usfm".into(),
+        r#"\id MAL
+\c 3
+\p \v 19 \w הִנֵּה|strong="H2009"\w* \w יוֹם|strong="H3117"\w*
+"#
+        .as_bytes()
+        .to_vec(),
+    ));
+    for (place, quote) in [("PSA 3:0", title), ("PSA 3:1", first), ("MAL 4:1", mal)] {
+        let r = reference::parse(place).unwrap()[0];
+        let reference::Address::Verses { from, .. } = r.address else {
+            unreachable!()
+        };
+        links.links.push(tiffin::notes::Link {
+            book: r.book,
+            chapter: from.chapter,
+            verse: from.verse,
+            quote: Some(quote.into()),
+            occurrence: Some(1),
+            article: "kt/test".into(),
+            id: None,
+            tags: None,
+        });
+    }
+    let lib = library();
+    let mut shelf = Shelf::new();
+    for (id, c) in [("ult", ult), ("org", uhb)] {
+        lib.install(id, &c, "0").unwrap();
+        shelf.add(id, &c, "0").unwrap();
+    }
+    lib.install_notes("links", &links, "0").unwrap();
+    shelf.add_notes("links", &links, "0").unwrap();
+    for place in ["PSA 3:0", "PSA 3:1", "MAL 4:1"] {
+        let r = reference::parse(place).unwrap()[0];
+        let l = lib.notes("links").unwrap();
+        let s = shelf.notes("links").unwrap();
+        let rows = lib
+            .bible("ult")
+            .unwrap()
+            .study_at(&r, &lib.bible("org").unwrap(), &l, &l, &l)
+            .unwrap();
+        assert_eq!(
+            rows,
+            shelf
+                .bible("ult")
+                .unwrap()
+                .study_at(&r, &shelf.bible("org").unwrap(), &s, &s, &s)
+                .unwrap()
+        );
+        assert_eq!(
+            rows.iter()
+                .filter(|r| r.articles.iter().any(|a| a.exact))
+                .count(),
+            2,
+            "{place}"
+        );
+    }
+}
+
+#[test]
+fn exact_article_wins_in_either_order() {
+    let lib = library();
+    let mut links = word_links();
+    links.links.retain(|l| l.id.as_deref() == Some("az74"));
+    let mut approximate = links.links[0].clone();
+    approximate.id = Some("abcd".into());
+    approximate.quote = Some("ὁ θεὸς".into());
+    links.links.push(approximate);
+    for _ in 0..2 {
+        lib.install_notes("links", &links, "0").unwrap();
+        let l = lib.notes("links").unwrap();
+        let rows = lib
+            .bible("en_ult")
+            .unwrap()
+            .study_at(
+                &reference::parse("JHN 3:16").unwrap()[0],
+                &lib.bible("ugnt").unwrap(),
+                &l,
+                &l,
+                &l,
+            )
+            .unwrap();
+        assert_eq!(rows[2].articles.len(), 1);
+        assert!(rows[2].articles[0].exact);
+        links.links.reverse();
+    }
+}
+
+#[test]
+fn settings_copyright_survives_an_attribution() {
+    let mut c = fixture("words/en_ult");
+    let manifest = c
+        .files
+        .iter_mut()
+        .find(|(p, _)| p == "manifest.yaml")
+        .unwrap();
+    manifest.1 = String::from_utf8_lossy(&manifest.1)
+        .replace("  rights: CC BY-SA 4.0", "")
+        .into_bytes();
+    c.files.push((
+        "Settings.xml".into(),
+        b"<Settings><Copyright>Publisher</Copyright></Settings>".to_vec(),
+    ));
+    let mut shelf = Shelf::new();
+    shelf.add("ult", &c, "0").unwrap();
+    assert!(
+        shelf
+            .bible("ult")
+            .unwrap()
+            .resource()
+            .copyright
+            .as_deref()
+            .unwrap()
+            .contains("Publisher")
+    );
+}
+
+#[test]
+fn mixed_and_missing_closing_quotes() {
+    for quoted in ["“Credit\".", "\"Credit”.", "“Credit  \nNext line"] {
+        let file = format!("attribute the work as follows: {quoted}");
+        assert_eq!(
+            tiffin::copyright(Some("Licence"), Some(file.as_bytes())).as_deref(),
+            Some("Licence. Credit")
+        );
+    }
+}
