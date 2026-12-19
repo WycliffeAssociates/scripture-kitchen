@@ -278,8 +278,8 @@ USFM, so galley builds one from onion (`galley::versification::sniff`) and
 anything else can too.
 
 ```text
-en_ulb   ulb  Decided   250 votes: ulb 250-0, eng 249-1, org 146-104
-BSB      eng  Decided   246 votes: eng 244-2. Dissent: 3Jn.14:15, Rev.12:17-13.1a
+en_ulb   ulb  Decided   251 votes: ulb 251-0, eng 250-1, org 146-105
+BSB      eng  Decided   247 votes: eng 245-2. Dissent: 3Jn.14:15, Rev.12:17-13.1a
 bdf_reg  eng  Leaning   7 votes (a New Testament alone)
 ```
 

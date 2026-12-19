@@ -113,7 +113,7 @@ fn summary(name: &str) -> String {
 fn en_ulb_is_ulb() {
     assert_eq!(
         summary("en_ulb"),
-        "Decided on 250 votes: ulb 250-0, eng 249-1, org 146-104 | dissent [] | unmatched []"
+        "Decided on 251 votes: ulb 251-0, eng 250-1, org 146-105 | dissent [] | unmatched []"
     );
 }
 
@@ -124,7 +124,7 @@ fn en_ulb_is_ulb() {
 fn the_bsb_is_eng_with_its_two_known_dissents() {
     assert_eq!(
         summary("examples.bsb"),
-        "Decided on 246 votes: eng 244-2, ulb 243-3, org 140-106 \
+        "Decided on 247 votes: eng 245-2, ulb 244-3, org 140-107 \
          | dissent [\"3Jn.14:15\", \"Rev.12:17-13.1a\"] | unmatched [\"2Co.13:12-13\"]"
     );
 }

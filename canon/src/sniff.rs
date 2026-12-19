@@ -1,7 +1,7 @@
 //! Which built-in scheme a text follows, from what it has.
 //!
 //! ```text
-//! sniff(en_ulb)   -> ulb   Decided   250 rules voted: ulb 250-0, eng 249-1, org 146-104, …
+//! sniff(en_ulb)   -> ulb   Decided   251 rules voted: ulb 251-0, eng 250-1, org 146-105, …
 //! sniff(en_ult)   -> eng   Decided
 //! sniff(bsb)      -> eng   Decided   dissent: 3Jn.14:15, Rev.12:17-13.1a
 //! sniff(one book) -> eng   Leaning   7 rules voted
