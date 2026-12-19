@@ -42,24 +42,30 @@ entries remain available. The app handles any files it stages outside SQLite.
 `library.bible(id)?.books()?` returns a `Vec<BookFile>` in canonical order.
 Each has a `book` key, stored `path`, flat `canonical_path` (such as
 `57-TIT.usfm`) and the full `usfm` including the preamble. For one book,
-`bible.book_usfm(key)?` returns `Some(String)` or `None` if absent.
+`bible.book_usfm(key)?` returns `Some(String)` or `None` if absent. Books without chunks stay in
+`v1_books` but are skipped by `tiffin_books` and both read methods.
 
 ### Menus and downloads
 
+The `sqlite` feature includes `menu`, which can also be enabled alone.
 `Menu::parse(bytes)` reads a tap's `menu/v1.json`. Each `menu::Entry`
 (also `MenuEntry`) has an id, kind, licence, URL and SHA-256. Title, language,
 version, size, `versification`, `direction`, `language_name` (English) and
 `language_autonym` (local name) are optional. `library.status(&menu)?` pairs
 each entry in menu order with `State::New` for a missing id, `State::Current`
 for a matching digest (hex case ignored), or `State::Update` otherwise.
+Entries of kind `notes`, `articles` or `links` use `notes_sha256`. Other
+kinds use `sha256`.
 Nephos fetches the menu from WA's R2 tap. This workspace has no tap builder.
 
 `Container::zip` checks the directory before inflation and bounds actual
 output by each declared size. Defaults are 64 MiB per entry, 512 MiB total
-and 20,000 entries. Set those budgets with `Container::zip_within(bytes,
-limits)` and `Limits { per_entry, total, entries }`. Zip input is capped at
-512 MiB and combined names at 2 MiB. Prebuilt input and the inflated SQLite
-file are each capped at 512 MiB. Oversize inputs return `Error::TooLarge`.
+and 20,000 entries, with 512 MiB of input and 2 MiB of combined names.
+Pass `Limits { per_entry, total, entries, input, names }` to
+`Container::zip_within(bytes, limits)` or
+`library.install_zip_within(id, bytes, sha256, limits)`. Prebuilts use
+`input` for the download and `total` for the SQLite file, including when
+sent uncompressed. Oversize inputs return `Error::TooLarge`.
 
 ### Prebuilts
 

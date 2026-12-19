@@ -12,9 +12,13 @@ use sha2::{Digest, Sha256};
 
 use crate::Error;
 
-/// Uncompressed byte and entry budgets for a zip, including hidden files.
+/// Download and expansion budgets in bytes. Zip counts include hidden files.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Limits {
+    /// Downloaded bytes, including archive headers.
+    pub input: usize,
+    /// Combined zip file name bytes.
+    pub names: usize,
     pub per_entry: usize,
     pub total: usize,
     pub entries: usize,
@@ -22,14 +26,14 @@ pub struct Limits {
 impl Default for Limits {
     fn default() -> Self {
         Self {
+            input: 512 << 20,
+            names: 2 << 20,
             per_entry: 64 << 20,
             total: 512 << 20,
             entries: 20_000,
         }
     }
 }
-const MAX_ARCHIVE: usize = 512 << 20;
-const MAX_NAMES: usize = 2 << 20;
 
 /// Lowercase hex.
 pub fn sha256(bytes: &[u8]) -> String {
@@ -97,7 +101,7 @@ impl Container {
     /// Check every declared size before opening the first stream. An entry
     /// may never expand past its claim, even within the caller's budget.
     pub fn zip_within(bytes: &[u8], limits: Limits) -> Result<Container, Error> {
-        if bytes.len() > MAX_ARCHIVE {
+        if bytes.len() > limits.input {
             return Err(Error::TooLarge("zip input"));
         }
         let at = |offset: usize, len: usize| {
@@ -125,7 +129,7 @@ impl Container {
         }
         let mut entries = Vec::with_capacity(count);
         let mut remaining = limits.total;
-        let mut names = MAX_NAMES;
+        let mut names = limits.names;
         for _ in 0..count {
             if at(entry, 46)?[..4] != *b"PK\x01\x02" {
                 return Err(Error::Zip("bad central directory entry"));

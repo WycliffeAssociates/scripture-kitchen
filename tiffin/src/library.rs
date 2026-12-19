@@ -209,6 +209,21 @@ impl Library {
     /// its header and copied in instead; its search indexes are built here. One
     /// of another schema is [`Error::PrebuiltSchema`]: install the zip.
     pub fn install_zip(&self, id: &str, bytes: &[u8], sha256: &str) -> Result<Installed, Error> {
+        self.install_zip_within(id, bytes, sha256, crate::Limits::default())
+    }
+
+    /// Like [`Library::install_zip`], with caller-supplied download and expansion limits.
+    /// Prebuilts use the input and total budgets for the download and database.
+    pub fn install_zip_within(
+        &self,
+        id: &str,
+        bytes: &[u8],
+        sha256: &str,
+        limits: crate::Limits,
+    ) -> Result<Installed, Error> {
+        if bytes.len() > limits.input {
+            return Err(Error::TooLarge("download"));
+        }
         let found = crate::sha256(bytes);
         if !found.eq_ignore_ascii_case(sha256.trim()) {
             return Err(Error::Sha256 {
@@ -217,9 +232,9 @@ impl Library {
             });
         }
         if prebuilt::is_prebuilt(bytes) {
-            return prebuilt::install(self, id, bytes, &found);
+            return prebuilt::install(self, id, bytes, &found, limits);
         }
-        self.install(id, &Container::zip(bytes)?, &found)
+        self.install(id, &Container::zip_within(bytes, limits)?, &found)
     }
 
     /// One resource as a prebuilt: its rows in a schema 3 library of its own,

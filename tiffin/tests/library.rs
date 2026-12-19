@@ -711,6 +711,8 @@ fn zip_custom_limits_are_inclusive_and_cover_every_entry() {
         per_entry: 3,
         total: 5,
         entries: 3,
+        input: bytes.len(),
+        names: 7,
     };
     assert_eq!(
         Container::zip_within(&bytes, limits).unwrap().files.len(),
@@ -722,6 +724,11 @@ fn zip_custom_limits_are_inclusive_and_cover_every_entry() {
             ..limits
         },
         tiffin::Limits { total: 4, ..limits },
+        tiffin::Limits {
+            input: bytes.len() - 1,
+            ..limits
+        },
+        tiffin::Limits { names: 6, ..limits },
         tiffin::Limits {
             entries: 2,
             ..limits

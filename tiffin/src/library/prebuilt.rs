@@ -75,14 +75,15 @@ pub(super) fn install(
     id: &str,
     bytes: &[u8],
     sha256: &str,
+    limits: crate::Limits,
 ) -> Result<Installed, Error> {
-    if bytes.len() > crate::Limits::default().total {
-        return Err(Error::TooLarge("prebuilt input"));
-    }
     let raw = if bytes.starts_with(SQLITE) {
+        if bytes.len() > limits.total {
+            return Err(Error::TooLarge("prebuilt database"));
+        }
         bytes.to_vec()
     } else {
-        gunzip(bytes)?
+        gunzip(bytes, limits.total)?
     };
     if !raw.starts_with(SQLITE) {
         return Err(Error::Prebuilt("not a SQLite file".into()));
@@ -294,7 +295,7 @@ fn gzip(bytes: &[u8]) -> Vec<u8> {
     out
 }
 
-fn gunzip(bytes: &[u8]) -> Result<Vec<u8>, Error> {
+fn gunzip(bytes: &[u8], total: usize) -> Result<Vec<u8>, Error> {
     let bad = |what: &str| Error::Prebuilt(format!("gzip: {what}"));
     if bytes.len() < 18 || bytes[..3] != [0x1f, 0x8b, 8] {
         return Err(bad("not gzip"));
@@ -325,7 +326,7 @@ fn gunzip(bytes: &[u8]) -> Result<Vec<u8>, Error> {
     let trailer =
         |from: usize| u32::from_le_bytes(bytes[from..from + 4].try_into().unwrap_or([0; 4]));
     let size = trailer(end + 4) as usize;
-    if size > crate::Limits::default().total {
+    if size > total {
         return Err(Error::TooLarge("prebuilt database"));
     }
     let out =
@@ -357,12 +358,40 @@ fn crc32(bytes: &[u8]) -> u32 {
 mod tests {
     use super::*;
     #[test]
+    fn install_respects_custom_input_and_database_limits() {
+        let lib = crate::Library::open(rusqlite::Connection::open_in_memory().unwrap()).unwrap();
+        for bytes in [SQLITE.to_vec(), gzip(SQLITE)] {
+            for limits in [
+                crate::Limits {
+                    input: bytes.len() - 1,
+                    ..Default::default()
+                },
+                crate::Limits {
+                    total: SQLITE.len() - 1,
+                    ..Default::default()
+                },
+            ] {
+                assert!(matches!(
+                    lib.install_zip_within("x", &bytes, &crate::sha256(&bytes), limits),
+                    Err(Error::TooLarge(_))
+                ));
+            }
+        }
+    }
+
+    #[test]
     fn oversized_gzip_claim_is_refused_before_inflation() {
         let mut data = gzip(b"tiny");
         let size = data.len() - 4;
         data[size..].copy_from_slice(&(513u32 << 20).to_le_bytes());
-        assert!(matches!(gunzip(&data), Err(Error::TooLarge(_))));
+        assert!(matches!(
+            gunzip(&data, crate::Limits::default().total),
+            Err(Error::TooLarge(_))
+        ));
         data[size..].copy_from_slice(&1u32.to_le_bytes());
-        assert!(matches!(gunzip(&data), Err(Error::TooLarge(_))));
+        assert!(matches!(
+            gunzip(&data, crate::Limits::default().total),
+            Err(Error::TooLarge(_))
+        ));
     }
 }
