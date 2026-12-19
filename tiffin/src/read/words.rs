@@ -213,13 +213,30 @@ fn raws(source: &str, tokens: &[Token], base: u32) -> Vec<Raw> {
                             .map(|(_, value)| value.clone())
                             .filter(|value| !value.is_empty())
                     };
-                    let strong = get("strong").as_deref().and_then(strong_key);
-                    let lemma = get("lemma").map(|l| l.nfc().collect::<String>());
+                    let escaped = get("x-step-escaped").is_some();
+                    let decode = |s: String| {
+                        if escaped {
+                            super::unescape(&s.replace("&#124;", "|").replace("&#92;", "\\"))
+                        } else {
+                            s
+                        }
+                    };
+                    let text = decode(text);
+                    let strong = get("strong").map(decode).as_deref().and_then(strong_key);
+                    let lemma = get("lemma")
+                        .map(decode)
+                        .map(|l| l.nfc().collect::<String>());
                     let apparatus = get("x-apparatus")
                         .as_deref()
                         .and_then(crate::Apparatus::parse)
                         .map(Box::new);
-                    if strong.is_none() && lemma.is_none() && apparatus.is_none() {
+                    if strong.is_none()
+                        && lemma.is_none()
+                        && apparatus.is_none()
+                        && !text.chars().any(original_script)
+                        && get("x-step-word").is_none()
+                        && !escaped
+                    {
                         continue;
                     }
                     out.push(Raw {
@@ -227,7 +244,7 @@ fn raws(source: &str, tokens: &[Token], base: u32) -> Vec<Raw> {
                         at: range.start,
                         strong,
                         lemma,
-                        morph: get("x-morph"),
+                        morph: get("x-morph").map(decode),
                         content: text.clone(),
                         occurrence: 0,
                         occurrences: 0,

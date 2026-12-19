@@ -826,7 +826,8 @@ The demo joins their USFM and TSV to WA articles and UBS senses as described abo
 
 At John 1:18, which editions read “God” and which read “Son”? Install the
 two current TAGNT text files together in one folder and the four TAHOT
-files in another. Use the word rows from
+files in another. Mixed folders are refused. A malformed annotation gives a
+finding and leaves the word in place. Use the word rows from
 [Translators Amalgamated OT+NT](https://github.com/STEPBible/STEPBible-Data/tree/5de0a47f35f0fc13dfe1430d104e5db8a4285f9c/Translators%20Amalgamated%20OT%2BNT).
 
 ```sh

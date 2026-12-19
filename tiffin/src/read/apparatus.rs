@@ -69,7 +69,11 @@ impl Apparatus {
             readings.push(Reading {
                 kind,
                 text: unescape(text),
-                editions: editions.split('+').map(unescape).collect(),
+                editions: editions
+                    .split('+')
+                    .filter(|s| !s.is_empty())
+                    .map(unescape)
+                    .collect(),
             });
         }
         (!readings.is_empty()).then_some(Self { source, readings })
@@ -114,4 +118,10 @@ mod tests {
         assert!(!value.contains(['"', '\\', '|']));
         assert_eq!(Apparatus::parse(&value), Some(a));
     }
+}
+
+#[test]
+fn empty_editions_are_an_empty_list() {
+    let a = Apparatus::parse("id;base::a").unwrap();
+    assert!(a.readings[0].editions.is_empty());
 }
