@@ -1,0 +1,41 @@
+Gen.4.8#01=L	וַ/יֹּ֥אמֶר	va/i.Yo.mer	and/ he said	H9001/{H0559}	Hc/Vqw3ms			H0559			H9001=ו=&/{H0559=אָמַר=to say}
+Gen.4.8#02=L	קַ֖יִן	Ka.yin	Cain	{H7014B}	HNpm			H7014B_A			{H7014B=קַ֫יִן=Cain»Cain@Gen.4.1-Jud}
+Gen.4.8#03=L	אֶל\־	'el-	to	{H0413}\H9014	HR			H0413_A			{H0413=אֶל=to(wards)}\H9014=־=link
+Gen.4.8#04=L	הֶ֣בֶל	He.vel	Abel	{H1893}	HNpm			H1893_A			{H1893=הֶ֫בֶל=Abel»Abel@Gen.4.2-Heb}
+Gen.4.8#05=L	אָחִ֑י/ו	'a.Chi/v	brother/ his	{H0251G}/H9023	HNcmsc/Sp3ms			H0251G_A			{H0251G=אָח=: male-sibling»brother:1_male-sibling}/H9023=Ps3m=his
+Gen.4.8#0501=X	נֵלְכָה	ne.le.Khah	let us go	{H1980G}	HVqi1cp			H1980G	H3212		{H1980G=הָלַךְ=: went»to go:3_went;_go[away]}
+Gen.4.8#0502=X	הַ/שָּׂדֶה	ha./sa.Deh	[into] the/ field	H9009/{H7704G}	HTd/Ncbsa			H7704G_a			H9009=ה=the/{H7704G=שָׂדֶה=: country;_planet»land:2_country;_planet}
+Gen.4.8#06=L	וַֽ/יְהִי֙	va/y.Hi	and/ it was	H9001/{H1961}	Hc/Vqw3ms			H1961_A			H9001=ו=&/{H1961=הָיָה=to be}
+Gen.4.8#07=L	בִּ/הְיוֹתָ֣/ם	bi/h.yo.Ta/m	when/ were/ they	H9003/{H1961}/H9048	HR/Vqcc/Sp3mp			H1961_B			H9003=ב=in/{H1961=הָיָה=to be}/H9048=Sp3m=they
+Gen.4.8#08=L	בַּ/שָּׂדֶ֔ה	ba./sa.Deh	in the/ field	H9003/{H7704G}	HRd/Ncmsa			H7704G_B			H9003=ב=in/{H7704G=שָׂדֶה=: country;_planet»land:2_country;_planet}
+Gen.4.8#09=L	וַ/יָּ֥קָם	va/i.Ya.kom	and/ he rose up	H9001/{H6965B}	Hc/Vqw3ms			H6965B			H9001=ו=&/{H6965B=קוּם=: rise»to arise:1_rise;_get_going}
+Gen.4.8#10=L	קַ֛יִן	Ka.yin	Cain	{H7014B}	HNpm			H7014B_B			{H7014B=קַ֫יִן=Cain»Cain@Gen.4.1-Jud}
+Gen.4.8#11=L	אֶל\־	'el-	against	{H0413}\H9014	HR			H0413_B			{H0413=אֶל=to(wards)}\H9014=־=link
+Gen.4.8#12=L	הֶ֥בֶל	He.vel	Abel	{H1893}	HNpm			H1893_B			{H1893=הֶ֫בֶל=Abel»Abel@Gen.4.2-Heb}
+Gen.4.8#13=L	אָחִ֖י/ו	'a.Chi/v	brother/ his	{H0251G}/H9023	HNcmsc/Sp3ms			H0251G_B			{H0251G=אָח=: male-sibling»brother:1_male-sibling}/H9023=Ps3m=his
+Gen.4.8#14=L	וַ/יַּהַרְגֵֽ/הוּ\׃	va/i.ya.har.Ge./hu	and/ he killed/ him	H9001/{H2026}/H9033\H9016	Hc/Vqw3ms/Sp3ms			H2026			H9001=ו=&/{H2026=הָרַג=to kill}/H9033=Os3m=him\H9016=׃=verseEnd
+Gen.9.21#01=L	וַ/יֵּ֥שְׁתְּ	va/i.Ye.shet	and/ he drank	H9001/{H8354}	Hc/Vqw3ms			H8354			H9001=ו=&/{H8354=שָׁתָה=to drink}
+Gen.9.21#02=L	מִן\־	min-	some of	{H4480A}\H9014	HR			H4480A			{H4480A=מִן־=from}\H9014=־=link
+Gen.9.21#03=L	הַ/יַּ֖יִן	hai./Ya.yin	the/ wine	H9009/{H3196}	HTd/Ncmsa			H3196			H9009=ה=the/{H3196=יַ֫יִן=wine}
+Gen.9.21#04=L	וַ/יִּשְׁכָּ֑ר	va/i.yish.Kar	and/ he became drunk	H9001/{H7937}	Hc/Vqw3ms			H7937			H9001=ו=&/{H7937=שָׁכַר=be drunk}
+Gen.9.21#05=L	וַ/יִּתְגַּ֖ל	va/i.yit.Gal	and/ he uncovered himself	H9001/{H1540I}	Hc/Vtw3ms			H1540I			H9001=ו=&/{H1540I=גָּלָה=: uncover[things]»to reveal:3_uncover[things]}
+Gen.9.21#06=L	בְּ/ת֥וֹךְ	be./Tokh	in/ [the] middle of	H9003/{H8432}	HR/Ncmsc			H8432			H9003=ב=in/{H8432=תָּ֫וֶךְ=midst}
+Gen.9.21#07=Q(K)	אָהֳלֽ/וֹ\׃	'o.ho.L/o	tent/ his	{H0168G}/H9023\H9016	HNcmsc/Sp3ms	K= 'o.ho.Lo/h (אָהֳלֹ/ה\׃) "tent/ his" (H0168G/H9023\H9016=HNcbsc/Sp3ms)	L= אָהֳלֹֽ/ה\׃ ¦ ;	H0168G			{H0168G=אֹ֫הֶל=: tent»tent:1_tent}/H9023=Ps3m=his\H9016=׃=verseEnd
+Psa.3.0(3.1)#01=L	מִזְמ֥וֹר	miz.Mor	a psalm	{H4210}	HNcmsa			H4210			{H4210=מִזְמוֹר=melody}
+Psa.3.0(3.1)#02=L	לְ/דָוִ֑ד	le./da.Vid	of/ David	H9005/{H1732}	HR/Npm			H1732			H9005=ל=to/{H1732=דָּוִד=David»David@Rut.4.17-Rev}
+Psa.3.0(3.1)#03=L	בְּ֝/בָרְח֗/וֹ	be./va.re.Ch/o	when/ fled/ he	H9003/{H1272}/H9043	HR/Vqcc/Sp3ms			H1272			H9003=ב=in/{H1272=בָּרַח=to flee}/H9043=Ss3m=he
+Psa.3.0(3.1)#04=L	מִ/פְּנֵ֤י\׀	mi./pe.Nei	from/ before	H9006/{H6440G}\H9015	HR/Ncmpc			H6440G			H9006=מ=from/{H6440G=פָּנֶה=: before»face:2_before;_to;_front}\H9015=׀=separate
+Psa.3.0(3.1)#05=L	אַבְשָׁל֬וֹם	'av.sha.Lom	Absalom	{H0053}	HNpm			H0053			{H0053=אֲבִישָׁלוֹם=Absalom»Absalom@2Sa.3.3-Psa}
+Psa.3.0(3.1)#06=L	בְּנֽ/וֹ\׃	be.N/o	son/ his	{H1121A}/H9023\H9016	HNcmsc/Sp3ms			H1121A			{H1121A=בֵּן=: child»son:1_child;_son}/H9023=Ps3m=his\H9016=׃=verseEnd
+Rut.3.12#01=L	וְ/עַתָּה֙	ve./'a.Tah	and/ therefore	H9002/{H6258}	HC/D			H6258			H9002=ו=and/{H6258=עַתָּ֫ה=now}
+Rut.3.12#02=L	כִּ֣י	ki	for	{H3588A}	HTc			H3588A_A			{H3588A=כִּי=for}
+Rut.3.12#03=L	אָמְנָ֔ם	'a.me.Nam	truly	{H0551}	HD			H0551			{H0551=אׇמְנָם=truly}
+Rut.3.12#04=L	כִּ֥י	ki	that	{H3588A}	HTc			H3588A_B			{H3588A=כִּי=for}
+Rut.3.12#05=Q(K)		[ ]	[ ]			K= 'im (אִם) "if" (H0518B=HTc)	L= אם ¦ ;		H0518B, H3588B_c
+Rut.3.12#06=L	גֹאֵ֖ל	go.'El	[am] a kinsman-redeemer	{H1350A}	HVqrmsa			H1350A_A			{H1350A=גָּאַל=: redeem»to redeem:1_redeem}
+Rut.3.12#07=L	אָנֹ֑כִי	'a.No.khi	I	{H0595}	HPp1bs			H0595			{H0595=אָֽנֹכִ֫י=I}
+Rut.3.12#08=L	וְ/גַ֛ם	ve./Gam	and/ also	H9002/{H1571}	HC/D			H1571			H9002=ו=and/{H1571=גַּם=also}
+Rut.3.12#09=L	יֵ֥שׁ	yesh	there	{H3426}	HAcbsa			H3426			{H3426=יֵשׁ=there}
+Rut.3.12#10=L	גֹּאֵ֖ל	go.'El	[is] a kinsman-redeemer	{H1350A}	HVqrmsa			H1350A_B			{H1350A=גָּאַל=: redeem»to redeem:1_redeem}
+Rut.3.12#11=L	קָר֥וֹב	ka.Rov	near	{H7138}	HAamsa			H7138			{H7138=קָרֹב=near}
+Rut.3.12#12=L	מִמֶּֽ/נִּי\׃	mi.Me./ni	more than/ I	{H4480A}/H9030\H9016	HRd/Sp1bs			H4480A			{H4480A=מִן־=from}/H9030=Os1c=me\H9016=׃=verseEnd

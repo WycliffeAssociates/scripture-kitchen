@@ -69,6 +69,25 @@ fn run(args: Args) -> Result<(), String> {
     let conn = tiffin::rusqlite::Connection::open(&args.library)
         .map_err(|e| format!("{}: {e}", args.library.display()))?;
     let library = Library::open(conn).map_err(|e| e.to_string())?;
+    if let Some(step) = tiffin_prep::amalgamated(&container).map_err(|e| e.to_string())? {
+        let installed = library
+            .install(&args.id, &step.bible, &found)
+            .map_err(|e| e.to_string())?;
+        if args.findings {
+            for f in &step.findings {
+                eprintln!("{}\t{}\t{}", f.kind, f.path, f.detail);
+            }
+        }
+        println!(
+            "{}: {} books, {} words, {} apparatus entries, {} findings, sha256 {found}",
+            args.id,
+            installed.books.len(),
+            step.words,
+            step.variants,
+            step.findings.len()
+        );
+        return Ok(());
+    }
     if let Some(aligned) = tiffin_prep::aligned(&container).map_err(|e| e.to_string())? {
         let installed = library
             .install(&args.id, &Container::new(aligned.files), &found)

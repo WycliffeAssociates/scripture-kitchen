@@ -1,0 +1,42 @@
+Mat.1.1#01=NKO	Βίβλος (Biblos)	[The] book	G0976=N-NSF	βίβλος=book	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			Libro	book	#01	G0976
+Mat.1.1#02=NKO	γενέσεως (geneseōs)	of [the] genealogy	G1078=N-GSF	γένεσις=origin	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			de origen	origin	#02	G1078
+Mat.1.1#03=NKO	Ἰησοῦ (Iēsou)	of Jesus	G2424G=N-GSM-P	Ἰησοῦς=Jesus/Joshua	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			de Jesús	Jesus»Jesus|Jesus@Mat.1.1	#03	G2424
+Mat.1.1#04=NKO	Χριστοῦ (Christou)	Christ	G5547=N-GSM-T	Χριστός=Christ	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			Ungido	Christ»Christ|Jesus@Mat.1.1	#04	G5547
+Mat.1.1#05=NKO	υἱοῦ (huiou)	son	G5207=N-GSM	υἱός=son	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			hijo	son	#05	G5207_A
+Mat.1.1#06=NKO	Δαυὶδ (Dauid)	of David	G1138=N-GSM-P	Δαυείδ, Δαυίδ, Δαβίδ=David	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz		Tyn+WH: Δαυεὶδ ; +TR: Δαβὶδ ; 	de David	David»David|David@Rut.4.17	#06	G1138
+Mat.1.1#07=NKO	υἱοῦ (huiou)	son	G5207=N-GSM	υἱός=son	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			hijo	son	#07	G5207_B
+Mat.1.1#08=NKO	Ἀβραάμ. (Abraam)	of Abraham.	G0011=N-GSM-P	Ἀβραάμ=Abraham	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz		Tyn: Ἁβραάμ ; 	de Abrahán	Abraham»Abraham|Abraham@Gen.11.26	#08	G0011
+Mat.13.4#01=NKO	καὶ (kai)	And	G2532=CONJ	καί=and	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			Y	and	#01	G2532_A
+Mat.13.4#02=NKO	ἐν (en)	in	G1722=PREP	ἐν=in/on/among	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			en	in	#02	G1722
+Mat.13.4#03=NKO	τῷ (tō)	the	G3588=T-DSN	ὁ=the/this/who	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			el	[that] which	#03»04:G4687	G3588_A
+Mat.13.4#04=NKO	σπείρειν (speirein)	sowing	G4687=V-PAN	σπείρω=to sow	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			estar sembrando	to sow	#04	G4687
+Mat.13.4#05=NKO	αὐτὸν (auton)	of him	G0846=P-ASM	αὐτός=he/she/it/self	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			él	him	#05«04:G4687	G0846_A	G3778
+Mat.13.4#06=NKO	ἃ (ha)	some	G3739=R-NPN	ὅς, ἥ=which	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			cuales	which	#06»08:G4098	G3739
+Mat.13.4#07=NKO	μὲν (men)	indeed	G3303=PRT	μέν=on one hand	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			de hecho	on one hand	#07	G3303
+Mat.13.4#08=NKO	ἔπεσεν (epesen)	fell	G4098=V-2AAI-3S	πίπτω=to collapse	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			cayó	to collapse	#08	G4098
+Mat.13.4#09=NKO	παρὰ (para)	along	G3844=PREP	παρά=from with	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			al lado de	beside	#09	G3844
+Mat.13.4#10=NKO	τὴν (tēn)	the	G3588=T-ASF	ὁ=the/this/who	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			el	the	#10»11:G3598	G3588_B
+Mat.13.4#11=NKO	ὁδόν, (hodon)	road,	G3598=N-ASF	ὁδός=road	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			camino	road	#11	G3598
+Mat.13.4#12=NKO	καὶ (kai)	and	G2532=CONJ	καί=and	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			y	and	#12	G2532_B
+Mat.13.4#13=N(k)(o)	ἐλθόντα (elthonta)	having come	G2064=V-2AAP-NPN	ἔρχομαι=to come/go	NA28+NA27+Tyn+SBL+WH	ἦλθεν (t=ēlthen) it came - G2064=V-2AAI-3S in: TR+Byz ¦ ἦλθον (o=ēlthon) they came - G2064=V-2AAI-3P in: Treg		habiendo venido	to come	#13	G2064
+Mat.13.4#14=NKO	τὰ (ta)	the	G3588=T-NPN	ὁ=the/this/who	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			las	the	#14»15:G4071	G3588_C
+Mat.13.4#15=NKO	πετεινὰ (peteina)	birds	G4071=N-NPN	πετεινός=bird	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			aves	birds	#15	G4071
+Mat.13.4#16=ko	καὶ (kai)	and	G2532=CONJ	καί=and	Treg+TR+Byz			y	and	#16	G2532_c
+Mat.13.4#17=NKO	κατέφαγεν (katephagen)	devoured	G2719=V-2AAI-3S	κατεσθίω=to devour	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			comió completamente	to devour	#17	G2719
+Mat.13.4#18=NKO	αὐτά. (auta)	them.	G0846=P-APN	αὐτός=he/she/it/self	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			a ellas	them	#18«17:G2719	G0846_B	G3778
+Jhn.1.18#01=NKO	Θεὸν (Theon)	God	G2316=N-ASM-T	θεός=God	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			A Dios	God	#01	G2316_A
+Jhn.1.18#02=NKO	οὐδεὶς (oudeis)	no [one]	G3762=A-NSM	οὐδείς=none	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			nadie	no one	#02	G3762
+Jhn.1.18#03=NKO	ἑώρακεν (he'ōraken)	has seen	G3708=V-RAI-3S	ὁράω=to see	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			ha visto	: see»to see|1_see	#03	G3708
+Jhn.1.18#04=NKO	πώποτε· (pōpote)	ever yet;	G4455=ADV	πώποτε=ever	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			en ningún tiempo	ever	#04	G4455
+Jhn.1.18#05=ko	ὁ (ho)	the	G3588=T-NSM	ὁ=the/this/who	Tyn+TR+Byz			el	the	#05»07:G2316	G3588_a
+Jhn.1.18#06=NKO	μονογενὴς (monogenēs)	only begotten	G3439=A-NSM	μονογενής=unique	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			unigénito	unique	#06	G3439
+Jhn.1.18#07=N(K)O	θεὸς (theos)	God	G2316=N-NSM-T	θεός=God	NA28+NA27+SBL+WH+Treg	υἱός (T=huios) son - G5207=N-NSM in: Tyn+TR+Byz		dios	God	#07	G2316_b	G5207	v υἱός  (<i>huios</i>) 'son' occurs in traditional manuscripts (Tyn+TR+Byz) instead of θεὸς  (<i>theos</i>) 'God' in older manuscripts (NA28+NA27+SBL+WH+Treg)
+Jhn.1.18#08=NKO	ὁ (ho)	who	G3588=T-NSM	ὁ=the/this/who	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			el	which	#08»09:G1510	G3588_B
+Jhn.1.18#09=NKO	ὢν (ōn)	is being	G1510=V-PAP-NSM	εἰμί=to be	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			estando siendo	is	#09	G1510	G5607
+Jhn.1.18#10=NKO	εἰς (eis)	in	G1519=PREP	εἰς=toward	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			hacia dentro	toward	#10	G1519
+Jhn.1.18#11=NKO	τὸν (ton)	the	G3588=T-ASM	ὁ=the/this/who	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			el	the	#11»12:G2859	G3588_C
+Jhn.1.18#12=NKO	κόλπον (kolpon)	bosom	G2859=N-ASM	κόλπος=bosom	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			seno	bosom	#12	G2859
+Jhn.1.18#13=NKO	τοῦ (tou)	of the	G3588=T-GSM	ὁ=the/this/who	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			de el	the	#13»14:G3962	G3588_D
+Jhn.1.18#14=NKO	πατρός, (patros)	Father,	G3962=N-GSM-T	πατήρ=father	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			Padre	father	#14	G3962
+Jhn.1.18#15=NKO	ἐκεῖνος (ekeinos)	He	G1565=D-NSM	ἐκεῖνος=that	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			aquél	that	#15»16:G1834	G1565
+Jhn.1.18#16=NKO	ἐξηγήσατο. (exēgēsato)	has made [Him] known.	G1834=V-ADI-3S	ἐξηγέομαι=to tell	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			explicó detalladamente	to tell	#16	G1834

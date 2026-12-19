@@ -42,6 +42,7 @@
 mod markdown;
 mod md;
 mod out;
+mod step;
 mod tagged;
 mod tsv;
 mod tw;
@@ -51,6 +52,7 @@ mod ubs;
 use mise::books::BookKey;
 use reference::Catalogue;
 use reference::cite::Finder;
+pub use step::{Amalgamated, amalgamated};
 
 use tiffin::notes::Parts;
 use tiffin::{Container, copyright};
