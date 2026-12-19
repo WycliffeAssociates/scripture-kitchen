@@ -17,6 +17,7 @@
 //!   → \zquestion What did God create? \zanswer God created the heavens and the earth.
 //! front:intro, 1:intro → the book's and chapter 1's introductions
 //! Tags keyterm         → fields {"Tags":"keyterm"}, beside the item
+//! … Note MaculaIds Status  columns past a known header → fields {"Tags":…,"MaculaIds":…,"Status":…}
 //! ```
 
 use mise::books::BookKey;
@@ -39,12 +40,40 @@ const QUESTIONS7: &str = "Reference\tID\tTags\tQuote\tOccurrence\tQuestion\tResp
 const NOTES9: &str =
     "Book\tChapter\tVerse\tID\tSupportReference\tOrigQuote\tOccurrence\tGLQuote\tOccurrenceNote";
 
+#[cfg(test)]
 pub(crate) fn variant(header: &str) -> Option<Variant> {
-    match header.trim_start_matches('\u{feff}').trim_end() {
-        NOTES7 => Some(Variant::Notes7),
-        QUESTIONS7 => Some(Variant::Questions7),
-        NOTES9 => Some(Variant::Notes9),
-        _ => None,
+    columns(header).map(|(variant, _)| variant)
+}
+
+/// The variant, and the names of the columns after its own, in file order.
+/// An extra column without a name, or a name the header already has, refuses it.
+fn columns(header: &str) -> Option<(Variant, Vec<String>)> {
+    let header = header.trim_start_matches('\u{feff}').trim_end();
+    let names: Vec<&str> = header.split('\t').collect();
+    let (variant, width) = [
+        (Variant::Notes7, NOTES7),
+        (Variant::Questions7, QUESTIONS7),
+        (Variant::Notes9, NOTES9),
+    ]
+    .into_iter()
+    .map(|(variant, known)| (variant, known.split('\t').collect::<Vec<_>>()))
+    .find(|(_, known)| names.starts_with(known))
+    .map(|(variant, known)| (variant, known.len()))?;
+    let mut extra: Vec<String> = Vec::new();
+    for (i, name) in names.iter().enumerate().skip(width) {
+        let name = name.trim();
+        if name.is_empty() || names[..i].iter().any(|n| n.trim() == name) {
+            return None;
+        }
+        extra.push(name.to_owned());
+    }
+    Some((variant, extra))
+}
+
+fn width(variant: Variant) -> usize {
+    match variant {
+        Variant::Notes9 => 9,
+        Variant::Notes7 | Variant::Questions7 => 7,
     }
 }
 
@@ -71,7 +100,7 @@ pub(crate) fn read(
 ) -> Result<Book, Error> {
     let mut lines = text.lines();
     let header = lines.next().unwrap_or("");
-    let variant = variant(header).ok_or_else(|| Error::Header {
+    let (variant, extra) = columns(header).ok_or_else(|| Error::Header {
         path: path.to_owned(),
         header: header.to_owned(),
     })?;
@@ -84,6 +113,11 @@ pub(crate) fn read(
         let at = format!("{path}:{}", n + 2);
         let cells: Vec<&str> = line.split('\t').collect();
         let cell = |i: usize| cells.get(i).copied().unwrap_or("").trim();
+        let extras: Vec<(&str, &str)> = extra
+            .iter()
+            .enumerate()
+            .map(|(i, name)| (name.as_str(), cell(width(variant) + i)))
+            .collect();
         let row = match variant {
             Variant::Notes7 => Row {
                 reference: cell(0).to_owned(),
@@ -192,7 +226,7 @@ pub(crate) fn read(
                     Some((to.chapter, to.verse)),
                     attrs,
                     body,
-                    out::json(&[("Tags", row.tags)]),
+                    out::json(&[&[("Tags", row.tags)][..], &extras].concat()),
                 );
             }
             _ => sink

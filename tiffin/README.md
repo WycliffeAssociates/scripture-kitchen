@@ -550,7 +550,9 @@ article_refs  resource, article, kind (refs | further), book, chapter, verse, to
 
 `items` is `notes::items` over the book: offsets are the stored book's. `fields` is a JSON object for
 what the source had and the vocabulary doesn't: uW's `Tags`
-(`{"Tags":"keyterm"}`), Tyndale's `typename` (`{"typename":"StudyNote"}`).
+(`{"Tags":"keyterm"}`), Tyndale's `typename` (`{"typename":"StudyNote"}`), and
+a TSV's columns after a known header, by name in file order
+(`{"MaculaIds":"n43001001001","Status":"draft"}`). Only the note text is searched.
 tiffin is the only writer, so it fills the FTS5 indexes itself, a row per
 item, rather than by trigger.
 

@@ -57,7 +57,9 @@ A Tyndale article, and its links:
 
 What the vocabulary doesn't hold goes in the item's `fields`, a JSON object:
 uW's Tags column (`{"Tags":"keyterm"}`), Tyndale's typename
-(`{"typename":"StudyNote"}`). A link to a chunk's first verse takes the range
+(`{"typename":"StudyNote"}`). A TSV may add columns after a known header's:
+each goes in `fields` under its header name, in file order, and an empty cell
+is left out. A header with an unnamed or repeated column is refused. A link to a chunk's first verse takes the range
 its text names, when the text reads as one passage of the same book:
 
 ```text
