@@ -33,6 +33,34 @@ install_zip("en_asv", bytes, wrong)     → Err(Sha256 { expected, found })   no
 install_zip("en_tn", gz of schema 2, sha) → Err(PrebuiltSchema { found: 2 })  install the zip instead
 ```
 
+Resource ids are exact. Removing `esv` leaves `ESV` alone. Reinstalling an id
+is atomic in SQLite. If a write fails, the old resource, digest and search
+entries remain available. The app handles any files it stages outside SQLite.
+
+### Whole books
+
+`library.bible(id)?.books()?` returns a `Vec<BookFile>` in canonical order.
+Each has a `book` key, stored `path`, flat `canonical_path` (such as
+`57-TIT.usfm`) and the full `usfm` including the preamble. For one book,
+`bible.book_usfm(key)?` returns `Some(String)` or `None` if absent.
+
+### Menus and downloads
+
+`Menu::parse(bytes)` reads a tap's `menu/v1.json`. Each `menu::Entry`
+(also `MenuEntry`) has an id, kind, licence, URL and SHA-256. Title, language,
+version, size, `versification`, `direction`, `language_name` (English) and
+`language_autonym` (local name) are optional. `library.status(&menu)?` pairs
+each entry in menu order with `State::New` for a missing id, `State::Current`
+for a matching digest (hex case ignored), or `State::Update` otherwise.
+Nephos fetches the menu from WA's R2 tap. This workspace has no tap builder.
+
+`Container::zip` checks the directory before inflation and bounds actual
+output by each declared size. Defaults are 64 MiB per entry, 512 MiB total
+and 20,000 entries. Set those budgets with `Container::zip_within(bytes,
+limits)` and `Limits { per_entry, total, entries }`. Zip input is capped at
+512 MiB and combined names at 2 MiB. Prebuilt input and the inflated SQLite
+file are each capped at 512 MiB. Oversize inputs return `Error::TooLarge`.
+
 ### Prebuilts
 
 A prebuilt is one resource as a library of its own: schema 3, its rows, no
@@ -131,7 +159,7 @@ The file says how in its `tiffin` table (`SELECT value FROM tiffin WHERE key =
 'readme'`) and in the `readme` view. Every `v1_` and `v2_` view is plain SQL
 and works in any sqlite3: resources, places, headings, quotes, fields, article
 titles and refs, search hits with rank. Bodies are deflated, so the views that
-return them (`tiffin_verses`, `tiffin_notes`, `tiffin_articles`) call tiffin's
+return them (`tiffin_books`, `tiffin_verses`, `tiffin_notes`, `tiffin_articles`) call tiffin's
 SQL functions and, in a bare sqlite3, fail whole with `no such function`. Read
 them through `tiffin sql`, or the crate: `Library::open` registers the
 functions on its connection.
@@ -163,6 +191,7 @@ reader that asks by name still works.
 
 ```text
 v1_resources       id, kind, parts, title, language, direction, versification, copyright, sha256, notes_sha256
+v1_books           resource, book, path, canonical_path, sort
 v1_files           resource, path, bytes
 v1_contents        resource, book, sort, scope, chapter, verse, notes
 v1_article_refs    resource, article, kind, book, chapter, verse, to_chapter, to_verse
@@ -177,6 +206,7 @@ v2_article_search  resource, key, title, search, rank
 readme             the note above
 
 need tiffin:
+tiffin_books       resource, book, path, canonical_path, sort, usfm
 tiffin_verses      resource, book, chapter, verse, verse_end, usfm, text
 tiffin_notes       v2_notes' columns but the offsets, usfm, markdown, text
 tiffin_articles    resource, key, title, fields, usfm, markdown, text

@@ -14,6 +14,7 @@
 mod container;
 #[cfg(feature = "sqlite")]
 mod library;
+pub mod menu;
 pub mod notes;
 mod piece;
 mod snippet;
@@ -26,6 +27,7 @@ pub use library::{
     Bible, BookFile, Entry, Installed, Library, Listing, Note, Notes, NotesInstalled, RefKind,
     Resource, Verse,
 };
+pub use menu::{Entry as MenuEntry, Menu, State};
 pub const SCHEMA_VERSION: i64 = 3;
 pub use piece::{Found, Passage, Piece, Span};
 #[cfg(feature = "sqlite")]

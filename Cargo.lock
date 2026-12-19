@@ -1593,6 +1593,7 @@ dependencies = [
  "mise",
  "reference",
  "rusqlite",
+ "serde",
  "serde_json",
  "sha2",
  "tiffin",

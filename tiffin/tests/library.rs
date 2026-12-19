@@ -823,3 +823,43 @@ fn failed_reinstall_rolls_back_and_removal_is_exact() {
     );
     assert!(!bible.search("grace", 1).unwrap().is_empty());
 }
+
+#[test]
+fn menu_status_preserves_order_and_matches_exact_ids_and_hex_digests() {
+    use tiffin::{Menu, State};
+    let menu = Menu::parse(
+        r#"{"schema":1,"resources":[
+        {"id":"EN_BSB","kind":"bible","licence":"open","url":"a","sha256":"c0ffee"},
+        {"id":"en_bsb","kind":"bible","licence":"open","url":"b","sha256":"C0FFEE",
+         "versification":"eng","direction":"rtl","language":"ar",
+         "language_name":"Arabic","language_autonym":"العربية"}
+    ]}"#
+        .as_bytes(),
+    )
+    .unwrap();
+    let old = &menu.resources[0];
+    assert_eq!(
+        (
+            &old.versification,
+            &old.direction,
+            &old.language_name,
+            &old.language_autonym
+        ),
+        (&None, &None, &None, &None)
+    );
+    let new = &menu.resources[1];
+    assert_eq!(new.versification.as_deref(), Some("eng"));
+    assert_eq!(new.direction.as_deref(), Some("rtl"));
+    assert_eq!(new.language_name.as_deref(), Some("Arabic"));
+    assert_eq!(new.language_autonym.as_deref(), Some("العربية"));
+    let lib = library(&["57TITBSB.usfm"]);
+    assert_eq!(
+        lib.status(&menu).unwrap(),
+        [(old, State::New), (new, State::Current)]
+    );
+    lib.install("en_bsb", &container(&["57TITBSB.usfm"]), "abcd")
+        .unwrap();
+    assert_eq!(lib.status(&menu).unwrap()[1], (new, State::Update));
+    assert!(Menu::parse(br#"{"schema":2,"resources":[]}"#).is_err());
+    assert!(Menu::parse(b"bad json").is_err());
+}
