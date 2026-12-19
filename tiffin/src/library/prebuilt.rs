@@ -76,6 +76,9 @@ pub(super) fn install(
     bytes: &[u8],
     sha256: &str,
 ) -> Result<Installed, Error> {
+    if bytes.len() > crate::Limits::default().total {
+        return Err(Error::TooLarge("prebuilt input"));
+    }
     let raw = if bytes.starts_with(SQLITE) {
         bytes.to_vec()
     } else {
@@ -319,10 +322,20 @@ fn gunzip(bytes: &[u8]) -> Result<Vec<u8>, Error> {
     if at > end {
         return Err(header());
     }
-    let out =
-        miniz_oxide::inflate::decompress_to_vec(&bytes[at..end]).map_err(|_| bad("deflate"))?;
     let trailer =
         |from: usize| u32::from_le_bytes(bytes[from..from + 4].try_into().unwrap_or([0; 4]));
+    let size = trailer(end + 4) as usize;
+    if size > crate::Limits::default().total {
+        return Err(Error::TooLarge("prebuilt database"));
+    }
+    let out =
+        miniz_oxide::inflate::decompress_to_vec_with_limit(&bytes[at..end], size).map_err(|e| {
+            if e.status == miniz_oxide::inflate::TINFLStatus::HasMoreOutput {
+                Error::TooLarge("gzip exceeds declared size")
+            } else {
+                bad("deflate")
+            }
+        })?;
     if trailer(end) != crc32(&out) || trailer(end + 4) != out.len() as u32 {
         return Err(bad("checksum"));
     }
@@ -338,4 +351,18 @@ fn crc32(bytes: &[u8]) -> u32 {
         }
     }
     !crc
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn oversized_gzip_claim_is_refused_before_inflation() {
+        let mut data = gzip(b"tiny");
+        let size = data.len() - 4;
+        data[size..].copy_from_slice(&(513u32 << 20).to_le_bytes());
+        assert!(matches!(gunzip(&data), Err(Error::TooLarge(_))));
+        data[size..].copy_from_slice(&1u32.to_le_bytes());
+        assert!(matches!(gunzip(&data), Err(Error::TooLarge(_))));
+    }
 }

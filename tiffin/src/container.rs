@@ -12,6 +12,25 @@ use sha2::{Digest, Sha256};
 
 use crate::Error;
 
+/// Uncompressed byte and entry budgets for a zip, including hidden files.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Limits {
+    pub per_entry: usize,
+    pub total: usize,
+    pub entries: usize,
+}
+impl Default for Limits {
+    fn default() -> Self {
+        Self {
+            per_entry: 64 << 20,
+            total: 512 << 20,
+            entries: 20_000,
+        }
+    }
+}
+const MAX_ARCHIVE: usize = 512 << 20;
+const MAX_NAMES: usize = 2 << 20;
+
 /// Lowercase hex.
 pub fn sha256(bytes: &[u8]) -> String {
     hex(&Sha256::digest(bytes))
@@ -72,9 +91,19 @@ impl Container {
     }
 
     pub fn zip(bytes: &[u8]) -> Result<Container, Error> {
+        Self::zip_within(bytes, Limits::default())
+    }
+
+    /// Check every declared size before opening the first stream. An entry
+    /// may never expand past its claim, even within the caller's budget.
+    pub fn zip_within(bytes: &[u8], limits: Limits) -> Result<Container, Error> {
+        if bytes.len() > MAX_ARCHIVE {
+            return Err(Error::TooLarge("zip input"));
+        }
         let at = |offset: usize, len: usize| {
             bytes
-                .get(offset..offset + len)
+                .get(offset..)
+                .and_then(|s| s.get(..len))
                 .ok_or(Error::Zip("truncated"))
         };
         let u16_at =
@@ -91,29 +120,67 @@ impl Container {
         if count == 0xFFFF || entry == 0xFFFF_FFFF {
             return Err(Error::Zip("zip64 is not read"));
         }
-        let mut files = Vec::with_capacity(count);
+        if count > limits.entries {
+            return Err(Error::TooLarge("zip entry count"));
+        }
+        let mut entries = Vec::with_capacity(count);
+        let mut remaining = limits.total;
+        let mut names = MAX_NAMES;
         for _ in 0..count {
-            if at(entry, 4)? != b"PK\x01\x02" {
+            if at(entry, 46)?[..4] != *b"PK\x01\x02" {
                 return Err(Error::Zip("bad central directory entry"));
             }
             let method = u16_at(entry + 10)?;
-            let size = u32_at(entry + 20)?;
+            let packed = u32_at(entry + 20)?;
+            let size = u32_at(entry + 24)?;
+            if size > limits.per_entry {
+                return Err(Error::TooLarge("zip entry"));
+            }
+            remaining = remaining
+                .checked_sub(size)
+                .ok_or(Error::TooLarge("zip contents"))?;
             let name_len = u16_at(entry + 28)?;
-            let skip = name_len + u16_at(entry + 30)? + u16_at(entry + 32)?;
+            names = names
+                .checked_sub(name_len)
+                .ok_or(Error::TooLarge("zip file names"))?;
+            let name = at(entry + 46, name_len)?;
             let local = u32_at(entry + 42)?;
-            let name = String::from_utf8_lossy(at(entry + 46, name_len)?).into_owned();
-            entry += 46 + skip;
-            if at(local, 4)? != b"PK\x03\x04" {
+            entries.push((name, method, packed, size, local));
+            entry += 46 + name_len + u16_at(entry + 30)? + u16_at(entry + 32)?;
+            if entry > end {
+                return Err(Error::Zip("truncated directory"));
+            }
+        }
+        let mut files = Vec::with_capacity(count);
+        for (name, method, packed, size, local) in entries {
+            if at(local, 30)?[..4] != *b"PK\x03\x04" {
                 return Err(Error::Zip("bad local header"));
             }
-            let data = at(local + 30 + u16_at(local + 26)? + u16_at(local + 28)?, size)?;
+            let data = at(
+                local + 30 + u16_at(local + 26)? + u16_at(local + 28)?,
+                packed,
+            )?;
             let content = match method {
-                0 => data.to_vec(),
-                8 => miniz_oxide::inflate::decompress_to_vec(data)
-                    .map_err(|_| Error::Zip("bad deflate stream"))?,
+                0 if packed == size => data.to_vec(),
+                0 if packed > size => {
+                    return Err(Error::TooLarge("stored entry exceeds declared size"));
+                }
+                0 => return Err(Error::Zip("wrong stored size")),
+                8 => {
+                    miniz_oxide::inflate::decompress_to_vec_with_limit(data, size).map_err(|e| {
+                        if e.status == miniz_oxide::inflate::TINFLStatus::HasMoreOutput {
+                            Error::TooLarge("deflate exceeds declared size")
+                        } else {
+                            Error::Zip("bad deflate stream")
+                        }
+                    })?
+                }
                 _ => return Err(Error::Zip("only stored and deflated entries are read")),
             };
-            files.push((name, content));
+            if content.len() != size {
+                return Err(Error::Zip("wrong inflated size"));
+            }
+            files.push((String::from_utf8_lossy(name).into_owned(), content));
         }
         Ok(Container::new(files))
     }

@@ -20,12 +20,13 @@ mod snippet;
 mod sql;
 mod text;
 
-pub use container::{Container, sha256};
+pub use container::{Container, Limits, sha256};
 #[cfg(feature = "sqlite")]
 pub use library::{
     Bible, Entry, Installed, Library, Listing, Note, Notes, NotesInstalled, RefKind, Resource,
-    SCHEMA_VERSION, Verse,
+    Verse,
 };
+pub const SCHEMA_VERSION: i64 = 3;
 pub use piece::{Found, Passage, Piece, Span};
 #[cfg(feature = "sqlite")]
 pub use rusqlite;
@@ -62,6 +63,7 @@ pub enum Error {
     /// Text deflated for storage did not inflate back to the same bytes; nothing was installed.
     Stored(String),
     Io(String),
+    TooLarge(&'static str),
     Zip(&'static str),
     /// What [`notes::problems`] found; nothing was installed.
     Notes(Vec<notes::Problem>),
@@ -94,13 +96,13 @@ impl core::fmt::Display for Error {
                 write!(
                     f,
                     "the library is schema {found}; this tiffin reads up to {}",
-                    library::SCHEMA_VERSION
+                    SCHEMA_VERSION
                 )
             }
             Error::PrebuiltSchema { found } => write!(
                 f,
                 "the prebuilt is schema {found}; this tiffin installs schema {} prebuilts: install the zip",
-                library::SCHEMA_VERSION
+                SCHEMA_VERSION
             ),
             Error::Prebuilt(message) => write!(f, "prebuilt: {message}"),
             Error::Stored(what) => {
@@ -114,6 +116,7 @@ impl core::fmt::Display for Error {
                 Ok(())
             }
             Error::Io(message) => write!(f, "{message}"),
+            Error::TooLarge(what) => write!(f, "too large: {what}"),
             Error::Zip(message) => write!(f, "zip: {message}"),
             Error::Sha256 { expected, found } => {
                 write!(f, "sha256 is {found}, not the expected {expected}")

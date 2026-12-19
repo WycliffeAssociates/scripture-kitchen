@@ -28,7 +28,7 @@ pub use notes::{Entry, Listing, Note, Notes, NotesInstalled, RefKind};
 use store::{Cache, Part};
 
 const SCHEMA: &str = include_str!("../schema.sql");
-pub const SCHEMA_VERSION: i64 = 3;
+use crate::SCHEMA_VERSION;
 
 pub struct Library {
     db: Box<dyn Driver>,

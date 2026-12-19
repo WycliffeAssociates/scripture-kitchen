@@ -680,3 +680,56 @@ fn a_handle_reads_what_a_later_install_wrote() {
         .to_owned();
     assert!(after.contains("led out by the Spirit"), "{after}");
 }
+
+#[test]
+fn zip_refuses_inflation_beyond_declared_size() {
+    for deflated in [true, false] {
+        let mut bytes = zip(&[("file", &[42; 1024], deflated)]);
+        let at = bytes.windows(4).position(|b| b == b"PK\x01\x02").unwrap() + 24;
+        bytes[at..at + 4].copy_from_slice(&8u32.to_le_bytes());
+        assert!(matches!(Container::zip(&bytes), Err(Error::TooLarge(_))));
+    }
+}
+
+#[test]
+fn zip_checks_claims_before_inflating() {
+    let mut bytes = zip(&[("first", b"x", true), ("second", b"y", true)]);
+    bytes[0] = 0; // A later oversized claim is rejected before the first local header.
+    let last = bytes.windows(4).rposition(|b| b == b"PK\x01\x02").unwrap();
+    bytes[last + 24..last + 28].copy_from_slice(&(65u32 << 20).to_le_bytes());
+    assert!(matches!(Container::zip(&bytes), Err(Error::TooLarge(_))));
+}
+
+#[test]
+fn zip_custom_limits_are_inclusive_and_cover_every_entry() {
+    let bytes = zip(&[
+        ("a", b"abc", true),
+        ("b", b"de", false),
+        ("empty", b"", true),
+    ]);
+    let limits = tiffin::Limits {
+        per_entry: 3,
+        total: 5,
+        entries: 3,
+    };
+    assert_eq!(
+        Container::zip_within(&bytes, limits).unwrap().files.len(),
+        3
+    );
+    for l in [
+        tiffin::Limits {
+            per_entry: 2,
+            ..limits
+        },
+        tiffin::Limits { total: 4, ..limits },
+        tiffin::Limits {
+            entries: 2,
+            ..limits
+        },
+    ] {
+        assert!(matches!(
+            Container::zip_within(&bytes, l),
+            Err(Error::TooLarge(_))
+        ));
+    }
+}
