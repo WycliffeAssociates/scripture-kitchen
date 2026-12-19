@@ -16,7 +16,7 @@ source: Will via thr_nze9iim73g, 2026-12-18 (Phase B; exploration branch tiffin-
 > compact storage, plain views, tiffin_ functions, prep converters in tiffin-prep).
 
 Order: B1 translation words and word links, B2 aligned Bibles, B3 lexicons,
-B4 the `tiffin words` demo (the acceptance check), B5 a critical apparatus.
+B4 the `tiffin words` demo (the acceptance check), B5 a critical apparatus, B6 chapter packs.
 Each step: tests on small fixtures cut from the real data, a README section,
 measurements here.
 
@@ -39,6 +39,7 @@ Everything else is decided here, in the ledger, and the work goes on.
 | B2 | [unfoldingWord en_ult](https://git.door43.org/unfoldingWord/en_ult) USFM 3 `\zaln`: the OT, which WA has not tagged | CC BY-SA 4.0, © unfoldingWord |
 | B2 | [unfoldingWord UGNT](https://git.door43.org/unfoldingWord/el-x-koine_ugnt), [UHB](https://git.door43.org/unfoldingWord/hbo_uhb): the original order a twl quote is found in (WA has no equivalent) | CC BY-SA 4.0, © unfoldingWord |
 | B3 | [UBS open dictionaries](https://github.com/ubsicap/ubs-open-license/tree/main/dictionaries) Greek 1.1, Hebrew 0.9.4, JSON | CC BY-SA 4.0; "UBS Dictionary of … © United Bible Societies" as each README words it |
+| B6 | [WA en_tn](https://content.bibletranslationtools.org/WycliffeAssociates/en_tn) | CC BY-SA 4.0, Door43 World Missions Community and Wycliffe Associates Staff, "Original work available at https://door43.org/." |
 | B5 | [STEPBible TAGNT/TAHOT](https://github.com/STEPBible/STEPBible-Data) | CC BY 4.0, "STEPBible.org" |
 
 Every one allows redistribution in a prebuilt. Each resource row's `copyright`
@@ -501,3 +502,73 @@ still needs fetching. The steward runs the full workspace gate elsewhere.
   else Settings copyright. Append attribution to either or keep it alone.
   Prefer the matching closing quote on the line, then the other quote,
   then line end. All eight findings have regressions observed failing first.
+
+## B6 — chapter packs
+
+- **D36. Share the range reader.** Follow [The alignment pack](/items/2026-10-20-pairing-from-the-lab-a-trained-aligner-cold-pass-m)
+  for a fixed 64-byte header and two-fetch open. Little endian. Bytes 0–7
+  hold TFPK, format 1, kind (resource, word index, byte span) and two rule
+  versions (1 for alignment, 0 otherwise). Two u32 lengths follow, then
+  16 bytes of SHA-256 for the directory and 32 for the body. Each 22-byte
+  directory entry gives section, three-byte book, u16 chapter, compressed
+  and raw u32 lengths, and eight SHA-256 bytes over the compressed block.
+  Prefix sums give offsets. Check each requested block, the body on full
+  install and the listing digest through install_zip. RangeRead uses
+  exclusive ends. No network dependency.
+- **D37. Compile once to portable data.** Reuse the installed chapter
+  streams with the actual chapter number and a separate preamble at zero.
+  Store other fields, including attribution and lexicon data, as one
+  deflated JSON tuple block. Shelf and SQLite reconstruct books and Parts,
+  validating before replacement and rebuilding their own indexes. No
+  schema change. Export by .pack extension, keep SQLite gzip and bare
+  prebuilt installs. The tradeoff is parsing on install and no fine-grained
+  remote lexicon access.
+- **D38. Keep words/1.** Strip ULT word wrappers and alignment milestones.
+  Preserve normalized source annotations in alignment order, including
+  occurrence and empty target lists. Both companions encode unsigned
+  varints, either a zero-based target index or UTF-8 start and length.
+  ULT supplies no model or probabilities. No synthetic scores. Hash
+  source surfaces in alignment order and target words joined by U+001F
+  with eight bytes of SHA-256. The byte experiment instead hashes the
+  entire target text so punctuation shifts invalidate spans. Resolve
+  explicitly against clean reader text and reject stale verses. This is
+  a companion to ULT, independent of the original-order lookup in D32.
+
+### B6 measurements
+
+Run `cargo run --release -p tiffin-prep --example pack -- "$TMPDIR/tw-data"`
+with demo.db (en_ult, en_tn, ubs_gnt) and the en_ult folder. The example
+meters a File through RangeRead, excluding network overhead. It installs
+the first three into SQLite and Shelf and checks identical SQLite re-exports.
+
+| File | Bytes | Open | JHN 3 block | Cold total |
+|---|---:|---:|---:|---:|
+| ULT inline | 10,652,841 | 27,718 | 10,838 | 38,556 |
+| WA tN, 72,254 items | 4,511,029 | 27,696 | 4,332 | 32,028 |
+| UBS Greek | 1,982,789 | 86 | — | — |
+| Clean ULT | 1,892,899 | 27,718 | 1,832 | 29,550 |
+| Word companion | 7,369,356 | 26,222 | 7,267 | 33,489 |
+| Byte companion | 8,247,556 | 26,222 | 8,108 | 34,330 |
+
+Clean plus word indexes totals 9,262,255 bytes, 13.1% below inline.
+For JHN 3 the two cold opens cost 63,039 bytes including both chapters,
+versus 38,556 inline. With directories cached the comparison is 9,099
+versus 10,838. Cache directories or fetch clean text alone first.
+
+Both decoders match inline Word values across 31,167 verse and title
+rows, 443,153 source words and 832,776 source-to-target links. Add a
+hidden footnote to each tile and render again. Both retain 832,776 links.
+Append x to the middle words/1 token (index floor(n/2)) of each reader
+text and retokenize, holding token count fixed. Count only addresses that
+still name the same unchanged token at its original ordinal. Word indexes
+retain 800,074 (96.1%), byte spans 407,587 (48.9%). These are potential
+recoveries. Both hashes refuse all 31,167 changed rows. Insertions and
+deletions would also move word indexes and were outside this comparison.
+
+### B6 handoff
+
+Branch-only exploration ready for review. No published format or migration.
+The companion reader is separate from Bible::words_at. A production choice
+still needs a policy for pairing files and caching their directories.
+Pack fixtures, tiffin library tests, the legacy lexicon prebuilt regression
+and both scoped Clippy configurations pass. The steward owns the workspace gate.

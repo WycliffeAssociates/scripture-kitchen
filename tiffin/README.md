@@ -33,7 +33,72 @@ install_zip("en_asv", bytes, wrong)     → Err(Sha256 { expected, found })   no
 install_zip("en_tn", gz of schema 2, sha) → Err(PrebuiltSchema { found: 2 })  install the zip instead
 ```
 
-### Prebuilts
+### Chapter packs (experimental)
+
+```sh
+tiffin export lib.sqlite en_ult en_ult.pack
+tiffin install other.sqlite en_ult.pack --id en_ult
+```
+
+```rust
+let bytes = library.export_pack("en_ult")?;
+other.install_zip("en_ult", &bytes, &listed_sha256)?;
+shelf.add_pack("en_ult", &bytes)?;
+
+use tiffin::pack::{Reader, Section};
+let mut reader = Reader::open(std::fs::File::open("en_ult.pack")?)?;
+let john = reader.chapter(Section::Bible, *b"JHN", 3)?; // UTF-8 USFM from \c 3
+```
+
+A pack holds one resource. Whole installs replace both parts together,
+rebuild local indexes and keep the resource's attribution. The bytes before
+the first chapter have chapter number 0. Notes use `Section::Notes`. Each
+chapter stands alone as a zlib stream. The metadata block holds paths, root
+files, note fields, articles, links and lexicon rows. A lexicon currently
+takes one whole block. The file carries no SQLite schema.
+
+Implement `pack::RangeRead` for an HTTP client by requesting the given
+half-open range as `bytes=start-(end-1)` against the same immutable file.
+Open fetches the 64-byte header and the directory. Each chapter costs one
+more range and verifies independently. Full installs check the body as
+well. Use the listing's SHA-256 to verify provenance.
+
+| Pack | File bytes | Header + directory | JHN 3 alone | JHN 3 cold |
+|---|---:|---:|---:|---:|
+| en_ult inline | 10,652,841 | 27,718 | 10,838 | 38,556 |
+| WA en_tn | 4,511,029 | 27,696 | 4,332 | 32,028 |
+| UBS Greek | 1,982,789 | 86 | — | — |
+| en_ult clean | 1,892,899 | 27,718 | 1,832 | 29,550 |
+| ULT word indexes | 7,369,356 | 26,222 | 7,267 | 33,489 |
+| ULT byte spans | 8,247,556 | 26,222 | 8,108 | 34,330 |
+
+[WA en_tn](https://content.bibletranslationtools.org/WycliffeAssociates/en_tn)
+is CC BY-SA 4.0, Door43 World Missions Community and Wycliffe Associates
+Staff. Original work available at https://door43.org/. Both split files
+derive from [unfoldingWord ULT](https://www.unfoldingword.org/ult), CC BY-SA
+4.0. Keep the companion with its clean resource and attribution. The UBS
+Dictionary of New Testament Greek is CC BY-SA 4.0, © United Bible Societies,
+2023. The full credit remains in the resource row.
+
+```rust
+let split = tiffin::pack::split(Container::read(dir)?)?;
+shelf.add("clean", &split.clean, &split.clean.sha256())?;
+let mut links = Reader::open(split.words.as_slice())?;
+let chapter = links.alignments(*b"JHN", 3)?;
+let row = chapter.iter().find(|row| row.verse == 16).unwrap();
+let words = row.resolve(&verse.text)?; // the clean verse, same Word values as inline
+```
+
+The companion is read explicitly. A clean Bible on its own has no inline
+alignments. Use reader text with headings kept for psalm titles. The
+[measurement example](prep/examples/pack.rs) checks 832,776 links against
+inline ULT. Adding a hidden footnote leaves every link intact in both
+formats. Lengthening one middle word per verse leaves 800,074 word indexes
+and 407,587 byte spans pointing at the same unchanged word. Those are
+candidates for reuse after review. `resolve` rejects the entire changed
+verse. Prefer word indexes for the smaller file and greater stability.
+
+### SQLite prebuilts
 
 A prebuilt is one resource as a library of its own: schema 3, its rows, no
 search entries, gzipped (`<id>.sqlite.gz`). `export` writes one; `install_zip`
@@ -384,7 +449,7 @@ tiffin words <library> <id> "<refs>" [--json]
 tiffin search <library> <id> "<query>" [--limit <n>]
 tiffin notes <library> <id> ["<refs>"] [--contents] [--search <query>] [--markdown|--html|--text[=all|reader|structure]|--usfm]
 tiffin article <library> <id> [<key>] [--at "<refs>"] [--markdown|--html|--text[=…]|--usfm]
-tiffin export <library> <id> <out.sqlite.gz>                       a prebuilt; tiffin install takes it like a zip
+tiffin export <library> <id> <out.pack|out.sqlite.gz>
 tiffin sql <library> "<select ...>"
 tiffin-prep <library> <path> --id <id> [--sha <hex>] [--findings]      a notes resource: convert, check, install
 ```

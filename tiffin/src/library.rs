@@ -194,6 +194,7 @@ impl Library {
     /// anything is read; a mismatch is [`Error::Sha256`] and the library is
     /// left as it was. Then as [`Library::install`].
     ///
+    /// A chapter pack restores both parts and rebuilds their indexes.
     /// A prebuilt (`<id>.sqlite.gz`, or a bare SQLite file) is recognised by
     /// its header and copied in instead; its search indexes are built here. One
     /// of another schema is [`Error::PrebuiltSchema`]: install the zip.
@@ -214,8 +215,8 @@ impl Library {
         self.install(id, &Container::zip(bytes)?, &found)
     }
 
-    /// One resource as a prebuilt: its rows in a schema 3 library of its own,
-    /// search indexes empty (install fills them), gzipped into `out`.
+    /// Write a chapter pack for `.pack`, otherwise a gzipped SQLite prebuilt.
+    /// Both omit search indexes. Install builds them locally.
     pub fn export(&self, id: &str, out: &std::path::Path) -> Result<(), Error> {
         if out.extension().is_some_and(|s| s == "pack") {
             return std::fs::write(out, self.export_pack(id)?)

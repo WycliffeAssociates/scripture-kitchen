@@ -39,15 +39,14 @@ struct Args {
 
 #[derive(Subcommands)]
 enum Command {
-    /// Add a resource to the library, or replace it: a Burrito folder or zip,
-    /// or a folder of USFM books.
+    /// Install a folder, zip, chapter pack or SQLite prebuilt.
     #[usage(
-        after_long_help = "Without --sha, a zip's sha256 is its file's; a folder's is over its sorted files (path, NUL, length, bytes).\n\nExample:\n  tiffin install lib.sqlite examples.bsb --id en_bsb"
+        after_long_help = "Without --sha, hash the whole file or the folder’s sorted files (path, NUL, length, bytes).\n\nExample:\n  tiffin install lib.sqlite examples.bsb --id en_bsb"
     )]
     Install {
         /// The library file; created if missing.
         library: PathBuf,
-        /// A folder or a zip.
+        /// A folder, zip, .pack or .sqlite.gz file.
         path: PathBuf,
         /// The resource id readers ask for: en_asv.
         #[usage(long)]
@@ -197,7 +196,7 @@ enum Command {
     /// Write one resource as a chapter pack (.pack) or a gzipped SQLite library,
     /// without search entries. `tiffin install` takes it like a zip.
     #[usage(
-        after_long_help = "Example:\n  tiffin export lib.sqlite en_tn en_tn.sqlite.gz\n  tiffin install other.sqlite en_tn.sqlite.gz --id en_tn"
+        after_long_help = "Example:\n  tiffin export lib.sqlite en_tn en_tn.pack\n  tiffin install other.sqlite en_tn.pack --id en_tn"
     )]
     Export {
         library: PathBuf,
