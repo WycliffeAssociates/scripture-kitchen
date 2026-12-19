@@ -380,6 +380,7 @@ test or stress tiers has one.
 tiffin install <library> <path> --id <id> [--sha <hex>]
 tiffin passage <library> <id> "<refs>" --usfm|--text[=reader|all|structure]|--html|--blocks|--usj
                [--no-verses] [--no-notes] [--no-headings] [--notes] [--headings]
+tiffin words <library> <id> "<refs>" [--json]
 tiffin search <library> <id> "<query>" [--limit <n>]
 tiffin notes <library> <id> ["<refs>"] [--contents] [--search <query>] [--markdown|--html|--text[=all|reader|structure]|--usfm]
 tiffin article <library> <id> [<key>] [--at "<refs>"] [--markdown|--html|--text[=…]|--usfm]
@@ -739,6 +740,87 @@ Sources: UBS Dictionary of New Testament Greek 1.1 and UBS Dictionary of
 Biblical Hebrew 0.9.4 (github.com/ubsicap/ubs-open-license, CC BY-SA 4.0,
 "© United Bible Societies, 2023", as each README words it; the resource
 row's `copyright` carries the whole line). WA has no lexicon.
+
+### Word study in translation order
+
+Install the resources under these ids for the CLI. Each reference uses the
+original and lexicon for its testament. The Rust caller chooses the handles.
+
+```sh
+tiffin install lib.sqlite en_ult --id en_ult
+tiffin install lib.sqlite el-x-koine_ugnt --id ugnt
+tiffin install lib.sqlite hbo_uhb --id uhb
+tiffin-prep lib.sqlite ubs/greek --id ubs_gnt
+tiffin-prep lib.sqlite ubs/hebrew --id ubs_hb
+tiffin-prep lib.sqlite en_tw --id en_tw
+tiffin-prep lib.sqlite en_twl --id en_twl
+tiffin words lib.sqlite en_ult "JHN 3:16; GEN 1:1"
+```
+
+```text
+Verse	Span	Original	Lemma	Strong's	Morph	Glosses	tW
+JHN 3:16	For	γὰρ	γάρ	G1063	Gr,CC,,,,,,,,	for, because	-
+JHN 3:16	God	ὁ	ὁ	G3588	Gr,EA,,,,NMS,	the, he, she, it	kt/god
+JHN 3:16	God	Θεὸς	θεός	G2316	Gr,N,,,,,NMS,	God	kt/god
+JHN 3:16	so	οὕτως	οὕτως	G3779	Gr,D,,,,,,,,,	the following, as follows	-
+JHN 3:16	loved	ἠγάπησεν	ἀγαπάω	G0025	Gr,V,IAA3,,S,	to love, to regard with affection, loving concern, love	kt/love
+JHN 3:16	the	τὸν	ὁ	G3588	Gr,EA,,,,AMS,	the, he, she, it	-
+JHN 3:16	world	κόσμον	κόσμος	G2889	Gr,N,,,,,AMS,	people of the world	kt/world
+JHN 3:16	that	ὥστε	ὥστε	G5620	Gr,CS,,,,,,,,	therefore, (so) accordingly, as a result, so that, so then, and so	-
+JHN 3:16	he gave	ἔδωκεν	δίδωμι	G1325	Gr,V,IAA3,,S,	to appoint, to assign (on behalf of)	-
+JHN 3:16	his	τὸν	ὁ	G3588	Gr,EA,,,,AMS,	the, he, she, it	-
+JHN 3:16	One and Only	τὸν	ὁ	G3588	Gr,EA,,,,AMS,	the, he, she, it	-
+JHN 3:16	One and Only	μονογενῆ	μονογενής	G3439	Gr,AR,,,,AMS,	unique, only	-
+JHN 3:16	Son	Υἱὸν	υἱός	G5207	Gr,N,,,,,AMS,	Son of God	kt/sonofgod
+JHN 3:16	so that	ἵνα	ἵνα	G2443	Gr,CS,,,,,,,,	in order to, for the purpose of, so that	-
+JHN 3:16	everyone	πᾶς	πᾶς	G3956	Gr,RI,,,,NMS,	all, every, each, whole	-
+JHN 3:16	everyone	ὁ	ὁ	G3588	Gr,RD,,,,NMS,	the, he, she, it	-
+JHN 3:16	believing	πιστεύων	πιστεύω	G4100	Gr,V,PPA,NMS,	to be a believer, to be a Christian, Christian faith	kt/believe
+JHN 3:16	in	εἰς	εἰς	G1519	Gr,P,,,,,A,,,	concerning, with respect to, with reference to, about, in	kt/inchrist
+JHN 3:16	him	αὐτὸν	αὐτός	G0846	Gr,RP,,,3AMS,	he, him, she, her, it, they, them	kt/inchrist
+JHN 3:16	would	ἀπόληται	ἀπόλλυμι	G0622	Gr,V,SAM3,,S,	to be lost, to perish	kt/perish
+JHN 3:16	not	μὴ	μή	G3361	Gr,D,,,,,,,,,	not	-
+JHN 3:16	perish	ἀπόληται	ἀπόλλυμι	G0622	Gr,V,SAM3,,S,	to be lost, to perish	kt/perish
+JHN 3:16	but	ἀλλ’	ἀλλά	G0235	Gr,CC,,,,,,,,	but, instead, on the contrary	-
+JHN 3:16	would have	ἔχῃ	ἔχω	G2192	Gr,V,SPA3,,S,	to experience, to have	-
+JHN 3:16	eternal	αἰώνιον	αἰώνιος	G0166	Gr,AA,,,,AFS,	eternal	kt/eternity
+JHN 3:16	life	ζωὴν	ζωή	G2222	Gr,N,,,,,AFS,	life	-
+GEN 1:1	In the beginning	בְּ⁠רֵאשִׁ֖ית	רֵאשִׁית	H7225	He,R:Ncfsa	beginning	-
+GEN 1:1	God	אֱלֹהִ֑ים	אֱלֹהִים	H0430	He,Ncmpa	God	kt/god
+GEN 1:1	created	בָּרָ֣א	בָּרָא	H1254a	He,Vqp3ms	to create	other/creation
+GEN 1:1	the heavens	אֵ֥ת	אֵת	H0853	He,To	-	kt/heaven
+GEN 1:1	the heavens	הַ⁠שָּׁמַ֖יִם	שָׁמַיִם	H8064	He,Td:Ncmpa	heaven, sky	kt/heaven
+GEN 1:1	and	וְ⁠אֵ֥ת	אֵת	H0853	He,C:To	-	-
+GEN 1:1	the earth	הָ⁠אָֽרֶץ	אֶרֶץ	H0776	He,Td:Ncbsa	earth, ground, land, country, region, area	other/earth
+```
+
+Each row pairs one contiguous span with one original word. “God” has two
+Greek words. “Would” and “perish” share a Greek word and a link. Glosses
+come from every sense UBS cites at the verse, so repeated words can have
+several possible senses. For “he gave”, UBS cites 37.98, assigning a person
+to a task for others. The dash for אֵת is itself a UBS gloss.
+
+The tab-separated table marks first-sense glosses with `*` when no sense
+cites the verse, approximate links with `~`, missing articles with `?` and
+empty cells with `-`. Add `--json` for an array with the verse, word sequence,
+occurrence, zero-based `span` (end exclusive under `words/1`), glosses,
+`cited` sense ids and article keys, titles and match accuracy.
+
+```rust
+let r = reference::parse("JHN 3:16")?[0];
+let rows = shelf.bible("en_ult")?.study_at(
+    &r, &shelf.bible("ugnt")?, &shelf.notes("ubs_gnt")?,
+    &shelf.notes("en_twl")?, &shelf.notes("en_tw")?,
+)?;
+```
+
+[The Shelf example](prep/examples/words.rs) reads the folders above under
+`DATA`. Run it with `cargo run --release -p tiffin-prep --example words -- DATA "JHN 3:16; GEN 1:1"`.
+The same calls work on a Library. The original work by unfoldingWord is
+available from [ULT](https://www.unfoldingword.org/ult),
+[UGNT](https://www.unfoldingword.org/ugnt), [UHB](https://www.unfoldingword.org/uhb)
+and [Translation Words](https://www.unfoldingword.org/utw) (CC BY-SA 4.0).
+The demo joins their USFM and TSV to WA articles and UBS senses as described above.
 
 ### The tables
 

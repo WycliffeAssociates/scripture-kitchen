@@ -363,3 +363,47 @@ Warnings:
   (4,321,280 saved). The README PSA 3:1 query returns the same seven ids
   in 11 µs → 9.44 ms (SQLite 3.45.1, median of 101 warm runs). Here SQLite
   walks Hebrew senses by resource and probes the primary key for each.
+
+## B4: word study
+
+- **D25. One row per contiguous target run per original word.** Both Bible
+  handles expose `study_at` with explicit original, lexicon, links and article
+  handles. Group each reference by verse before matching quotes. Keep the
+  whole Word, split its sorted targets at gaps, sort rows by span start.
+  Thus “God” shows both ὁ and Θεὸς and “would … perish” has two rows for
+  ἀπόληται. An empty alignment has no English span. The CLI uses the README
+  ids, selecting the Hebrew pair for GEN–MAL and Greek for MAT–REV.
+- **D26. Show all cited glosses in entry and sense order.** Verse citations
+  cannot disambiguate repeated words. Keep cited ids, or the first sense's
+  glosses of the first entry with an empty id list and a star in text when
+  none cite the verse. Preserve unmatched article keys (null title) and
+  approximate matches. The two sources can differ: UBS explicitly cites
+  37.98 for JHN 3:16 ἔδωκεν (“to appoint”, “to assign (on behalf of)”).
+- **D27. Share licence attribution extraction.** The RC rights alone missed
+  the requested attribution on Bibles and curly-quoted twl licences. Both
+  readers take the straight or curly quotation from LICENSE.md. Checked all
+  seven resource rows in the scratch library.
+
+| en_ult, release | span rows | linked rows / distinct keys | CLI JSON |
+|---|---|---|---|
+| JHN 3:16 | 26 | 11 / 8 | 23.9 ms |
+| GEN 1:1 | 7 | 5 / 4 | 20.0 ms |
+| both | 33 | 16 / 11 | 29.5 ms |
+
+Median of 11 warm invocations including process startup and opening the
+74,039,296-byte library. All 33 rows have one cited sense, all links exact
+and present. The Shelf example's rows match the CLI byte for byte. Verified
+JSON separately. Full table in tiffin/README.md.
+
+## B4 handoff
+
+B3 tidy db45ee2c, B4 bc551788 and 8bf821e0 plus documentation. Ready for
+steward review. Scoped tiffin lib, prep lexicon and read tests and both
+Clippy configurations pass. The workspace gate runs elsewhere.
+
+The previous /tmp scratch directories were gone. Use `$TMPDIR/tw-data`:
+demo.db, en_ult, el-x-koine_ugnt, hbo_uhb, en_twl, en_tw (WA shallow clone),
+ubs/{greek,hebrew}, checked.tsv, checked.json, shelf.tsv. Fetch STEP there
+for B5. Revisit D7 against D16 after inspecting TAGNT and TAHOT, including
+their suitability as alignment originals. B6 follows B5 review: measure the
+range-readable pack and both split alignment encodings on this branch only.
