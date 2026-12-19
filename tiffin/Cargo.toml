@@ -9,7 +9,7 @@ description = "One read API over scripture resources: Bibles installed into an a
 workspace = true
 
 [dependencies]
-bento = { path = "../bento", version = "0.1.33" }
+bento = { path = "../bento", optional = true, version = "0.1.33" }
 canon = { path = "../canon", version = "0.1.33" }
 mise = { path = "../mise", version = "0.1.33" }
 reference = { path = "../reference", version = "0.1.33" }
@@ -24,7 +24,7 @@ usage-rs = { workspace = true, optional = true }
 
 [features]
 menu = ["dep:serde", "dep:serde_json"]
-sqlite = ["dep:rusqlite", "menu"]
+sqlite = ["dep:bento", "dep:rusqlite", "menu"]
 cli = ["sqlite", "dep:usage-rs", "usfm_onion/serde"]
 
 [dev-dependencies]
