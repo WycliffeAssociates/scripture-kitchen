@@ -52,7 +52,7 @@ use mise::books::BookKey;
 use reference::Catalogue;
 use reference::cite::Finder;
 
-use tiffin::Container;
+use tiffin::{Container, copyright};
 use tiffin::notes::Parts;
 
 /// One thing a reader could not carry into the USFM, or carried with a change.
@@ -373,22 +373,6 @@ fn parts(container: &Container, sink: &mut Sink) -> Result<Parts, Error> {
         return Err(unsupported(subject));
     }
     Ok(about(out, Vec::new(), Vec::new()))
-}
-
-/// The manifest's rights, then the attribution its LICENSE.md asks for:
-/// `CC BY-SA 4.0. Original work available at https://door43.org/.`
-fn copyright(rights: Option<&str>, licence: Option<&[u8]>) -> Option<String> {
-    let attribution = licence
-        .and_then(|bytes| std::str::from_utf8(bytes).ok())
-        .and_then(|text| {
-            let (_, rest) = text.split_once("attribute the work as follows:")?;
-            let quoted = rest.trim_start().strip_prefix('"')?;
-            Some(quoted.split('"').next()?.trim().to_owned())
-        });
-    match (rights.map(str::trim).filter(|r| !r.is_empty()), attribution) {
-        (Some(rights), Some(line)) => Some(format!("{}. {line}", rights.trim_end_matches('.'))),
-        (rights, line) => rights.map(str::to_owned).or(line),
-    }
 }
 
 /// The last verse of a chapter, for a range that runs to the chapter's end.

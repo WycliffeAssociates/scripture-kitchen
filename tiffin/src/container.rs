@@ -12,6 +12,26 @@ use sha2::{Digest, Sha256};
 
 use crate::Error;
 
+/// The manifest's rights, then the attribution its LICENSE.md asks for:
+/// `CC BY-SA 4.0. Original work available at https://door43.org/.`
+pub fn copyright(rights: Option<&str>, licence: Option<&[u8]>) -> Option<String> {
+    let attribution = licence
+        .and_then(|bytes| std::str::from_utf8(bytes).ok())
+        .and_then(|text| {
+            let (_, rest) = text.split_once("attribute the work as follows:")?;
+            let rest = rest.trim_start();
+            let (quoted, end) = match rest.strip_prefix('“') {
+                Some(text) => (text, '”'),
+                None => (rest.strip_prefix('"')?, '"'),
+            };
+            Some(quoted.split_once(end)?.0.trim().to_owned())
+        });
+    match (rights.map(str::trim).filter(|r| !r.is_empty()), attribution) {
+        (Some(rights), Some(line)) => Some(format!("{}. {line}", rights.trim_end_matches('.'))),
+        (rights, line) => rights.map(str::to_owned).or(line),
+    }
+}
+
 /// Lowercase hex.
 pub fn sha256(bytes: &[u8]) -> String {
     hex(&Sha256::digest(bytes))

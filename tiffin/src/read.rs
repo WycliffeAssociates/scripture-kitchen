@@ -274,7 +274,7 @@ impl About {
                         bento::Direction::Rtl => "rtl",
                     });
                 }
-                about.copyright = manifest.rights.clone();
+                about.copyright = crate::copyright(manifest.rights.as_deref(), file("LICENSE.md"));
             }
             if let Some(bento::Detail::Burrito(burrito)) = &read.detail
                 && let Some(copyright) = &burrito.copyright
