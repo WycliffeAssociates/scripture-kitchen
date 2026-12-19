@@ -52,10 +52,22 @@ let john = reader.chapter(Section::Bible, *b"JHN", 3)?; // UTF-8 USFM from \c 3
 
 A pack holds one resource. Whole installs replace both parts together,
 rebuild local indexes and keep the resource's attribution. The bytes before
-the first chapter have chapter number 0. Notes use `Section::Notes`. Each
+the first chapter occupy chunk 0. Notes use `Section::Notes`. Each
 chapter stands alone as a zlib stream. The metadata block holds paths, root
 files, note fields, articles, links and lexicon rows. A lexicon currently
 takes one whole block. The file carries no SQLite schema.
+
+The header names the citation scheme. A BCV book's path uses the stored
+chunk number. For example, `reader.read_path(Section::Bible, &["GEN", "2"])?`
+reads the second chapter block even if the first two chapter labels are
+both “1”. `reader.keys()` lists the paths and `reader.label(key)` gives the
+label as written, including “1a”. `chapter` looks up a unique numeric label
+and rejects ambiguity. Alignment paths use the chapter number.
+
+For a CTS text, use `Builder::new(Scheme::Cts)` and `Section::Text` with
+paths such as `["tlg0012.tlg001", "1", "1", "42"]` for work, book, section
+and line. These blocks support range reads. SQLite and Shelf installs
+remain specific to BCV resources.
 
 Implement `pack::RangeRead` for an HTTP client by requesting the given
 half-open range as `bytes=start-(end-1)` against the same immutable file.
@@ -65,12 +77,12 @@ well. Use the listing's SHA-256 to verify provenance.
 
 | Pack | File bytes | Header + directory | JHN 3 alone | JHN 3 cold |
 |---|---:|---:|---:|---:|
-| en_ult inline | 10,652,841 | 27,718 | 10,838 | 38,556 |
-| WA en_tn | 4,511,029 | 27,696 | 4,332 | 32,028 |
-| UBS Greek | 1,982,789 | 86 | — | — |
-| en_ult clean | 1,892,899 | 27,718 | 1,832 | 29,550 |
-| ULT word indexes | 7,369,356 | 26,222 | 7,267 | 33,489 |
-| ULT byte spans | 8,247,556 | 26,222 | 8,108 | 34,330 |
+| en_ult inline | 10,652,905 | 27,782 | 10,838 | 38,620 |
+| WA en_tn | 4,511,093 | 27,760 | 4,332 | 32,092 |
+| UBS Greek | 1,982,784 | 81 | — | — |
+| en_ult clean | 1,892,963 | 27,782 | 1,832 | 29,614 |
+| ULT word indexes | 7,369,425 | 26,291 | 7,267 | 33,558 |
+| ULT byte spans | 8,247,625 | 26,291 | 8,108 | 34,399 |
 
 [WA en_tn](https://content.bibletranslationtools.org/WycliffeAssociates/en_tn)
 is CC BY-SA 4.0, Door43 World Missions Community and Wycliffe Associates
@@ -927,7 +939,9 @@ edition or witness codes. TAGNT marks some words by presence in a subset of
 editions alone. A suffix like `TR»1` marks displacement in that edition.
 TAHOT also uses codes for editorial decisions, including `R` for restorations
 and `X` for Hebrew reconstructed from Greek. Empty Qere readings retain a
-word slot. The API reports the support STEP gives and leaves unlisted
+word slot and give a step-word finding (14 in TAHOT). Empty slots are
+skipped in quote matching. The first reading is always the base, even
+when it has no listed witnesses. The API reports the support STEP gives and leaves unlisted
 witnesses unspecified.
 
 ```sql

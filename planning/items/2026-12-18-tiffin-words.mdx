@@ -455,7 +455,7 @@ range-readable pack and both split alignment encodings on this branch only.
 
 [STEPBible-Data 5de0a47](https://github.com/STEPBible/STEPBible-Data/tree/5de0a47f35f0fc13dfe1430d104e5db8a4285f9c/Translators%20Amalgamated%20OT%2BNT),
 CC BY 4.0, Tyndale House, Cambridge and STEPBible.org. Two TAGNT and four
-TAHOT files. No conversion findings. Full readback by book:
+TAHOT files. After review, TAGNT has no findings and TAHOT reports its 14 empty Qere slots. Full readback by book:
 
 | release | books | words | sites | readings incl. base | vacuumed bytes | compressed bytes added |
 |---|---|---|---|---|---|---|
@@ -490,9 +490,9 @@ still needs fetching. The steward runs the full workspace gate elsewhere.
 
 - **D33. Preserve word slots independently of STEP annotations.** A bad
   reading or unsafe tag gives a finding and omits the apparatus. Escape tag
-  values and keep each nonempty field. Untagged Greek/Hebrew words still
+  values and keep each nonempty field. Explicit STEP placeholders still
   count. The fixture checks each JHN 1:18 sequence against STEP. Normalize
-  punctuation and joiners for alternate readings too. Drop readings without
+  punctuation and joiners for alternate readings too. Drop alternate readings without
   witnesses on conversion and decode empty witness lists as empty. Refuse
   mixed TAGNT/TAHOT installs. D32's alignment recommendation stands.
 - **D34. Match each counterpart independently**, then merge by article key.
@@ -507,16 +507,16 @@ still needs fetching. The steward runs the full workspace gate elsewhere.
 
 - **D36. Share the range reader.** Follow [The alignment pack](/items/2026-10-20-pairing-from-the-lab-a-trained-aligner-cold-pass-m)
   for a fixed 64-byte header and two-fetch open. Little endian. Bytes 0–7
-  hold TFPK, format 1, kind (resource, word index, byte span) and two rule
+  hold TFPK, format 2, citation scheme and kind in one byte, and two rule
   versions (1 for alignment, 0 otherwise). Two u32 lengths follow, then
-  16 bytes of SHA-256 for the directory and 32 for the body. Each 22-byte
-  directory entry gives section, three-byte book, u16 chapter, compressed
+  16 bytes of SHA-256 for the directory and 32 for the body. Each variable-length
+  directory entry gives section, citation path, optional label, compressed
   and raw u32 lengths, and eight SHA-256 bytes over the compressed block.
   Prefix sums give offsets. Check each requested block, the body on full
   install and the listing digest through install_zip. RangeRead uses
   exclusive ends. No network dependency.
 - **D37. Compile once to portable data.** Reuse the installed chapter
-  streams with the actual chapter number and a separate preamble at zero.
+  streams in chunk order with a separate preamble at zero.
   Store other fields, including attribution and lexicon data, as one
   deflated JSON tuple block. Shelf and SQLite reconstruct books and Parts,
   validating before replacement and rebuilding their own indexes. No
@@ -543,16 +543,16 @@ the first three into SQLite and Shelf and checks identical SQLite re-exports.
 
 | File | Bytes | Open | JHN 3 block | Cold total |
 |---|---:|---:|---:|---:|
-| ULT inline | 10,652,841 | 27,718 | 10,838 | 38,556 |
-| WA tN, 72,254 items | 4,511,029 | 27,696 | 4,332 | 32,028 |
-| UBS Greek | 1,982,789 | 86 | — | — |
-| Clean ULT | 1,892,899 | 27,718 | 1,832 | 29,550 |
-| Word companion | 7,369,356 | 26,222 | 7,267 | 33,489 |
-| Byte companion | 8,247,556 | 26,222 | 8,108 | 34,330 |
+| ULT inline | 10,652,905 | 27,782 | 10,838 | 38,620 |
+| WA tN, 72,254 items | 4,511,093 | 27,760 | 4,332 | 32,092 |
+| UBS Greek | 1,982,784 | 81 | — | — |
+| Clean ULT | 1,892,963 | 27,782 | 1,832 | 29,614 |
+| Word companion | 7,369,425 | 26,291 | 7,267 | 33,558 |
+| Byte companion | 8,247,625 | 26,291 | 8,108 | 34,399 |
 
-Clean plus word indexes totals 9,262,255 bytes, 13.1% below inline.
-For JHN 3 the two cold opens cost 63,039 bytes including both chapters,
-versus 38,556 inline. With directories cached the comparison is 9,099
+Clean plus word indexes totals 9,262,388 bytes, 13.1% below inline.
+For JHN 3 the two cold opens cost 63,172 bytes including both chapters,
+versus 38,620 inline. With directories cached the comparison is 9,099
 versus 10,838. Cache directories or fetch clean text alone first.
 
 Both decoders match inline Word values across 31,167 verse and title
@@ -565,9 +565,40 @@ retain 800,074 (96.1%), byte spans 407,587 (48.9%). These are potential
 recoveries. Both hashes refuse all 31,167 changed rows. Insertions and
 deletions would also move word indexes and were outside this comparison.
 
-### B6 handoff
+### Final review
 
-Branch-only exploration ready for review. No published format or migration.
+- **D39. Address blocks by citation path.** TFPK 2 is an experimental
+  replacement for the unpublished first layout. Regenerate scratch packs.
+  Header byte 5 holds the scheme in the high nibble (BCV 1, CTS 2) and
+  kind in the low nibble. The directory tag gives section (3 bits), path
+  depth (4 bits) and an optional label flag. Each segment is a one-byte
+  length and up to 127 UTF-8 bytes, or one high-bit byte for canonical
+  decimals 0–127. Leading zeroes remain distinct. BCV resource keys use
+  book and stored chunk ordinal. A label equal to the final segment is
+  implicit. Repeated labels and nonnumeric labels round-trip, and an
+  ambiguous chapter lookup requires the path. CTS paths support work,
+  book, section and line in the generic builder and reader. No corpus
+  importer or SQL schema change. The usual BCV entry still costs 22 bytes.
+  Full ULT and WA tN each grew 64 bytes, each companion grew 69 bytes,
+  and the Greek dictionary shrank 5 bytes. The table above is the rerun.
+- **D40. Reserve zero for absent position.** Store a known alignment
+  position plus one, widening for the full u32 range. Zero-based source
+  positions survive both codecs. The steward accepted words/1. Full
+  round-trip and edit counts are unchanged.
+- **D41. Keep numbered omissions explicit.** Missing tags, malformed
+  columns and blank numbered rows give step-word findings. Retain their
+  slots, skip empty content when matching quotes, and keep Base first
+  even without witnesses. A translation glossary word needs a source
+  attribute or STEP marker to count. Use USFM escapes in content and
+  decode escaped attributes only where marked. Both full imports kept
+  their previous word and site totals. All 14 TAHOT findings are Qere
+  omissions. Keep the licence precedence and suppress a repeated credit
+  after comparing case and whitespace normalized text.
+
+### Phase B handoff
+
+All eight final review regressions failed before the fixes and pass now.
+Branch-only exploration complete. No published format or migration.
 The companion reader is separate from Bible::words_at. A production choice
 still needs a policy for pairing files and caching their directories.
 Pack fixtures, tiffin library tests, the legacy lexicon prebuilt regression
