@@ -57,6 +57,15 @@ pub struct Installed {
     pub skipped: Vec<String>,
 }
 
+/// One stored USFM file. The canonical path is a flat file name.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BookFile {
+    pub book: BookKey,
+    pub path: String,
+    pub canonical_path: String,
+    pub usfm: String,
+}
+
 pub struct Bible<'l> {
     db: &'l dyn Driver,
     resource: Resource,
@@ -97,15 +106,41 @@ impl Library {
                 .db
                 .script(&format!("PRAGMA auto_vacuum = INCREMENTAL;\n{SCHEMA}"))?,
         }
+        if library
+            .db
+            .rows("SELECT 1 FROM book_names LIMIT 1", &[])?
+            .is_empty()
+        {
+            library.transaction(|db| {
+                for (sort, code) in mise::books::BOOK_CODES.iter().enumerate() {
+                    let key = BookKey::new(**code);
+                    let name = canon::usfm_file_name(key).unwrap_or_else(|| format!("{key}.usfm"));
+                    db.run(
+                        "INSERT OR IGNORE INTO book_names (book, canonical_path, sort)
+                         VALUES (?1, ?2, ?3)",
+                        &[
+                            key.to_string().as_str().into(),
+                            name.as_str().into(),
+                            (sort as i64).into(),
+                        ],
+                    )?;
+                }
+                Ok(())
+            })?;
+        }
         Ok(library)
     }
 
-    /// Brings a schema 3 file from before `notes_sha256` and `kind` up to date.
+    /// Adds missing columns and views to an earlier schema 3 library.
     fn upgrade(&self) -> Result<(), Error> {
         if self
             .db
             .rows("SELECT kind, notes_sha256 FROM v1_resources LIMIT 0", &[])
             .is_ok()
+            && self
+                .db
+                .rows("SELECT canonical_path, usfm FROM tiffin_books LIMIT 0", &[])
+                .is_ok()
         {
             return Ok(());
         }
@@ -696,6 +731,48 @@ fn offset(value: &Value) -> u32 {
 impl Bible<'_> {
     pub fn resource(&self) -> &Resource {
         &self.resource
+    }
+
+    /// Full books in canonical order, with the original path and a portable file name.
+    pub fn books(&self) -> Result<Vec<BookFile>, Error> {
+        let rows = self.db.rows(
+            "SELECT book, path, canonical_path, usfm FROM tiffin_books
+             WHERE resource = ?1 ORDER BY sort",
+            &[self.resource.id.as_str().into()],
+        )?;
+        rows.into_iter()
+            .map(|mut row| {
+                let Some(Value::Text(usfm)) = row.pop() else {
+                    return Err(Error::Sql("missing book text".into()));
+                };
+                let code = row[0]
+                    .text()
+                    .and_then(|s| mise::books::upper3(s.as_bytes()))
+                    .ok_or_else(|| Error::Sql("invalid book code".into()))?;
+                Ok(BookFile {
+                    book: BookKey::new(code),
+                    path: row[1].text().unwrap_or_default().to_owned(),
+                    canonical_path: row[2].text().unwrap_or_default().to_owned(),
+                    usfm,
+                })
+            })
+            .collect()
+    }
+
+    /// The whole book, including the preamble, or None when absent.
+    pub fn book_usfm(&self, book: BookKey) -> Result<Option<String>, Error> {
+        let rows = self.db.rows(
+            "SELECT usfm FROM tiffin_books WHERE resource = ?1 AND book = ?2",
+            &[
+                self.resource.id.as_str().into(),
+                book.to_string().as_str().into(),
+            ],
+        )?;
+        match rows.into_iter().next().and_then(|mut row| row.pop()) {
+            Some(Value::Text(usfm)) => Ok(Some(usfm)),
+            Some(_) => Err(Error::Sql("missing book text".into())),
+            None => Ok(None),
+        }
     }
 
     pub fn passage_str(&self, references: &str) -> Result<Passage, Error> {

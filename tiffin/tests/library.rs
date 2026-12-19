@@ -733,3 +733,93 @@ fn zip_custom_limits_are_inclusive_and_cover_every_entry() {
         ));
     }
 }
+#[test]
+fn book_views_have_canonical_paths_and_whole_text() {
+    let lib = library(&["57TITBSB.usfm"]);
+    let data = lib
+        .select("SELECT book,path,canonical_path,sort FROM v1_books WHERE resource='en_bsb'")
+        .unwrap()
+        .1;
+    assert_eq!(
+        data,
+        vec![vec![
+            "TIT".into(),
+            "57TITBSB.usfm".into(),
+            "57-TIT.usfm".into(),
+            (mise::books::canonical_rank(BookKey::new(*b"TIT")) as i64).into()
+        ]]
+    );
+    assert_eq!(
+        rows(&lib, "SELECT usfm FROM tiffin_books"),
+        vec![vec![Value::Text(
+            String::from_utf8(bsb("57TITBSB.usfm")).unwrap()
+        )]]
+    );
+}
+
+#[test]
+fn books_round_trip_in_canon_order_and_upgrade_in_place() {
+    let path = std::env::temp_dir().join(format!("tiffin-book-{}.sqlite", std::process::id()));
+    let tit = BookKey::new(*b"TIT");
+    let old = Library::open(rusqlite::Connection::open(&path).unwrap()).unwrap();
+    old.install("b", &container(&["57TITBSB.usfm", "41MATBSB.usfm"]), SHA)
+        .unwrap();
+    drop(old);
+    let bare = rusqlite::Connection::open(&path).unwrap();
+    let name: String = bare
+        .query_row(
+            "SELECT canonical_path FROM v1_books WHERE book='TIT'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(name, "57-TIT.usfm");
+    assert!(bare.prepare("SELECT usfm FROM tiffin_books").is_err());
+    bare.execute_batch("DROP VIEW tiffin_books; DROP VIEW v1_books; DROP TABLE book_names;")
+        .unwrap();
+    let lib = Library::open(bare).unwrap();
+    let bible = lib.bible("b").unwrap();
+    let books = bible.books().unwrap();
+    assert_eq!(books.len(), 2);
+    assert_eq!(books[0].book, BookKey::new(*b"MAT"));
+    assert_eq!(books[1].book, tit);
+    assert_eq!(books[1].path, "57TITBSB.usfm");
+    assert_eq!(books[1].canonical_path, "57-TIT.usfm");
+    assert_eq!(books[1].usfm.as_bytes(), bsb("57TITBSB.usfm"));
+    assert_eq!(bible.book_usfm(tit).unwrap().as_ref(), Some(&books[1].usfm));
+    assert_eq!(bible.book_usfm(BookKey::new(*b"GEN")).unwrap(), None);
+    drop(lib);
+    std::fs::remove_file(path).unwrap();
+}
+
+#[test]
+fn failed_reinstall_rolls_back_and_removal_is_exact() {
+    let conn = rusqlite::Connection::open_in_memory().unwrap();
+    conn.execute_batch(include_str!("../schema.sql")).unwrap();
+    conn.execute_batch(
+        "CREATE TRIGGER fail_insert BEFORE INSERT ON chunks WHEN NEW.book='GEN'
+        BEGIN SELECT RAISE(ABORT, 'stop after deleting the old book'); END;",
+    )
+    .unwrap();
+    let lib = Library::open(conn).unwrap();
+    let original = container(&["57TITBSB.usfm"]);
+    lib.install("ESV", &original, "old").unwrap();
+    let next = Container::new(vec![(
+        "gen.usfm".into(),
+        b"\\id GEN\n\\c 1\n\\p \\v 1 New.".to_vec(),
+    )]);
+    assert!(
+        matches!(lib.install("ESV",&next,"new"),Err(Error::Sql(msg)) if msg.contains("stop after deleting"))
+    );
+    assert!(!lib.remove("esv").unwrap());
+    lib.install("esv", &original, "other").unwrap();
+    assert!(lib.remove("esv").unwrap());
+    assert_eq!(lib.resources().unwrap().len(), 1);
+    let bible = lib.bible("ESV").unwrap();
+    assert_eq!(bible.resource().sha256, "old");
+    assert_eq!(
+        bible.books().unwrap()[0].usfm.as_bytes(),
+        bsb("57TITBSB.usfm")
+    );
+    assert!(!bible.search("grace", 1).unwrap().is_empty());
+}

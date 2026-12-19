@@ -14,7 +14,7 @@ INSERT OR IGNORE INTO tiffin (key, value) VALUES ('readme',
 Every view named v1_ or v2_ is plain SQL and works in any sqlite3: what a resource holds,
 places, headings, quotes, fields, article titles and refs, search hits with rank.
 Bodies are not plain text: books, notes and articles are USFM, deflated (zlib) per chapter,
-in chunks and articles.body. Views named tiffin_ (tiffin_verses, tiffin_notes, tiffin_articles)
+in chunks and articles.body. Views named tiffin_ (tiffin_books, tiffin_verses, tiffin_notes, tiffin_articles)
 call tiffin_ SQL functions and fail with "no such function" without them. Read them with
 `tiffin sql <file> "<select>"`, the tiffin Rust crate (Library::open registers the functions),
 or a loadable extension once one is built.');
@@ -39,6 +39,17 @@ CREATE TABLE IF NOT EXISTS books (
     size INTEGER NOT NULL,
     PRIMARY KEY (resource, book)
 ) STRICT;
+
+-- Canon's file names and rank, shared by every resource.
+CREATE TABLE IF NOT EXISTS book_names (
+    book TEXT PRIMARY KEY,
+    canonical_path TEXT NOT NULL,
+    sort INTEGER NOT NULL
+) STRICT;
+
+CREATE VIEW IF NOT EXISTS v1_books AS
+SELECT b.resource, b.book, b.path, n.canonical_path, n.sort
+FROM books AS b JOIN book_names AS n ON n.book = b.book;
 
 -- A book's bytes start..end, deflated. Chunk 0 is everything before the first \c,
 -- then one per \c. part says whose book: a Bible's ('bible') or a notes book's ('notes').
@@ -245,6 +256,17 @@ JOIN articles AS a ON a.article = f.rowid;
 
 -- Bodies: these call tiffin_ functions and need tiffin. tiffin_slice(data, start, from, to)
 -- inflates one chunk and returns the part of [from, to) it holds; a body is its chunks' parts in order.
+
+CREATE VIEW IF NOT EXISTS tiffin_books AS
+SELECT b.resource, b.book, b.path, b.canonical_path, b.sort, (
+    SELECT group_concat(tiffin_inflate(data), '')
+    FROM (
+        SELECT data FROM chunks
+        WHERE resource = b.resource AND part = 'bible' AND book = b.book
+        ORDER BY chunk
+    )
+) AS usfm
+FROM v1_books AS b;
 
 CREATE VIEW IF NOT EXISTS tiffin_verses AS
 SELECT resource, book, chapter, verse, verse_end, usfm, tiffin_text(usfm, 'reader') AS text

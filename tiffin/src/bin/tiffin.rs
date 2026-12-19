@@ -195,7 +195,7 @@ enum Command {
     },
     /// Run one statement that reads, tab-separated with a header row.
     #[usage(
-        after_long_help = "Plain views, readable by any SQLite: v1_resources, v1_files, v1_contents, v1_article_refs, v2_verses, v2_verse_search, v2_notes, v2_note_search, v2_articles, v2_article_search.\nBodies, through the tiffin_ functions registered here: tiffin_verses, tiffin_notes, tiffin_articles.\nFunctions: tiffin_inflate, tiffin_slice, tiffin_text (a preset: 'all' the default, 'reader', 'structure'), tiffin_markdown, tiffin_html, tiffin_snippet.\n\nExamples:\n  tiffin sql lib.sqlite \"SELECT book, chapter, verse FROM v2_verse_search WHERE search MATCH 'Melchizedek' ORDER BY rank\"\n  tiffin sql lib.sqlite \"SELECT usfm FROM tiffin_verses WHERE resource = 'en_asv' AND book = 'PSA' AND chapter = 110 AND verse = 4\""
+        after_long_help = "Plain views, readable by any SQLite: v1_resources, v1_books, v1_files, v1_contents, v1_article_refs, v2_verses, v2_verse_search, v2_notes, v2_note_search, v2_articles, v2_article_search.\nBodies, through the tiffin_ functions registered here: tiffin_books, tiffin_verses, tiffin_notes, tiffin_articles.\nFunctions: tiffin_inflate, tiffin_slice, tiffin_text (a preset: 'all' the default, 'reader', 'structure'), tiffin_markdown, tiffin_html, tiffin_snippet.\n\nExamples:\n  tiffin sql lib.sqlite \"SELECT book, chapter, verse FROM v2_verse_search WHERE search MATCH 'Melchizedek' ORDER BY rank\"\n  tiffin sql lib.sqlite \"SELECT usfm FROM tiffin_verses WHERE resource = 'en_asv' AND book = 'PSA' AND chapter = 110 AND verse = 4\""
     )]
     Sql {
         library: PathBuf,

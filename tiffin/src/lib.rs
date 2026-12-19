@@ -23,8 +23,8 @@ mod text;
 pub use container::{Container, Limits, sha256};
 #[cfg(feature = "sqlite")]
 pub use library::{
-    Bible, Entry, Installed, Library, Listing, Note, Notes, NotesInstalled, RefKind, Resource,
-    Verse,
+    Bible, BookFile, Entry, Installed, Library, Listing, Note, Notes, NotesInstalled, RefKind,
+    Resource, Verse,
 };
 pub const SCHEMA_VERSION: i64 = 3;
 pub use piece::{Found, Passage, Piece, Span};
