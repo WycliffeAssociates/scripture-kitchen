@@ -137,11 +137,16 @@ impl Inventory {
 
     fn complete_malachi(&self) -> bool {
         let book = BookKey::new(*b"MAL");
+        let chapters = self
+            .chapters
+            .keys()
+            .filter(|(code, _)| code == b"MAL")
+            .count();
         ["eng", "org"].iter().any(|name| {
             let Some(counts) = crate::scheme(name).and_then(|s| s.verse_counts(book)) else {
                 return false;
             };
-            counts.len() == self.chapters.len()
+            counts.len() == chapters
                 && counts.iter().enumerate().all(|(i, &last)| {
                     self.chapters
                         .get(&(book.as_bytes(), (i + 1) as u16))
@@ -210,7 +215,7 @@ pub struct Sniff {
     /// agreements.
     pub ranked: Vec<Standing>,
     pub confidence: Confidence,
-    /// Schemes sharing first place. Empty for a winner or an empty inventory.
+    /// Schemes sharing first place. Empty for a winner or no votes.
     pub tied: Vec<&'static Scheme>,
     /// Rules that told the schemes apart.
     pub voted: u32,
@@ -316,7 +321,7 @@ pub fn sniff(inventory: &Inventory) -> Sniff {
         None => Vec::new(),
     };
 
-    let tied = if ahead || inventory.chapters.is_empty() {
+    let tied = if ahead || voted == 0 {
         Vec::new()
     } else {
         ranked
@@ -481,6 +486,15 @@ mod tests {
     }
 
     #[test]
+    fn malachi_votes_alongside_another_book() {
+        for name in ["eng", "org"] {
+            let other = sniff(&as_numbered_by(name, &[b"GEN"]));
+            let both = sniff(&as_numbered_by(name, &[b"GEN", b"MAL"]));
+            assert_eq!(both.voted, other.voted + 1, "{name}");
+        }
+    }
+
+    #[test]
     fn malachi_alone_votes_even_with_equal_verse_lengths() {
         for (name, other) in [("eng", "org"), ("org", "eng")] {
             let result = sniff(&as_numbered_by(name, &[b"MAL"]));
@@ -512,6 +526,7 @@ mod tests {
         let mut draft = as_numbered_by("eng", &[b"MAL"]);
         draft.chapters.remove(&(*b"MAL", 4));
         assert_eq!(sniff(&draft).voted, 0);
+        assert!(sniff(&draft).tied.is_empty());
     }
 
     #[test]
