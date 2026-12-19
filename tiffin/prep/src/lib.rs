@@ -54,8 +54,8 @@ use reference::Catalogue;
 use reference::cite::Finder;
 pub use step::{Amalgamated, amalgamated};
 
+use tiffin::Container;
 use tiffin::notes::Parts;
-use tiffin::{Container, copyright};
 
 /// One thing a reader could not carry into the USFM, or carried with a change.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -102,6 +102,7 @@ pub struct Prepared {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Error {
+    MixedStep,
     Unsupported {
         subject: Option<String>,
         paths: Vec<String>,
@@ -125,6 +126,7 @@ pub enum Error {
 impl core::fmt::Display for Error {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
+            Error::MixedStep => f.write_str("install TAGNT and TAHOT in separate containers"),
             Error::Unsupported { subject, paths } => write!(
                 f,
                 "no notes reader for subject {} with files {}",
@@ -296,7 +298,7 @@ fn parts(container: &Container, sink: &mut Sink) -> Result<Parts, Error> {
             }
             .to_owned()
         }),
-        copyright: copyright(manifest.rights.as_deref(), file("LICENSE.md")),
+        copyright: container.copyright(),
         books,
         articles,
         links,

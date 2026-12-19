@@ -599,3 +599,105 @@ fn mixed_and_missing_closing_quotes() {
         );
     }
 }
+
+#[test]
+fn licence_precedence_is_shared() {
+    for (rights, settings, expected) in [
+        (false, true, "Publisher. Credit"),
+        (false, false, "Credit"),
+        (true, true, "CC BY-SA 4.0. Credit"),
+    ] {
+        let mut c = fixture("../../prep/tests/read/sources/uw_twl");
+        for (name, data) in &mut c.files {
+            if name == "manifest.yaml" && !rights {
+                *data = String::from_utf8_lossy(data)
+                    .lines()
+                    .filter(|l| !l.contains("rights:"))
+                    .collect::<Vec<_>>()
+                    .join("\n")
+                    .into_bytes();
+            }
+            if name == "LICENSE.md" {
+                *data = b"attribute the work as follows: \"Credit\"".to_vec();
+            }
+        }
+        if settings {
+            c.files.push((
+                "Settings.xml".into(),
+                b"<Settings><Copyright>Publisher</Copyright></Settings>".to_vec(),
+            ));
+        }
+        let notes = tiffin_prep::prepare(&c).unwrap().notes;
+        c.files.push((
+            "JHN.usfm".into(),
+            b"\\id JHN\n\\c 1\n\\p \\v 1 Text".to_vec(),
+        ));
+        let mut shelf = Shelf::new();
+        shelf.add("b", &c, "0").unwrap();
+        assert_eq!(
+            shelf.bible("b").unwrap().resource().copyright.as_deref(),
+            Some(expected)
+        );
+        assert_eq!(notes.copyright.as_deref(), Some(expected));
+    }
+}
+
+#[test]
+fn attribution_keeps_inner_quotes() {
+    let licence = r#"attribute the work as follows: “The "Open" Bible, by X”."#;
+    assert_eq!(
+        tiffin::copyright(None, Some(licence.as_bytes())).as_deref(),
+        Some(r#"The "Open" Bible, by X"#)
+    );
+}
+
+#[test]
+fn counterpart_occurrences_restart_at_each_verse() {
+    let mut shelf = Shelf::new();
+    let translated = r#"\id PSA
+\c 13
+\p \v 6 \zaln-s |x-content="אב" x-occurrence="1"\*\w father|x-occurrence="1"\w*\zaln-e\* \zaln-s |x-content="בן" x-occurrence="1"\*\w son|x-occurrence="1"\w*\zaln-e\*"#;
+    let original = r#"\id PSA
+\c 13
+\p \v 5 \w אב|lemma="אב"\w*
+\v 6 \w אב|lemma="אב"\w* \w בן|lemma="בן"\w*"#;
+    for (id, text, n) in [("org", translated, 1), ("eng", original, 4)] {
+        shelf
+            .add(
+                id,
+                &Container::new(vec![
+                    ("PSA.usfm".into(), text.as_bytes().to_vec()),
+                    (
+                        "Settings.xml".into(),
+                        format!("<Versification>{n}</Versification>").into_bytes(),
+                    ),
+                ]),
+                "0",
+            )
+            .unwrap();
+    }
+    let mut links = word_links();
+    links.links.retain(|l| l.id.as_deref() == Some("gynx"));
+    let link = &mut links.links[0];
+    link.chapter = 13;
+    link.verse = 6;
+    link.quote = Some("אב בן".into());
+    shelf.add_notes("links", &links, "0").unwrap();
+    let l = shelf.notes("links").unwrap();
+    let rows = shelf
+        .bible("org")
+        .unwrap()
+        .study_at(
+            &reference::parse("PSA 13:6").unwrap()[0],
+            &shelf.bible("eng").unwrap(),
+            &l,
+            &l,
+            &l,
+        )
+        .unwrap();
+    assert_eq!(rows.len(), 2);
+    assert!(
+        rows.iter()
+            .all(|row| row.articles.len() == 1 && row.articles[0].exact)
+    );
+}

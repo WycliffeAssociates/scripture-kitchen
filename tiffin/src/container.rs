@@ -21,7 +21,17 @@ pub fn copyright(rights: Option<&str>, licence: Option<&[u8]>) -> Option<String>
             let (_, rest) = text.split_once("attribute the work as follows:")?;
             let rest = rest.trim_start();
             let quoted = rest.strip_prefix(['“', '"'])?;
-            Some(quoted.split(['”', '"', '\n']).next()?.trim().to_owned())
+            let line = quoted.lines().next()?;
+            let (preferred, fallback) = if rest.starts_with('“') {
+                ('”', '"')
+            } else {
+                ('"', '”')
+            };
+            let end = line
+                .find(preferred)
+                .or_else(|| line.find(fallback))
+                .unwrap_or(line.len());
+            Some(line[..end].trim().to_owned())
         });
     match (rights.map(str::trim).filter(|r| !r.is_empty()), attribution) {
         (Some(rights), Some(line)) => Some(format!("{}. {line}", rights.trim_end_matches('.'))),
@@ -45,6 +55,11 @@ pub struct Container {
 }
 
 impl Container {
+    /// Manifest rights or Settings.xml copyright, with the licence attribution.
+    pub fn copyright(&self) -> Option<String> {
+        crate::read::About::read(self).copyright
+    }
+
     pub fn new(mut files: Vec<(String, Vec<u8>)>) -> Container {
         files.retain(|(path, _)| !path.ends_with('/') && !hidden(path));
         files.sort_by(|a, b| a.0.cmp(&b.0));

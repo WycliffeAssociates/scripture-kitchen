@@ -288,11 +288,11 @@ fn copyright_joins_rights_and_attribution_with_one_full_stop() {
         br#"You must attribute the work as follows: "Original work by Wycliffe Associates.""#;
     let joined = "CC BY-SA 4.0. Original work by Wycliffe Associates.";
     assert_eq!(
-        copyright(Some("CC BY-SA 4.0."), Some(licence)).as_deref(),
+        tiffin::copyright(Some("CC BY-SA 4.0."), Some(licence)).as_deref(),
         Some(joined)
     );
     assert_eq!(
-        copyright(Some("CC BY-SA 4.0"), Some(licence)).as_deref(),
+        tiffin::copyright(Some("CC BY-SA 4.0"), Some(licence)).as_deref(),
         Some(joined)
     );
 }

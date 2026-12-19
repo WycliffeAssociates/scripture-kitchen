@@ -280,7 +280,7 @@ impl About {
                     .rights
                     .as_deref()
                     .filter(|r| !r.trim().is_empty())
-                    .and_then(|rights| crate::copyright(Some(rights), file("LICENSE.md")));
+                    .map(str::to_owned);
             }
             if let Some(bento::Detail::Burrito(burrito)) = &read.detail
                 && let Some(copyright) = &burrito.copyright
@@ -311,6 +311,7 @@ impl About {
                 _ => None,
             });
         }
+        about.copyright = crate::copyright(about.copyright.as_deref(), file("LICENSE.md"));
         about
     }
 }

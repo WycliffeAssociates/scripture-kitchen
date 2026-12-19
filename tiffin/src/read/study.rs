@@ -6,21 +6,29 @@ use crate::notes::{Article, Link};
 use crate::{Error, LexiconEntry, Word};
 use reference::{Address, Point, Reference};
 
+type Sources = std::collections::BTreeMap<(u16, u16), Vec<Vec<Word>>>;
+
 pub(crate) fn original_words(
     reference: &Reference,
     words: &[Word],
     from: Option<&str>,
     to: Option<&str>,
     read: impl Fn(&Reference) -> Result<Vec<Word>, Error>,
-) -> Result<Vec<Word>, Error> {
+) -> Result<Sources, Error> {
     let (from, to) = (from.unwrap_or("eng"), to.unwrap_or("eng"));
-    if from == to {
-        return read(reference);
-    }
-    let (Some(from), Some(to)) = (canon::scheme(from), canon::scheme(to)) else {
-        return read(reference);
+    let mut out = Sources::new();
+    let schemes = canon::scheme(from)
+        .zip(canon::scheme(to))
+        .filter(|_| from != to);
+    let Some((from, to)) = schemes else {
+        for word in read(reference)? {
+            let verses = out
+                .entry((word.chapter, word.verse))
+                .or_insert_with(|| vec![Vec::new()]);
+            verses[0].push(word);
+        }
+        return Ok(out);
     };
-    let mut out = Vec::new();
     for verse in words.chunk_by(|a, b| (a.chapter, a.verse) == (b.chapter, b.verse)) {
         let w = &verse[0];
         let at = canon::Verse::new(w.book, w.chapter, w.verse);
@@ -37,12 +45,9 @@ pub(crate) fn original_words(
                     to: point,
                 },
             })?;
-            // Index the original order under the translation's link address.
-            out.extend(source.into_iter().map(|mut original| {
-                original.chapter = w.chapter;
-                original.verse = w.verse;
-                original
-            }));
+            if !source.is_empty() {
+                out.entry((w.chapter, w.verse)).or_default().push(source);
+            }
         }
     }
     Ok(out)
@@ -71,15 +76,11 @@ pub struct WordArticle {
 
 pub(crate) fn study(
     words: &[Word],
-    original: &[Word],
+    sources: &Sources,
     links: &[Link],
     entries: impl Fn(&Word) -> Result<Vec<LexiconEntry>, Error>,
     article: impl Fn(&str) -> Result<Option<Article>, Error>,
 ) -> Result<Vec<WordStudy>, Error> {
-    let mut sources = std::collections::BTreeMap::new();
-    for verse in original.chunk_by(|a, b| (a.chapter, a.verse) == (b.chapter, b.verse)) {
-        sources.insert((verse[0].chapter, verse[0].verse), verse);
-    }
     let mut by_verse = std::collections::BTreeMap::new();
     for link in links {
         by_verse
@@ -93,7 +94,13 @@ pub(crate) fn study(
         let start = rows.len();
         let mut articles = vec![Vec::<WordArticle>::new(); verse.len()];
         for link in by_verse.get(&at).into_iter().flatten() {
-            let matches = link_words(link, verse, sources.get(&at).copied());
+            let matches = match sources.get(&at) {
+                Some(group) => group
+                    .iter()
+                    .flat_map(|source| link_words(link, verse, Some(source)))
+                    .collect(),
+                None => link_words(link, verse, None),
+            };
             if matches.is_empty() {
                 continue;
             }
