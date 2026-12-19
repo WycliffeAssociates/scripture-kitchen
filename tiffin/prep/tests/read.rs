@@ -255,7 +255,14 @@ fn wa_tw_and_uw_twl() {
         prepared[0].notes.copyright.as_deref(),
         Some("CC BY-SA 4.0. Original work available at https://door43.org/.")
     );
-    assert!(prepared[1].notes.copyright.as_deref().unwrap().contains("original work by unfoldingWord"));
+    assert!(
+        prepared[1]
+            .notes
+            .copyright
+            .as_deref()
+            .unwrap()
+            .contains("original work by unfoldingWord")
+    );
     let twl = library.notes("uw_twl").unwrap();
     let at: Vec<(String, String)> = twl
         .links_at_str("JHN 3:16")

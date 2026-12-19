@@ -302,3 +302,139 @@ fn reopening_retires_the_place_index_but_keeps_the_refs() {
         [[Value::Int(19003001)]]
     );
 }
+
+#[test]
+fn studies_keep_split_spans_and_join_each_quote_in_its_own_verse() {
+    let lib = library();
+    let mut shelf = Shelf::new();
+    for id in ["en_ult", "ugnt", "uhb"] {
+        shelf
+            .add(id, &fixture(&format!("words/{id}")), "0")
+            .unwrap();
+    }
+    assert!(
+        shelf
+            .bible("en_ult")
+            .unwrap()
+            .resource()
+            .copyright
+            .as_deref()
+            .unwrap()
+            .contains("original work by unfoldingWord")
+    );
+    for (id, path) in [
+        ("ubs_gnt", "ubs/greek"),
+        ("ubs_hb", "ubs/hebrew"),
+        ("tw", "../../prep/tests/read/sources/wa_tw"),
+        ("twl", "../../prep/tests/read/sources/uw_twl"),
+    ] {
+        let parts = tiffin_prep::prepare(&fixture(path)).unwrap().notes;
+        shelf.add_notes(id, &parts, "0").unwrap();
+        if matches!(id, "tw" | "twl") {
+            lib.install_notes(id, &parts, "0").unwrap();
+        }
+    }
+    for (refs, source, lexicon) in [
+        ("JHN 1:1-3:16", "ugnt", "ubs_gnt"),
+        ("GEN 1:1", "uhb", "ubs_hb"),
+    ] {
+        let r = reference::parse(refs).unwrap()[0];
+        let rows = lib
+            .bible("en_ult")
+            .unwrap()
+            .study_at(
+                &r,
+                &lib.bible(source).unwrap(),
+                &lib.notes(lexicon).unwrap(),
+                &lib.notes("twl").unwrap(),
+                &lib.notes("tw").unwrap(),
+            )
+            .unwrap();
+        assert_eq!(
+            rows,
+            shelf
+                .bible("en_ult")
+                .unwrap()
+                .study_at(
+                    &r,
+                    &shelf.bible(source).unwrap(),
+                    &shelf.notes(lexicon).unwrap(),
+                    &shelf.notes("twl").unwrap(),
+                    &shelf.notes("tw").unwrap()
+                )
+                .unwrap()
+        );
+        if source == "uhb" {
+            assert_eq!(rows[0].text, "In the beginning");
+            assert_eq!(rows[0].span, 0..3);
+            assert_eq!(
+                rows.iter().find(|r| r.text == "God").unwrap().glosses,
+                ["God"]
+            );
+            continue;
+        }
+        assert!(
+            rows.iter()
+                .any(|r| r.word.chapter == 1 && r.articles.iter().any(|a| a.key == "kt/wordofgod"))
+        );
+        let john: Vec<_> = rows.iter().filter(|r| r.word.chapter == 3).collect();
+        assert_eq!(john.len(), 26);
+        for row in &john[1..3] {
+            assert_eq!(row.span, 1..2);
+            assert_eq!(row.articles[0].key, "kt/god");
+            assert!(row.articles[0].exact && row.articles[0].title.is_some());
+        }
+        assert_eq!(john[2].cited, [2321001001000]);
+        assert_eq!(john[2].glosses, ["God"]);
+        let split: Vec<_> = john
+            .iter()
+            .filter(|r| r.word.content == "ἀπόληται")
+            .collect();
+        assert_eq!(
+            (split[0].text.as_str(), split[1].text.as_str()),
+            ("would", "perish")
+        );
+        assert_eq!(split[0].span.end + 1, split[1].span.start);
+        assert_eq!(split[0].articles, split[1].articles);
+        assert_eq!(split[0].articles[0].key, "kt/perish");
+        assert!(split[0].articles[0].title.is_none());
+    }
+}
+
+#[test]
+fn uncited_glosses_come_from_the_first_sense_only() {
+    let lib = library();
+    let mut parts = tiffin_prep::prepare(&fixture("ubs/greek")).unwrap().notes;
+    for s in &mut parts.senses {
+        s.refs.clear();
+    }
+    let r = reference::parse("JHN 3:16").unwrap()[0];
+    let study = |parts: &tiffin::notes::Parts| {
+        lib.install_notes("test", parts, "0").unwrap();
+        let notes = lib.notes("test").unwrap();
+        lib.bible("en_ult")
+            .unwrap()
+            .study_at(&r, &lib.bible("ugnt").unwrap(), &notes, &notes, &notes)
+            .unwrap()
+    };
+    let rows = study(&parts);
+    assert!(rows[2].cited.is_empty());
+    assert_eq!(rows[2].glosses, ["God"]);
+    assert!(rows[2].to_string().contains("\t*God\t"));
+    for sense in parts
+        .senses
+        .iter_mut()
+        .filter(|s| s.article == "002321000000000")
+        .skip(1)
+        .take(2)
+    {
+        sense.refs.push(tiffin::notes::VerseRef {
+            book: r.book,
+            chapter: 3,
+            verse: 16,
+        });
+    }
+    let rows = study(&parts);
+    assert_eq!(rows[2].cited.len(), 2);
+    assert_eq!(rows[2].glosses, ["god", "goddess"]);
+}

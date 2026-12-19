@@ -540,6 +540,25 @@ impl Bible<'_> {
         Ok(out)
     }
 
+    /// Translation spans with the original text's word order, lexicon glosses
+    /// and translation word links resolved against the supplied articles.
+    pub fn study_at(
+        &self,
+        reference: &Reference,
+        original: &Bible<'_>,
+        lexicon: &Notes<'_>,
+        links: &Notes<'_>,
+        articles: &Notes<'_>,
+    ) -> Result<Vec<crate::WordStudy>, Error> {
+        read::study::study(
+            &self.words_at(reference)?,
+            &original.words_at(reference)?,
+            &links.links_at(reference)?,
+            |w| lexicon.entries_for_in(w, self.resource().versification.as_deref()),
+            |key| articles.article(key),
+        )
+    }
+
     /// Where a word's targets sit: bytes in the book, UTF-16 in the verse text.
     pub fn targets(&self, word: &Word) -> Result<Vec<Target>, Error> {
         read::targets_of(self, word)

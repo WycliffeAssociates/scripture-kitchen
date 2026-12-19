@@ -21,6 +21,7 @@ use usage_rs::{Cli, Subcommands};
 const EXAMPLES: &str = "Examples:
   tiffin install lib.sqlite eng-asv_usfm.zip --id en_asv
   tiffin passage lib.sqlite en_asv \"MAT 4:1-11; MRK 1:12-13; LUK 4:1-13\" --html
+  tiffin words lib.sqlite en_ult \"JHN 3:16\"
   tiffin passage lib.sqlite en_asv \"PSA 23\" --text
   tiffin search lib.sqlite en_asv \"order of Melchizedek\"
   tiffin sql lib.sqlite \"SELECT book, chapter, verse FROM v2_verse_search WHERE search MATCH 'Melchizedek'\"
@@ -102,6 +103,18 @@ enum Command {
         /// Headings back in on top of --text=reader.
         #[usage(long, conflicts = "--no-headings")]
         headings: bool,
+    },
+    /// Show each aligned span with its original word, UBS glosses and tW links.
+    #[usage(
+        after_long_help = "Uses en_twl, en_tw and either ugnt + ubs_gnt or uhb + ubs_hb. An asterisk marks fallback glosses, ~ an approximate link, ? a missing article."
+    )]
+    Words {
+        library: PathBuf,
+        id: String,
+        references: String,
+        /// Print an array of spans with zero-based word offsets.
+        #[usage(long)]
+        json: bool,
     },
     /// Print the verses a search finds, best first, each with the words around its hit.
     #[usage(
@@ -262,6 +275,16 @@ fn run(command: Command) -> Result<(), String> {
             for skipped in installed.skipped {
                 eprintln!("skipped {skipped}: no book code in its \\id");
             }
+        }
+        Command::Words {
+            library,
+            id,
+            references,
+            json,
+        } => {
+            let lib = open(&library, false)?;
+            let rows = study(&lib, &id, &references).map_err(|e| e.to_string())?;
+            print_words(&rows, json);
         }
         Command::Passage {
             library,
@@ -537,5 +560,60 @@ impl Render {
             Render::Text(filter) => tiffin::text(usfm, filter),
             Render::Usfm => usfm.trim_end().to_owned(),
         }
+    }
+}
+
+fn study(lib: &Library, id: &str, refs: &str) -> Result<Vec<tiffin::WordStudy>, tiffin::Error> {
+    let bible = lib.bible(id)?;
+    let links = lib.notes("en_twl")?;
+    let articles = lib.notes("en_tw")?;
+    let mut rows = Vec::new();
+    for r in reference::parse(refs).map_err(tiffin::Error::Reference)? {
+        let (original, lexicon) = if mise::books::canonical_rank(r.book) < 39 {
+            ("uhb", "ubs_hb")
+        } else {
+            ("ugnt", "ubs_gnt")
+        };
+        rows.extend(bible.study_at(
+            &r,
+            &lib.bible(original)?,
+            &lib.notes(lexicon)?,
+            &links,
+            &articles,
+        )?);
+    }
+    Ok(rows)
+}
+
+fn print_words(rows: &[tiffin::WordStudy], json: bool) {
+    use serde_json::json;
+    if json {
+        let data: Vec<_> = rows
+            .iter()
+            .map(|row| {
+                let w = &row.word;
+                let articles: Vec<_> = row
+                    .articles
+                    .iter()
+                    .map(|a| {
+                        json!({
+                            "key": a.key, "title": a.title, "exact": a.exact
+                        })
+                    })
+                    .collect();
+                json!({
+                    "book": w.book.to_string(), "chapter": w.chapter, "verse": w.verse,
+                    "seq": w.seq, "occurrence": w.occurrence, "span": row.span, "text": row.text,
+                    "content": w.content, "lemma": w.lemma, "strong": w.strong, "morph": w.morph,
+                    "glosses": row.glosses, "cited": row.cited, "articles": articles
+                })
+            })
+            .collect();
+        println!("{}", serde_json::Value::Array(data));
+        return;
+    }
+    println!("Verse\tSpan\tOriginal\tLemma\tStrong's\tMorph\tGlosses\ttW");
+    for row in rows {
+        println!("{row}");
     }
 }

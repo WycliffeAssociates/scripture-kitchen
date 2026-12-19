@@ -26,6 +26,7 @@ mod text;
 pub use container::{Container, copyright, sha256};
 pub use read::lexicon::LexiconEntry;
 pub use read::notes::{Entry, Listing, Note, NotesInstalled, RefKind};
+pub use read::study::{WordArticle, WordStudy};
 pub use read::words::{Match, Target, Word, json as words_json, strong_key};
 pub use read::{Installed, Resource, Verse};
 pub use shelf::Shelf;

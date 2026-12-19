@@ -52,8 +52,8 @@ use mise::books::BookKey;
 use reference::Catalogue;
 use reference::cite::Finder;
 
-use tiffin::{Container, copyright};
 use tiffin::notes::Parts;
+use tiffin::{Container, copyright};
 
 /// One thing a reader could not carry into the USFM, or carried with a change.
 #[derive(Debug, Clone, PartialEq, Eq)]

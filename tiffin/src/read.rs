@@ -11,6 +11,7 @@
 
 pub(crate) mod lexicon;
 pub(crate) mod notes;
+pub(crate) mod study;
 pub(crate) mod words;
 
 use core::ops::Range;
