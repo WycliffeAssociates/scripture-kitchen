@@ -240,6 +240,38 @@ fn a_tsv_tags_column_is_kept_as_the_items_fields() {
 }
 
 #[test]
+fn tsv_columns_past_a_known_header_are_kept_as_fields_in_file_order() {
+    let mut sink = Sink::default();
+    let tsv = "Reference\tID\tTags\tSupportReference\tQuote\tOccurrence\tNote\tMaculaIds\tDistilled\tStatus\n\
+               1:1\tcd34\tkeyterm\t\tἘν\t1\tHis note.\tn43001001001 n43001001002\tShort.\tdraft\n\
+               1:2\tef56\t\t\t\t0\tPlain.\t\t\treviewed\n\
+               1:3\tgh78\t\t\t\t0\tShort row.\n";
+    let book = tsv::read(genesis(), "t", "tn_GEN.tsv", tsv, &mut sink).unwrap();
+    assert_eq!(
+        book.fields,
+        [
+            Some("{\"Tags\":\"keyterm\",\"MaculaIds\":\"n43001001001 n43001001002\",\"Distilled\":\"Short.\",\"Status\":\"draft\"}".to_owned()),
+            Some("{\"Status\":\"reviewed\"}".to_owned()),
+            None,
+        ]
+    );
+    assert!(sink.findings.is_empty(), "{:?}", sink.findings);
+    assert!(book.usfm.contains("His note."), "{}", book.usfm);
+    assert!(!book.usfm.contains("Short."), "{}", book.usfm);
+
+    let base = "Reference\tID\tTags\tSupportReference\tQuote\tOccurrence\tNote";
+    assert_eq!(
+        tsv::variant(&format!("{base}\tStatus")),
+        Some(tsv::Variant::Notes7)
+    );
+    for refused in ["\t\tStatus", "\tTags", "\tStatus\tStatus", "\t Note"] {
+        let header = format!("{base}{refused}\n");
+        let error = tsv::read(genesis(), "t", "x.tsv", &header, &mut sink).unwrap_err();
+        assert!(matches!(error, Error::Header { .. }), "{refused:?}");
+    }
+}
+
+#[test]
 fn a_tyndale_item_link_resolves_inside_the_resource_or_stays_text() {
     let read = tyndale(
         "<item name=\"Gen.1.1\" typename=\"StudyNote\" product=\"TyndaleOpenStudyNotes\"><body><p class=\"sn-text\">\
