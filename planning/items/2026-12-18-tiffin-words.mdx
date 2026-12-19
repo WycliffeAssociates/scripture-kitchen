@@ -264,3 +264,88 @@ the bound lifted?</Question>
 (~0.1 ms each): 255 ms for H0430's 2,598 words. Fine for a lookup; a word
 list UI that pages would ask with a limit. Caching parsed verses per Bible
 handle would halve repeat reads if it matters.</Followup>
+
+## B3: lexicons
+
+- **D21. D6 as built: articles plus `lexemes`, `senses`, `sense_refs`, no
+  word numbers.** An entry is an article (key the UBS MainId, title the
+  lemma, `fields` `{"strongs": [...]}` as written, body USFM: a head line,
+  a `\s1` per sense with definition, domains, comments, then the entry's
+  notes). `lexemes (resource, strong, lemma, article)`: strong is
+  `strong_key` without the letter suffix (UBS writes none), lemma the
+  `fold_lemma/1` key. `senses (resource, sense, article, seq, code,
+  part_of_speech, glosses JSON, definition, domains JSON)`, sense the UBS
+  LEXID as an integer. `sense_refs (resource, sense, book, chapter, verse)`,
+  PK in that order, so a sense's refs and "does this sense cite this verse"
+  are both index reads; "which senses cite JHN 3:16" is a scan (follow-up).
+  Measured against refs in the fields JSON (33.5 MB) and with word numbers
+  (+2.1 MB, and they match UGNT's order for 90% of Greek words, UHB's for 44%
+  of Hebrew, so they could not pick a sense): the tables won (29.7 MB for
+  both lexicons). Plain views `v1_lexemes`, `v1_senses`, `v1_sense_refs`;
+  `v1_resources.parts` says `lexicon`.
+- **D22. The join: Strong's, then lemma; the verse mapped to `org`.**
+  `Notes::entries(key)`, `entries_for(&word)`, `entries_for_in(&word,
+  versification)`, `sense_refs(id)`, on the library and the shelf alike.
+  Entries come back with senses but no refs (καί has ~9,000; loading them
+  per word made a pass over en_ult take minutes); `here` is the senses whose
+  refs cite the word's verse. UBS numbers verses as the Hebrew Bible (canon's
+  `org`: a psalm title is verse 1); the word's verse is mapped from its
+  Bible's scheme (`eng` by default: ULT, UHB, UGNT name none) through
+  `canon::counterparts`. PSA went from 53.5% to 89.4% one-sense.
+- **D23. tiffin-prep reads UBS JSON** (`ubs.rs`, serde_json and
+  unicode-normalization, both already in the workspace): the container's
+  `UBS…Dic-v…-<lang>.JSON`, English when several; title from README's `# `,
+  copyright "CC BY-SA 4.0. " + README's parenthesised © line. Aramaic `A`
+  numbers are `H`; a bare number takes the dictionary's letter; compound
+  names (`H0410+H1285`, 6) are `bad-strong` findings and keep their lemma.
+  Inline `{L:…}` → `\jmp` to the entry when its lemma names one entry,
+  `{S:…}` → `\ref`, `{N:n}` → `[n]`, `{D:…}`/`{A:…}` → text.
+
+| B3 (release) | |
+|---|---|
+| UBS Greek 1.1 | read 0.35 s, install 1.2 s; 5,507 articles, 9,161 senses, 128,993 refs; no findings |
+| UBS Hebrew 0.9.4 | read 0.47 s, install 2.5 s; 7,943 articles, 16,645 senses, 291,439 refs; 6 findings |
+| both, alone | 29.7 MB: sense_refs 11.0 (364,015 rows), senses 5.6, articles 5.5, article_text 4.1, indexes ~2.4 |
+| en_ult words (437,192) | entry 94.7%; one sense at the verse 87.0%; several 3.1%; verse not cited 4.5%; no entry 5.3% |
+| UHB / UGNT | one sense 87.6% / 85.7% |
+| entries_for | 57–82 µs; entries("G2316") 0.6 ms |
+
+The misses: UBS's Greek cites ~70% of Revelation's words (6,828 refs for
+~9,800 words); UBS's Hebrew covers ~90% of the OT's words (its README).
+
+<Followup id="lexicon-reverse">"Which entries cite this verse" scans
+sense_refs (~364k rows). An index on (resource, book, chapter, verse) would
+cost ~6 MB; add it when a UI asks.</Followup>
+
+<Followup id="lexicon-language">tiffin-prep picks English when a UBS folder
+holds several languages; a `--language` flag would install es, fr, pt, zh.</Followup>
+
+## B3 handoff (for the next builder, B4 onward)
+
+State: B3 is committed and pushed on `tiffin-words`; nextest for tiffin and
+tiffin-prep is green, clippy clean (both feature sets and `-p tiffin --lib`).
+Waiting for Will's review before B4.
+
+Left in Phase B: B4 (`tiffin words lib en_ult "JHN 3:16"`: each English span
+with lemma, Strong's, gloss via `entries_for(..)[0].sense()`, and tW links
+via twl `link_words`), B5 (STEPBible TAGNT/TAHOT, D7), then the full
+workspace gate.
+
+Data (scratch, not in git): `/tmp/tw-data` holds en_ult, ugnt, uhb,
+en_ulb_tagged, en_twl, en_tw, en_ulb, ubs (greek/ and hebrew/ folders as
+tiffin-prep takes them, plus the raw JSON), step (B5), uw, src.
+`/tmp/tw-measure` holds the python probes (ubs*.py, cut*.py) and the last
+measurement libraries. Measure with
+`cargo run --release -p tiffin-prep --example words_measure` and
+`--example lexicon_measure` (args in each file's doc; `BY_BOOK=1`).
+
+Warnings:
+- No plan references (D1, D16, …) in code comments or the README.
+- Word indexes count over the reader text as `Verse.text` gives it
+  (`text::collapse`); lemmas compare by `fold_lemma/1` Key, never NFC; the
+  library reindexes words when the `tiffin.words` row differs.
+- A `\w` is an original word only in Greek or Hebrew script.
+- Don't load sense refs per word (`sense_refs(id)` is separate for a reason).
+- The UBS fixture in `tiffin/tests/fixtures/ubs` is cut (refs only in GEN,
+  PSA, JHN, at most 40 per sense); count assertions are against the cut.
+- Never bare `git stash` (shared with other worktrees); no new crates.

@@ -10,6 +10,7 @@
 //! manifest.yaml, TSV Translation Words Links, ./twl_JHN.tsv → tw: word links
 //! StudyNotes.xml with <items release=…> and product="TyndaleOpenStudyNotes"
 //!                                                     → tyndale
+//! JSON/UBSGreekNTDic-v1.1-en.JSON, README.md         → ubs: a lexicon
 //! anything else                                      → Err(Unsupported { subject, paths })
 //! ```
 //!
@@ -45,6 +46,7 @@ mod tagged;
 mod tsv;
 mod tw;
 mod tyndale;
+mod ubs;
 
 use mise::books::BookKey;
 use reference::Catalogue;
@@ -112,6 +114,10 @@ pub enum Error {
         path: String,
         message: String,
     },
+    Json {
+        path: String,
+        message: String,
+    },
 }
 
 impl core::fmt::Display for Error {
@@ -125,7 +131,9 @@ impl core::fmt::Display for Error {
             ),
             Error::Header { path, header } => write!(f, "{path}: unknown TSV header {header}"),
             Error::NotUtf8(path) => write!(f, "{path} is not UTF-8"),
-            Error::Xml { path, message } => write!(f, "{path}: {message}"),
+            Error::Xml { path, message } | Error::Json { path, message } => {
+                write!(f, "{path}: {message}")
+            }
         }
     }
 }
@@ -238,6 +246,32 @@ fn parts(container: &Container, sink: &mut Sink) -> Result<Parts, Error> {
         {
             return tyndale::read(container, sink);
         }
+        if let Some((path, language)) = ubs::find(&container.files) {
+            let mut parts = ubs::read(&container.files, path, &language, sink)?;
+            let readme = file("README.md")
+                .and_then(|b| std::str::from_utf8(b).ok())
+                .unwrap_or_default();
+            parts.title = readme
+                .lines()
+                .find_map(|l| l.strip_prefix("# "))
+                .map(|t| t.trim().to_owned())
+                .or_else(|| Some("UBS Dictionary".to_owned()));
+            let line = readme
+                .lines()
+                .map(str::trim)
+                .find(|l| l.starts_with('(') && l.contains('©'))
+                .map(|l| {
+                    l.trim_start_matches('(')
+                        .trim_end_matches(')')
+                        .trim()
+                        .to_owned()
+                })
+                .unwrap_or_else(|| "© United Bible Societies".to_owned());
+            parts.copyright = Some(format!("CC BY-SA 4.0. {line}"));
+            parts.language = Some(language);
+            parts.direction = Some("ltr".to_owned());
+            return Ok(parts);
+        }
         return Err(unsupported(None));
     };
     let manifest = bento::read(name, file(name).unwrap_or_default())
@@ -264,6 +298,7 @@ fn parts(container: &Container, sink: &mut Sink) -> Result<Parts, Error> {
         books,
         articles,
         links,
+        ..Parts::default()
     };
     match subject.as_deref() {
         Some("Translation Words") => {

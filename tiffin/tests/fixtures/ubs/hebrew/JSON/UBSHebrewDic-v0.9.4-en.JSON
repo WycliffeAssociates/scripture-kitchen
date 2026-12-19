@@ -1,0 +1,2082 @@
+[
+ {
+  "MainId": "000396000000000",
+  "Lemma": "אֱלֹהִים",
+  "Version": "5",
+  "HasAramaic": false,
+  "InLXX": false,
+  "AlphaPos": "א",
+  "StrongCodes": [
+   "H0430"
+  ],
+  "Authors": [
+   "Enio R. Mueller"
+  ],
+  "Contributors": [],
+  "AlternateLemmas": [],
+  "MainLinks": [],
+  "Notes": [
+   {
+    "Caller": 1,
+    "LanguageCode": "en",
+    "LastEdited": "",
+    "LastEditedBy": "",
+    "References": [
+     "00103202900028"
+    ],
+    "Content": "NJPS \"beings divine\" = [a] | RSV NIV NJB NRSV REB GNT CEV \"God\" = [b]"
+   },
+   {
+    "Caller": 2,
+    "LanguageCode": "en",
+    "LastEdited": "",
+    "LastEditedBy": "",
+    "References": [
+     "00203200100050",
+     "00203202300012",
+     "00203203100038"
+    ],
+    "Content": "NJPS NJB GNT CEV \"a god\" = [a] | RSV NIV NRSV REB \"gods\" = [b]"
+   },
+   {
+    "Caller": 3,
+    "LanguageCode": "en",
+    "LastEdited": "",
+    "LastEditedBy": "",
+    "References": [
+     "00203200400036",
+     "00203200800042",
+     "01101202800038"
+    ],
+    "Content": "RSV NIV NRSV REB \"gods\" = [a] | NJPS GNT CEV \"god\" = [b] | NJB \"God\" = [c]"
+   },
+   {
+    "Caller": 4,
+    "LanguageCode": "en",
+    "LastEdited": "",
+    "LastEditedBy": "",
+    "References": [
+     "00402500200016",
+     "00402500200032"
+    ],
+    "Content": "RSV NIV NJB NRSV REB CEV \"gods\" = [a] | NJPS GNT \"god\" = [b]"
+   },
+   {
+    "Caller": 5,
+    "LanguageCode": "en",
+    "LastEdited": "",
+    "LastEditedBy": "",
+    "References": [
+     "00500400700014"
+    ],
+    "Content": "RSV NJPS NRSV REB GNT [a god] = \"a\" | NIV NJB \"gods\" = \"b\" | CEV \"God\"= [c]"
+   },
+   {
+    "Caller": 6,
+    "LanguageCode": "en",
+    "LastEdited": "",
+    "LastEditedBy": "",
+    "References": [
+     "00503302700004"
+    ],
+    "Content": "NRSV REB \"gods\" = [a] | RSV NIV NJPS NJB \"God\" = [c]"
+   },
+   {
+    "Caller": 7,
+    "LanguageCode": "en",
+    "LastEdited": "",
+    "LastEditedBy": "",
+    "References": [
+     "00700900900026",
+     "00700901300024"
+    ],
+    "Content": "RSV NIV NJB NRSV REB GNT CEV \"gods\" = [a] | NJPS \"God\" = [c]"
+   },
+   {
+    "Caller": 8,
+    "LanguageCode": "en",
+    "LastEdited": "",
+    "LastEditedBy": "",
+    "References": [
+     "00800101500020"
+    ],
+    "Content": "RSV NIV NJPS NRSV CEV \"gods\" = [a] | NJB REB GNT \"god\" = [b]"
+   },
+   {
+    "Caller": 9,
+    "LanguageCode": "en",
+    "LastEdited": "",
+    "LastEditedBy": "",
+    "References": [
+     "00900400700016",
+     "00900400800016",
+     "00900400800032"
+    ],
+    "Content": "NRSV CEV \"gods\" = [a] | RSV NIV REB GNT \"a god\" = [b] | NJPS NJB \"God\" = [c]"
+   },
+   {
+    "Caller": 10,
+    "LanguageCode": "en",
+    "LastEdited": "",
+    "LastEditedBy": "",
+    "References": [
+     "01301001000012"
+    ],
+    "Content": "RSV NIV NJB NRSV GNT CEV \"gods\" = [a] | NJPS REB \"god\" = [b]"
+   },
+   {
+    "Caller": 11,
+    "LanguageCode": "en",
+    "LastEdited": "",
+    "LastEditedBy": "",
+    "References": [
+     "01900800600010"
+    ],
+    "Content": "NIV \"heavenly beings\" NJPS \"divine\" = [a] | NJB REB \"a god\" = [b] | RSV NRSB GNT CEV \"God\" [c]"
+   },
+   {
+    "Caller": 12,
+    "LanguageCode": "en",
+    "LastEdited": "",
+    "LastEditedBy": "",
+    "References": [
+     "02602800200038",
+     "02602800200070",
+     "02602800600024"
+    ],
+    "Content": "RSV NIV NJPS NRSV GNT CEV \"a god\" REB \"godlike\" = [b] | NJB \"God\" = [c]"
+   },
+   {
+    "Caller": 13,
+    "LanguageCode": "en",
+    "LastEdited": "",
+    "LastEditedBy": "",
+    "References": [
+     "00500403300010"
+    ],
+    "Content": "RSV NJPS NRSV REB GNT CEV \"a god\" = [a] | NIV NJB \"God\" = [c]"
+   },
+   {
+    "Caller": 14,
+    "LanguageCode": "en",
+    "LastEdited": "",
+    "LastEditedBy": "",
+    "References": [
+     "01000702300028"
+    ],
+    "Content": "English versions usually \"God\" [1c] | but cf. McCarter, 2 Samuel, \"a god\" [1b]"
+   },
+   {
+    "Caller": 15,
+    "LanguageCode": "en",
+    "LastEdited": "",
+    "LastEditedBy": "",
+    "References": [
+     "01002200300002",
+     "01002204700016"
+    ],
+    "Content": "RSV NIV NJB NRSV REB GNT \"my God\" = [b] | NJPS \"God\" = [c]"
+   },
+   {
+    "Caller": 16,
+    "LanguageCode": "en",
+    "LastEdited": "",
+    "LastEditedBy": "",
+    "References": [
+     "01100104700034"
+    ],
+    "Content": "MT-K אלהיך | MT-Q אֱלֹהִים"
+   },
+   {
+    "Caller": 17,
+    "LanguageCode": "en",
+    "LastEdited": "",
+    "LastEditedBy": "",
+    "References": [
+     "01200500700032"
+    ],
+    "Content": "NJB \"a god\" = [b] | RSV NIV NJPS NRSV REB GNT CEV \"God\" = [c]"
+   },
+   {
+    "Caller": 18,
+    "LanguageCode": "en",
+    "LastEdited": "",
+    "LastEditedBy": "",
+    "References": [
+     "00100100200030"
+    ],
+    "Content": "RSV NIV REB GNT CEV \"Spirit of God\" | NJPS NRSV \"a wind from God\" | NJB \"a divine wind\" = [i]"
+   },
+   {
+    "Caller": 19,
+    "LanguageCode": "en",
+    "LastEdited": "",
+    "LastEditedBy": "",
+    "References": [
+     "00103500500012"
+    ],
+    "Content": "RSV NIV NJPS NRSV \"a terror from God\" NJB \"a divine terror\" CEV \"God terrified\" = [c] | REB \"panic-stricken\" GNT \"great fear\" = [i]"
+   },
+   {
+    "Caller": 20,
+    "LanguageCode": "en",
+    "LastEdited": "",
+    "LastEditedBy": "",
+    "References": [
+     "00200902800018"
+    ],
+    "Content": "MT קֹלֹת אֱלֹהִים | LXX \"φωνὰς θεοῦ\" NJPS NRSV \"God's thunder\" = [c] | RSV NIV NJB REB GNT CEV {L:אֵלֶּה<SDBH:אֵלֶּה>} = \"this\""
+   },
+   {
+    "Caller": 21,
+    "LanguageCode": "en",
+    "LastEdited": "",
+    "LastEditedBy": "",
+    "References": [
+     "00202100600012",
+     "00202200700026",
+     "00202200800046",
+     "00202200800058"
+    ],
+    "Content": "RSV NJPS NJB NRSV GNT [c] | NIV CEV [e]"
+   },
+   {
+    "Caller": 22,
+    "LanguageCode": "en",
+    "LastEdited": "",
+    "LastEditedBy": "",
+    "References": [
+     "00901401500062"
+    ],
+    "Content": "NIV NJPS CEV \"God\" NJB \"Yahweh\" = [c] | RSV NRSV \"very great\" REB GNT \"great\" [i]"
+   },
+   {
+    "Caller": 23,
+    "LanguageCode": "en",
+    "LastEdited": "",
+    "LastEditedBy": "",
+    "References": [
+     "01906801600004"
+    ],
+    "Content": "NJB \"God\" = [c] | RSV NRSV GNT CEV \"mighty\" NIV NJPS \"majestic\" REB \"lofty\" = [f]"
+   },
+   {
+    "Caller": 24,
+    "LanguageCode": "en",
+    "LastEdited": "",
+    "LastEditedBy": "",
+    "References": [
+     "01906801800004"
+    ],
+    "Content": "NIV \"chariots of God\" NJPS REB \"God's chariots\" = [c] | RSV NRSV \"mighty chariotry\" GNT \"mighty chariots\" = [g]"
+   },
+   {
+    "Caller": 25,
+    "LanguageCode": "en",
+    "LastEdited": "",
+    "LastEditedBy": "",
+    "References": [
+     "03200300300034"
+    ],
+    "Content": "LXX \"μεγάλη τῷ θεῷ\" = [c] | RSV \"exceedingly great\" NIV \"very important\" NJPS \"enormously large\" NJB \"great beyond compare\" NRSV \"exceedingly large\" REB \"vast\" GNT \"so large\" CEV \"so big\" = [f]"
+   },
+   {
+    "Caller": 26,
+    "LanguageCode": "en",
+    "LastEdited": "",
+    "LastEditedBy": "",
+    "References": [
+     "03900201500030"
+    ],
+    "Content": "The whole passage is of difficult interpretation (cf. Hill) | and so is the meaning of זֶרַע אֶלֹהִים ."
+   }
+  ],
+  "Localizations": null,
+  "Dates": null,
+  "ContributorNote": "",
+  "BaseForms": [
+   {
+    "BaseFormID": "000396001000000",
+    "PartsOfSpeech": [
+     "noun m"
+    ],
+    "Inflections": null,
+    "Constructs": null,
+    "Etymologies": null,
+    "RelatedLemmas": [
+     {
+      "Word": "אֵל",
+      "WordSenses": []
+     },
+     {
+      "Word": "אֱלוֹהַּ",
+      "WordSenses": []
+     }
+    ],
+    "RelatedNames": null,
+    "MeaningsOfName": null,
+    "CrossReferences": null,
+    "BaseFormLinks": [],
+    "LEXMeanings": [
+     {
+      "LEXID": "000396001001000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "001001001",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Deities"
+       }
+      ],
+      "LEXSubDomains": null,
+      "LEXForms": [
+       "noun m pl"
+      ],
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2016-07-23 22:47:06",
+        "LastEditedBy": "",
+        "AIGenerated": false,
+        "AIGeneratedDate": "",
+        "HumanCheckRecommended": false,
+        "DefinitionLong": "",
+        "DefinitionShort": "plural with plural meaning: = generic term for a supernatural being, worshiped by individuals or entire nations",
+        "Glosses": [
+         "heavenly beings"
+        ],
+        "Comments": ""
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "00103103000028",
+       "00103103200010",
+       "00103202900028{N:001}",
+       "00103500200026",
+       "00103500400014",
+       "01900800600010{N:011}",
+       "01908200100022",
+       "01908200600006",
+       "01908600800010",
+       "01909500300020",
+       "01909600400022",
+       "01909600500006",
+       "01909700700026",
+       "01909700900026",
+       "01913500500022",
+       "01913600200010",
+       "01913800100016"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "000396001002000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "001001001",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Deities"
+       }
+      ],
+      "LEXSubDomains": null,
+      "LEXForms": [
+       "noun m pl"
+      ],
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2016-07-23 22:47:06",
+        "LastEditedBy": "",
+        "AIGenerated": false,
+        "AIGeneratedDate": "",
+        "HumanCheckRecommended": false,
+        "DefinitionLong": "",
+        "DefinitionShort": "plural with singular meaning: = generic term for a supernatural being, worshiped by individuals or entire nations",
+        "Glosses": [
+         "god (of someone)",
+         "God (of someone)"
+        ],
+        "Comments": ""
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "00100600200010",
+       "00100600400040",
+       "00100902600010",
+       "00101700700042",
+       "00101700800044",
+       "00102401200008",
+       "00102402700010",
+       "00102404200022",
+       "00102404800022",
+       "00102602400026",
+       "00102702000034",
+       "00102801300020",
+       "00102801300028",
+       "00102802100026",
+       "00103100500032",
+       "00103102900020",
+       "00103104200004",
+       "00103104200008",
+       "00103105300002",
+       "00103105300008",
+       "00103105300016",
+       "00103201000008",
+       "00103201000016",
+       "00103302000018",
+       "00104302300014",
+       "00104302300018",
+       "00104600100032",
+       "00104600300012",
+       "00104801500016",
+       "00104801500036",
+       "00105001700044",
+       "01900300800008",
+       "01900500300014",
+       "01900700200004",
+       "01900700400004",
+       "01900800600010{N:011}",
+       "01901300400008",
+       "01901800700018",
+       "01901802200018",
+       "01901802900012"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "000396001003000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "003001004",
+        "DomainSource": "Deities",
+        "DomainSourceCode": "001001001",
+        "Domain": "Names of Deities"
+       }
+      ],
+      "LEXSubDomains": null,
+      "LEXForms": [
+       "noun m pl"
+      ],
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2016-07-23 22:47:06",
+        "LastEditedBy": "",
+        "AIGenerated": false,
+        "AIGeneratedDate": "",
+        "HumanCheckRecommended": false,
+        "DefinitionLong": "",
+        "DefinitionShort": "plural with singular meaning: = the highest God, creator of heaven and earth",
+        "Glosses": [
+         "God"
+        ],
+        "Comments": ""
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "00100100100008",
+       "00100100200030{N:018}",
+       "00100100300006",
+       "00100100400006",
+       "00100100400022",
+       "00100100500006",
+       "00100100600006",
+       "00100100700006",
+       "00100100800006",
+       "00100100900006",
+       "00100101000006",
+       "00100101000034",
+       "00100101100006",
+       "00100101200044",
+       "00100101400006",
+       "00100101600006",
+       "00100101700008",
+       "00100101800046",
+       "00100102000006",
+       "00100102100006",
+       "00100102100064",
+       "00100102200008",
+       "00100102400006",
+       "00100102500006",
+       "00100102500052",
+       "00100102600006",
+       "00100102700006",
+       "00100102700022",
+       "00100102800008",
+       "00100102800016",
+       "00100102900006",
+       "00100103100006",
+       "00100200200006",
+       "00100200300006",
+       "00100200300038",
+       "00100200400028",
+       "00100200500044",
+       "00100200700008",
+       "00100200800008",
+       "00100200900008"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "000396001004000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "001001003010",
+        "DomainSource": "Deities",
+        "DomainSourceCode": "001001001",
+        "Domain": "Prophets"
+       }
+      ],
+      "LEXSubDomains": null,
+      "LEXForms": [
+       "noun m pl"
+      ],
+      "LEXValencies": null,
+      "LEXCollocations": [
+       "אִישׁ (הָ)אֱלֹהִים"
+      ],
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2016-07-23 22:47:06",
+        "LastEditedBy": "",
+        "AIGenerated": false,
+        "AIGeneratedDate": "",
+        "HumanCheckRecommended": false,
+        "DefinitionLong": "",
+        "DefinitionShort": "= person who is closely associated with God, who speaks on behalf of God, and through whom inquiries can be made of God",
+        "Glosses": [
+         "man of God"
+        ],
+        "Comments": ""
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "01909000100012"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "000396001005000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "001001003009",
+        "DomainSource": "Deities",
+        "DomainSourceCode": "001001001",
+        "Domain": "Professions"
+       }
+      ],
+      "LEXSubDomains": null,
+      "LEXForms": [
+       "noun m pl"
+      ],
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2016-07-23 22:47:06",
+        "LastEditedBy": "",
+        "AIGenerated": false,
+        "AIGeneratedDate": "",
+        "HumanCheckRecommended": false,
+        "DefinitionLong": "",
+        "DefinitionShort": "= people with the duty of judging people's cases; ≈ perhaps seen as representatives of God on earth",
+        "Glosses": [
+         "judges"
+        ],
+        "Comments": ""
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "00202100600012{N:021}",
+       "00202200700026{N:021}"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "000396001006000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "002001001038",
+        "DomainSource": "Deities",
+        "DomainSourceCode": "001001001",
+        "Domain": "Large"
+       }
+      ],
+      "LEXSubDomains": null,
+      "LEXForms": [
+       "noun m pl"
+      ],
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2016-07-23 22:47:06",
+        "LastEditedBy": "",
+        "AIGenerated": false,
+        "AIGeneratedDate": "",
+        "HumanCheckRecommended": false,
+        "DefinitionLong": "",
+        "DefinitionShort": "= state in which an object is impressive in size, evoking an association with God",
+        "Glosses": [
+         "mighty",
+         "large",
+         "great (in size)"
+        ],
+        "Comments": ""
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "01906801600004{N:023}"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "000396001007000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "002001001044",
+        "DomainSource": "Deities",
+        "DomainSourceCode": "001001001",
+        "Domain": "Numerous"
+       }
+      ],
+      "LEXSubDomains": null,
+      "LEXForms": [
+       "noun m pl"
+      ],
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2016-07-23 22:47:06",
+        "LastEditedBy": "",
+        "AIGenerated": false,
+        "AIGeneratedDate": "",
+        "HumanCheckRecommended": false,
+        "DefinitionLong": "",
+        "DefinitionShort": "= state in which objects are impressive in number, evoking an association with God",
+        "Glosses": [
+         "mighty (in number)"
+        ],
+        "Comments": ""
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "01906801800004{N:024}"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "000396001008000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "002001002012",
+        "DomainSource": "Deities",
+        "DomainSourceCode": "001001001",
+        "Domain": "Great"
+       }
+      ],
+      "LEXSubDomains": null,
+      "LEXForms": [
+       "noun m pl"
+      ],
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2016-07-23 22:47:06",
+        "LastEditedBy": "",
+        "AIGenerated": false,
+        "AIGeneratedDate": "",
+        "HumanCheckRecommended": false,
+        "DefinitionLong": "",
+        "DefinitionShort": "= state in which a human being is highly esteemd, evoking an association with God",
+        "Glosses": [
+         "mighty (in status)"
+        ],
+        "Comments": ""
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "00102300600008"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "000396001009000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "002001003010",
+        "DomainSource": "Deities",
+        "DomainSourceCode": "001001001",
+        "Domain": "Intense"
+       }
+      ],
+      "LEXSubDomains": null,
+      "LEXForms": [
+       "noun m pl"
+      ],
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2016-07-23 22:47:06",
+        "LastEditedBy": "",
+        "AIGenerated": false,
+        "AIGeneratedDate": "",
+        "HumanCheckRecommended": false,
+        "DefinitionLong": "",
+        "DefinitionShort": "= process by which an event takes place with great intensity, evoking an association with God",
+        "Glosses": [
+         "mighty",
+         "exceedingly",
+         "great (in intensity)"
+        ],
+        "Comments": ""
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "00100100200030{N:018}",
+       "00102300600008",
+       "00103000800010",
+       "00103500500012{N:019}"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "000396001010000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "002001002016",
+        "DomainSource": "Deities",
+        "DomainSourceCode": "001001001",
+        "Domain": "Just"
+       }
+      ],
+      "LEXSubDomains": null,
+      "LEXForms": [
+       "noun m pl"
+      ],
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2016-07-23 22:47:06",
+        "LastEditedBy": "",
+        "AIGenerated": false,
+        "AIGeneratedDate": "",
+        "HumanCheckRecommended": false,
+        "DefinitionLong": "",
+        "DefinitionShort": "= state in which humans are characterized as pure and undefiled in character, evoking an association with God",
+        "Glosses": [
+         "godly",
+         "holy"
+        ],
+        "Comments": ""
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "03900201500030{N:026}"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "MainId": "001155000000000",
+  "Lemma": "ברא",
+  "Version": "5",
+  "HasAramaic": false,
+  "InLXX": false,
+  "AlphaPos": "ב",
+  "StrongCodes": [
+   "H1254"
+  ],
+  "Authors": [
+   "Enio R. Mueller"
+  ],
+  "Contributors": [],
+  "AlternateLemmas": [],
+  "MainLinks": [],
+  "Notes": [],
+  "Localizations": null,
+  "Dates": null,
+  "ContributorNote": "",
+  "BaseForms": [
+   {
+    "BaseFormID": "001155001000000",
+    "PartsOfSpeech": [
+     "verb"
+    ],
+    "Inflections": null,
+    "Constructs": null,
+    "Etymologies": null,
+    "RelatedLemmas": [
+     {
+      "Word": "בְּרִיאָה",
+      "WordSenses": []
+     }
+    ],
+    "RelatedNames": [
+     {
+      "Word": "בְּרָאיָה",
+      "WordSenses": []
+     }
+    ],
+    "MeaningsOfName": null,
+    "CrossReferences": null,
+    "BaseFormLinks": [],
+    "LEXMeanings": [
+     {
+      "LEXID": "001155001001000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "002002002005",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Exist"
+       }
+      ],
+      "LEXSubDomains": null,
+      "LEXForms": [
+       "verb qal",
+       "verb nif (passive)"
+      ],
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": [
+       "יצר",
+       "עשׂה"
+      ],
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2016-03-06 09:15:55",
+        "LastEditedBy": "",
+        "AIGenerated": false,
+        "AIGeneratedDate": "",
+        "HumanCheckRecommended": false,
+        "DefinitionLong": "",
+        "DefinitionShort": "= causative action by which a deity brings to existence something that did not exist before",
+        "Glosses": [
+         "to create"
+        ],
+        "Comments": ""
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "00100100100006",
+       "00100102100004",
+       "00100102700004",
+       "00100102700024",
+       "00100102700034",
+       "00100200300036",
+       "00100200400018",
+       "00100500100014",
+       "00100500200008",
+       "00100500200030",
+       "00100600700018",
+       "01905101200006",
+       "01908901300010",
+       "01908904800016",
+       "01910201900016",
+       "01910403000006",
+       "01914800500018"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "001155001002000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "002002003003",
+        "DomainSource": "Exist",
+        "DomainSourceCode": "002002002005",
+        "Domain": "Happen"
+       }
+      ],
+      "LEXSubDomains": null,
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2016-03-06 09:15:55",
+        "LastEditedBy": "",
+        "AIGenerated": false,
+        "AIGeneratedDate": "",
+        "HumanCheckRecommended": false,
+        "DefinitionLong": "",
+        "DefinitionShort": "= causative action by which a deity causes something to happen that did not happen before",
+        "Glosses": [
+         "to create (an event)",
+         "to cause to happen"
+        ],
+        "Comments": ""
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "00203401000028",
+       "00401603000008"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     }
+    ]
+   },
+   {
+    "BaseFormID": "001155002000000",
+    "PartsOfSpeech": [
+     "verb"
+    ],
+    "Inflections": null,
+    "Constructs": null,
+    "Etymologies": null,
+    "RelatedLemmas": null,
+    "RelatedNames": null,
+    "MeaningsOfName": null,
+    "CrossReferences": null,
+    "BaseFormLinks": [],
+    "LEXMeanings": [
+     {
+      "LEXID": "001155002001000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "002003001005",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Detach"
+       }
+      ],
+      "LEXSubDomains": null,
+      "LEXForms": [
+       "verb pi"
+      ],
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2016-03-06 09:15:55",
+        "LastEditedBy": "",
+        "AIGenerated": false,
+        "AIGeneratedDate": "",
+        "HumanCheckRecommended": false,
+        "DefinitionLong": "",
+        "DefinitionShort": "= causative action by which humans cause something else to get its desired shape by cutting off certain parts of it",
+        "Glosses": [
+         "to clear (by cutting)",
+         "to carve"
+        ],
+        "Comments": ""
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "00601701500028",
+       "00601701800018"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "001155002002000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "002001001018",
+        "DomainSource": "Detach",
+        "DomainSourceCode": "002003001005",
+        "Domain": "Dead"
+       }
+      ],
+      "LEXSubDomains": null,
+      "LEXForms": [
+       "verb pi"
+      ],
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "",
+        "LastEditedBy": "",
+        "AIGenerated": false,
+        "AIGeneratedDate": "",
+        "HumanCheckRecommended": false,
+        "DefinitionLong": "",
+        "DefinitionShort": "literally: to cut; hence: = causative action by which humans kill other humans with the sword",
+        "Glosses": [
+         "to cut down"
+        ],
+        "Comments": ""
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "02602304700014"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     }
+    ]
+   },
+   {
+    "BaseFormID": "001155003000000",
+    "PartsOfSpeech": [
+     "verb"
+    ],
+    "Inflections": null,
+    "Constructs": null,
+    "Etymologies": null,
+    "RelatedLemmas": [
+     {
+      "Word": "בָּרִיא",
+      "WordSenses": []
+     }
+    ],
+    "RelatedNames": null,
+    "MeaningsOfName": null,
+    "CrossReferences": null,
+    "BaseFormLinks": [],
+    "LEXMeanings": [
+     {
+      "LEXID": "001155003001000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "002001001029",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Fat"
+       }
+      ],
+      "LEXSubDomains": null,
+      "LEXForms": [
+       "verb hif"
+      ],
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2016-03-06 09:15:55",
+        "LastEditedBy": "",
+        "AIGenerated": false,
+        "AIGeneratedDate": "",
+        "HumanCheckRecommended": false,
+        "DefinitionLong": "",
+        "DefinitionShort": "= causative action by which humans cause themselves to become fat by eating too much",
+        "Glosses": [
+         "to fatten oneself"
+        ],
+        "Comments": ""
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "00900202900034"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "MainId": "001591000000000",
+  "Lemma": "דָּוִד",
+  "Version": "5",
+  "HasAramaic": false,
+  "InLXX": false,
+  "AlphaPos": "ד",
+  "StrongCodes": [
+   "H1732"
+  ],
+  "Authors": [
+   "Enio R. Mueller"
+  ],
+  "Contributors": [],
+  "AlternateLemmas": [
+   "דָּוִיד"
+  ],
+  "MainLinks": [],
+  "Notes": [],
+  "Localizations": null,
+  "Dates": null,
+  "ContributorNote": "",
+  "BaseForms": [
+   {
+    "BaseFormID": "001591001000000",
+    "PartsOfSpeech": [
+     "name"
+    ],
+    "Inflections": null,
+    "Constructs": null,
+    "Etymologies": null,
+    "RelatedLemmas": null,
+    "RelatedNames": null,
+    "MeaningsOfName": [
+     {
+      "LanguageCode": "en",
+      "Meaning": ""
+     }
+    ],
+    "CrossReferences": null,
+    "BaseFormLinks": [],
+    "LEXMeanings": [
+     {
+      "LEXID": "001591001001000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "003001007",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Names of People"
+       }
+      ],
+      "LEXSubDomains": null,
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2015-11-12 14:48:13",
+        "LastEditedBy": "",
+        "AIGenerated": false,
+        "AIGeneratedDate": "",
+        "HumanCheckRecommended": false,
+        "DefinitionLong": "",
+        "DefinitionShort": "= man; ◄ son of {L:Jesse<SDBH:יִשַׁי>}; ► king of {L:Israel<SDBH:יִשְׂרָאֵל>}",
+        "Glosses": [
+         "David"
+        ],
+        "Comments": ""
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "01900300100006",
+       "01900400100016",
+       "01900500100018",
+       "01900600100022",
+       "01900700100006",
+       "01900800100018",
+       "01900900100020",
+       "01901100100010",
+       "01901200100018",
+       "01901300100012",
+       "01901400100010",
+       "01901500100006",
+       "01901600100006",
+       "01901700100006",
+       "01901800100016",
+       "01901805100022",
+       "01901900100012",
+       "01902000100012",
+       "01902100100012",
+       "01902200100020",
+       "01902300100006",
+       "01902400100004",
+       "01902500100004",
+       "01902600100004",
+       "01902700100004",
+       "01902800100004",
+       "01902900100006",
+       "01903000100014",
+       "01903100100012",
+       "01903200100004",
+       "01903400100004",
+       "01903500100004",
+       "01903600100016",
+       "01903700100004",
+       "01903800100006",
+       "01903900100020",
+       "01904000100010",
+       "01904100100012",
+       "01905100100012",
+       "01905200100012"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "MainId": "003845000000000",
+  "Lemma": "מִזְמוֹר",
+  "Version": "5",
+  "HasAramaic": false,
+  "InLXX": false,
+  "AlphaPos": "מ",
+  "StrongCodes": [
+   "H4210"
+  ],
+  "Authors": [
+   "Reinier de Blois"
+  ],
+  "Contributors": [],
+  "AlternateLemmas": [],
+  "MainLinks": [],
+  "Notes": [],
+  "Localizations": null,
+  "Dates": null,
+  "ContributorNote": "",
+  "BaseForms": [
+   {
+    "BaseFormID": "003845001000000",
+    "PartsOfSpeech": [
+     "noun m"
+    ],
+    "Inflections": null,
+    "Constructs": null,
+    "Etymologies": null,
+    "RelatedLemmas": [
+     {
+      "Word": "זמר",
+      "WordSenses": []
+     }
+    ],
+    "RelatedNames": null,
+    "MeaningsOfName": null,
+    "CrossReferences": null,
+    "BaseFormLinks": [],
+    "LEXMeanings": [
+     {
+      "LEXID": "003845001001000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "002004001009006",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Sing"
+       }
+      ],
+      "LEXSubDomains": null,
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": [
+       "שִׁיר"
+      ],
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2016-11-28 11:30:22",
+        "LastEditedBy": "",
+        "AIGenerated": false,
+        "AIGeneratedDate": "",
+        "HumanCheckRecommended": false,
+        "DefinitionLong": "",
+        "DefinitionShort": "= a type of {L:song<SDBH:שִׁיר>}, probably to be accompanied by musical instruments",
+        "Glosses": [
+         "psalm",
+         "song"
+        ],
+        "Comments": ""
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "01900300100002",
+       "01900400100012",
+       "01900500100014",
+       "01900600100018",
+       "01900800100014",
+       "01900900100016",
+       "01901200100014",
+       "01901300100008",
+       "01901500100002",
+       "01901900100008",
+       "01902000100008",
+       "01902100100008",
+       "01902200100016",
+       "01902300100002",
+       "01902400100006",
+       "01902900100002",
+       "01903000100002",
+       "01903100100008",
+       "01903800100002",
+       "01903900100016",
+       "01904000100012",
+       "01904100100008",
+       "01904700100014",
+       "01904800100004",
+       "01904900100014",
+       "01905000100002",
+       "01905100100008",
+       "01906200100012",
+       "01906300100002",
+       "01906400100008",
+       "01906500100008",
+       "01906600100010",
+       "01906700100012",
+       "01906800100012",
+       "01907300100002",
+       "01907500100012",
+       "01907600100012",
+       "01907700100018",
+       "01907900100002",
+       "01908000100018"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "MainId": "006658000000000",
+  "Lemma": "רֵאשִׁית",
+  "Version": "5",
+  "HasAramaic": false,
+  "InLXX": false,
+  "AlphaPos": "ר",
+  "StrongCodes": [
+   "H7225"
+  ],
+  "Authors": [
+   "Reinier de Blois"
+  ],
+  "Contributors": [],
+  "AlternateLemmas": [],
+  "MainLinks": [],
+  "Notes": [],
+  "Localizations": null,
+  "Dates": null,
+  "ContributorNote": "",
+  "BaseForms": [
+   {
+    "BaseFormID": "006658001000000",
+    "PartsOfSpeech": [
+     "noun f"
+    ],
+    "Inflections": null,
+    "Constructs": null,
+    "Etymologies": null,
+    "RelatedLemmas": [
+     {
+      "Word": "רֹאשׁ",
+      "WordSenses": []
+     }
+    ],
+    "RelatedNames": null,
+    "MeaningsOfName": null,
+    "CrossReferences": null,
+    "BaseFormLinks": [],
+    "LEXMeanings": [
+     {
+      "LEXID": "006658001006000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "002001001043",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Number"
+       }
+      ],
+      "LEXSubDomains": null,
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2017-10-04 10:26:05",
+        "LastEditedBy": "",
+        "AIGenerated": false,
+        "AIGeneratedDate": "",
+        "HumanCheckRecommended": false,
+        "DefinitionLong": "",
+        "DefinitionShort": "= state in which a countable entity is the first or the previous in a range",
+        "Glosses": [
+         "first"
+        ],
+        "Comments": ""
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "00104900300012",
+       "01907805100014",
+       "01910503600014"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "006658001001000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "002003003005",
+        "DomainSource": "Number",
+        "DomainSourceCode": "002001001043",
+        "Domain": "Begin"
+       }
+      ],
+      "LEXSubDomains": null,
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2017-10-04 10:26:05",
+        "LastEditedBy": "",
+        "AIGenerated": false,
+        "AIGeneratedDate": "",
+        "HumanCheckRecommended": false,
+        "DefinitionLong": "",
+        "DefinitionShort": "= point in time at which an event starts happening",
+        "Glosses": [
+         "beginning"
+        ],
+        "Comments": ""
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "00100100100004",
+       "00101001000006",
+       "01911101000002"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "006658001002000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "002001001032",
+        "DomainSource": "Number",
+        "DomainSourceCode": "002001001043",
+        "Domain": "Good"
+       }
+      ],
+      "LEXSubDomains": null,
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2017-10-04 10:26:05",
+        "LastEditedBy": "",
+        "AIGenerated": false,
+        "AIGeneratedDate": "",
+        "HumanCheckRecommended": false,
+        "DefinitionLong": "",
+        "DefinitionShort": "= state in which an object is of a relatively high quality",
+        "Glosses": [
+         "best"
+        ],
+        "Comments": ""
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "00503302100006",
+       "00900202900038"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "006658001003000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "002001002012",
+        "DomainSource": "Number",
+        "DomainSourceCode": "002001001043",
+        "Domain": "Great"
+       }
+      ],
+      "LEXSubDomains": null,
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2017-10-04 10:26:05",
+        "LastEditedBy": "",
+        "AIGenerated": false,
+        "AIGeneratedDate": "",
+        "HumanCheckRecommended": false,
+        "DefinitionLong": "",
+        "DefinitionShort": "= state in which a group has a relatively high status",
+        "Glosses": [
+         "chief",
+         "greatest"
+        ],
+        "Comments": ""
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "00402402000020",
+       "03000600100026"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "006658001004000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "001001003004",
+        "DomainSource": "Number",
+        "DomainSourceCode": "002001001043",
+        "Domain": "Groups"
+       }
+      ],
+      "LEXSubDomains": null,
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2017-10-04 10:26:05",
+        "LastEditedBy": "",
+        "AIGenerated": false,
+        "AIGeneratedDate": "",
+        "HumanCheckRecommended": false,
+        "DefinitionLong": "",
+        "DefinitionShort": "= the largest among two or more parts of one group",
+        "Glosses": [
+         "main part",
+         "chief part"
+        ],
+        "Comments": ""
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "02701104100038"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "006658001005000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "002001003010",
+        "DomainSource": "Number",
+        "DomainSourceCode": "002001001043",
+        "Domain": "Intense"
+       }
+      ],
+      "LEXSubDomains": null,
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": [
+       "רֵאשִׁית גְּבוּרָה"
+      ],
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2017-10-04 10:26:05",
+        "LastEditedBy": "",
+        "AIGenerated": false,
+        "AIGeneratedDate": "",
+        "HumanCheckRecommended": false,
+        "DefinitionLong": "",
+        "DefinitionShort": "literally: best of power; hence: = something that constitutes the chief support of a nation's military strength",
+        "Glosses": [
+         "mainstay"
+        ],
+        "Comments": ""
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "02404903500020"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "MainId": "007463000000000",
+  "Lemma": "שָׁמַיִם",
+  "Version": "5",
+  "HasAramaic": false,
+  "InLXX": false,
+  "AlphaPos": "ש",
+  "StrongCodes": [
+   "H8064"
+  ],
+  "Authors": [
+   "Reinier de Blois"
+  ],
+  "Contributors": [],
+  "AlternateLemmas": [],
+  "MainLinks": [],
+  "Notes": [],
+  "Localizations": null,
+  "Dates": null,
+  "ContributorNote": "",
+  "BaseForms": [
+   {
+    "BaseFormID": "007463001000000",
+    "PartsOfSpeech": [
+     "noun m"
+    ],
+    "Inflections": null,
+    "Constructs": null,
+    "Etymologies": null,
+    "RelatedLemmas": null,
+    "RelatedNames": null,
+    "MeaningsOfName": null,
+    "CrossReferences": null,
+    "BaseFormLinks": [],
+    "LEXMeanings": [
+     {
+      "LEXID": "007463001001000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "001002002",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Heaven"
+       }
+      ],
+      "LEXSubDomains": null,
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": [
+       "אֶרֶץ",
+       "יָם",
+       "מַיִם",
+       "מָרוֹם",
+       "עָב",
+       "שַׁחַק",
+       "תֵּבֵל",
+       "תְּהוֹם"
+      ],
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2017-11-27 15:00:55",
+        "LastEditedBy": "",
+        "AIGenerated": false,
+        "AIGeneratedDate": "",
+        "HumanCheckRecommended": false,
+        "DefinitionLong": "",
+        "DefinitionShort": "= the area above the earth, the location of sun, moon, and stars, the realm of the birds and God's primary residence; seen as the source of dew, rain, hail, snow, thunder and lightning, and sometimes even food; associated with what is high and remote, created by God and bound to disappear one day",
+        "Glosses": [
+         "heaven",
+         "sky"
+        ],
+        "Comments": ""
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "00100100100014",
+       "00100100800014",
+       "00100100900020",
+       "00100101400018",
+       "00100101500016",
+       "00100101700016",
+       "00100102000040",
+       "00100102600040",
+       "00100102800058",
+       "00100103000024",
+       "00100200100008",
+       "00100200400008",
+       "00100200400034",
+       "00100201900034",
+       "00100202000028",
+       "00100600700050",
+       "00100601700046",
+       "00100700300010",
+       "00100701100068",
+       "00100701900042",
+       "00100702300044",
+       "00100800200016",
+       "00100800200030",
+       "00100900200032",
+       "00101100400026",
+       "00101401900022",
+       "00101402200028",
+       "00101500500022",
+       "00101902400034",
+       "00102101700032",
+       "00102201100016",
+       "00102201500020",
+       "00102201700024",
+       "00102400300014",
+       "00102400700008",
+       "00102600400016",
+       "00102702800018",
+       "00102703900038",
+       "00102801200024",
+       "00102801700042"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "007463001002000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "001001001",
+        "DomainSource": "Heaven",
+        "DomainSourceCode": "001002002",
+        "Domain": "Deities"
+       }
+      ],
+      "LEXSubDomains": null,
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2017-11-27 15:00:55",
+        "LastEditedBy": "",
+        "AIGenerated": false,
+        "AIGeneratedDate": "",
+        "HumanCheckRecommended": false,
+        "DefinitionLong": "",
+        "DefinitionShort": "literally \"heaven\", but with focus on the creatures that live there: = supernatural beings",
+        "Glosses": [
+         "heavenly beings"
+        ],
+        "Comments": ""
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "01801501500018"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     }
+    ]
+   }
+  ]
+ }
+]

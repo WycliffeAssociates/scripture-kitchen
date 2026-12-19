@@ -12,7 +12,8 @@ INSERT OR IGNORE INTO tiffin (key, value) VALUES ('schema', '3');
 INSERT OR IGNORE INTO tiffin (key, value) VALUES ('readme',
 'A tiffin library (https://github.com/WycliffeAssociates/scripture-kitchen, tiffin/README.md).
 Every view named v1_ or v2_ is plain SQL and works in any sqlite3: what a resource holds,
-places, headings, quotes, fields, article titles and refs, search hits with rank.
+places, headings, quotes, fields, article titles and refs, lexicon senses and glosses,
+search hits with rank.
 Bodies are not plain text: books, notes and articles are USFM, deflated (zlib) per chapter,
 in chunks and articles.body. Views named tiffin_ (tiffin_verses, tiffin_verse_words, tiffin_notes, tiffin_articles)
 call tiffin_ SQL functions and fail with "no such function" without them. Read them with
@@ -185,6 +186,45 @@ CREATE TABLE IF NOT EXISTS word_links (
 
 CREATE INDEX IF NOT EXISTS word_links_article ON word_links (resource, article);
 
+-- A lexicon: a Strong's number (G2316, no letter suffix) or a lemma (NFC) to
+-- the article that defines it; the article's senses, in order; the verses
+-- that use each sense.
+CREATE TABLE IF NOT EXISTS lexemes (
+    resource TEXT NOT NULL,
+    strong TEXT,
+    lemma TEXT NOT NULL,
+    article TEXT NOT NULL,
+    FOREIGN KEY (resource, article) REFERENCES articles (resource, key)
+) STRICT;
+
+CREATE INDEX IF NOT EXISTS lexemes_strong ON lexemes (resource, strong);
+CREATE INDEX IF NOT EXISTS lexemes_lemma ON lexemes (resource, lemma);
+
+CREATE TABLE IF NOT EXISTS senses (
+    resource TEXT NOT NULL,
+    sense INTEGER NOT NULL,
+    article TEXT NOT NULL,
+    seq INTEGER NOT NULL,
+    code TEXT,
+    part_of_speech TEXT,
+    glosses TEXT NOT NULL CHECK (json_valid(glosses)),
+    definition TEXT,
+    domains TEXT NOT NULL CHECK (json_valid(domains)),
+    PRIMARY KEY (resource, sense),
+    FOREIGN KEY (resource, article) REFERENCES articles (resource, key)
+) STRICT, WITHOUT ROWID;
+
+CREATE INDEX IF NOT EXISTS senses_article ON senses (resource, article, seq);
+
+CREATE TABLE IF NOT EXISTS sense_refs (
+    resource TEXT NOT NULL,
+    sense INTEGER NOT NULL,
+    book TEXT NOT NULL,
+    chapter INTEGER NOT NULL,
+    verse INTEGER NOT NULL,
+    PRIMARY KEY (resource, sense, book, chapter, verse)
+) STRICT, WITHOUT ROWID;
+
 -- Plain views: any sqlite3 reads them.
 
 CREATE VIEW IF NOT EXISTS readme AS
@@ -203,7 +243,8 @@ SELECT
         iif(EXISTS (SELECT 1 FROM books AS b WHERE b.resource = r.id), 'bible ', '')
         || iif(EXISTS (SELECT 1 FROM notes AS n WHERE n.resource = r.id), 'notes ', '')
         || iif(EXISTS (SELECT 1 FROM articles AS a WHERE a.resource = r.id), 'articles ', '')
-        || iif(EXISTS (SELECT 1 FROM word_links AS w WHERE w.resource = r.id), 'links', '')
+        || iif(EXISTS (SELECT 1 FROM word_links AS w WHERE w.resource = r.id), 'links ', '')
+        || iif(EXISTS (SELECT 1 FROM senses AS s WHERE s.resource = r.id), 'lexicon', '')
     ) AS parts,
     r.title,
     r.language,
@@ -233,6 +274,20 @@ JOIN notes AS n ON n.resource = c.resource AND n.sort = c.sort;
 CREATE VIEW IF NOT EXISTS v1_word_links AS
 SELECT resource, book, chapter, verse, id, tags, quote, occurrence, article
 FROM word_links;
+
+-- `WHERE strong = 'G2316'` or `lemma = 'θεός'`: the entry; glosses and
+-- domains are JSON arrays (json_each reads them).
+CREATE VIEW IF NOT EXISTS v1_lexemes AS
+SELECT resource, strong, lemma, article
+FROM lexemes;
+
+CREATE VIEW IF NOT EXISTS v1_senses AS
+SELECT resource, sense, article, seq, code, part_of_speech, glosses, definition, domains
+FROM senses;
+
+CREATE VIEW IF NOT EXISTS v1_sense_refs AS
+SELECT resource, sense, book, chapter, verse
+FROM sense_refs;
 
 CREATE VIEW IF NOT EXISTS v1_article_refs AS
 SELECT resource, article, kind, book, chapter, verse, to_chapter, to_verse

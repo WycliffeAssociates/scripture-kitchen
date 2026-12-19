@@ -9,6 +9,7 @@
 //! concordance(&source, "G2316", 100)? → [Word]: the words the index says, in canon order
 //! ```
 
+pub(crate) mod lexicon;
 pub(crate) mod notes;
 pub(crate) mod words;
 

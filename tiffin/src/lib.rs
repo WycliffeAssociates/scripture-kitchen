@@ -24,6 +24,7 @@ mod sql;
 mod text;
 
 pub use container::{Container, sha256};
+pub use read::lexicon::LexiconEntry;
 pub use read::notes::{Entry, Listing, Note, NotesInstalled, RefKind};
 pub use read::words::{Match, Target, Word, json as words_json, strong_key};
 pub use read::{Installed, Resource, Verse};

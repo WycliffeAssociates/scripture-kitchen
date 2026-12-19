@@ -18,8 +18,9 @@ use std::collections::BTreeMap;
 use mise::books::{BookKey, canonical_rank};
 use reference::Reference;
 
-use crate::notes::{self, Article, Item, Link, Parts};
+use crate::notes::{self, Article, Item, Lexeme, Link, Parts, Sense};
 use crate::query::Query;
+use crate::read::lexicon::{self, Key, LexiconEntry};
 use crate::read::notes::{
     Entry, Listing, Note, NotesInstalled, RefKind, bounds, reference, scope_name, scope_of, touches,
 };
@@ -39,6 +40,8 @@ struct Held {
     books: Vec<NotesBook>,
     articles: Vec<Article>,
     links: Vec<Link>,
+    lexemes: Vec<Lexeme>,
+    senses: Vec<Sense>,
 }
 
 struct NotesBook {
@@ -150,6 +153,8 @@ impl Shelf {
                 books,
                 articles: parts.articles.clone(),
                 links: parts.links.clone(),
+                lexemes: parts.lexemes.clone(),
+                senses: parts.senses.clone(),
             },
         );
         Ok(installed)
@@ -556,6 +561,81 @@ impl Notes<'_> {
             .collect();
         out.sort_by_key(|l| (canonical_rank(l.book), l.chapter, l.verse));
         Ok(out)
+    }
+
+    /// The same entries [`crate::Notes::entries`] gives.
+    pub fn entries(&self, key: &str) -> Result<Vec<LexiconEntry>, Error> {
+        Ok(lexicon::finish(self.lookup(&lexicon::key_of(key), &[])))
+    }
+
+    /// The same entries [`crate::Notes::entries_for`] gives.
+    pub fn entries_for(&self, word: &Word) -> Result<Vec<LexiconEntry>, Error> {
+        self.entries_for_in(word, None)
+    }
+
+    /// [`Self::entries_for`] for a word whose Bible numbers verses by
+    /// `versification` (a canon scheme: `eng`, `org`, `ulb`, …).
+    pub fn entries_for_in(
+        &self,
+        word: &Word,
+        versification: Option<&str>,
+    ) -> Result<Vec<LexiconEntry>, Error> {
+        let at = lexicon::places_of(word, versification);
+        for key in lexicon::keys_for(word) {
+            let found = self.lookup(&key, &at);
+            if !found.is_empty() {
+                return Ok(lexicon::finish(found));
+            }
+        }
+        Ok(Vec::new())
+    }
+
+    /// The same verses [`crate::Notes::sense_refs`] gives.
+    pub fn sense_refs(&self, sense: u64) -> Result<Vec<notes::Verse>, Error> {
+        Ok(lexicon::in_order(
+            self.held
+                .senses
+                .iter()
+                .filter(|s| s.id == sense)
+                .flat_map(|s| s.refs.iter().copied())
+                .collect(),
+        ))
+    }
+
+    fn lookup(&self, key: &Key, at: &[notes::Verse]) -> Vec<LexiconEntry> {
+        self.held
+            .lexemes
+            .iter()
+            .filter(|l| match key {
+                Key::Strong(strong) => l.strong.as_deref() == Some(strong.as_str()),
+                Key::Lemma(lemma) => l.lemma == *lemma,
+            })
+            .filter_map(|l| {
+                let article = self.held.articles.iter().find(|a| a.key == l.article)?;
+                let senses: Vec<&Sense> = self
+                    .held
+                    .senses
+                    .iter()
+                    .filter(|s| s.article == article.key)
+                    .collect();
+                Some(LexiconEntry {
+                    article: article.key.clone(),
+                    title: article.title.clone(),
+                    here: senses
+                        .iter()
+                        .filter(|s| at.iter().any(|at| s.refs.contains(at)))
+                        .map(|s| s.id)
+                        .collect(),
+                    senses: senses
+                        .into_iter()
+                        .map(|s| Sense {
+                            refs: Vec::new(),
+                            ..s.clone()
+                        })
+                        .collect(),
+                })
+            })
+            .collect()
     }
 }
 

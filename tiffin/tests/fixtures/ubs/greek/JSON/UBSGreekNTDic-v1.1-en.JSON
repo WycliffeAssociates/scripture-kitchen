@@ -1,0 +1,3368 @@
+[
+ {
+  "MainId": "000025000000000",
+  "Lemma": "ἀγαπάω",
+  "Version": "0",
+  "HasAramaic": false,
+  "InLXX": true,
+  "AlphaPos": "α",
+  "StrongCodes": [
+   "G0025"
+  ],
+  "Authors": [],
+  "Contributors": [],
+  "AlternateLemmas": [],
+  "MainLinks": [],
+  "Notes": [],
+  "Localizations": null,
+  "Dates": null,
+  "ContributorNote": "",
+  "BaseForms": [
+   {
+    "BaseFormID": "000025001000000",
+    "PartsOfSpeech": [
+     "verb"
+    ],
+    "Inflections": null,
+    "Constructs": null,
+    "Etymologies": null,
+    "RelatedLemmas": [
+     {
+      "Word": "ἀγάπη",
+      "WordSenses": []
+     },
+     {
+      "Word": "ἀγαπητός",
+      "WordSenses": []
+     }
+    ],
+    "RelatedNames": null,
+    "MeaningsOfName": null,
+    "CrossReferences": null,
+    "BaseFormLinks": [],
+    "LEXMeanings": [
+     {
+      "LEXID": "000025001001000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "25.43",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "025",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Attitudes and Emotions"
+       }
+      ],
+      "LEXSubDomains": [
+       {
+        "DomainCode": "025003",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Love, Affection, Compassion"
+       }
+      ],
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2021-05-24 13:38:50",
+        "LastEditedBy": "",
+        "DefinitionLong": "",
+        "DefinitionShort": "to have love for someone or something, based on sincere appreciation and high regard",
+        "Glosses": [
+         "to love",
+         "to regard with affection",
+         "loving concern",
+         "love"
+        ],
+        "Comments": "Though some persons have tried to assign certain significant differences of meaning between ἀγαπάω[a], {L:ἀγάπη<SDBG:ἀγάπη:000000>}[a] and {L:φιλέω<SDBG:φιλέω:000000>}[a], {L:φιλία<SDBG:φιλία:000000>} ({L:φιλέω<SDBG:φιλέω:000000>}, {L:φιλία<SDBG:φιλία:000000>}), it does not seem possible to insist upon a contrast of meaning in any and all contexts. For example, the usage in {S:04302101500046 04302101600032 04302101700014 04302101700034 04302101700058} seems to reflect simply a rhetorical alternation designed to avoid undue repetition. There is, however, one significant clue to possible meaningful differences in at least some contexts, namely, the fact that people are never commanded to love one another with {L:φιλέω<SDBG:φιλέω:000000>} or {L:φιλία<SDBG:φιλία:000000>}, but only with ἀγαπάω and {L:ἀγάπη<SDBG:ἀγάπη:000000>}. Though the meanings of these terms overlap considerably in many contexts, there are probably some significant differences in certain contexts; that is to say, {L:φιλέω<SDBG:φιλέω:000000>} and {L:φιλία<SDBG:φιλία:000000>} are likely to focus upon love or affection based upon interpersonal association, while ἀγαπάω and {L:ἀγάπη<SDBG:ἀγάπη:000000>} focus upon love and affection based on deep appreciation and high regard. On the basis of this type of distinction, one can understand some of the reasons for the use of ἀγαπάω and {L:ἀγάπη<SDBG:ἀγάπη:000000>} in commands to Christians to love one another. It would, however, be quite wrong to assume that {L:φιλέω<SDBG:φιλέω:000000>} and {L:φιλία<SDBG:φιλία:000000>} refer only to human love, while ἀγαπάω and ἀγάπη refer to divine love. Both sets of terms are used for the total range of loving relations between people, between people and God, and between God and Jesus Christ."
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "04300301600006",
+       "04300303500006",
+       "04300804200022",
+       "04301001700012",
+       "04301100500002",
+       "04301300100048",
+       "04301300100066",
+       "04301302300028",
+       "04301303400012",
+       "04301303400018",
+       "04301303400028",
+       "04301401500004",
+       "04301402100024",
+       "04301402100032",
+       "04301402100036",
+       "04301402100048",
+       "04301402300016",
+       "04301402300036",
+       "04301402400006",
+       "04301402800024",
+       "04301403100014",
+       "04301500900004",
+       "04301500900016",
+       "04301501200016",
+       "04301501200022",
+       "04301501700010",
+       "04301702300044",
+       "04301702300052",
+       "04301702400048",
+       "04301702600026",
+       "04301902600022",
+       "04302100700014",
+       "04302101500024",
+       "04302101600014",
+       "04302102000016"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "000025001002000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "25.44",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "025",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Attitudes and Emotions"
+       }
+      ],
+      "LEXSubDomains": [
+       {
+        "DomainCode": "025003",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Love, Affection, Compassion"
+       }
+      ],
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2021-05-24 13:38:50",
+        "LastEditedBy": "",
+        "DefinitionLong": "",
+        "DefinitionShort": "to demonstrate or show one’s love",
+        "Glosses": [
+         "to show one’s love",
+         "to demonstrate one’s love"
+        ],
+        "Comments": ""
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "05200400900034",
+       "05300201600030"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "000025001003000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "25.104",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "025",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Attitudes and Emotions"
+       }
+      ],
+      "LEXSubDomains": [
+       {
+        "DomainCode": "025010",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Enjoy, Take Pleasure In, Be Fond of Doing"
+       }
+      ],
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2021-05-24 13:38:50",
+        "LastEditedBy": "",
+        "DefinitionLong": "",
+        "DefinitionShort": "to like or love something on the basis of a high regard for its value or importance",
+        "Glosses": [
+         "to love to",
+         "to like to",
+         "to take pleasure in"
+        ],
+        "Comments": ""
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "04300301900028",
+       "04301204300002"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "MainId": "001073000000000",
+  "Lemma": "γάρ",
+  "Version": "0",
+  "HasAramaic": false,
+  "InLXX": true,
+  "AlphaPos": "γ",
+  "StrongCodes": [
+   "G1063"
+  ],
+  "Authors": [],
+  "Contributors": [],
+  "AlternateLemmas": [],
+  "MainLinks": [],
+  "Notes": [],
+  "Localizations": null,
+  "Dates": null,
+  "ContributorNote": "",
+  "BaseForms": [
+   {
+    "BaseFormID": "001073001000000",
+    "PartsOfSpeech": [
+     "conj."
+    ],
+    "Inflections": null,
+    "Constructs": null,
+    "Etymologies": null,
+    "RelatedLemmas": null,
+    "RelatedNames": null,
+    "MeaningsOfName": null,
+    "CrossReferences": null,
+    "BaseFormLinks": [],
+    "LEXMeanings": [
+     {
+      "LEXID": "001073001001000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "89.23",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "089",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Relations"
+       }
+      ],
+      "LEXSubDomains": [
+       {
+        "DomainCode": "089007",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Cause and/or Reason"
+       }
+      ],
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2021-08-26 14:49:12",
+        "LastEditedBy": "",
+        "DefinitionLong": "",
+        "DefinitionShort": "a marker of cause or reason between events, though in some contexts the relation is often remote or tenuous",
+        "Glosses": [
+         "for",
+         "because"
+        ],
+        "Comments": ""
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "04300202500026",
+       "04300300200034",
+       "04300301600004",
+       "04300301700004",
+       "04300301900048",
+       "04300302000004",
+       "04300302400004",
+       "04300303400004",
+       "04300303400024",
+       "04300400800004",
+       "04300400900040",
+       "04300401800004",
+       "04300402300038",
+       "04300403700004",
+       "04300404200026",
+       "04300404400004",
+       "04300404500044",
+       "04300404700050",
+       "04300501300018",
+       "04300501900056",
+       "04300502000004",
+       "04300502100004",
+       "04300502200004",
+       "04300502600004",
+       "04300503600020",
+       "04300504600004",
+       "04300504600018",
+       "04300600600014",
+       "04300602700046",
+       "04300603300004",
+       "04300604000004",
+       "04300605500004",
+       "04300606400020",
+       "04300607100016",
+       "04300700100022",
+       "04300700400004",
+       "04300700500004",
+       "04300703900030",
+       "04300802400022",
+       "04300804200030"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "001073001002000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "91.1",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "091",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Discourse Markers"
+       }
+      ],
+      "LEXSubDomains": [
+       {
+        "DomainCode": "091001",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Markers of Transition"
+       }
+      ],
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2021-08-26 14:49:12",
+        "LastEditedBy": "",
+        "DefinitionLong": "",
+        "DefinitionShort": "a marker of a new sentence, but often best left untranslated or reflected in the use of ‘and’ or the conjunctive adverb ‘then.’",
+        "Glosses": [
+         "and",
+         "then"
+        ],
+        "Comments": "It is possible that in {S:04002702300010} the conjunction γάρ reflects Pilate’s attempt to reason with the crowd demanding Jesus’ crucifixion, but γάρ serves primarily to highlight the significance of the question rather than to provide a reason."
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "04300704100022",
+       "04300903000018"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "MainId": "002321000000000",
+  "Lemma": "θεός",
+  "Version": "0",
+  "HasAramaic": false,
+  "InLXX": true,
+  "AlphaPos": "θ",
+  "StrongCodes": [
+   "G2316"
+  ],
+  "Authors": [],
+  "Contributors": [],
+  "AlternateLemmas": [
+   "θεά"
+  ],
+  "MainLinks": [],
+  "Notes": [],
+  "Localizations": null,
+  "Dates": null,
+  "ContributorNote": "",
+  "BaseForms": [
+   {
+    "BaseFormID": "002321001000000",
+    "PartsOfSpeech": [
+     "noun, m."
+    ],
+    "Inflections": [
+     {
+      "Lemma": "θεός",
+      "BaseFormIndex": 1,
+      "Form": "",
+      "Realizations": [
+       "-οῦ"
+      ],
+      "Comments": []
+     }
+    ],
+    "Constructs": null,
+    "Etymologies": null,
+    "RelatedLemmas": [
+     {
+      "Word": "ἄθεος",
+      "WordSenses": []
+     },
+     {
+      "Word": "θεά",
+      "WordSenses": []
+     },
+     {
+      "Word": "θεῖος",
+      "WordSenses": []
+     },
+     {
+      "Word": "θειότης",
+      "WordSenses": []
+     },
+     {
+      "Word": "θεοδίδακτος",
+      "WordSenses": []
+     },
+     {
+      "Word": "θεομάχος",
+      "WordSenses": []
+     },
+     {
+      "Word": "θεόπνευστος",
+      "WordSenses": []
+     },
+     {
+      "Word": "θεοσέβεια",
+      "WordSenses": []
+     },
+     {
+      "Word": "θεοσεβής",
+      "WordSenses": []
+     },
+     {
+      "Word": "θεοστυγής",
+      "WordSenses": []
+     },
+     {
+      "Word": "θεότης",
+      "WordSenses": []
+     },
+     {
+      "Word": "φιλόθεος",
+      "WordSenses": []
+     }
+    ],
+    "RelatedNames": null,
+    "MeaningsOfName": null,
+    "CrossReferences": null,
+    "BaseFormLinks": [],
+    "LEXMeanings": [
+     {
+      "LEXID": "002321001001000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "12.1",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "012",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Supernatural Beings and Powers"
+       }
+      ],
+      "LEXSubDomains": [
+       {
+        "DomainCode": "012001",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Supernatural Beings"
+       }
+      ],
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2021-08-13 10:39:47",
+        "LastEditedBy": "",
+        "DefinitionLong": "",
+        "DefinitionShort": "the one supreme supernatural being as creator and sustainer of the universe",
+        "Glosses": [
+         "God"
+        ],
+        "Comments": "The componential features of θεός involve a basic, underlying ambivalence. On the one hand, θεός is regarded as unique to the exclusion of all other gods: οὐδεὶς θεὸς εἰ μὴ εἷς ‘there is no God but one’ {S:04600800400032}. This is strictly a monotheistic view of θεός. On the other hand, there occur such expressions as εἴπερ εἰσὶν λεγόμενοι θεοί ‘even if there are so-called gods’ ({S:04600800500012}), and in the OT the Lord is described as being ‘far above all gods’ ({S:01909700900026}), ‘the God of gods’ ({S:01913600200006}), and the ‘great King above all gods’ ({S:01909500300020}), which is essentially a henotheistic view of θεός. Fundamentally, however, the NT view may be most succinctly reflected in {S:04800400800012}, τοῖς φύσει μὴ οὖσιν θεοῖς ‘those who by nature are not really gods.’ In other words, the gods of the pagans (see {L:θεός<SDBG:θεός:000001>}) are not to be viewed in the same category as θεός[a] .|A further semantic problem is involved in the use of θεός[a] in reference to Christ. In {S:04300100100028}, the ‘the Word was God,’ the meaning of θεός may be described on the basis that all the componential features of θεός[a] are applied to the referent λόγος, which is in turn identified with ‘Christ.’ This is not to be interpreted as indicating that the two referents are identical (which was, of course, the position of those who maintained the so-called patropassian heresy), but that the distinctive features of θεός[a] are also fully applicable to another referent, namely, the λόγος or Christ; that is to say, it is legitimate to interpret {S:04300100100028} as ‘the Word was God’ but not as ‘God was the Word.’|Translational equivalents of ‘God’ are of three major types: (1) proper names, (2) descriptive titles, and (3) borrowed terms. There are a number of problems involved in each of these types of translational equivalents.|If translators wish to employ in the biblical text a proper name in the receptor language, it is essential that the characteristics of the referent of such a name be sufficiently close to those which characterize the biblical God, so that the message may not be unduly distorted. In fact, the equivalent should be sufficiently close that ready identification can be made. The essential features of such a receptor language term should include (1) benevolent disposition and behavior, (2) creative and sustaining activity in the world, and (3) supreme power. In most instances it has not been found necessary for such a term to refer to a strictly monotheistic view (that is to say, having an existence which precludes the existence of any other gods), but it is essential that the name apply to a referent who is regarded as supreme over all others.|There may, however, be a number of difficulties involved in the use of an indigenous expression for θεός[a], since the views concerning such a god may involve such factors as (1) psychological distance (the idea that such a god, though all powerful, is still very remote from mankind) and (2) the necessity for constant propitiation (as though such a god needs to be constantly entreated or sustained by means of gifts in order to make him favorably disposed toward mankind).|In some instances problems have arisen in the use of an indigenous term for God because such a name may be perfectly appropriate in one area in which a language is spoken, but have quite a different meaning or value in another part of the language area. For example, in one area of East Africa the name for ‘God’ in one tribe is the name for the devil in a nearby, closely related tribe.|Descriptive titles for God (which often become essentially names) may focus upon a number of different features or characteristics. In some instances such descriptive titles are traditional for certain receptor languages. In other instances they have been constructed by translators on the basis of indigenous models. The following are illustrative examples of various types of descriptive titles: ‘he who made us,’ ‘the supreme powerful one,’ ‘the one who performs miracles,’ ‘the owner of all,’ ‘he who is sufficient,’ ‘our great father,’ ‘the highest one,’ ‘the great spirit,’ ‘the unending spirit,’ ‘the commanding spirit,’ ‘the great chief,’ ‘the self-existing one,’ and ‘the truly sacred one.’|Some Bible translators have attempted to avoid semantic complications by borrowing a term from a dominant language. In Latin America, for example, many early missionaries borrowed the Spanish term Dios, but in explaining the meaning of Dios as the great and all-powerful creator, they simply provided another name for what people already understood to be the sun. The difficulty with borrowed proper names is that they are essentially zero in meaning, that is to say, they are words with a significant absence of meaning which must be filled in one way or another, and this is usually done merely by equating the meaning of such a zero term with already existing concepts. Hence, rather than avoiding wrong views of God, borrowed terms often perpetuate wrong views indirectly.|There may also be additional complications in the use of a borrowed term, since it may not provide a basis for certain syntactic or morphological modifications. For example, some missionaries have borrowed the term Allah for ‘God,’ but in speaking of ‘gods’ they have attempted to add a plural to the underlying form Allah. In most instances this procedure has resulted in something which is not only conceptually and grammatically impossible, but also highly offensive to receptors.|One special problem involving θεός[a] results from the occurrence of ‘God’ in expressions of possession, for example, ‘my God’ or ‘our God.’ In a number of languages one simply cannot say ‘my God,’ for one cannot ‘possess God.’ Rather, one must say ‘the God whom I worship’ or ‘the God in whom I trust.’ Similarly, it may be impossible to speak of ‘the God of Abraham’ without implying that such a God would only be an idol, that is to say, ‘the God that Abraham personally possessed.’ Under such circumstances it may be necessary to translate ‘the God of Abraham’ as ‘the God in whom Abraham trusted.’|Ideally, one should employ a well known receptor-language term for ‘God’ which would be applicable not only to the one supreme being, but could also refer to the ‘gods of the heathen,’ that is to say, a rendering of θεός[a] should be a generic expression which could be made particular and even exclusive by some such qualifier as ‘the’ or ‘the one’ or ‘the unique.’ Sometimes this can only be done by a qualifier such as ‘the great’ or even ‘the supreme.’"
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "04300100100024",
+       "04300100100028",
+       "04300100200014",
+       "04300100600010",
+       "04300101200018",
+       "04300101300030",
+       "04300101800002",
+       "04300101800012",
+       "04300102900030",
+       "04300103600022",
+       "04300105100032",
+       "04300300200026",
+       "04300300200060",
+       "04300300300042",
+       "04300300500044",
+       "04300301600010",
+       "04300301700010",
+       "04300302100034",
+       "04300303300018",
+       "04300303400010",
+       "04300303400018",
+       "04300303600042",
+       "04300401000022",
+       "04300402400006",
+       "04300501800044",
+       "04300501800054",
+       "04300504200016",
+       "04300504400032",
+       "04300602700056",
+       "04300602800024",
+       "04300602900024",
+       "04300603300010",
+       "04300604500020",
+       "04300604600026",
+       "04300606900024",
+       "04300701700030",
+       "04300804000032",
+       "04300804100040",
+       "04300804200014",
+       "04300804200036"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "002321001002000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "12.22",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "012",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Supernatural Beings and Powers"
+       }
+      ],
+      "LEXSubDomains": [
+       {
+        "DomainCode": "012001",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Supernatural Beings"
+       }
+      ],
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2021-08-13 10:39:47",
+        "LastEditedBy": "",
+        "DefinitionLong": "",
+        "DefinitionShort": "any one of many different supernatural beings regarded as having authority or control over some aspect of the universe or human activity",
+        "Glosses": [
+         "god"
+        ],
+        "Comments": "Some translators have made a practice of trying to render the meaning of θεός[b] by terms which mean essentially demons or evil spirits, but this is a mistake, for though the gods of the ancient pagans may be regarded as having had no existence at all, nevertheless, the NT does not speak of them as being evil.|In those languages in which there is no contrast between ‘gods’ and ‘spirits,’ that is to say, in instances in which people believe only in indwelling spirits rather than in supernatural beings who have control over natural phenomena, it may be possible to distinguish ‘gods’ by speaking of them as ‘powerful spirits.’ In certain instances, therefore, the equivalent of ‘God’ ({L:θεός<SDBG:θεός:000000>}) is ‘the all-powerful Spirit.’"
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "04301003400030",
+       "04301003500008"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "002321001003000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "12.25",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "012",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Supernatural Beings and Powers"
+       }
+      ],
+      "LEXSubDomains": [
+       {
+        "DomainCode": "012001",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Supernatural Beings"
+       }
+      ],
+      "LEXForms": [
+       "θεά"
+      ],
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2021-08-13 10:39:47",
+        "LastEditedBy": "",
+        "DefinitionLong": "",
+        "DefinitionShort": "a female deity",
+        "Glosses": [
+         "goddess"
+        ],
+        "Comments": "In some languages it may seem quite strange to attribute female sex to a divine being. However, one can almost always say ‘a woman god’ or ‘a spirit like a woman’ or ‘a spirit thought of as being like a woman.’"
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "04401903700022"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "002321001004000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "12.15",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "012",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Supernatural Beings and Powers"
+       }
+      ],
+      "LEXSubDomains": [
+       {
+        "DomainCode": "012001",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Supernatural Beings"
+       }
+      ],
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": [
+       "υἱὸς τοῦ θεοῦ"
+      ],
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2021-08-13 10:39:47",
+        "LastEditedBy": "",
+        "DefinitionLong": "",
+        "DefinitionShort": "(a title applied to Jesus, literally: son of God, parallel in semantic structure to phrases consisting of υἱός followed by the genitive of class or kind; compare {L:υἱός<SDBG:υἱός:000004>}) one who has the essential characteristics and nature of God",
+        "Glosses": [
+         "Son of God"
+        ],
+        "Comments": "Before adopting a translation of υἱὸς τοῦ θεοῦ such as ‘Son of God,’ one must always investigate the extent to which such an expression might already be used in a particular language. For example, in the Tarahumara language of Mexico mankind is divided into two classes: (1) ‘sons of God,’ who are Tarahumaras and (2) ‘sons of the devil,’ all other people. In these circumstances it is necessary in translating υἱὸς τοῦ θεοῦ to use an expression which will identify ‘the unique Son of God’ or ‘the one who is truly the Son of God.’"
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "04300103400022",
+       "04300104900020",
+       "04300301800046",
+       "04300502500040",
+       "04301003600036",
+       "04301100400048",
+       "04301102700030",
+       "04301900700032",
+       "04302003100028"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "MainId": "002905000000000",
+  "Lemma": "κόσμος",
+  "Version": "0",
+  "HasAramaic": false,
+  "InLXX": true,
+  "AlphaPos": "κ",
+  "StrongCodes": [
+   "G2889"
+  ],
+  "Authors": [],
+  "Contributors": [],
+  "AlternateLemmas": [],
+  "MainLinks": [],
+  "Notes": [
+   {
+    "Caller": 1,
+    "LanguageCode": "en",
+    "LastEdited": "",
+    "LastEditedBy": "",
+    "References": [],
+    "Content": "The occurrences of γῆ[a], οἰκουμένη[a], and κόσμος[b] relate specifically to the known inhabited areas of the earth, which in the NT period included the countries bordering on the Mediterranean, the Fertile Crescent as far as the Indus Valley, and as far north in Europe as England and Scandinavia. This was the total known earth or world. Such a restriction to a known area of the earth is also true of terms used in some receptor languages, though the referents are obviously different. What is important is not the particular area of the earth, but the corresponding concept of the surface of the earth as the place of human habitation. It is possible that οἰκουμένη[a] differs slightly in meaning from γῆ[a] and κόσμος[b] in view of a somewhat greater emphasis or focus upon the civilized part of earth."
+   },
+   {
+    "Caller": 2,
+    "LanguageCode": "en",
+    "LastEdited": "",
+    "LastEditedBy": "",
+    "References": [
+     "04600600200016",
+     "04600600200032"
+    ],
+    "Content": "It is possible to understand κόσμος in {S:04600600200016} as referring to all mankind, but in view of certain contrasts which are implied in this context, it seems more satisfactory to understand κόσμος in a more limited sense of ‘people of the world.’"
+   },
+   {
+    "Caller": 3,
+    "LanguageCode": "en",
+    "LastEdited": "",
+    "LastEditedBy": "",
+    "References": [],
+    "Content": "κόσμος[f] may be regarded as a highly generic term for any and all kinds of decorations and adornments; or it may be considered as the process whereby people may adorn themselves (see {L:κοσμέω<SDBG:κοσμέω:000000>}, {L:κόσμος<SDBG:κόσμος:000004>}). κόσμος[f] is semantically complex, since it involves not only certain artifacts and the use of such artifacts, but also an abstract component of attractive appearance."
+   }
+  ],
+  "Localizations": null,
+  "Dates": null,
+  "ContributorNote": "",
+  "BaseForms": [
+   {
+    "BaseFormID": "002905001000000",
+    "PartsOfSpeech": [
+     "noun, m."
+    ],
+    "Inflections": [
+     {
+      "Lemma": "κόσμος",
+      "BaseFormIndex": 1,
+      "Form": "",
+      "Realizations": [
+       "-ου"
+      ],
+      "Comments": []
+     }
+    ],
+    "Constructs": null,
+    "Etymologies": null,
+    "RelatedLemmas": [
+     {
+      "Word": "κοσμέω",
+      "WordSenses": []
+     }
+    ],
+    "RelatedNames": null,
+    "MeaningsOfName": null,
+    "CrossReferences": null,
+    "BaseFormLinks": [],
+    "LEXMeanings": [
+     {
+      "LEXID": "002905001001000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "1.1",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "001",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Geographical Objects and Features"
+       }
+      ],
+      "LEXSubDomains": [
+       {
+        "DomainCode": "001001",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Universe, Creation"
+       }
+      ],
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2021-10-20 11:47:56",
+        "LastEditedBy": "",
+        "DefinitionLong": "",
+        "DefinitionShort": "the universe as an ordered structure",
+        "Glosses": [
+         "cosmos",
+         "universe"
+        ],
+        "Comments": "In many languages there is no specific term for the universe. The closest equivalent may simply be ‘all that exists.’ In other instances one may use a phrase such as ‘the world and all that is above it’ or ‘the sky and the earth.’ The concept of the totality of the universe may be expressed in some languages only as ‘everything that is on the earth and in the sky.’"
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "04300101000014",
+       "04301700500032",
+       "04301702400056"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "002905001002000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "1.39",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "001",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Geographical Objects and Features"
+       }
+      ],
+      "LEXSubDomains": [
+       {
+        "DomainCode": "001006",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "The Earth's Surface"
+       }
+      ],
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2021-10-20 11:47:56",
+        "LastEditedBy": "",
+        "DefinitionLong": "",
+        "DefinitionShort": "the surface of the earth as the dwelling place of mankind, in contrast with the heavens above and the world below{N:001}",
+        "Glosses": [
+         "earth",
+         "world"
+        ],
+        "Comments": ""
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "04300100900026",
+       "04300101000006",
+       "04300601400038",
+       "04301100900042",
+       "04301102700038",
+       "04301202500032",
+       "04301204600010",
+       "04301300100038",
+       "04301300100060",
+       "04301602800018",
+       "04301602800026",
+       "04301603300022",
+       "04301701100012",
+       "04301701100022",
+       "04301701300022",
+       "04301701500016",
+       "04301803700056",
+       "04302102500038"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "002905001003000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "41.38",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "041",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Behavior and Related States"
+       }
+      ],
+      "LEXSubDomains": [
+       {
+        "DomainCode": "041003",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Particular Patterns of Behavior"
+       }
+      ],
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2021-10-20 11:47:56",
+        "LastEditedBy": "",
+        "DefinitionLong": "",
+        "DefinitionShort": "the way humans typically conduct themselves in the world; the way things typically happen in human society",
+        "Glosses": [
+         "world system",
+         "the world’s standards",
+         "world"
+        ],
+        "Comments": "It may be particularly difficult to speak of the world being crucified ({S:04800601400038}), and therefore in a number of languages one must employ a somewhat fuller restructuring, for example, ‘because of Christ, the way in which people in this world live is as though it were dead as far as I am concerned, and I am dead, so to speak, as far as the way in which people in this world live.’"
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "04300802300036",
+       "04300802300050",
+       "04300903900020",
+       "04301203100010",
+       "04301203100022",
+       "04301402700024",
+       "04301403000020",
+       "04301501900008",
+       "04301501900032",
+       "04301501900050",
+       "04301601100016",
+       "04301603300038",
+       "04301701400034",
+       "04301701400048",
+       "04301701600006",
+       "04301701600024",
+       "04301803600022",
+       "04301803600032"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "002905001004000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "9.23",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "009",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "People"
+       }
+      ],
+      "LEXSubDomains": [
+       {
+        "DomainCode": "009001",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Human Beings"
+       }
+      ],
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2021-10-20 11:47:56",
+        "LastEditedBy": "",
+        "DefinitionLong": "",
+        "DefinitionShort": "(a figurative extension of meaning of {L:κόσμος<SDBG:κόσμος:000000>}[a] ‘cosmos, universe,’ {L:κόσμος<SDBG:κόσμος:000000>}) people associated with a world system and estranged from God",
+        "Glosses": [
+         "people of the world"
+        ],
+        "Comments": ""
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "04300101000026",
+       "04300102900042",
+       "04300301600014",
+       "04300301700020",
+       "04300301700028",
+       "04300301700038",
+       "04300301900024",
+       "04300404200048",
+       "04300603300032",
+       "04300605100074",
+       "04300700400038",
+       "04300700700008",
+       "04300801200026",
+       "04300802600046",
+       "04300900500008",
+       "04300900500018",
+       "04301003600018",
+       "04301201900028",
+       "04301204700042",
+       "04301204700052",
+       "04301401700014",
+       "04301401900010",
+       "04301402200038",
+       "04301403100010",
+       "04301501800006",
+       "04301501900014",
+       "04301501900062",
+       "04301600800012",
+       "04301602000024",
+       "04301602100058",
+       "04301700600024",
+       "04301700900016",
+       "04301701400018",
+       "04301701800012",
+       "04301701800024",
+       "04301702100042",
+       "04301702300032",
+       "04301702500010",
+       "04301802000016"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "002905001005000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "79.12",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "079",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Features of Objects"
+       }
+      ],
+      "LEXSubDomains": [
+       {
+        "DomainCode": "079004",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Beautiful, Ugly"
+       }
+      ],
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2021-10-20 11:47:56",
+        "LastEditedBy": "",
+        "DefinitionLong": "",
+        "DefinitionShort": "to cause something to be beautiful by decorating",
+        "Glosses": [
+         "to beautify",
+         "to adorn",
+         "to decorate",
+         "adornment",
+         "adorning"
+        ],
+        "Comments": "For another interpretation of κόσμος in {S:06000300300028}, see {L:κόσμος<SDBG:κόσμος:000005>}."
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "06000300300028"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "002905001006000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "6.188",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "006",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Artifacts"
+       }
+      ],
+      "LEXSubDomains": [
+       {
+        "DomainCode": "006018",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Adornments"
+       }
+      ],
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2021-10-20 11:47:56",
+        "LastEditedBy": "",
+        "DefinitionLong": "",
+        "DefinitionShort": "an object which serves to adorn or beautify{N:003}",
+        "Glosses": [
+         "adornment"
+        ],
+        "Comments": "Adornments may be described as ‘things to make one look beautiful’ or ‘things with which one tries to appear attractive.’ For another interpretation of κόσμος in {S:06000300300028}, see {L:κοσμέω<SDBG:κοσμέω:000000>}, {L:κόσμος<SDBG:κόσμος:000004>}."
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "06000300300028"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "002905001007000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "59.55",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "059",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Quantity"
+       }
+      ],
+      "LEXSubDomains": [
+       {
+        "DomainCode": "059006",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Abundance, Excess, Sparing"
+       }
+      ],
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2021-10-20 11:47:56",
+        "LastEditedBy": "",
+        "DefinitionLong": "",
+        "DefinitionShort": "(a figurative extension of meaning of {L:κόσμος<SDBG:κόσμος:000000>}[a] ‘world, universe,’ {L:κόσμος<SDBG:κόσμος:000000>}) a great sum of something, implying an almost incredible totality",
+        "Glosses": [
+         "a world of",
+         "a tremendous amount of"
+        ],
+        "Comments": "In some languages the phrase ὁ κόσμος τῆς ἀδικίας may be rendered as ‘the very symbol of evil,’ ‘a sign of what is truly evil,’ or ‘what is completely evil.’"
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "05900300600012"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "002905001008000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "12.44",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "012",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Supernatural Beings and Powers"
+       }
+      ],
+      "LEXSubDomains": [
+       {
+        "DomainCode": "012002",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Supernatural Powers"
+       }
+      ],
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": [
+       "αἰὼν τοῦ κόσμου τούτου"
+      ],
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2021-10-20 11:47:56",
+        "LastEditedBy": "",
+        "DefinitionLong": "",
+        "DefinitionShort": "title for supernatural forces and powers: a supernatural power having some particular role in controlling the destiny and activities of human beings",
+        "Glosses": [
+         "power",
+         "authority",
+         "lordship",
+         "ruler",
+         "wicked force"
+        ],
+        "Comments": "Some scholars have believed that it is possible to reconstruct at least in part some of the hierarchy represented by these various supernatural forces and powers, on the basis of the neoplatonic system of nine such powers arranged in three orders of three each. NT terminology and usage does not, however, lend itself to such a classification, and it is difficult, if not impossible, to determine what are the significant differences between these supernatural powers and forces.|For the most part, translators have endeavored to render the various terms in somewhat different ways, for example, ἐξουσία as ‘authority’; δύναμις as ‘power’; κυριότης as ‘ruler’; and phrases such as τὰ πνευματικὰ τῆς πονηρίας ἐν τοῖς ἐπουρανίοις as ‘wicked spiritual forces in the heavenly world.’ In a number of languages, however, there are simply not enough terms to designate various kinds of powers, authorities, and forces which could be employed in speaking of such supernatural impersonal powers. Accordingly, some translators have simply used a phrase such as ‘any and all kinds of supernatural powers.’ Where it is possible to make certain lexical distinctions between terms and phrases, this, of course, should be done, but in a number of contexts this may be impossible, and accordingly, some explanation in a marginal note may be required if the reader is to understand satisfactorily the intent of the passages in question.|In some instances a measure of meaning may be obtained by somewhat paraphrastic expressions. For example, {S:04900200200018} is rendered in some languages as ‘at that time you lived in the way in which the spirit that governs this world dictated you should live. This is the way the one who rules over the power in space commanded you to live. This is the very spirit that now commands the people who disobey God.’"
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "04900200200018"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "MainId": "003076000000000",
+  "Lemma": "λόγος",
+  "Version": "0",
+  "HasAramaic": false,
+  "InLXX": true,
+  "AlphaPos": "λ",
+  "StrongCodes": [
+   "G3056"
+  ],
+  "Authors": [],
+  "Contributors": [],
+  "AlternateLemmas": [],
+  "MainLinks": [],
+  "Notes": [
+   {
+    "Caller": 1,
+    "LanguageCode": "en",
+    "LastEdited": "",
+    "LastEditedBy": "",
+    "References": [],
+    "Content": "λόγος[c], particularly in contexts such as {S:05100301600004} and {S:04401902000014}, represents a highly specialized meaning of λόγος in the NT. Compare {S:04100200200026}, ἐλάλει αὐτοῖς τὸν λόγον ‘he talked to them about the gospel,’ and {S:04200100200000}, ὑπηρέται γενόμενοι τοῦ λόγου ‘being servants of the good news.’"
+   },
+   {
+    "Caller": 2,
+    "LanguageCode": "en",
+    "LastEdited": "",
+    "LastEditedBy": "",
+    "References": [],
+    "Content": "λόγος[d] appears to differ from γράμμα[b] ({L:γράμμα<SDBG:γράμμα:000001>}) in denoting a somewhat more formal treatment of the subject matter."
+   },
+   {
+    "Caller": 3,
+    "LanguageCode": "en",
+    "LastEdited": "",
+    "LastEditedBy": "",
+    "References": [
+     "04402002400006"
+    ],
+    "Content": "In {S:04402002400004} the negation οὐδενός has been syntactically combined with λόγου rather than with τιμίαν, with which it is semantically more closely connected. Compare English ‘I didn’t think he would go’ in contrast with ‘I thought he would not go.’"
+   }
+  ],
+  "Localizations": null,
+  "Dates": null,
+  "ContributorNote": "",
+  "BaseForms": [
+   {
+    "BaseFormID": "003076001000000",
+    "PartsOfSpeech": [
+     "noun, m."
+    ],
+    "Inflections": [
+     {
+      "Lemma": "λόγος",
+      "BaseFormIndex": 1,
+      "Form": "",
+      "Realizations": [
+       "-ου"
+      ],
+      "Comments": []
+     }
+    ],
+    "Constructs": null,
+    "Etymologies": null,
+    "RelatedLemmas": [
+     {
+      "Word": "λέγω",
+      "WordSenses": []
+     }
+    ],
+    "RelatedNames": null,
+    "MeaningsOfName": null,
+    "CrossReferences": null,
+    "BaseFormLinks": [],
+    "LEXMeanings": [
+     {
+      "LEXID": "003076001001000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "33.98",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "033",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Communication"
+       }
+      ],
+      "LEXSubDomains": [
+       {
+        "DomainCode": "033006",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Speak, Talk"
+       }
+      ],
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2021-11-12 11:13:35",
+        "LastEditedBy": "",
+        "DefinitionLong": "",
+        "DefinitionShort": "that which has been stated or said, with primary focus upon the content of the communication",
+        "Glosses": [
+         "word",
+         "saying",
+         "message",
+         "statement",
+         "question"
+        ],
+        "Comments": "Any difference of meaning between λόγος[a] and {L:ῥῆμα<SDBG:ῥῆμα:000001>}[b] would be only a matter of stylistic usage.|In {S:04002102400020} λόγος may be rendered as ‘question’ in view of the preceding {L:ἐρωτάω<SDBG:ἐρωτάω:000000>}[a] ‘to ask’ ({L:ἐπερωτάω<SDBG:ἐπερωτάω:000000>}, {L:ἐρωτάω<SDBG:ἐρωτάω:000000>})."
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "04300202200038",
+       "04300403700010",
+       "04300403900028",
+       "04300404100014",
+       "04300405000028",
+       "04300502400016",
+       "04300503800006",
+       "04300606000024",
+       "04300703600008",
+       "04300704000014",
+       "04300803100030",
+       "04300803700024",
+       "04300804300028",
+       "04300805100018",
+       "04300805200044",
+       "04300805500048",
+       "04301001900018",
+       "04301203800006",
+       "04301402300022",
+       "04301402400012",
+       "04301502000006",
+       "04301502000046",
+       "04301502500010",
+       "04301700600040",
+       "04301701400010",
+       "04301701700014",
+       "04301800900008",
+       "04301803200006",
+       "04301900800016",
+       "04301901300012",
+       "04302102300010"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "003076001002000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "33.99",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "033",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Communication"
+       }
+      ],
+      "LEXSubDomains": [
+       {
+        "DomainCode": "033006",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Speak, Talk"
+       }
+      ],
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2021-11-12 11:13:35",
+        "LastEditedBy": "",
+        "DefinitionLong": "",
+        "DefinitionShort": "the act of speaking",
+        "Glosses": [
+         "speaking",
+         "speech"
+        ],
+        "Comments": ""
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "04401401200032",
+       "04401503200020"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "003076001003000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "33.260",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "033",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Communication"
+       }
+      ],
+      "LEXSubDomains": [
+       {
+        "DomainCode": "033019",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Preach, Proclaim"
+       }
+      ],
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2021-11-12 11:13:35",
+        "LastEditedBy": "",
+        "DefinitionLong": "",
+        "DefinitionShort": "the content of what is preached about Christ or about the good news{N:001}",
+        "Glosses": [
+         "what is preached",
+         "gospel"
+        ],
+        "Comments": ""
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "04301003500016",
+       "04301204800030",
+       "04301402400024",
+       "04301500300014",
+       "04301702000028"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "003076001004000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "33.51",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "033",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Communication"
+       }
+      ],
+      "LEXSubDomains": [
+       {
+        "DomainCode": "033005",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Written Language"
+       }
+      ],
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2021-11-12 11:13:35",
+        "LastEditedBy": "",
+        "DefinitionLong": "",
+        "DefinitionShort": "a relatively formal and systematic treatment of a subject{N:002}",
+        "Glosses": [
+         "treatise",
+         "book",
+         "account"
+        ],
+        "Comments": ""
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "04200300400010",
+       "04400100100008"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "003076001005000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "33.100",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "033",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Communication"
+       }
+      ],
+      "LEXSubDomains": [
+       {
+        "DomainCode": "033006",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Speak, Talk"
+       }
+      ],
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2021-11-12 11:13:35",
+        "LastEditedBy": "",
+        "DefinitionLong": "",
+        "DefinitionShort": "a title for Jesus in the Gospel of John as a reference to the content of God’s revelation and as a verbal echo of the use of the verbs meaning ‘to speak’ in Genesis 1 and in many utterances of the prophets",
+        "Glosses": [
+         "Word",
+         "Message"
+        ],
+        "Comments": ""
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "04300100100010",
+       "04300100100016",
+       "04300100100034",
+       "04300101400006"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "003076001006000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "57.228",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "057",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Possess, Transfer, Exchange"
+       }
+      ],
+      "LEXSubDomains": [
+       {
+        "DomainCode": "057020",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Keep Records"
+       }
+      ],
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2021-11-12 11:13:35",
+        "LastEditedBy": "",
+        "DefinitionLong": "",
+        "DefinitionShort": "a record of assets and liabilities",
+        "Glosses": [
+         "account",
+         "credit",
+         "debit"
+        ],
+        "Comments": "The phrase εἰς λόγον in {S:05000401700026} is a technical expression referring to the settlement of an account and indicates that this is a credit to the account. Accordingly, one may properly translate λόγον as ‘the amount of an account.’"
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "04001203600030",
+       "04001802300026"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "003076001007000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "89.18",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "089",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Relations"
+       }
+      ],
+      "LEXSubDomains": [
+       {
+        "DomainCode": "089007",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Cause and/or Reason"
+       }
+      ],
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2021-11-12 11:13:35",
+        "LastEditedBy": "",
+        "DefinitionLong": "",
+        "DefinitionShort": "a reason, with the implication of some verbal formulation",
+        "Glosses": [
+         "reason"
+        ],
+        "Comments": ""
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "04000503200026",
+       "04401002900018"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "003076001008000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "13.115",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "013",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Be, Become, Exist, Happen"
+       }
+      ],
+      "LEXSubDomains": [
+       {
+        "DomainCode": "013004",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Happen"
+       }
+      ],
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2021-11-12 11:13:35",
+        "LastEditedBy": "",
+        "DefinitionLong": "",
+        "DefinitionShort": "a happening to which one may refer",
+        "Glosses": [
+         "matter",
+         "thing",
+         "event"
+        ],
+        "Comments": ""
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "04100503600012",
+       "04100901000006"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "003076001009000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "30.13",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "030",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Think"
+       }
+      ],
+      "LEXSubDomains": [
+       {
+        "DomainCode": "030001",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "To Think, Thought"
+       }
+      ],
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2021-11-12 11:13:35",
+        "LastEditedBy": "",
+        "DefinitionLong": "",
+        "DefinitionShort": "that which is thought to be true but is not necessarily so",
+        "Glosses": [
+         "appearance",
+         "to seem to be"
+        ],
+        "Comments": ""
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "05100202300006"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "003076001010000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "56.7",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "056",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Courts and Legal Procedures"
+       }
+      ],
+      "LEXSubDomains": [
+       {
+        "DomainCode": "056003",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Accusation"
+       }
+      ],
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2021-11-12 11:13:35",
+        "LastEditedBy": "",
+        "DefinitionLong": "",
+        "DefinitionShort": "a formal declaration of charges against someone in court",
+        "Glosses": [
+         "charges",
+         "accusation",
+         "declaration of wrongdoing"
+        ],
+        "Comments": ""
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "04401903800026"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "003076001011000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "28.25",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "028",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Know"
+       }
+      ],
+      "LEXSubDomains": [
+       {
+        "DomainCode": "028002",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Known [the content of knowledge]"
+       }
+      ],
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": [
+       "λόγος τρέχει"
+      ],
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2021-11-12 11:13:35",
+        "LastEditedBy": "",
+        "DefinitionLong": "",
+        "DefinitionShort": "(an idiom, literally: word runs) a message which becomes widely and rapidly known",
+        "Glosses": [
+         "for a message to spread rapidly",
+         "to be known quickly"
+        ],
+        "Comments": ""
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "05300300100018"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "003076001012000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "31.2",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "031",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Hold a View, Believe, Trust"
+       }
+      ],
+      "LEXSubDomains": [
+       {
+        "DomainCode": "031001",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Have an Opinion, Hold a View"
+       }
+      ],
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": [
+       "λόγου ποιέομαι"
+      ],
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2021-11-12 11:13:35",
+        "LastEditedBy": "",
+        "DefinitionLong": "",
+        "DefinitionShort": "(an idiom, literally: to make of reason) to have an opinion based on some reason",
+        "Glosses": [
+         "to consider",
+         "to regard",
+         "to hold a view",
+         "to be of the opinion"
+        ],
+        "Comments": ""
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "04402002400006{N:003}"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "MainId": "003684000000000",
+  "Lemma": "οὕτω",
+  "Version": "0",
+  "HasAramaic": false,
+  "InLXX": false,
+  "AlphaPos": "ο",
+  "StrongCodes": [
+   "G3779"
+  ],
+  "Authors": [],
+  "Contributors": [],
+  "AlternateLemmas": [
+   "οὕτως"
+  ],
+  "MainLinks": [],
+  "Notes": [],
+  "Localizations": null,
+  "Dates": null,
+  "ContributorNote": "",
+  "BaseForms": [
+   {
+    "BaseFormID": "003684001000000",
+    "PartsOfSpeech": [
+     "advb."
+    ],
+    "Inflections": null,
+    "Constructs": null,
+    "Etymologies": null,
+    "RelatedLemmas": [
+     {
+      "Word": "οὗτος",
+      "WordSenses": []
+     }
+    ],
+    "RelatedNames": null,
+    "MeaningsOfName": null,
+    "CrossReferences": null,
+    "BaseFormLinks": [],
+    "LEXMeanings": [
+     {
+      "LEXID": "003684001001000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "61.9",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "061",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Sequence"
+       }
+      ],
+      "LEXSubDomains": null,
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2022-01-28 20:04:15",
+        "LastEditedBy": "",
+        "DefinitionLong": "",
+        "DefinitionShort": "with reference to that which precedes",
+        "Glosses": [
+         "so",
+         "thus",
+         "in this way"
+        ],
+        "Comments": ""
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "04300400600030",
+       "04300502100020",
+       "04300502600018",
+       "04300704600012",
+       "04301104800008",
+       "04301205000038",
+       "04301302500008",
+       "04301802200028"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "003684001002000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "61.10",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "061",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Sequence"
+       }
+      ],
+      "LEXSubDomains": null,
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2022-01-28 20:04:15",
+        "LastEditedBy": "",
+        "DefinitionLong": "",
+        "DefinitionShort": "referring to that which follows (compare {L:οὕτω<SDBG:οὕτω:000000>})",
+        "Glosses": [
+         "the following",
+         "as follows"
+        ],
+        "Comments": ""
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "04300301600002",
+       "04302100100034"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "003684001003000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "78.4",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "078",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Degree"
+       }
+      ],
+      "LEXSubDomains": [
+       {
+        "DomainCode": "078001",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Much, Little [Positive-Negative Degree]"
+       }
+      ],
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2022-01-28 20:04:15",
+        "LastEditedBy": "",
+        "DefinitionLong": "",
+        "DefinitionShort": "a relatively high degree, presumably in keeping with the context",
+        "Glosses": [
+         "so",
+         "so much"
+        ],
+        "Comments": ""
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "04100900300032",
+       "04401902000002"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "MainId": "005098000000000",
+  "Lemma": "υἱός",
+  "Version": "0",
+  "HasAramaic": false,
+  "InLXX": true,
+  "AlphaPos": "υ",
+  "StrongCodes": [
+   "G5207"
+  ],
+  "Authors": [],
+  "Contributors": [],
+  "AlternateLemmas": [],
+  "MainLinks": [],
+  "Notes": [
+   {
+    "Caller": 1,
+    "LanguageCode": "en",
+    "LastEdited": "",
+    "LastEditedBy": "",
+    "References": [],
+    "Content": "The shift of meaning from υἱός[a] son ({L:υἱός<SDBG:υἱός:000000>}) to υἱός[c] male descendant bears an interesting shift in the distinctive feature of generational succession, for in the case of υἱός[a] the denotation is of one who is one following generation removed from the reference person, while in the case of υἱός[c] the individual is several generations separated from the reference person."
+   }
+  ],
+  "Localizations": null,
+  "Dates": null,
+  "ContributorNote": "",
+  "BaseForms": [
+   {
+    "BaseFormID": "005098001000000",
+    "PartsOfSpeech": [
+     "noun, m."
+    ],
+    "Inflections": [
+     {
+      "Lemma": "υἱός",
+      "BaseFormIndex": 1,
+      "Form": "",
+      "Realizations": [
+       "-οῦ"
+      ],
+      "Comments": []
+     }
+    ],
+    "Constructs": null,
+    "Etymologies": null,
+    "RelatedLemmas": [
+     {
+      "Word": "υἱοθεσία",
+      "WordSenses": []
+     }
+    ],
+    "RelatedNames": null,
+    "MeaningsOfName": null,
+    "CrossReferences": null,
+    "BaseFormLinks": [],
+    "LEXMeanings": [
+     {
+      "LEXID": "005098001001000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "10.42",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "010",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Kinship Terms"
+       }
+      ],
+      "LEXSubDomains": [
+       {
+        "DomainCode": "010002",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Kinship Relations Involving Successive Generations"
+       }
+      ],
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2022-04-18 08:45:32",
+        "LastEditedBy": "",
+        "DefinitionLong": "",
+        "DefinitionShort": "an immediate male offspring",
+        "Glosses": [
+         "son"
+        ],
+        "Comments": ""
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "04300104200030",
+       "04300104500038",
+       "04300400500036",
+       "04300401200042",
+       "04300404600040",
+       "04300404700046",
+       "04300405000014",
+       "04300405300034",
+       "04300604200016",
+       "04300803500026",
+       "04300901900016",
+       "04300902000026"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "005098001002000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "9.46",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "009",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "People"
+       }
+      ],
+      "LEXSubDomains": [
+       {
+        "DomainCode": "009005",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Persons For Whom There Is Affectionate Concern"
+       }
+      ],
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2022-04-18 08:45:32",
+        "LastEditedBy": "",
+        "DefinitionLong": "",
+        "DefinitionShort": "(extension of meaning of {L:υἱός<SDBG:υἱός:000000>}[a] ‘son,’ {L:υἱός<SDBG:υἱός:000000>}) a person of any age for whom there is a special relationship of endearment and association",
+        "Glosses": [
+         "my child",
+         "my dear friend",
+         "my dear man",
+         "my dear one",
+         "my dear lad"
+        ],
+        "Comments": "The usage of υἱός in {S:05801200500016} reflects the relationship between a spiritual father or teacher and a follower."
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "04301902600036"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "005098001003000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "10.30",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "010",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Kinship Terms"
+       }
+      ],
+      "LEXSubDomains": [
+       {
+        "DomainCode": "010002",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Kinship Relations Involving Successive Generations"
+       }
+      ],
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2022-04-18 08:45:32",
+        "LastEditedBy": "",
+        "DefinitionLong": "",
+        "DefinitionShort": "(an extended meaning of {L:υἱός<SDBG:υἱός:000000>}[a] ‘son,’ {L:υἱός<SDBG:υἱός:000000>}) a non-immediate male descendant (possibly involving a gap of several generations){N:001}",
+        "Glosses": [
+         "male descendant"
+        ],
+        "Comments": "Though υἱός[c] is often translated as ‘son,’ speaking, for example, of ‘Joseph son of David,’ this may be very misleading in some languages, since readers would assume that a ‘son’ belonged to an immediately following generation. In some instances a term such as ‘great grandson’ is generalized to mean any individual in the third or in any one of a number of succeeding generations. In place of a phrase such as ‘descendant of David,’ it is sometimes necessary to invert the expression to read ‘David was one of his ancestors.’"
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "04000100100010",
+       "04000100100014"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "005098001004000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "4.9",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "004",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Animals"
+       }
+      ],
+      "LEXSubDomains": [
+       {
+        "DomainCode": "004",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Animals"
+       }
+      ],
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2022-04-18 08:45:32",
+        "LastEditedBy": "",
+        "DefinitionLong": "",
+        "DefinitionShort": "the male offspring of an animal (occurring in the NT only with {L:ὑποζύγιον<SDBG:ὑποζύγιον:000000>} ‘beast of burden,’ {L:ὑποζύγιον<SDBG:ὑποζύγιον:000000>})",
+        "Glosses": [
+         "foal",
+         "offspring"
+        ],
+        "Comments": "See the discussion of {S:04002100500038} in {L:ὑποζύγιον<SDBG:ὑποζύγιον:000000>}."
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "04002100500038"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "005098001005000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "9.4",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "009",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "People"
+       }
+      ],
+      "LEXSubDomains": [
+       {
+        "DomainCode": "009001",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Human Beings"
+       }
+      ],
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2022-04-18 08:45:32",
+        "LastEditedBy": "",
+        "DefinitionLong": "",
+        "DefinitionShort": "(followed by the genitive of class or kind) a person of a class or kind, specified by the following genitive construction",
+        "Glosses": [
+         "son of …",
+         "person of …",
+         "one who is …"
+        ],
+        "Comments": "For a discussion of υἱὸς τοῦ θεοῦ, see {L:θεός<SDBG:θεός:000003>}, {L:υἱός<SDBG:υἱός:000015>}.|In most languages it is difficult, if not impossible, to represent adequately the meaning of such expressions consisting of the formula ‘son of …’ without making some significant adjustments. For example, ‘your sons’ in {S:04001202700020} may be rendered as ‘your followers.’ In {S:04401301000018} ‘son of the Devil’ may be rendered as ‘you are like the Devil,’ while in {S:04201600800028} ‘sons of this age’ may be readily translated as ‘people who are typical of this age.’ In {S:04002301500044} ‘son of Gehenna’ may be rendered as ‘you who deserve to go to hell,’ and in {S:04100301700038} ‘sons of thunder’ may be rendered as ‘men who are like thunder’ or ‘thunderous persons.’ For idiomatic expressions involving ‘sons of …,’ see {L:υἱός<SDBG:υἱός:000009>}, {L:τέκνον<SDBG:τέκνον:000006>}, {L:υἱός<SDBG:υἱός:000012>}, {L:φῶς<SDBG:φῶς:000003>}, and {L:αἰών<SDBG:αἰών:000008>}, {L:υἱός<SDBG:υἱός:000010>}."
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "04301701200050"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "005098001006000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "36.39",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "036",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Guide, Discipline, Follow"
+       }
+      ],
+      "LEXSubDomains": [
+       {
+        "DomainCode": "036004",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Follow, Be a Disciple"
+       }
+      ],
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2022-04-18 08:45:32",
+        "LastEditedBy": "",
+        "DefinitionLong": "",
+        "DefinitionShort": "(a figurative extension of meaning of {L:υἱός<SDBG:υἱός:000000>}[a] ‘son,’ {L:υἱός<SDBG:υἱός:000000>}) one who is a disciple or follower of someone, with the implication of being like the one whom he follows (a reflection of the Semitic use of υἱός in the expression son of)",
+        "Glosses": [
+         "disciple",
+         "follower"
+        ],
+        "Comments": "In {S:06000501300020} the meaning of the expression Μᾶρκος ὁ υἱός μου, literally ‘Mark, my son,’ may be ‘Mark, my disciple’ or ‘Mark, my follower.’ On the other hand, υἱός may simply be a means of referring to a younger person in an affectionate manner (see {L:παιδίον<SDBG:παιδίον:000002>}, {L:τεκνίον<SDBG:τεκνίον:000000>}, {L:τέκνον<SDBG:τέκνον:000003>}, {L:υἱός<SDBG:υἱός:000001>})."
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "04001202700020",
+       "04201101900020"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "005098001007000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "11.69",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "011",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Groups and Classes of Persons and Members of Such Groups and Classes"
+       }
+      ],
+      "LEXSubDomains": [
+       {
+        "DomainCode": "011003",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Socio-Political"
+       }
+      ],
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2022-04-18 08:45:32",
+        "LastEditedBy": "",
+        "DefinitionLong": "",
+        "DefinitionShort": "a member of a sociopolitical group with some presumed ethnic relationship",
+        "Glosses": [
+         "citizen"
+        ],
+        "Comments": ""
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "04001702500058",
+       "04001702600030"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "005098001008000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "58.26",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "058",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Nature, Class, Example"
+       }
+      ],
+      "LEXSubDomains": [
+       {
+        "DomainCode": "058004",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Class, Kind"
+       }
+      ],
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": null,
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2022-04-18 08:45:32",
+        "LastEditedBy": "",
+        "DefinitionLong": "",
+        "DefinitionShort": "a kind or class of persons, with the implication of possessing certain derived characteristics",
+        "Glosses": [
+         "son of",
+         "offspring of",
+         "child of",
+         "kind of",
+         "one who has the characteristics of",
+         "person of"
+        ],
+        "Comments": ""
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "04301701200050"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "005098001009000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "11.58",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "011",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Groups and Classes of Persons and Members of Such Groups and Classes"
+       }
+      ],
+      "LEXSubDomains": [
+       {
+        "DomainCode": "011003",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Socio-Political"
+       }
+      ],
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": [
+       "υἱοὶ Ἰσραήλ"
+      ],
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2022-04-18 08:45:32",
+        "LastEditedBy": "",
+        "DefinitionLong": "",
+        "DefinitionShort": "(an idiom, literally: sons of Israel) the people of Israel as an ethnic entity",
+        "Glosses": [
+         "the people of Israel",
+         "the nation of Israel"
+        ],
+        "Comments": "In translating the expression ‘the people of Israel’ it may be necessary to use an appositional phrase, for example, ‘the people, namely, Israel’ or a relative clause which also serves an appositional function, for example, ‘the people who are Israel.’ In some languages it may be preferable to use a term such as ‘nation’ followed by some expression which will indicate that Israel is simply the name of the nation, for example, ‘the nation called Israel.’"
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "04002700900044",
+       "04200101600008"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "005098001010000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "11.13",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "011",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Groups and Classes of Persons and Members of Such Groups and Classes"
+       }
+      ],
+      "LEXSubDomains": [
+       {
+        "DomainCode": "011002",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Socio-Religious"
+       }
+      ],
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": [
+       "υἱοὶ τῆς βασιλείας"
+      ],
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2022-04-18 08:45:32",
+        "LastEditedBy": "",
+        "DefinitionLong": "",
+        "DefinitionShort": "(an idiom, literally: sons of the kingdom) people who should properly be or were traditionally regarded as a part of the kingdom of God",
+        "Glosses": [
+         "people of God’s kingdom",
+         "God’s people"
+        ],
+        "Comments": "In a number of languages a literal rendering of ‘sons of the kingdom’ would be relatively meaningless. It is normally possible to use a descriptive phrase in contexts such as {S:04000801200006}, for example, ‘those who should be a part of the kingdom of God’ or ‘those over whom God should be ruling.’ In this context, as well as in most others, the Greek term traditionally rendered ‘kingdom’ (in speaking of ‘the kingdom of God’) points essentially to the rule of God rather than to any place or time. See also {L:βασιλεία<SDBG:βασιλεία:000000>}, {L:βασιλεύω<SDBG:βασιλεύω:000000>}."
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "04000801200006",
+       "04001303800028"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "005098001011000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "11.16",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "011",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Groups and Classes of Persons and Members of Such Groups and Classes"
+       }
+      ],
+      "LEXSubDomains": [
+       {
+        "DomainCode": "011002",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Socio-Religious"
+       }
+      ],
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": [
+       "υἱοὶ τοῦ αἰῶνος τούτου"
+      ],
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2022-04-18 08:45:32",
+        "LastEditedBy": "",
+        "DefinitionLong": "",
+        "DefinitionShort": "(an idiom, literally: sons of this age) persons who hold to the value system of the world",
+        "Glosses": [
+         "non-religious people",
+         "people of this world",
+         "people of this age"
+        ],
+        "Comments": "In some instances ‘the people of this world’ may be rendered as ‘the people who live like most people in the world’ or ‘the people who are concerned only about what people say.’ Sometimes the identification with the world is expressed in contrast with people’s attitude concerning God, for example, ‘people who have no use for God.’"
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "04201600800028",
+       "04202003400014"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "005098001012000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "11.7",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "011",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Groups and Classes of Persons and Members of Such Groups and Classes"
+       }
+      ],
+      "LEXSubDomains": [
+       {
+        "DomainCode": "011001",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "General"
+       }
+      ],
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": [
+       "υἱοὶ τοῦ νυμφῶνος"
+      ],
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2022-04-18 08:45:32",
+        "LastEditedBy": "",
+        "DefinitionLong": "",
+        "DefinitionShort": "(an idiom, literally: sons of the wedding hall) guests at a wedding, or more specifically, friends of the bridegroom participating in wedding festivities",
+        "Glosses": [
+         "wedding guests or friends of the bridegroom"
+        ],
+        "Comments": "A literal rendering of the idiom ‘sons of the wedding hall’ has often been seriously misunderstood, for example, the bride’s children born prior to the marriage."
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "04000901500018",
+       "04100201900018"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "005098001013000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "11.14",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "011",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Groups and Classes of Persons and Members of Such Groups and Classes"
+       }
+      ],
+      "LEXSubDomains": [
+       {
+        "DomainCode": "011002",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Socio-Religious"
+       }
+      ],
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": [
+       "υἱοὶ τοῦ φωτός",
+       "υἱοὶ τῆς ἡμέρας"
+      ],
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2022-04-18 08:45:32",
+        "LastEditedBy": "",
+        "DefinitionLong": "",
+        "DefinitionShort": "(idioms, literally: sons of the light, and: sons of the day) persons to whom the truth of God has been revealed and who are presumably living according to such truth. See also {L:υἱός<SDBG:υἱός:000004>} and {L:θεός<SDBG:θεός:000003>}, {L:υἱός<SDBG:υἱός:000015>}",
+        "Glosses": [
+         "sons of the light",
+         "children of the light",
+         "people of God"
+        ],
+        "Comments": "In a number of languages it is difficult to speak of ‘light’ in the metaphorical sense of the truth that comes from God. Such truth is not to be equated with knowledge, but with the principles and practices of right moral behavior. Because of these difficulties in speaking of ‘truth’ as ‘light,’ a number of translators have preferred to use the expression ‘people of God’ for the phrases υἱοὶ τοῦ φωτός, υἱοὶ τῆς ἡμέρας, and τέκνα φωτός. In some instances, however, it is possible to employ ‘light,’ if this is described as ‘light that comes from God’ or even ‘the true light from God.’|Though there are two expressions, υἱοὶ φωτός and υἱοὶ ἡμέρας, in {S:05200500500016}, there does not seem to be any significant difference in meaning. The two phrases simply supplement and reinforce each other."
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "04301203600020"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "005098001014000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "9.2",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "009",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "People"
+       }
+      ],
+      "LEXSubDomains": [
+       {
+        "DomainCode": "009001",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Human Beings"
+       }
+      ],
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": [
+       "υἱοὶ τῶν ἀνθρώπων"
+      ],
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2022-04-18 08:45:32",
+        "LastEditedBy": "",
+        "DefinitionLong": "",
+        "DefinitionShort": "(a Semitic idiom, literally: sons of men) human beings (equivalent in denotative meaning to {L:ἄνθρωπος<SDBG:ἄνθρωπος:000000>}[a], {L:ἀνήρ<SDBG:ἀνήρ:000001>}, {L:ἄνθρωπος<SDBG:ἄνθρωπος:000000>})",
+        "Glosses": [
+         "people",
+         "mankind"
+        ],
+        "Comments": "It is rare indeed that one can reproduce literally the Semitic phrase ‘sons of men,’ since the expression is likely to be interpreted as relating only to the male offspring of fathers."
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "04100302800016",
+       "04900300500014"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "005098001015000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "9.3",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "009",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "People"
+       }
+      ],
+      "LEXSubDomains": [
+       {
+        "DomainCode": "009001",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Human Beings"
+       }
+      ],
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": [
+       "υἱὸς τοῦ ἀνθρώπου"
+      ],
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2022-04-18 08:45:32",
+        "LastEditedBy": "",
+        "DefinitionLong": "",
+        "DefinitionShort": "a title with Messianic implications used by Jesus concerning himself",
+        "Glosses": [
+         "Son of Man"
+        ],
+        "Comments": "This title ‘Son of Man’ served not only to affirm but also to hide Christ’s Messianic role.|In a number of languages there are serious complications involved in a literal translation of υἱὸς τοῦ ἀνθρώπου ‘Son of Man.’ In the first place, this is likely to be understood in a more or less literal sense of ‘son of a man’ and thus a denial of the virgin birth. Such is particularly true in languages which have two words for ‘son,’ one meaning ‘son of a man’ and the other, ‘son of a woman.’ Under such circumstances, a literal translation would be a clear denial of the virgin birth."
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "04300105100044",
+       "04300301300030",
+       "04300301400028",
+       "04300502700016",
+       "04300602700034",
+       "04300605300032",
+       "04300606200010",
+       "04300802800018",
+       "04300903500030",
+       "04301202300026",
+       "04301203400052",
+       "04301203400066",
+       "04301303100018"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "005098001016000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "12.15",
+      "LEXIndent": 0,
+      "LEXDomains": [
+       {
+        "DomainCode": "012",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Supernatural Beings and Powers"
+       }
+      ],
+      "LEXSubDomains": [
+       {
+        "DomainCode": "012001",
+        "DomainSource": "",
+        "DomainSourceCode": "",
+        "Domain": "Supernatural Beings"
+       }
+      ],
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": [
+       "υἱὸς τοῦ θεοῦ"
+      ],
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2022-04-18 08:45:32",
+        "LastEditedBy": "",
+        "DefinitionLong": "",
+        "DefinitionShort": "(a title applied to Jesus, literally: son of God; parallel in semantic structure to phrases consisting of υἱός followed by the genitive of class or kind; compare {L:υἱός<SDBG:υἱός:000004>}) one who has the essential characteristics and nature of God",
+        "Glosses": [
+         "Son of God"
+        ],
+        "Comments": "Before adopting a translation of υἱὸς τοῦ θεοῦ such as ‘Son of God,’ one must always investigate the extent to which such an expression might already be used in a particular language. For example, in the Tarahumara language of Mexico mankind is divided into two classes: (1) ‘sons of God,’ who are Tarahumaras and (2) ‘sons of the devil,’ all other people. In these circumstances it is necessary in translating υἱὸς τοῦ θεοῦ to use an expression which will identify ‘the unique Son of God’ or ‘the one who is truly the Son of God.’"
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "04300103400018",
+       "04300104900016",
+       "04300301600020",
+       "04300301700014",
+       "04300301800042",
+       "04300303500010",
+       "04300303600010",
+       "04300303600026",
+       "04300501900030",
+       "04300501900070",
+       "04300502000012",
+       "04300502100026",
+       "04300502200026",
+       "04300502300010",
+       "04300502300028",
+       "04300502500036",
+       "04300502600024",
+       "04300604000028",
+       "04300803600008",
+       "04301003600032",
+       "04301100400044",
+       "04301102700026",
+       "04301401300036",
+       "04301700100040",
+       "04301700100046",
+       "04301900700030",
+       "04302003100024"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     },
+     {
+      "LEXID": "005098001017000",
+      "LEXIsBiblicalTerm": null,
+      "LEXEntryCode": "94.22",
+      "LEXIndent": 0,
+      "LEXDomains": null,
+      "LEXSubDomains": null,
+      "LEXForms": null,
+      "LEXValencies": null,
+      "LEXCollocations": [
+       "υἱὸς Δαυίδ"
+      ],
+      "LEXSynonyms": null,
+      "LEXAntonyms": null,
+      "LEXCrossReferences": null,
+      "LEXSenses": [
+       {
+        "LanguageCode": "en",
+        "LastEdited": "2022-04-18 08:45:32",
+        "LastEditedBy": "",
+        "DefinitionLong": "",
+        "DefinitionShort": "a title applied to Jesus, with Messianic implications, emphasizing Jesus’ link to David",
+        "Glosses": [
+         "son of David"
+        ],
+        "Comments": ""
+       }
+      ],
+      "LEXIllustrations": null,
+      "LEXReferences": [
+       "04000100100010",
+       "04000902700030"
+      ],
+      "LEXLinks": null,
+      "LEXImages": null,
+      "LEXVideos": null,
+      "LEXCoordinates": null,
+      "LEXParallels": null,
+      "LEXCoreDomains": null,
+      "CONMeanings": null
+     }
+    ]
+   }
+  ]
+ }
+]

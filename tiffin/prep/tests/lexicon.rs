@@ -1,0 +1,259 @@
+//! UBS's dictionaries as lexicons: entries by Strong's number or lemma, and
+//! a Bible's word at its verse led to its entry and the sense it has there.
+
+use std::path::PathBuf;
+
+use tiffin::{Container, Library, Shelf, Value};
+
+fn fixture(path: &str) -> Container {
+    Container::read(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../tests/fixtures")
+            .join(path),
+    )
+    .unwrap()
+}
+
+fn library() -> Library {
+    let library = Library::open(tiffin::rusqlite::Connection::open_in_memory().unwrap()).unwrap();
+    for (id, path) in [
+        ("en_ult", "words/en_ult"),
+        ("ugnt", "words/ugnt"),
+        ("uhb", "words/uhb"),
+    ] {
+        library.install(id, &fixture(path), "0").unwrap();
+    }
+    for (id, path) in [("ubs_gnt", "ubs/greek"), ("ubs_hb", "ubs/hebrew")] {
+        let prepared = tiffin_prep::prepare(&fixture(path)).unwrap();
+        assert_eq!(prepared.findings, []);
+        library.install_notes(id, &prepared.notes, "0").unwrap();
+    }
+    library
+}
+
+#[test]
+fn a_ubs_dictionary_is_a_lexicon_with_its_licence() {
+    let prepared = tiffin_prep::prepare(&fixture("ubs/greek")).unwrap();
+    let parts = &prepared.notes;
+    assert_eq!(
+        parts.title.as_deref(),
+        Some("UBS Dictionary of the Greek New Testament")
+    );
+    assert_eq!(parts.language.as_deref(), Some("en"));
+    let copyright = parts.copyright.as_deref().unwrap();
+    assert!(copyright.starts_with(
+        "CC BY-SA 4.0. UBS Dictionary of New Testament Greek, © United Bible Societies, 2023."
+    ));
+    assert_eq!(parts.articles.len(), 7);
+    let god = parts.articles.iter().find(|a| a.title == "θεός").unwrap();
+    assert_eq!(god.key, "002321000000000");
+    assert!(
+        god.usfm
+            .starts_with("\\m θεός, noun, m.\n\\s1 1. God (12.1)\n\\p the one supreme")
+    );
+    assert!(god.usfm.contains("|href=\"article:005098000000000\"\\jmp*"));
+    assert_eq!(god.fields.as_deref(), Some("{\"strongs\":[\"G2316\"]}"));
+    assert!(tiffin::notes::problems(parts).is_empty());
+
+    let hebrew = tiffin_prep::prepare(&fixture("ubs/hebrew")).unwrap().notes;
+    assert!(
+        hebrew
+            .lexemes
+            .iter()
+            .any(|l| l.strong.as_deref() == Some("H0430"))
+    );
+}
+
+#[test]
+fn a_strongs_number_or_a_lemma_finds_its_entry_and_senses() {
+    let library = library();
+    let lexicon = library.notes("ubs_gnt").unwrap();
+    let entries = lexicon.entries("G23160").unwrap();
+    assert_eq!(entries.len(), 1);
+    let god = &entries[0];
+    assert_eq!(god.title, "θεός");
+    let codes: Vec<_> = god
+        .senses
+        .iter()
+        .map(|s| s.code.as_deref().unwrap())
+        .collect();
+    assert_eq!(codes, ["12.1", "12.22", "12.25", "12.15"]);
+    assert_eq!(god.senses[0].glosses, ["God"]);
+    assert_eq!(
+        god.senses[0].domains,
+        ["Supernatural Beings and Powers", "Supernatural Beings"]
+    );
+    assert!(god.here.is_empty());
+    assert!(god.senses.iter().all(|s| s.refs.is_empty()));
+    let refs = lexicon.sense_refs(god.senses[0].id).unwrap();
+    let shown: Vec<String> = refs
+        .iter()
+        .take(2)
+        .map(|v| format!("{} {}:{}", v.book, v.chapter, v.verse))
+        .collect();
+    assert_eq!(shown, ["JHN 1:1", "JHN 1:2"]);
+    assert_eq!(lexicon.entries("θεὸς").unwrap(), entries);
+    assert_eq!(lexicon.entries("θεός").unwrap(), entries);
+    assert_eq!(lexicon.entries("G9999").unwrap(), []);
+}
+
+#[test]
+fn a_word_at_its_verse_leads_to_its_entry_and_the_sense_it_has_there() {
+    let library = library();
+    let lexicon = library.notes("ubs_gnt").unwrap();
+    let words = library
+        .bible("en_ult")
+        .unwrap()
+        .words_at_str("JHN 3:16")
+        .unwrap();
+    let god = words.iter().find(|w| w.content == "Θεὸς").unwrap();
+    let entries = lexicon.entries_for(god).unwrap();
+    assert_eq!(entries[0].here, [2321001001000]);
+    assert_eq!(entries[0].sense().unwrap().glosses, ["God"]);
+
+    let hebrew = library.notes("ubs_hb").unwrap();
+    let words = library
+        .bible("uhb")
+        .unwrap()
+        .words_at_str("GEN 1:1")
+        .unwrap();
+    let elohim = words
+        .iter()
+        .find(|w| w.strong.as_deref() == Some("H0430"))
+        .unwrap();
+    let entries = hebrew.entries_for(elohim).unwrap();
+    assert_eq!(entries[0].title, "אֱלֹהִים");
+    assert_eq!(entries[0].sense().unwrap().glosses, ["God"]);
+    let created = words
+        .iter()
+        .find(|w| w.strong.as_deref() == Some("H1254a"))
+        .unwrap();
+    assert_eq!(hebrew.entries_for(created).unwrap()[0].title, "ברא");
+
+    let title = library
+        .bible("uhb")
+        .unwrap()
+        .words_at_str("PSA 3:0")
+        .unwrap();
+    let psalm = title
+        .iter()
+        .find(|w| w.strong.as_deref() == Some("H4210"))
+        .unwrap();
+    let entries = hebrew.entries_for(psalm).unwrap();
+    assert_eq!(entries[0].title, "מִזְמוֹר");
+    assert_eq!(entries[0].here.len(), 1);
+    let verse = hebrew.sense_refs(entries[0].here[0]).unwrap()[0];
+    assert_eq!((verse.chapter, verse.verse), (3, 1));
+    assert_eq!(
+        hebrew.entries_for_in(psalm, Some("org")).unwrap()[0].here,
+        Vec::<u64>::new()
+    );
+}
+
+#[test]
+fn a_lexicon_is_plain_sql_and_reads_the_same_on_a_shelf() {
+    let library = library();
+    let (_, rows) = library
+        .select(
+            "SELECT s.code, g.value FROM v1_lexemes AS l
+             JOIN v1_senses AS s ON s.resource = l.resource AND s.article = l.article
+             JOIN json_each(s.glosses) AS g
+             WHERE l.resource = 'ubs_gnt' AND l.strong = 'G2316' ORDER BY s.seq LIMIT 1",
+        )
+        .unwrap();
+    assert_eq!(
+        rows[0],
+        [Value::Text("12.1".into()), Value::Text("God".into())]
+    );
+    let (_, rows) = library
+        .select("SELECT count(*) FROM v1_sense_refs WHERE resource = 'ubs_gnt' AND book = 'JHN' AND chapter = 3 AND verse = 16")
+        .unwrap();
+    assert!(matches!(rows[0][0], Value::Int(n) if n >= 4));
+    let (_, rows) = library
+        .select("SELECT parts FROM v1_resources WHERE id = 'ubs_hb'")
+        .unwrap();
+    assert_eq!(rows[0][0], Value::Text("articles lexicon".into()));
+
+    let mut shelf = Shelf::new();
+    for (id, path) in [("en_ult", "words/en_ult"), ("uhb", "words/uhb")] {
+        shelf.add(id, &fixture(path), "0").unwrap();
+    }
+    for (id, path) in [("ubs_gnt", "ubs/greek"), ("ubs_hb", "ubs/hebrew")] {
+        let prepared = tiffin_prep::prepare(&fixture(path)).unwrap();
+        shelf.add_notes(id, &prepared.notes, "0").unwrap();
+    }
+    for id in ["ubs_gnt", "ubs_hb"] {
+        let (on_shelf, in_library) = (shelf.notes(id).unwrap(), library.notes(id).unwrap());
+        for key in [
+            "G2316",
+            "θεὸς",
+            "G0025",
+            "H0430",
+            "H1254",
+            "בָּרָא",
+            "ברא",
+            "nothing",
+        ] {
+            assert_eq!(
+                on_shelf.entries(key).unwrap(),
+                in_library.entries(key).unwrap(),
+                "{id} {key}"
+            );
+        }
+        for entry in in_library
+            .entries("G2316")
+            .unwrap()
+            .iter()
+            .chain(&in_library.entries("H0430").unwrap())
+        {
+            for sense in &entry.senses {
+                assert_eq!(
+                    on_shelf.sense_refs(sense.id).unwrap(),
+                    in_library.sense_refs(sense.id).unwrap()
+                );
+            }
+        }
+        for (bible, at) in [
+            ("en_ult", "JHN 3:16"),
+            ("en_ult", "GEN 1:1"),
+            ("uhb", "GEN 1:1"),
+            ("uhb", "PSA 3:1"),
+        ] {
+            for word in library.bible(bible).unwrap().words_at_str(at).unwrap() {
+                assert_eq!(
+                    on_shelf.entries_for(&word).unwrap(),
+                    in_library.entries_for(&word).unwrap(),
+                    "{id} {bible} {at} {}",
+                    word.content
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn a_lexicon_removes_and_travels_as_a_prebuilt() {
+    let library = library();
+    let path =
+        std::env::temp_dir().join(format!("tiffin-lexicon-{}.tiffin.gz", std::process::id()));
+    library.export("ubs_gnt", &path).unwrap();
+    let bytes = std::fs::read(&path).unwrap();
+    let _ = std::fs::remove_file(&path);
+    let fresh = Library::open(tiffin::rusqlite::Connection::open_in_memory().unwrap()).unwrap();
+    fresh
+        .install_zip("ubs_gnt", &bytes, &tiffin::sha256(&bytes))
+        .unwrap();
+    assert_eq!(
+        fresh.notes("ubs_gnt").unwrap().entries("G2316").unwrap(),
+        library.notes("ubs_gnt").unwrap().entries("G2316").unwrap()
+    );
+    assert!(library.remove("ubs_gnt").unwrap());
+    for table in ["lexemes", "senses", "sense_refs"] {
+        let (_, rows) = library
+            .select(&format!(
+                "SELECT count(*) FROM {table} WHERE resource = 'ubs_gnt'"
+            ))
+            .unwrap();
+        assert_eq!(rows[0][0], Value::Int(0), "{table}");
+    }
+}

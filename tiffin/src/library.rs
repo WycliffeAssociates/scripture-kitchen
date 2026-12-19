@@ -82,14 +82,15 @@ impl Library {
         Ok(library)
     }
 
-    /// Brings a schema 3 file from before `notes_sha256`, `kind`, `word_links`
-    /// or `word_text` up to date: every table and view it lacks, `v1_resources`
+    /// Brings a schema 3 file from before `notes_sha256`, `kind`, `word_links`,
+    /// `word_text` or the lexicon tables up to date: every table and view it lacks, `v1_resources`
     /// anew; [`Library::refold`] then indexes the words.
     fn upgrade(&self) -> Result<(), Error> {
         let probes = [
             "SELECT kind, notes_sha256 FROM v1_resources LIMIT 0",
             "SELECT article FROM v1_word_links LIMIT 0",
             "SELECT search FROM v2_word_search LIMIT 0",
+            "SELECT verse FROM v1_sense_refs LIMIT 0",
         ];
         if probes.iter().all(|sql| self.db.rows(sql, &[]).is_ok()) {
             return Ok(());

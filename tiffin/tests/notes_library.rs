@@ -77,7 +77,7 @@ fn parts() -> Parts {
                 fields: None,
             },
         ],
-        links: Vec::new(),
+        ..Parts::default()
     }
 }
 

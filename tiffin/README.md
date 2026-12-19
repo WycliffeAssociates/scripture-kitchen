@@ -206,6 +206,9 @@ v1_files           resource, path, bytes
 v1_contents        resource, book, sort, scope, chapter, verse, notes
 v1_article_refs    resource, article, kind, book, chapter, verse, to_chapter, to_verse
 v1_word_links      resource, book, chapter, verse, id, tags, quote, occurrence, article
+v1_lexemes         resource, strong, lemma, article
+v1_senses          resource, sense, article, seq, code, part_of_speech, glosses, definition, domains
+v1_sense_refs      resource, sense, book, chapter, verse
 v2_verses          resource, book, chapter, verse, verse_end, span_start, span_end
 v2_verse_search    resource, book, chapter, verse, verse_end, search, rank
 v2_word_search     resource, book, chapter, verse, verse_end, search (Strong's keys, lemma tokens; no rank)
@@ -672,6 +675,60 @@ WA has no aligned OT nor an original-language text); WA en_ulb_tagged
 file; ULB and OpenGNT are CC BY-SA 4.0, so the tagging is too). tiffin-prep
 writes that line into the aligned Bible's manifest.
 
+### Lexicons: from a word to its entry and sense
+
+A lexicon is a notes resource of articles, one per entry, plus the ways in
+(`lexemes`: a Strong's number or a lemma to the article) and the entry's
+senses (`senses`, `sense_refs`: glosses, definition, domains and the verses
+that use the word so). tiffin-prep reads UBS's open dictionaries (JSON).
+
+```text
+tiffin-prep lib.sqlite ubs-open-license/dictionaries/greek  --id ubs_gnt   → 5,507 articles, 9,161 senses, 1.2 s
+tiffin-prep lib.sqlite ubs-open-license/dictionaries/hebrew --id ubs_hb    → 7,943 articles, 16,645 senses, 2.5 s
+```
+
+```rust
+let gnt = library.notes("ubs_gnt")?;
+gnt.entries("G2316")?           // [LexiconEntry { title: "θεός", senses: [12.1 God, 12.22 god, 12.25 goddess,
+                                //                 12.15 Son of God], here: [] }]; "θεὸς" and "G23160" too
+let word = &ult.words_at_str("JHN 3:16")?[2];    // Θεὸς, G2316
+gnt.entries_for(word)?[0].sense()  // Some(Sense { code: "12.1", glosses: ["God"], definition: "the one supreme …" })
+gnt.sense_refs(sense.id)?          // the verses UBS cites for it, in canon order
+gnt.article(&entry.article)?       // the whole entry as USFM: senses, comments, notes, \jmp to other entries
+```
+
+```sql
+SELECT s.code, g.value FROM v1_lexemes AS l
+JOIN v1_senses AS s ON s.resource = l.resource AND s.article = l.article, json_each(s.glosses) AS g
+WHERE l.resource = 'ubs_gnt' AND l.strong = 'G2316' ORDER BY s.seq;
+SELECT sense FROM v1_sense_refs WHERE resource = 'ubs_hb' AND book = 'PSA' AND chapter = 3 AND verse = 1;
+```
+
+- **A word finds its entry** by its Strong's number without the letter
+  suffix (`H1254a` → `H1254`, as UBS writes them), else by its lemma's
+  `fold_lemma/1` key. UBS's Aramaic `A` numbers are Strong's `H` numbers.
+- **`here` is the sense the word has at its verse**: the senses whose refs
+  cite it; one id there is the answer (`sense()`). UBS numbers verses as the
+  Hebrew Bible does (a psalm title is verse 1); a word's verse is mapped
+  there from its Bible's numbering, `eng` unless `entries_for_in` names
+  another of canon's schemes.
+- On en_ult's 437,192 original-language words, 94.7% reach an entry and
+  87.0% one sense at their verse (UHB 87.6%, UGNT 85.7%). The rest: several
+  senses cited at the verse (3%), the verse not cited (4.5%; UBS's Greek
+  cites ~70% of Revelation's words), no entry (5%; UBS's Hebrew covers ~90%
+  of the OT's words). A lookup is ~75 µs.
+- Both lexicons take 29.7 MB: `sense_refs` 11 MB (364,015 rows: 420,432 UBS refs, one row per sense and verse), senses
+  5.6 MB, articles 5.5 MB, their search index 4.1 MB. UBS's word numbers in
+  a reference are not kept: they match UGNT's word order for 90% of Greek
+  words and UHB's for 44% of Hebrew.
+- Inline codes become USFM: `{L:υἱός<SDBG:υἱός:000004>}` a `\jmp` to that
+  entry, `{S:04300301600012}` a `\ref JHN 3:16`, `{N:001}` `[1]`.
+
+Sources: UBS Dictionary of New Testament Greek 1.1 and UBS Dictionary of
+Biblical Hebrew 0.9.4 (github.com/ubsicap/ubs-open-license, CC BY-SA 4.0,
+"© United Bible Societies, 2023", as each README words it; the resource
+row's `copyright` carries the whole line). WA has no lexicon.
+
 ### The tables
 
 ```text
@@ -686,6 +743,10 @@ article_text  FTS5, contentless: title and notes::text(body); rowid is article
 article_refs  resource, article, kind (refs | further), book, chapter, verse, to_chapter, to_verse
 word_links    resource, book, chapter, verse, seq, id, tags, quote, occurrence, article (a key)
 word_text     FTS5, contentless, detail none: a verse's Strong's keys and lemma tokens; rowid is toc.id
+lexemes       resource, strong (G2316, no suffix), lemma (fold_lemma/1 key), article (a key)
+senses        resource, sense (the source's id), article, seq, code, part_of_speech,
+              glosses (JSON), definition, domains (JSON)
+sense_refs    resource, sense, book, chapter, verse
 ```
 
 `items` is `notes::items` over the book: offsets are the stored book's. `fields` is a JSON object for

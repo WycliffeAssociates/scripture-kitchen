@@ -7,6 +7,8 @@
 //! notes.article("AdamAndEve")?                   → Some(Article { title: "Adam and Eve", usfm, refs, further })
 //! notes.articles_at_str("GEN 12")?               → [Listing { key: "Abraham", title: "Abraham", kind: Refs }, …]
 //! notes.search("Melchizedek", 20)?               → the 20 best notes, heading or body
+//! lexicon.entries("G2316")?                      → [LexiconEntry { title: "θεός", senses: [12.1 God, …] }]
+//! lexicon.entries_for(&word)?                    → the word's entry, `here` the sense its verse has
 //! ```
 
 use mise::books::BookKey;
@@ -15,10 +17,12 @@ use reference::{Address, Reference};
 use super::store::{self, Cache, Part};
 use super::{Library, SCHEMA_VERSION, offset, small};
 use crate::Error;
-use crate::notes::{self, Article, Link, Parts};
+use crate::notes::{self, Article, Link, Parts, Sense, Verse};
+use crate::read::lexicon::{self, Key, LexiconEntry};
 use crate::read::notes::{
     Entry, Listing, Note, NotesInstalled, RefKind, bounds, reference, scope_name, scope_of,
 };
+use crate::read::words::Word;
 use crate::sql::{Driver, Value};
 
 pub struct Notes<'l> {
@@ -63,7 +67,7 @@ impl Library {
             return Err(Error::NoResource(id.to_owned()));
         }
         let db = self.db.as_ref();
-        if !["notes", "articles", "word_links"]
+        if !["notes", "articles", "word_links", "senses"]
             .iter()
             .try_fold(false, |any, table| {
                 Ok::<_, Error>(any || super::has(db, table, id)?)
@@ -145,6 +149,48 @@ pub(super) fn write(
             ],
         )?;
     }
+    for lexeme in &parts.lexemes {
+        db.run(
+            "INSERT INTO lexemes (resource, strong, lemma, article) VALUES (?1, ?2, ?3, ?4)",
+            &[
+                id.into(),
+                lexeme.strong.as_deref().into(),
+                lexeme.lemma.as_str().into(),
+                lexeme.article.as_str().into(),
+            ],
+        )?;
+    }
+    for (seq, sense) in parts.senses.iter().enumerate() {
+        let sense_id = sense.id as i64;
+        db.run(
+            "INSERT INTO senses (resource, sense, article, seq, code, part_of_speech, glosses, definition, domains)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+            &[
+                id.into(),
+                sense_id.into(),
+                sense.article.as_str().into(),
+                (seq as i64).into(),
+                sense.code.as_deref().into(),
+                sense.part_of_speech.as_deref().into(),
+                lexicon::json_strings(&sense.glosses).as_str().into(),
+                sense.definition.as_deref().into(),
+                lexicon::json_strings(&sense.domains).as_str().into(),
+            ],
+        )?;
+        for verse in &sense.refs {
+            db.run(
+                "INSERT OR IGNORE INTO sense_refs (resource, sense, book, chapter, verse)
+                 VALUES (?1, ?2, ?3, ?4, ?5)",
+                &[
+                    id.into(),
+                    sense_id.into(),
+                    verse.book.to_string().as_str().into(),
+                    i64::from(verse.chapter).into(),
+                    i64::from(verse.verse).into(),
+                ],
+            )?;
+        }
+    }
     Ok(items)
 }
 
@@ -165,6 +211,9 @@ pub(super) fn delete(db: &dyn Driver, id: &str) -> Result<(), Error> {
         "contents",
         "items",
         "notes",
+        "sense_refs",
+        "senses",
+        "lexemes",
         "article_refs",
         "articles",
         "word_links",
@@ -587,6 +636,123 @@ impl Notes<'_> {
                 })
             })
             .collect())
+    }
+
+    /// A lexicon's entries for a Strong's number (any form) or a lemma.
+    pub fn entries(&self, key: &str) -> Result<Vec<LexiconEntry>, Error> {
+        Ok(lexicon::finish(self.lookup(&lexicon::key_of(key), &[])?))
+    }
+
+    /// The entries for a word, by its Strong's number, else its lemma;
+    /// `here` the senses that cite its verse.
+    pub fn entries_for(&self, word: &Word) -> Result<Vec<LexiconEntry>, Error> {
+        self.entries_for_in(word, None)
+    }
+
+    /// [`Self::entries_for`] for a word whose Bible numbers verses by
+    /// `versification` (a canon scheme: `eng`, `org`, `ulb`, …).
+    pub fn entries_for_in(
+        &self,
+        word: &Word,
+        versification: Option<&str>,
+    ) -> Result<Vec<LexiconEntry>, Error> {
+        let at = lexicon::places_of(word, versification);
+        for key in lexicon::keys_for(word) {
+            let found = self.lookup(&key, &at)?;
+            if !found.is_empty() {
+                return Ok(lexicon::finish(found));
+            }
+        }
+        Ok(Vec::new())
+    }
+
+    /// The verses that use a sense, in canon order.
+    pub fn sense_refs(&self, sense: u64) -> Result<Vec<Verse>, Error> {
+        let rows = self.db.rows(
+            "SELECT book, chapter, verse FROM sense_refs WHERE resource = ?1 AND sense = ?2",
+            &[self.id.as_str().into(), (sense as i64).into()],
+        )?;
+        Ok(lexicon::in_order(
+            rows.iter()
+                .map(|r| Verse {
+                    book: book_key(&r[0]),
+                    chapter: small(&r[1]),
+                    verse: small(&r[2]),
+                })
+                .collect(),
+        ))
+    }
+
+    fn lookup(&self, key: &Key, at: &[Verse]) -> Result<Vec<LexiconEntry>, Error> {
+        let (column, value) = match key {
+            Key::Strong(strong) => ("strong", strong.as_str()),
+            Key::Lemma(lemma) => ("lemma", lemma.as_str()),
+        };
+        let found = self.db.rows(
+            &format!(
+                "SELECT DISTINCT l.article, a.title FROM lexemes AS l
+                 JOIN articles AS a ON a.resource = l.resource AND a.key = l.article
+                 WHERE l.resource = ?1 AND l.{column} = ?2"
+            ),
+            &[self.id.as_str().into(), value.into()],
+        )?;
+        let mut out = Vec::new();
+        for row in found {
+            let (Some(article), Some(title)) = (row[0].text(), row[1].text()) else {
+                continue;
+            };
+            let senses = self.senses(article)?;
+            let mut here = Vec::new();
+            for sense in &senses {
+                for at in at {
+                    let cited = self.db.rows(
+                        "SELECT 1 FROM sense_refs WHERE resource = ?1 AND sense = ?2
+                           AND book = ?3 AND chapter = ?4 AND verse = ?5",
+                        &[
+                            self.id.as_str().into(),
+                            (sense.id as i64).into(),
+                            at.book.to_string().as_str().into(),
+                            i64::from(at.chapter).into(),
+                            i64::from(at.verse).into(),
+                        ],
+                    )?;
+                    if !cited.is_empty() && !here.contains(&sense.id) {
+                        here.push(sense.id);
+                    }
+                }
+            }
+            out.push(LexiconEntry {
+                article: article.to_owned(),
+                title: title.to_owned(),
+                senses,
+                here,
+            });
+        }
+        Ok(out)
+    }
+
+    fn senses(&self, article: &str) -> Result<Vec<Sense>, Error> {
+        let rows = self.db.rows(
+            "SELECT sense, code, part_of_speech, glosses, definition, domains FROM senses
+             WHERE resource = ?1 AND article = ?2 ORDER BY seq",
+            &[self.id.as_str().into(), article.into()],
+        )?;
+        let mut out = Vec::new();
+        for row in rows {
+            let Some(id) = row[0].int() else { continue };
+            let text = |at: usize| row[at].text().map(str::to_owned);
+            out.push(Sense {
+                id: id as u64,
+                article: article.to_owned(),
+                code: text(1),
+                part_of_speech: text(2),
+                glosses: lexicon::strings(row[3].text().unwrap_or_default()),
+                definition: text(4),
+                domains: lexicon::strings(row[5].text().unwrap_or_default()),
+                refs: Vec::new(),
+            });
+        }
+        Ok(out)
     }
 
     pub fn articles_at_str(&self, references: &str) -> Result<Vec<Listing>, Error> {
